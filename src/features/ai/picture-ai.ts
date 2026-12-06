@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
-import { budgetState, dayStart, PICTURE_COST_USD, picturePrompt, pictureFromReply, PICTURES_PER_DAY } from "./config";
+import { budgetState, dayStart, PICTURE_COST_USD, pictureBody, pictureFromReply, PICTURES_PER_DAY } from "./config";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
 // Cloudflare Workers AI, FLUX.1 schnell, inside Cloudflare's free daily allowance). Server only: the
@@ -58,7 +58,7 @@ export async function makePicture(raw: string): Promise<{ ok: true; dataUrl: str
     const res = await fetch(cf.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: picturePrompt(s.data), steps: 4, seed: Math.floor(Math.random() * 2_000_000_000) + 1 }),
+      body: JSON.stringify(pictureBody(s.data)),
       signal: AbortSignal.timeout(60_000),
     });
     body = await res.json().catch(() => null);

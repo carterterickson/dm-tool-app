@@ -86,6 +86,11 @@ export function picturePrompt(subject: string): string {
   return `Painted fantasy illustration of ${s}, tabletop roleplaying game character art, detailed digital painting, dramatic lighting, head and shoulders portrait, plain dark teal background, no text, no border`;
 }
 
+/** The request body for FLUX schnell. Cloudflare rejects fields it doesn't list (a "seed" got a 400 on Dec 6), so only these. */
+export function pictureBody(subject: string): { prompt: string; steps: number } {
+  return { prompt: picturePrompt(subject), steps: 4 };
+}
+
 /** The base64 picture from a Cloudflare Workers AI answer, or null. */
 export function pictureFromReply(body: unknown): string | null {
   const b = body as { result?: { image?: unknown }; image?: unknown } | null;

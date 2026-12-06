@@ -172,7 +172,8 @@ export function EntityView({
     data.sessionsSeen ??
     [...new Map(data.appearances.flatMap((a) => (a.session ? [[a.session.id, a.session] as const] : []))).values()].sort((a, b) => a.number - b.number);
   const sessionsSeen = seen.length;
-  // Wide screens: a square of table-ready facts beside the picture (Carter, Dec 5). Those rows leave the infobox there.
+  // Only when the page itself is very wide (72rem+, a container query, so a docked panel counts): a square of
+  // table-ready facts beside the picture (Carter, Dec 5-6). Those rows leave the infobox there.
   const QUICK: Record<string, string[]> = { npc: ["pronounce", "voice", "like"] };
   const quickKeys = overlap ? (QUICK[entity.type] ?? openFields.map((f) => f.key)).filter((k) => entity.fields[k]).slice(0, 3) : [];
   const lastSeen = seen.at(-1);
@@ -187,8 +188,8 @@ export function EntityView({
     </Link>
   );
   return (
-    <article className="flex flex-col gap-5">
-      <div className={overlap ? "flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-8" : "contents"}>
+    <article className="@container flex flex-col gap-5">
+      <div className={overlap ? "flex flex-col @6xl:grid @6xl:grid-cols-[minmax(0,1fr)_19rem] @6xl:items-start @6xl:gap-8" : "contents"}>
       <div className={overlap ? "flex min-w-0 flex-col" : "contents"}>
       {banner && (
         <MorphIn id={entity.id}>
@@ -270,7 +271,7 @@ export function EntityView({
       </div>
       </div>
       {overlap && (
-        <aside aria-label={`${entity.name} at the table`} className="hidden h-80 flex-col gap-3 overflow-hidden rounded-xl border border-border bg-surface p-5 xl:flex">
+        <aside aria-label={`${entity.name} at the table`} className="hidden h-80 flex-col gap-3 overflow-hidden rounded-xl border border-border bg-surface p-5 @6xl:flex">
           <h2 className="eyebrow">At the table</h2>
           <dl className="flex flex-col gap-3">
             {quickKeys.map((k) => {
@@ -291,8 +292,8 @@ export function EntityView({
       )}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-8">
-        <div className="flex flex-col gap-5 xl:sticky xl:top-20 xl:order-last">
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1fr)_19rem] @4xl:items-start @4xl:gap-8">
+        <div className="flex flex-col gap-5 @4xl:sticky @4xl:top-20 @4xl:order-last">
         {/* Wiki-style infobox (personality pass #48): who or what this is, where it belongs, when it showed up, then its own facts. */}
         <aside aria-labelledby="facts-h" className={`${panel} overflow-hidden p-0 sm:p-0`}>
           <div className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-5" style={toneArtStyle(entity.type)}>
@@ -304,14 +305,14 @@ export function EntityView({
           </div>
           <dl className="flex flex-col divide-y divide-border px-4 pb-4 sm:px-5 sm:pb-5">
             {data.parent && (
-              <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 xl:flex xl:gap-1">
+              <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 @4xl:flex @4xl:gap-1">
                 <dt className="eyebrow">Part of</dt>
                 <dd className="leading-snug">
                   <Link href={href(data.parent.id)} className="text-accent hover:underline">{data.parent.name}</Link>
                 </dd>
               </div>
             )}
-            <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 xl:flex xl:gap-1">
+            <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 @4xl:flex @4xl:gap-1">
               <dt className="eyebrow">First seen</dt>
               <dd className="leading-snug">
                 {seen.length > 0 ? (
@@ -324,14 +325,14 @@ export function EntityView({
                 )}
               </dd>
             </div>
-            <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 xl:flex xl:gap-1">
+            <div className="flex flex-col gap-1 py-3 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 @4xl:flex @4xl:gap-1">
               <dt className="eyebrow">Linked from</dt>
               <dd className="leading-snug">
                 <a href="#backlinks" className="hover:underline">{data.backlinks.length === 1 ? "1 page" : `${data.backlinks.length} pages`}</a>
               </dd>
             </div>
             {openFields.map((f) => (
-              <div key={f.key} className={`flex flex-col gap-1 py-3 last:pb-0 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 xl:flex xl:gap-1 ${quickKeys.includes(f.key) ? "xl:hidden" : ""}`}>
+              <div key={f.key} className={`flex flex-col gap-1 py-3 last:pb-0 sm:grid sm:grid-cols-[10rem_1fr] sm:gap-4 @4xl:flex @4xl:gap-1 ${quickKeys.includes(f.key) ? "@6xl:hidden!" : ""}`}>
                 <dt className="eyebrow">{f.label}</dt>
                 <dd className="leading-snug">{fieldValue(f.key, f.kind, entity.fields[f.key])}</dd>
               </div>

@@ -120,7 +120,7 @@ export function CommandPalette({
       <button
         type="button"
         onClick={() => open()}
-        className="ml-auto flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border bg-surface-2 px-3 text-sm text-muted hover:text-text sm:min-h-9 md:w-full md:max-w-[26rem] md:flex-1"
+        className="ml-auto flex min-h-10 shrink-0 items-center gap-2 rounded-md border border-border bg-surface-2 px-3 text-sm text-muted hover:text-text sm:min-h-9 md:w-full md:min-w-0 md:max-w-[26rem] md:flex-1 md:shrink"
         aria-keyshortcuts="Control+K Meta+K"
         aria-label="Open search"
       >
@@ -128,8 +128,8 @@ export function CommandPalette({
           <circle cx="7" cy="7" r="4.5" />
           <path d="m10.5 10.5 3.5 3.5" strokeLinecap="round" />
         </svg>
-        <span className="hidden flex-1 text-left md:inline">Search notes, rules, NPCs…</span>
-        <kbd className="hidden md:inline">Ctrl K</kbd>
+        <span className="hidden min-w-0 flex-1 truncate text-left whitespace-nowrap md:inline">Search notes, rules, NPCs…</span>
+        <kbd className="hidden shrink-0 whitespace-nowrap lg:inline">Ctrl K</kbd>
       </button>
       <button
         type="button"

@@ -13,6 +13,9 @@ import {
   saveSpell,
 } from "./actions";
 import { canFileAlone, findEntriesOnPage, proveText } from "./auto-import";
+import { artTitle, matchArt, type PlacedEntry } from "./art-match";
+import { keepBookArt } from "./book-art";
+import { findArt } from "./find-art";
 import { findBlocks, iou, toGray } from "./find-blocks";
 import { linesInBox, type LayerItem } from "./layer-text";
 import {
@@ -37,11 +40,13 @@ type Book = { id: string; title: string };
 type Logged = {
   name: string;
   page: number;
-  kind: "spell" | "item" | "creature";
-  result: "filed" | "queued" | "failed";
+  kind: "spell" | "item" | "creature" | "picture";
+  result: "filed" | "queued" | "failed" | "kept";
   note?: string;
 };
 type Part = { page: number; box: Box };
+/** Where an entry was saved: the Library, or the review queue. */
+type Saved = { entryId: string | null; queueId: string | null };
 
 const SRD = "the SRD 5.2.1";
 
@@ -72,6 +77,7 @@ export function AutoImportTool({
   const [wantSpells, setWantSpells] = useState(true);
   const [wantCreatures, setWantCreatures] = useState(true);
   const [wantItems, setWantItems] = useState(true);
+  const [wantArt, setWantArt] = useState(true);
   const [running, setRunning] = useState(false);
   const [page, setPage] = useState(0);
   const [log, setLog] = useState<Logged[]>([]);
@@ -81,6 +87,7 @@ export function AutoImportTool({
   const filed = log.filter((l) => l.result === "filed").length;
   const queued = log.filter((l) => l.result === "queued").length;
   const failed = log.filter((l) => l.result === "failed").length;
+  const pictures = log.filter((l) => l.result === "kept").length;
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -110,6 +117,62 @@ export function AutoImportTool({
     const bookPage = (p: number) =>
       Number.isFinite(pageOffset) && p - pageOffset > 0 ? p - pageOffset : null;
     const note = (l: Logged) => setLog((xs) => [l, ...xs].slice(0, 400));
+    const bookTitle = books.find((b) => b.id === bookId)?.title ?? "Book";
+    // Entries saved so far, by page and place, so pictures beside them can join them.
+    const placed: PlacedEntry<Saved>[] = [];
+    const place = (part: Part, name: string, saved: Saved) =>
+      placed.push({ page: part.page, box: part.box, name, ref: saved });
+    const taken = new Set<Saved>();
+    // Pictures found on a page wait until the next page is read: full-page art often sits
+    // just before its entry.
+    let waiting: {
+      page: number;
+      canvas: HTMLCanvasElement;
+      boxes: Box[];
+    } | null = null;
+    const titles = new Map<string, number>();
+    async function keepPictures(w: NonNullable<typeof waiting>) {
+      for (const m of matchArt(w.page, w.boxes, placed, taken)) {
+        if (stop.current) return;
+        const name = m.name;
+        const key = `${w.page}|${name ?? ""}`;
+        const nth = (titles.get(key) ?? 0) + 1;
+        titles.set(key, nth);
+        const title = artTitle(name, bookTitle, bookPage(w.page), w.page, nth);
+        try {
+          const res = await keepBookArt({
+            page: w.canvas,
+            box: m.art.box,
+            sourceId: bookId,
+            title,
+            pdfPage: w.page,
+            bookPage: bookPage(w.page),
+            entryId: m.entry?.ref.entryId ?? null,
+            queueId: m.entry?.ref.queueId ?? null,
+          });
+          note({
+            name: title,
+            page: w.page,
+            kind: "picture",
+            result: "kept",
+            note:
+              res === "duplicate"
+                ? "Already in your picture library."
+                : m.entry
+                  ? `Added to ${m.entry.name}.`
+                  : "In your picture library.",
+          });
+        } catch (err) {
+          note({
+            name: title,
+            page: w.page,
+            kind: "picture",
+            result: "failed",
+            note: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+    }
 
     // Pages already rendered and read, kept for an entry that runs onto the next page.
     const pages = new Map<
@@ -278,8 +341,10 @@ export function AutoImportTool({
             automatic: true,
           },
         });
-        if (!("error" in res))
+        if (!("error" in res)) {
+          place(parts[0], name, { entryId: res.id, queueId: null });
           return note({ name, page: n, kind: "spell", result: "filed" });
+        }
       }
       const messages = r.issues.length
         ? r.issues.map((i) => i.message)
@@ -298,6 +363,8 @@ export function AutoImportTool({
         },
         image: await image(parts),
       });
+      if (!("error" in res))
+        place(parts[0], name, { entryId: null, queueId: res.id });
       note({
         name,
         page: n,
@@ -343,8 +410,10 @@ export function AutoImportTool({
             automatic: true,
           },
         });
-        if (!("error" in res))
+        if (!("error" in res)) {
+          place(parts[0], name, { entryId: res.id, queueId: null });
           return note({ name, page: n, kind: "creature", result: "filed" });
+        }
       }
       const messages = [...r.issues.map((i) => i.message), ...extra];
       const res = await queueEntry({
@@ -358,6 +427,8 @@ export function AutoImportTool({
         reads: { ...reads, reference: srd ? { data: srd } : null },
         image: await image(parts),
       });
+      if (!("error" in res))
+        place(parts[0], name, { entryId: null, queueId: res.id });
       note({
         name,
         page: n,
@@ -428,8 +499,10 @@ export function AutoImportTool({
             automatic: true,
           },
         });
-        if (!("error" in res))
+        if (!("error" in res)) {
+          place(parts[0], name, { entryId: res.id, queueId: null });
           return note({ name, page: n, kind: "item", result: "filed" });
+        }
       }
       const messages = r.issues.length
         ? r.issues.map((i) => i.message)
@@ -445,6 +518,8 @@ export function AutoImportTool({
         reads: { ...reads, reference: srd ? { data: srd, sameText } : null },
         image: await image(parts),
       });
+      if (!("error" in res))
+        place(parts[0], name, { entryId: null, queueId: res.id });
       note({
         name,
         page: n,
@@ -503,11 +578,25 @@ export function AutoImportTool({
             await doCreature(n, b);
           }
         }
+        if (wantArt) {
+          // Last page's pictures, now that this page's entries are known.
+          if (waiting && !stop.current) await keepPictures(waiting);
+          waiting = null;
+          const ctx = p.canvas.getContext("2d");
+          const boxes = ctx
+            ? findArt(
+                ctx.getImageData(0, 0, p.canvas.width, p.canvas.height),
+                p.items,
+              )
+            : [];
+          if (boxes.length) waiting = { page: n, canvas: p.canvas, boxes };
+        }
       }
       for (const kind of ["spell", "item"] as const) {
         const last = pending[kind];
         if (last && !stop.current) await read(kind, last);
       }
+      if (waiting && !stop.current) await keepPictures(waiting);
       setStatus(stop.current ? "Stopped." : "Done.");
     } catch (err) {
       setStatus(
@@ -566,8 +655,8 @@ export function AutoImportTool({
             onChange={(e) => onFile(e.target.files?.[0])}
           />
           <span className="text-muted">
-            The file stays on this computer. Only the entries it finds are
-            uploaded.
+            The file stays on this computer. Only the entries and pictures it
+            finds are uploaded, to your private library.
           </span>
         </label>
         {doc && (
@@ -635,6 +724,14 @@ export function AutoImportTool({
                 />
                 Magic items
               </label>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={wantArt}
+                  onChange={(e) => setWantArt(e.target.checked)}
+                />
+                Pictures
+              </label>
             </fieldset>
             <div className="flex gap-2">
               {running ? (
@@ -651,7 +748,8 @@ export function AutoImportTool({
                   className={button}
                   onClick={run}
                   disabled={
-                    !bookId || (!wantSpells && !wantCreatures && !wantItems)
+                    !bookId ||
+                    (!wantSpells && !wantCreatures && !wantItems && !wantArt)
                   }
                 >
                   Import pages {from}–{to} of {fileName}
@@ -684,6 +782,11 @@ export function AutoImportTool({
               For you to check{" "}
               <strong className="tabular-nums">{queued}</strong>
             </span>
+            {pictures > 0 && (
+              <span>
+                Pictures <strong className="tabular-nums">{pictures}</strong>
+              </span>
+            )}
             {failed > 0 && (
               <span className="text-bad">
                 Not saved <strong className="tabular-nums">{failed}</strong>
@@ -704,7 +807,7 @@ export function AutoImportTool({
                 <span>
                   <span
                     className={
-                      l.result === "filed"
+                      l.result === "filed" || l.result === "kept"
                         ? "text-good"
                         : l.result === "queued"
                           ? "text-warn"
@@ -715,7 +818,9 @@ export function AutoImportTool({
                       ? "Filed"
                       : l.result === "queued"
                         ? "To check"
-                        : "Not saved"}
+                        : l.result === "kept"
+                          ? "Picture"
+                          : "Not saved"}
                   </span>{" "}
                   {l.name} <span className="text-muted">(p. {l.page})</span>
                 </span>

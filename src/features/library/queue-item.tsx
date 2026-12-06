@@ -25,6 +25,8 @@ export type QueuedEntry = {
     layerText?: string;
     sharpText?: string;
     reference?: { data: Record<string, unknown>; sameText?: boolean } | null;
+    /** Art found beside it on the page; it goes onto the entry when saved. */
+    picture?: string;
   };
 };
 
@@ -228,6 +230,22 @@ export function QueueItem({
           alt={`The page this ${entry.kind === "spell" ? "spell" : entry.kind === "magic_item" ? "item" : "stat block"} was read from`}
           className="max-h-[60vh] w-full rounded-md border border-border bg-white object-contain object-top"
         />
+      )}
+
+      {entry.reads.picture?.startsWith("data:image/") && (
+        <div className="flex items-center gap-3 text-sm">
+          {/* The DM's own book art, kept on the queued row as a small data URL. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={entry.reads.picture}
+            alt={`Picture found beside ${entry.name}`}
+            className="size-16 shrink-0 rounded-md border border-border object-cover"
+          />
+          <p className="text-muted">
+            Picture found beside it on the page. It goes on the entry when you
+            save.
+          </p>
+        </div>
       )}
 
       {result.questions.length === 0 ? (

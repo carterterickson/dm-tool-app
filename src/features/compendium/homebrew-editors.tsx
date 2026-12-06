@@ -40,7 +40,7 @@ import { randomFrom, randomName } from "./homebrew-random";
 import type { PictureShape } from "@/features/ai/config";
 import { makePicture, pictureAiReady, recentAiPictures } from "@/features/ai/picture-ai";
 import { EarlierPictures, ShapePicker, type Earlier } from "@/features/ai/picture-ui";
-import { searchPictures, type LibraryArt, type LibraryPicture } from "./picture-library";
+import { searchPictures, type BookArt, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
 
@@ -145,13 +145,20 @@ async function artImage(p: LibraryArt): Promise<Blob> {
 }
 
 const ART_GLOW = "#3d7f72";
+
+/** A picture from the DM's own book, fetched from its signed URL. */
+async function bookImage(p: BookArt): Promise<Blob> {
+  const res = await fetch(p.src);
+  if (!res.ok) throw new Error("missing");
+  return res.blob();
+}
 const TILE = "grid aspect-square w-full place-items-center overflow-hidden rounded-md border border-border hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent";
 
 /** Built-in painted portraits, then fantasy icons, matching the search (the entry's name until you type), ready to pick. */
 function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: string) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  const [found, setFound] = useState<{ q: string; list: LibraryPicture[]; art: LibraryArt[] }>({ q: "", list: [], art: [] });
+  const [found, setFound] = useState<{ q: string; list: LibraryPicture[]; art: LibraryArt[]; books: BookArt[] }>({ q: "", list: [], art: [], books: [] });
   const [msg, setMsg] = useState("");
   const term = (typed ?? name).trim();
   const limit = more ? 48 : 12;
@@ -161,7 +168,7 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
     let live = true;
     const t = setTimeout(async () => {
       const r = await searchPictures(term, limit, artLimit);
-      if (live) setFound({ q: `${term}|${limit}`, list: r.pictures, art: r.art });
+      if (live) setFound({ q: `${term}|${limit}`, list: r.pictures, art: r.art, books: r.books });
     }, 150);
     return () => {
       live = false;
@@ -171,6 +178,7 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
   const ready = found.q === `${term}|${limit}`;
   const list = term.length >= 2 ? found.list : [];
   const artList = term.length >= 2 ? found.art : [];
+  const bookList = term.length >= 2 ? found.books : [];
   const use = async (make: () => Promise<Blob> | Blob) => {
     try {
       onPick(await shrinkImage(await make()));
@@ -186,6 +194,21 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
         Search pictures
         <input type="search" value={typed ?? name} onChange={(e) => setTyped(e.target.value)} placeholder="ogre, dragon, sword, potion…" className={input} />
       </label>
+      {bookList.length > 0 && (
+        <section aria-label="From your books" className="flex flex-col gap-2">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">From your books</h4>
+          <ul aria-label="Pictures from your books" className={grid}>
+            {bookList.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => use(() => bookImage(p))} aria-label={`Use picture: ${p.title}${p.book ? `, from ${p.book}` : ""}`} title={p.book ? `${p.title} · ${p.book}` : p.title} className={TILE}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a signed URL to the DM's private copy; next/image can't fetch it */}
+                  <img src={p.src} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {artList.length > 0 && (
         <section aria-label="Artwork" className="flex flex-col gap-2">
           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Artwork</h4>
@@ -203,7 +226,7 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
       )}
       {list.length > 0 && (
         <section aria-label="Icons" className="flex flex-col gap-2">
-          {artList.length > 0 && <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Icons</h4>}
+          {(artList.length > 0 || bookList.length > 0) && <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Icons</h4>}
           <ul aria-label="Pictures to pick from" className={grid}>
             {list.map((p) => (
               <li key={p.id}>
@@ -216,7 +239,7 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
         </section>
       )}
       {term.length < 2 && <p className="text-sm text-muted">Type a word, like ogre or sword, to see pictures.</p>}
-      {term.length >= 2 && ready && list.length === 0 && artList.length === 0 && <p className="text-sm text-muted">No pictures for &ldquo;{term}&rdquo;. Try a simpler word, like dragon, sword or potion.</p>}
+      {term.length >= 2 && ready && list.length === 0 && artList.length === 0 && bookList.length === 0 && <p className="text-sm text-muted">No pictures for &ldquo;{term}&rdquo;. Try a simpler word, like dragon, sword or potion.</p>}
       {ready && (list.length >= limit || artList.length >= artLimit) && !more && (
         <button type="button" onClick={() => setMore(true)} className={`${buttonQuiet} self-center`}>
           Show more pictures

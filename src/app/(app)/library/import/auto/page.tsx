@@ -46,7 +46,9 @@ async function AutoImport() {
           <Link href="/library/queue" className="underline underline-offset-2">
             review queue
           </Link>
-          , where you tap the right value. Keep this tab open while it runs.
+          , where you tap the right value. Art on the pages (monsters, items,
+          scenes) is cut out too: it goes onto the entry beside it and into your
+          picture library, private to you. Keep this tab open while it runs.
         </p>
         <AutoImportTool
           books={books.map(({ id, title }) => ({ id, title }))}

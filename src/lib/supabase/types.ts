@@ -84,6 +84,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      book_art: {
+        Row: {
+          book_page: number | null;
+          bytes: number;
+          created_at: string;
+          entry_id: string | null;
+          height: number | null;
+          id: string;
+          owner_id: string;
+          path: string;
+          pdf_page: number | null;
+          queue_id: string | null;
+          source_id: string;
+          title: string;
+          width: number | null;
+        };
+        Insert: {
+          book_page?: number | null;
+          bytes?: number;
+          entry_id?: string | null;
+          height?: number | null;
+          id?: string;
+          owner_id?: string;
+          path: string;
+          pdf_page?: number | null;
+          queue_id?: string | null;
+          source_id: string;
+          title: string;
+          width?: number | null;
+        };
+        Update: {
+          entry_id?: string | null;
+          queue_id?: string | null;
+          title?: string;
+        };
+        Relationships: [];
+      };
       campaign_members: {
         Row: {
           campaign_id: string;

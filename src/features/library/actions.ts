@@ -78,7 +78,16 @@ export async function saveHomebrew(
 ): Promise<{ id: string } | { error: string }> {
   if (item && typeof item === "object" && "image" in item) {
     const image = (item as { image?: unknown }).image;
-    if (image !== undefined && image !== null && image !== "" && !safeImage(image)) return { error: "That picture is too big or not an image. Try a smaller JPEG, PNG or WebP." };
+    if (
+      image !== undefined &&
+      image !== null &&
+      image !== "" &&
+      !safeImage(image)
+    )
+      return {
+        error:
+          "That picture is too big or not an image. Try a smaller JPEG, PNG or WebP.",
+      };
     if (!safeImage(image)) {
       const { image: _drop, ...rest } = item as Record<string, unknown>;
       void _drop;
@@ -267,11 +276,22 @@ export async function resolveQueued(
   const supabase = await createClient();
   const { data: row, error: readError } = await supabase
     .from("import_queue")
-    .select("source_id, kind")
+    .select("source_id, kind, reads")
     .eq("id", qid.data)
     .single();
   if (readError || !row) return { error: "That entry is gone." };
   if (action === "save") {
+    // Art the importer found beside this entry goes onto it, unless the DM gave it one.
+    const picture = safeImage(
+      (row.reads as Record<string, unknown> | null)?.picture,
+    );
+    if (
+      picture &&
+      item &&
+      typeof item === "object" &&
+      !safeImage((item as Record<string, unknown>).image)
+    )
+      item = { ...(item as Record<string, unknown>), image: picture };
     const res =
       row.kind === "creature"
         ? await saveCreature(row.source_id, item)
@@ -279,6 +299,10 @@ export async function resolveQueued(
           ? await saveSpell(row.source_id, item)
           : await saveItem(row.source_id, item);
     if ("error" in res) return res;
+    await supabase
+      .from("book_art")
+      .update({ entry_id: res.id, queue_id: null })
+      .eq("queue_id", qid.data);
   }
   const { error } = await supabase
     .from("import_queue")
@@ -331,4 +355,84 @@ export async function searchLibrary(raw: string): Promise<LibraryHit[]> {
     name: h.name,
     summary: h.summary,
   }));
+}
+
+const bookArt = z.object({
+  id: z.uuid(),
+  sourceId: z.uuid(),
+  path: z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/),
+  title: z.string().trim().min(1).max(200),
+  pdfPage: z.number().int().positive(),
+  bookPage: z.number().int().positive().nullable(),
+  width: z.number().int().min(1).max(10000),
+  height: z.number().int().min(1).max(10000),
+  bytes: z.number().int().min(0).max(5_242_880),
+  entryId: z.uuid().nullable(),
+  queueId: z.uuid().nullable(),
+  /** A small copy for the entry itself (its Library page and stat block). */
+  picture: z.string().max(400_000).nullable(),
+});
+
+/**
+ * Record a picture the importer cut out of a book (the browser already put the file in
+ * Storage) and give it to its entry, unless the entry already has a picture. A queued entry
+ * keeps it until the DM saves it. Returns "duplicate" when this page's picture was already kept.
+ */
+export async function recordBookArt(
+  input: z.input<typeof bookArt>,
+): Promise<{ ok: true } | { duplicate: true } | { error: string }> {
+  const parsed = bookArt.safeParse(input);
+  if (!parsed.success) return { error: "That picture couldn't be kept." };
+  const a = parsed.data;
+  const user = await getUser();
+  if (!user) return { error: "Sign in first." };
+  if (!a.path.startsWith(`${user.id}/${a.sourceId}/`))
+    return { error: "That picture couldn't be kept." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("book_art").insert({
+    id: a.id,
+    source_id: a.sourceId,
+    path: a.path,
+    title: a.title,
+    pdf_page: a.pdfPage,
+    book_page: a.bookPage,
+    width: a.width,
+    height: a.height,
+    bytes: a.bytes,
+    entry_id: a.entryId,
+    queue_id: a.queueId,
+  });
+  if (error)
+    return error.code === "23505"
+      ? { duplicate: true }
+      : { error: error.message };
+  const picture = safeImage(a.picture);
+  if (picture && a.entryId) {
+    const { data: e } = await supabase
+      .from("compendium_entries")
+      .select("data")
+      .eq("id", a.entryId)
+      .single();
+    const data = (e?.data ?? null) as Record<string, unknown> | null;
+    if (data && !safeImage(data.image))
+      await supabase
+        .from("compendium_entries")
+        .update({ data: { ...data, image: picture } as Json })
+        .eq("id", a.entryId);
+  }
+  if (picture && a.queueId) {
+    const { data: q } = await supabase
+      .from("import_queue")
+      .select("reads")
+      .eq("id", a.queueId)
+      .single();
+    const reads = (q?.reads ?? {}) as Record<string, unknown>;
+    if (!safeImage(reads.picture))
+      await supabase
+        .from("import_queue")
+        .update({ reads: { ...reads, picture } as Json })
+        .eq("id", a.queueId);
+  }
+  revalidatePath("/library");
+  return { ok: true };
 }

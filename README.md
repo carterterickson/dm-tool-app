@@ -103,7 +103,7 @@ pnpm dev
 ```
 Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`.
 
-Desktop app: `node scripts/desktop/assemble.mjs`, then `cd desktop && npm ci && npm run dist` (builds for the computer you're on; `npm start` runs it unpackaged). Releases are built by the **Desktop app** workflow in Actions. The hosted version uses Supabase and Vercel; see `.env.example` and `supabase/README.md`. Decisions are in `docs/adr/`.
+Desktop app: `pnpm install --config.node-linker=hoisted`, then `node scripts/desktop/assemble.mjs`, then `cd desktop && npm ci && npm run dist` (builds for the computer you're on; `npm start` runs it unpackaged). Releases are built by the **Desktop app** workflow in Actions. The hosted version uses Supabase and Vercel; see `.env.example` and `supabase/README.md`. Decisions are in `docs/adr/`.
 
 ## License and credits
 DM Tool is free software under the [GNU Affero General Public License v3.0](LICENSE). If you run a changed copy for other people, share your changes the same way.

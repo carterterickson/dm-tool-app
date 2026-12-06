@@ -1,0 +1,30 @@
+| MARSH WYRD
+Large Fey, Neutral Evil
+| AC 15 Initiative +3 (13) |
+HP 85 (10d10 + 30)
+Speed 20 ft., Fly 40 ft. (hover), Swim 30 ft.
+MOD SAVE MOD SAVE MOD SAVE
+STR 16 +3 +3 Dex 12 +1 +4 Con 16 +3 +3
+INT 12 41 41 Wis 14 +2 +5 CHA 18 +4 +4 l
+Skills Deception +7, Stealth +4
+Resistances Cold, Necrotic
+Immunities Poison; Charmed, Poisoned
+Gear Bone Staff
+Senses Darkvision 60 ft.; Passive Perception 12
+Languages Common, Sylvan
+CR 1/2 (XP 100, or 150 in lair; PB +2)
+TRAITS
+Bog Stride. The wyrd ignores difficult terrain made of mud
+or water.
+ACTIONS
+Multiattack. The wyrd makes two Claw attacks.
+Claw. Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Slashing damage.
+Stolen Voice (Recharge 5-6). Wisdom Saving Throw: DC 13, one crea-
+ture the wyrd can see within 30 feet. Failure: The target can't speak until
+the end of its next turn.
+REACTIONS
+Sink. When hit by an attack, the wyrd submerges in mud.
+LEGENDARY ACTIONS
+Legendary Action Uses: 2. Immediately after another creature's turn,
+the wyrd can expend a use to take one of the following actions.
+Lure. The wyrd mimics a voice heard in the last hour.

@@ -1,0 +1,422 @@
+<title>DM Tool Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a chooser page. Three stacked direction sections; each shows the laptop cockpit, a phone lore page and the TV view, scaled to fit. */
+:root{
+  --p-bg:#f3f3f1; --p-surface:#ffffff; --p-text:#1b1c1e; --p-muted:#5f6268; --p-border:#dcdcd8; --p-accent:#3b3f46;
+  --p-font:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --p-bg:#111214; --p-surface:#1a1b1e; --p-text:#ececea; --p-muted:#a2a5ab; --p-border:#2d2f33; --p-accent:#d4d6da; color-scheme:dark}}
+:root[data-theme="dark"]{--p-bg:#111214; --p-surface:#1a1b1e; --p-text:#ececea; --p-muted:#a2a5ab; --p-border:#2d2f33; --p-accent:#d4d6da; color-scheme:dark}
+html,body{background:var(--p-bg);color:var(--p-text)}
+body{font-family:var(--p-font);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font-size:28px;line-height:1.15;margin:0;text-wrap:balance;font-weight:600}
+.lede{color:var(--p-muted);max-width:62ch;margin:8px 0 0}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.seg{display:inline-flex;border:1px solid var(--p-border);border-radius:999px;padding:3px;background:var(--p-surface)}
+.seg button{font:inherit;font-size:13px;border:0;background:transparent;color:var(--p-muted);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--p-accent);color:var(--p-bg)}
+.seg button:focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}
+.note{font-size:13px;color:var(--p-muted)}
+.compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.compare{grid-template-columns:minmax(0,1fr)}}
+.cmp{border:1px solid var(--p-border);border-radius:12px;background:var(--p-surface);padding:14px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit}
+.cmp:hover{border-color:var(--p-muted)}
+.cmp h3{margin:0;font-size:16px}
+.cmp p{margin:0;font-size:13.5px;color:var(--p-muted)}
+.sw{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--p-border)}
+.sw span{flex:1}
+.specimen{height:46px;display:flex;align-items:center;padding:0 12px;border-radius:8px;font-size:22px}
+section.dir{display:flex;flex-direction:column;gap:14px;scroll-margin-top:16px}
+.dir-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.dir-head h2{margin:0;font-size:22px;font-weight:600}
+.dir-head .tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--p-muted);border:1px solid var(--p-border);border-radius:999px;padding:2px 10px}
+.dir-why{margin:0;color:var(--p-muted);max-width:75ch}
+.label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--p-muted);margin:0 0 6px}
+.frame{width:100%;overflow:hidden;border-radius:12px;border:1px solid var(--p-border)}
+.frame>.inner{transform-origin:0 0}
+.frame{max-width:var(--fw)}
+.row2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.row2{grid-template-columns:minmax(0,1fr)}}
+.phone-frame{max-width:360px;border-radius:28px}
+.parked{border-top:1px solid var(--p-border);padding-top:18px;font-size:14px;color:var(--p-muted)}
+.parked ul{margin:6px 0 0;padding-left:18px}
+
+/* ============ MOCK BASE (uses direction tokens) ============ */
+.mock{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+.mock *{box-sizing:border-box}
+.mock .num{font-family:var(--font-num);font-variant-numeric:tabular-nums lining-nums}
+.mock .h{font-family:var(--font-display)}
+.mock .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mock .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:var(--r-pill);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.mock .pill.cond{border-color:var(--warn);color:var(--warn)}
+.mock .pill.conc{border-color:var(--accent);color:var(--accent)}
+.mock kbd{font-family:var(--font-num);font-size:11px;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--muted);background:var(--surface)}
+
+/* cockpit */
+.ck{width:1120px;height:700px;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+.ck-top{display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:var(--line) solid var(--border-strong);background:var(--surface)}
+.ck-title{display:flex;flex-direction:column;min-width:0}
+.ck-title b{font-family:var(--font-display);font-size:19px;font-weight:var(--display-weight);letter-spacing:var(--display-track);text-transform:var(--display-case);line-height:1.15}
+.ck-search{flex:1;display:flex;align-items:center;gap:8px;max-width:420px;margin-left:auto;padding:7px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface-2);color:var(--muted);font-size:13px}
+.ck-search span{flex:1}
+.ck-clock{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--muted);line-height:1.3}
+.ck-clock b{color:var(--text);font-weight:600}
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:var(--r);padding:7px 12px;border:1px solid var(--border);background:var(--surface);color:var(--text);white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn.life{background:var(--life);border-color:var(--life);color:var(--life-text);font-family:var(--font-display);text-transform:var(--display-case);letter-spacing:var(--display-track);font-size:var(--life-size)}
+.ck-body{display:grid;grid-template-columns:220px 1fr 300px;min-height:0}
+.pane{min-height:0;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:12px}
+.pane+.pane{border-left:var(--line) solid var(--border)}
+.pane-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pane-h h4{margin:0;font-family:var(--font-display);font-weight:var(--display-weight);text-transform:var(--display-case);letter-spacing:var(--display-track);font-size:var(--pane-h-size)}
+.rule{height:var(--rule-h);border-top:var(--rule-top);border-bottom:var(--rule-bot)}
+.agenda{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.agenda li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:var(--r);font-size:13.5px}
+.agenda .box{flex:none;width:15px;height:15px;margin-top:2px;border:1.5px solid var(--muted);border-radius:var(--r-box);display:grid;place-items:center;font-size:10px;line-height:1}
+.agenda .done{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--border)}
+.agenda .done .box{background:var(--muted);border-color:var(--muted);color:var(--bg)}
+.agenda .now{background:var(--accent-soft);color:var(--text);font-weight:600}
+.agenda .now .box{border-color:var(--accent);background:var(--accent)}
+.clue{font-size:12.5px;padding:8px 9px;border-radius:var(--r);background:var(--dm-soft);border:1px solid var(--dm-line);display:flex;flex-direction:column;gap:3px}
+.clue .eyebrow{color:var(--dm-only)}
+.pins{display:flex;flex-wrap:wrap;gap:6px}
+.pins .pill{font-size:12px;padding:3px 9px;color:var(--text)}
+
+.init-h{display:flex;align-items:center;gap:10px}
+.init-h .round{font-family:var(--font-display);font-weight:var(--display-weight);text-transform:var(--display-case);letter-spacing:var(--display-track);font-size:var(--pane-h-size)}
+.init-h .sp{flex:1}
+.init{display:flex;flex-direction:column;gap:var(--row-gap);overflow:hidden}
+.irow{display:grid;grid-template-columns:30px 20px minmax(0,1fr) 120px 38px 124px;align-items:center;gap:10px;padding:6px 10px;border-radius:var(--r);border:1px solid transparent;background:var(--row-bg)}
+.irow .ini{font-family:var(--font-num);font-size:15px;font-weight:600;text-align:center;color:var(--muted)}
+.irow .tok{width:18px;height:18px;border-radius:var(--r-token);background:var(--pc);box-shadow:var(--tok-shadow)}
+.irow.foe .tok{background:var(--foe)}
+.irow .nm{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.irow .nm b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irow .nm small{color:var(--muted);font-size:11.5px}
+.hp{display:flex;flex-direction:column;gap:3px}
+.hp .t{font-family:var(--font-num);font-size:12.5px;display:flex;justify-content:space-between;color:var(--muted)}
+.hp .t b{color:var(--text);font-weight:600}
+.bar{height:var(--bar-h);border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden;border:var(--bar-border)}
+.bar i{display:block;height:100%;background:var(--good)}
+.bar i.warn{background:var(--warn)}
+.bar i.bad{background:var(--bad)}
+.ac{font-family:var(--font-num);font-size:13px;text-align:center;border:1px solid var(--border);border-radius:var(--r-shield);padding:1px 0;color:var(--text)}
+.conds{display:flex;gap:4px;flex-wrap:wrap}
+.irow.cur{background:var(--cur-bg);border-color:var(--cur-line);box-shadow:var(--cur-shadow)}
+.irow.cur .ini{color:var(--accent)}
+.irow.down{opacity:.45}
+.irow.down .nm b{text-decoration:line-through}
+.hpinput{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px dashed var(--border);border-radius:var(--r);font-size:13px;color:var(--muted)}
+.hpinput .field{flex:1;font-family:var(--font-num);color:var(--text);background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:5px 8px}
+
+.sb{background:var(--sb-bg);border:var(--sb-border);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.sb .sb-name{font-family:var(--font-display);font-weight:var(--display-weight);font-size:var(--sb-name);color:var(--sb-title);line-height:1.05;text-transform:var(--display-case);letter-spacing:var(--display-track)}
+.sb .sb-sub{font-style:var(--sb-italic);color:var(--muted);font-size:12px}
+.sb .stats{display:grid;grid-template-columns:repeat(6,1fr);text-align:center;gap:2px}
+.sb .stats div{display:flex;flex-direction:column;font-family:var(--font-num);font-size:12px}
+.sb .stats small{font-size:10px;letter-spacing:.06em;color:var(--sb-title);font-weight:700}
+.sb .kv b{color:var(--sb-title)}
+.sb .act b{font-style:var(--sb-italic)}
+.roll{color:var(--accent);font-family:var(--font-num);font-weight:600;border-bottom:1px dotted var(--accent)}
+.dice{display:flex;flex-direction:column;gap:8px;border:1px solid var(--border);border-radius:var(--r);padding:10px;background:var(--surface)}
+.dice-row{display:flex;gap:5px}
+.die{flex:1;text-align:center;font-family:var(--font-num);font-size:12px;padding:5px 0;border:1px solid var(--border);border-radius:var(--r-die);background:var(--surface-2)}
+.result{display:flex;align-items:baseline;gap:10px}
+.result .big{font-family:var(--font-num);font-size:30px;font-weight:700;line-height:1;color:var(--text)}
+.result small{color:var(--muted);font-size:12px}
+.log{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.log span b{color:var(--text);font-family:var(--font-num)}
+
+/* phone */
+.ph{width:360px;height:740px;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.ph-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;font-size:14px;color:var(--accent)}
+.ph-hero{height:150px;margin:0 14px;border-radius:var(--r-lg);background:var(--hero);position:relative;overflow:hidden;border:var(--hero-border)}
+.ph-hero span{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--hero-text);letter-spacing:.06em;text-transform:uppercase}
+.ph-body{padding:14px;display:flex;flex-direction:column;gap:12px}
+.ph-body h2{margin:0;font-family:var(--font-display);font-weight:var(--display-weight);font-size:var(--ph-title);line-height:1.05;text-transform:var(--display-case);letter-spacing:var(--display-track)}
+.ph-body .sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+.ph-body p{margin:0;font-size:15px;line-height:1.5}
+.ph-body p.lead::first-letter{font-family:var(--font-display);float:var(--dropcap-float);font-size:var(--dropcap-size);line-height:.85;padding:var(--dropcap-pad);color:var(--accent)}
+.fields{display:grid;grid-template-columns:62px 1fr;gap:6px 10px;font-size:13.5px}
+.fields dt{color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.fields dd{margin:0}
+.dmbox{border:1px solid var(--dm-line);background:var(--dm-soft);border-radius:var(--r);padding:10px 12px;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.dmbox .eyebrow{color:var(--dm-only);font-weight:700}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links a{font-size:13px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
+.vis{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.tog{width:30px;height:18px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.tog::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--accent-text)}
+
+/* TV */
+.tv{width:960px;height:540px;background:var(--tv-bg);color:var(--tv-text);display:grid;grid-template-columns:1fr 330px;gap:0;font-family:var(--font-body)}
+.tv-main{padding:44px 48px;display:flex;flex-direction:column;justify-content:space-between}
+.tv-main .eyebrow{font-size:18px;color:var(--tv-muted)}
+.tv-main .who{font-family:var(--font-display);font-weight:var(--display-weight);font-size:86px;line-height:.95;text-transform:var(--display-case);letter-spacing:var(--display-track)}
+.tv-main .who em{font-style:normal;color:var(--tv-foe)}
+.tv-main .next{font-size:24px;color:var(--tv-muted)}
+.tv-main .next b{color:var(--tv-text)}
+.tv-list{background:var(--tv-panel);padding:28px 26px;display:flex;flex-direction:column;gap:10px;font-size:20px}
+.tv-list div{display:flex;align-items:center;gap:12px}
+.tv-list i{width:14px;height:14px;border-radius:var(--r-token);background:var(--tv-pc);flex:none}
+.tv-list .f i{background:var(--tv-foe)}
+.tv-list .c{font-weight:700}
+.tv-list .c::after{content:"◂";margin-left:auto;color:var(--tv-foe)}
+.tv-list small{margin-left:auto;font-size:15px;color:var(--tv-muted)}
+
+/* ============ DIRECTION 1: FIELD KIT ============ */
+.d-field{
+  --bg:#f4f5f7;--surface:#ffffff;--surface-2:#eef0f3;--text:#15181d;--muted:#5b6472;--border:#dde1e7;--border-strong:#dde1e7;
+  --accent:#0f6e66;--accent-text:#ffffff;--accent-soft:#d9eeeb;--pc:#2457c5;--foe:#b42318;
+  --dm-only:#9a5806;--dm-soft:#fdf3e1;--dm-line:#f0d6a8;--good:#2f855a;--warn:#b7791f;--bad:#c53030;
+  --life:#15181d;--life-text:#ffffff;
+  --font-display:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--font-body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;--font-num:"IBM Plex Mono",ui-monospace,monospace;
+  --display-weight:600;--display-track:-.01em;--display-case:none;--life-size:13px;--pane-h-size:13.5px;
+  --r:6px;--r-lg:8px;--r-pill:999px;--r-box:3px;--r-token:4px;--r-shield:4px;--r-die:5px;
+  --line:1px;--rule-h:0;--rule-top:0;--rule-bot:0;--row-gap:2px;--row-bg:transparent;--bar-h:5px;--bar-border:0;--tok-shadow:none;
+  --cur-bg:var(--accent-soft);--cur-line:transparent;--cur-shadow:none;
+  --sb-bg:var(--surface);--sb-border:1px solid var(--border);--sb-title:var(--text);--sb-name:17px;--sb-italic:normal;
+  --hero:repeating-linear-gradient(135deg,#dfe4ea 0 10px,#e8ecf0 10px 20px);--hero-border:1px solid var(--border);--hero-text:#5b6472;
+  --ph-title:26px;--dropcap-float:none;--dropcap-size:inherit;--dropcap-pad:0;
+  --tv-bg:#0e1116;--tv-panel:#161a21;--tv-text:#eef1f5;--tv-muted:#8f99a8;--tv-pc:#7aa2ff;--tv-foe:#ff7b72;
+}
+.d-field.dark{
+  --bg:#0e1116;--surface:#161a21;--surface-2:#1e232c;--text:#e8ebf0;--muted:#98a2b3;--border:#2a303b;--border-strong:#2a303b;
+  --accent:#3cc4b4;--accent-text:#04201c;--accent-soft:#123330;--pc:#7aa2ff;--foe:#ff7b72;
+  --dm-only:#f2b84b;--dm-soft:#2a2112;--dm-line:#4a3a1a;--good:#5ccf8f;--warn:#f0b44c;--bad:#ff6b6b;
+  --life:#e8ebf0;--life-text:#0e1116;
+  --hero:repeating-linear-gradient(135deg,#1a1f27 0 10px,#20262f 10px 20px);--hero-text:#98a2b3;
+}
+
+/* ============ DIRECTION 2: GRIMOIRE ============ */
+.d-grim{
+  --bg:#ece6d6;--surface:#f7f2e5;--surface-2:#e4dcc6;--text:#2a2119;--muted:#6b5d4b;--border:#cfc1a1;--border-strong:#a8823a;
+  --accent:#2c6a5a;--accent-text:#f7f2e5;--accent-soft:#d5e2d4;--pc:#2f5e8a;--foe:#8e2f24;
+  --dm-only:#8a5a12;--dm-soft:#f1e2bf;--dm-line:#d7bd84;--good:#3d7a45;--warn:#a06a12;--bad:#9c2f24;
+  --life:#8e2f24;--life-text:#f7f2e5;
+  --font-display:"Alegreya SC",Georgia,serif;--font-body:"Alegreya",Georgia,serif;--font-num:"Alegreya Sans",ui-sans-serif,sans-serif;
+  --display-weight:700;--display-track:.02em;--display-case:none;--life-size:15px;--pane-h-size:16px;
+  --r:3px;--r-lg:4px;--r-pill:3px;--r-box:2px;--r-token:50%;--r-shield:0 0 9px 9px;--r-die:3px;
+  --line:1px;--rule-h:4px;--rule-top:1px solid var(--border-strong);--rule-bot:1px solid var(--border-strong);--row-gap:0;--row-bg:transparent;--bar-h:4px;--bar-border:0;--tok-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--border-strong);
+  --cur-bg:var(--surface);--cur-line:var(--border-strong);--cur-shadow:none;
+  --sb-bg:var(--surface);--sb-border:1px solid var(--border-strong);--sb-title:#7a2a1f;--sb-name:22px;--sb-italic:italic;
+  --hero:radial-gradient(120% 90% at 30% 20%,#d9ccaa 0,#c9b88f 60%,#b6a174 100%);--hero-border:1px solid var(--border-strong);--hero-text:#4e3f2c;
+  --ph-title:30px;--dropcap-float:left;--dropcap-size:46px;--dropcap-pad:4px 6px 0 0;
+  --tv-bg:#15110e;--tv-panel:#211a15;--tv-text:#f1e8d6;--tv-muted:#b3a58e;--tv-pc:#8fb4dc;--tv-foe:#e3907f;
+}
+.d-grim.dark{
+  --bg:#15110e;--surface:#1f1914;--surface-2:#2b231c;--text:#efe6d4;--muted:#b2a48d;--border:#3e3328;--border-strong:#a88a4e;
+  --accent:#86c4ad;--accent-text:#10201b;--accent-soft:#203229;--pc:#8fb4dc;--foe:#e3907f;
+  --dm-only:#e3b860;--dm-soft:#2f2512;--dm-line:#5a4520;--good:#86c98f;--warn:#e0b05a;--bad:#e3907f;
+  --life:#b5463a;--life-text:#fbf3e4;--sb-title:#e3a08f;
+  --hero:radial-gradient(120% 90% at 30% 20%,#3a2f24 0,#2a221a 60%,#1d1813 100%);--hero-text:#b2a48d;
+}
+
+/* ============ DIRECTION 3: BATTLEMAT ============ */
+.d-mat{
+  --bg:#f2f5f3;--surface:#ffffff;--surface-2:#e8eeeb;--text:#17201c;--muted:#53625c;--border:#c5d1cc;--border-strong:#24302c;
+  --accent:#e2560c;--accent-text:#ffffff;--accent-soft:#fde3d2;--pc:#1f55d6;--foe:#d92626;
+  --dm-only:#7a2bc4;--dm-soft:#f1e6fc;--dm-line:#d6bdf3;--good:#16843f;--warn:#c27c0e;--bad:#d92626;
+  --life:#e2560c;--life-text:#ffffff;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;--font-body:"Barlow",ui-sans-serif,system-ui,sans-serif;--font-num:"JetBrains Mono",ui-monospace,monospace;
+  --display-weight:700;--display-track:.03em;--display-case:uppercase;--life-size:16px;--pane-h-size:17px;
+  --r:10px;--r-lg:14px;--r-pill:999px;--r-box:4px;--r-token:50%;--r-shield:6px;--r-die:8px;
+  --line:2px;--rule-h:0;--rule-top:0;--rule-bot:0;--row-gap:4px;--row-bg:var(--surface);--bar-h:8px;--bar-border:1.5px solid var(--border-strong);--tok-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--border-strong);
+  --cur-bg:var(--surface);--cur-line:var(--accent);--cur-shadow:0 0 0 2px var(--accent);
+  --sb-bg:var(--surface);--sb-border:2px solid var(--border-strong);--sb-title:var(--text);--sb-name:24px;--sb-italic:normal;
+  --hero:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,#e6ece9;--hero-border:2px solid var(--border-strong);--hero-text:#24302c;
+  --ph-title:34px;--dropcap-float:none;--dropcap-size:inherit;--dropcap-pad:0;
+  --grid:#d3ddd8;
+  --tv-bg:#172120;--tv-panel:#1f2b29;--tv-text:#f1f6f3;--tv-muted:#9db2aa;--tv-pc:#7fb0ff;--tv-foe:#ff8a80;
+}
+.d-mat.dark{
+  --bg:#1a2422;--surface:#212d2a;--surface-2:#2a3834;--text:#eef4f1;--muted:#a1b4ad;--border:#3a4b46;--border-strong:#c9d8d1;
+  --accent:#ff9a52;--accent-text:#211106;--accent-soft:#3e2a1c;--pc:#7fb0ff;--foe:#ff8a80;
+  --dm-only:#cfa2ff;--dm-soft:#2d2540;--dm-line:#4d3d6b;--good:#78dc9c;--warn:#f2c160;--bad:#ff8a80;
+  --life:#ff9a52;--life-text:#211106;
+  --grid:#25332f;--hero:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,#1d2826;--hero-text:#c9d8d1;
+}
+.d-mat .ck-body,.d-mat.ph{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.d-mat .pane{background:transparent}
+.d-mat .irow{border:1.5px solid var(--border);padding:4px 10px}
+.d-mat .irow.cur{border-color:var(--accent)}
+.d-mat .agenda li{background:var(--surface);border:1.5px solid var(--border)}
+.d-mat .agenda .now{border-color:var(--accent)}
+.d-mat .tv{background-image:linear-gradient(#22302d 1px,transparent 1px),linear-gradient(90deg,#22302d 1px,transparent 1px);background-size:40px 40px}
+.d-grim .agenda li{border-radius:0}
+.d-grim .irow{border-bottom:1px solid var(--border);border-radius:0}
+.d-grim .irow.cur{border:1px solid var(--border-strong)}
+.d-grim .pane-h h4,.d-grim .init-h .round{color:var(--sb-title)}
+.d-grim .tv-main .who{font-size:80px}
+@media (prefers-reduced-motion:no-preference){.frame>.inner{transition:transform .15s ease}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Pick the DM tool's look</h1>
+    <p class="lede">Three directions, same screens and sample content, so only the look changes. Each shows the laptop cockpit mid-combat, a lore page on a phone, and the players' TV view. Flip light and dark to check both.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Mockup theme">
+        <button type="button" id="m-system" data-mode="system">Match my device</button>
+        <button type="button" id="m-light" data-mode="light">Light</button>
+        <button type="button" id="m-dark" data-mode="dark">Dark</button>
+      </div>
+      <span class="note">All screens are concepts with sample data. Nothing here is final.</span>
+    </div>
+  </header>
+
+  <div class="compare" id="compare"></div>
+  <div id="dirs" style="display:flex;flex-direction:column;gap:56px"></div>
+
+  <div class="parked">
+    <b>Not shown yet</b>
+    <ul>
+      <li>Table mode (dimmer, bigger text) is a toggle on top of whichever look wins.</li>
+      <li>Battle maps and fog on the TV come in M4; the TV frame here shows only initiative.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const DIRS=[
+ {id:"field",cls:"d-field",name:"Field Kit",tag:"Quiet pro tool",
+  why:"Calm and dense, like a good spreadsheet or code editor. Numbers line up, nothing decorates. The world's flavor comes from your content, not the chrome. Easiest to read fast mid-combat.",
+  sw:["#f4f5f7","#ffffff","#0f6e66","#2457c5","#b42318","#15181d"],spec:'<span style="font-family:IBM Plex Sans;font-weight:600">Gullwatch Bridge</span> <span style="font-family:IBM Plex Mono;font-size:16px;margin-left:10px;opacity:.7">41/65</span>'},
+ {id:"grim",cls:"d-grim",name:"Grimoire",tag:"Old-book fantasy",
+  why:"Feels like a well-kept campaign journal. Small-caps headings, gilt rules, stat blocks in the classic book style, a drop cap on lore pages. Most atmosphere; slightly less dense.",
+  sw:["#ece6d6","#f7f2e5","#2c6a5a","#a8823a","#8e2f24","#2a2119"],spec:'<span style="font-family:Alegreya SC;font-weight:700">Gullwatch Bridge</span> <span style="font-family:Alegreya Sans;font-size:16px;margin-left:10px;opacity:.7">41/65</span>'},
+ {id:"mat",cls:"d-mat",name:"Battlemat",tag:"Your table, digitized",
+  why:"Built from your gridded whiteboard: faint grid, marker colors (blue for the party, red for foes, orange for action), chunky borders and bold condensed type. Most game-like and loudest; reads well from across a table.",
+  sw:["#f2f5f3","#ffffff","#e2560c","#1f55d6","#d92626","#7a2bc4"],spec:'<span style="font-family:Barlow Condensed;font-weight:700;text-transform:uppercase;letter-spacing:.03em">Gullwatch Bridge</span> <span style="font-family:JetBrains Mono;font-size:15px;margin-left:10px;opacity:.7">41/65</span>'}
+];
+
+const party=[
+ [21,"Kaelen","Rogue 5",31,38,15,[],0],
+ [18,"Bandit Captain","CR 2 · humanoid",41,65,15,[],1,"cur"],
+ [16,"Brother Aldo","Cleric 5",27,27,18,[["conc","Bless"]],0],
+ [14,"Bandit 1","CR 1/8",11,11,12,[],1],
+ [14,"Bandit 2","CR 1/8",3,11,12,[["cond","Prone"]],1],
+ [12,"Mira","Wizard 5",9,22,12,[["cond","Frightened · 2 rd"]],0],
+ [10,"Thorn","Barbarian 5",44,52,14,[["conc","Raging"]],0],
+ [9,"Pell","Bard 5",24,30,14,[],0],
+ [7,"Bandit 3","CR 1/8",0,11,12,[],1,"down"],
+ [5,"Oska","Ranger 5",33,36,15,[],0]
+];
+function hpClass(h,m){const r=h/m;return r>.5?"":r>.25?"warn":"bad"}
+function initRows(){return party.map(p=>{const[ini,n,s,h,m,ac,cs,foe,st]=p;
+ return `<div class="irow ${foe?"foe":""} ${st||""}"><span class="ini">${ini}</span><span class="tok"></span>
+ <span class="nm"><b>${n}</b><small>${s}</small></span>
+ <span class="hp"><span class="t"><b>${h}</b><span>/ ${m}</span></span><span class="bar"><i class="${hpClass(h,m)}" style="width:${Math.max(0,h/m*100)}%"></i></span></span>
+ <span class="ac" title="Armor class">${ac}</span>
+ <span class="conds">${cs.map(c=>`<span class="pill ${c[0]}">${c[1]}</span>`).join("")}</span></div>`}).join("")}
+
+function cockpit(){return `<div class="ck">
+ <div class="ck-top">
+  <div class="ck-title"><span class="eyebrow">The Salt Crown · Session 14</span><b>Ambush at Gullwatch Bridge</b></div>
+  <div class="ck-search"><span>Search notes, rules, NPCs…</span><kbd>/</kbd></div>
+  <div class="ck-clock"><span><b class="num">1:42</b> at the table</span><span>Day 3 · Dusk</span></div>
+  <button class="btn life">Off-script</button>
+ </div>
+ <div class="ck-body">
+  <div class="pane">
+   <div class="pane-h"><h4>Tonight</h4><span class="eyebrow">3 of 6</span></div>
+   <div class="rule"></div>
+   <ul class="agenda">
+    <li class="done"><span class="box">✓</span>Recap session 13</li>
+    <li class="done"><span class="box">✓</span>Saltmere market</li>
+    <li class="done"><span class="box">✓</span>Vessa's warning</li>
+    <li class="now"><span class="box"></span>Ambush at Gullwatch Bridge</li>
+    <li><span class="box"></span>The captain's letter</li>
+    <li><span class="box"></span>Cliffhanger: black sails</li>
+   </ul>
+   <div class="clue"><span class="eyebrow">Clue to reveal</span>The captain carries a letter signed only "T." It names the harbor.</div>
+   <div class="pane-h"><h4>Pinned</h4></div>
+   <div class="pins"><span class="pill">Mother Vessa</span><span class="pill">Bridge map</span><span class="pill">Frightened</span><span class="pill">Bandit</span></div>
+  </div>
+  <div class="pane">
+   <div class="init-h"><span class="round">Round 3</span><span class="eyebrow">10 in fight</span><span class="sp"></span><button class="btn">Prev</button><button class="btn primary">Next turn <kbd style="margin-left:4px;background:transparent;color:inherit;border-color:currentColor">N</kbd></button></div>
+   <div class="init">${initRows()}</div>
+   <div class="hpinput"><span>Bandit Captain</span><span class="field">-14 slashing</span><span>Enter to apply</span></div>
+  </div>
+  <div class="pane">
+   <div class="sb">
+    <span class="sb-name">Bandit Captain</span>
+    <span class="sb-sub">Medium humanoid, any non-lawful</span>
+    <div class="rule"></div>
+    <span class="kv"><b>AC</b> 15 · <b>HP</b> 65 · <b>Speed</b> 30 ft.</span>
+    <div class="stats"><div><small>STR</small>15 +2</div><div><small>DEX</small>16 +3</div><div><small>CON</small>14 +2</div><div><small>INT</small>14 +2</div><div><small>WIS</small>11 +0</div><div><small>CHA</small>14 +2</div></div>
+    <div class="rule"></div>
+    <span class="act"><b>Multiattack.</b> Two scimitar attacks and one dagger attack.</span>
+    <span class="act"><b>Scimitar.</b> <span class="roll">+5</span> to hit, <span class="roll">1d6+3</span> slashing.</span>
+    <span class="act"><b>Parry.</b> Reaction: +2 AC against one melee hit.</span>
+   </div>
+   <div class="dice">
+    <div class="dice-row"><span class="die">d4</span><span class="die">d6</span><span class="die">d8</span><span class="die">d10</span><span class="die">d12</span><span class="die">d20</span></div>
+    <div class="result"><span class="big">17</span><small>Scimitar vs Mira · d20 (12) + 5</small></div>
+    <div class="log"><span>Dagger vs Thorn <b>9</b> miss</span><span>Mira, WIS save <b>8</b> fail</span><span class="eyebrow" style="margin-top:2px">Secret rolls stay off the TV</span></div>
+   </div>
+  </div>
+ </div></div>`}
+
+function phone(){return `<div class="ph">
+ <div class="ph-bar"><span>‹ Lore</span><span class="eyebrow">NPC</span><span>Edit</span></div>
+ <div class="ph-hero"><span>Portrait goes here</span></div>
+ <div class="ph-body">
+  <div><h2>Mother Vessa</h2><div class="sub">Harbormaster of Saltmere · ally, for now</div></div>
+  <p class="lead">Vessa has run the Saltmere docks for thirty years. She knows every ship by its creak and every captain by their debts.</p>
+  <dl class="fields"><dt>Wants</dt><dd>Keep the harbor neutral</dd><dt>Fears</dt><dd>The black-sail fleet</dd><dt>Voice</dt><dd>Low, slow, calls everyone "pup"</dd></dl>
+  <div class="dmbox"><span class="eyebrow">DM only</span>She sold the harbor charts to the black sails. Reveal if the party searches her office.</div>
+  <div class="links"><a>Saltmere Harbor</a><a>The Tidemother</a><a>Captain Dray</a><a>Sessions 4, 9, 13</a></div>
+  <div class="vis"><span class="tog"></span>Players can see this page (not the DM-only part)</div>
+ </div></div>`}
+
+function tv(){return `<div class="tv">
+ <div class="tv-main">
+  <div class="eyebrow">Round 3 · Gullwatch Bridge</div>
+  <div><div class="eyebrow" style="font-size:22px;margin-bottom:8px">Up now</div><div class="who"><em>Bandit Captain</em></div></div>
+  <div class="next">On deck: <b>Brother Aldo</b>, then Bandit 1</div>
+ </div>
+ <div class="tv-list">
+  <div><i></i>Kaelen</div>
+  <div class="f c"><i></i>Bandit Captain</div>
+  <div><i></i>Brother Aldo</div>
+  <div class="f"><i></i>Bandit 1</div>
+  <div class="f"><i></i>Bandit 2<small>Bloodied</small></div>
+  <div><i></i>Mira<small>Frightened</small></div>
+  <div><i></i>Thorn</div>
+  <div><i></i>Pell</div>
+  <div><i></i>Oska</div>
+ </div></div>`}
+
+const cmp=document.getElementById("compare"),dirs=document.getElementById("dirs");
+DIRS.forEach((d,i)=>{
+ cmp.insertAdjacentHTML("beforeend",`<a class="cmp" href="#${d.id}"><h3>${i+1}. ${d.name}</h3><p>${d.tag}</p>
+  <div class="sw">${d.sw.map(c=>`<span style="background:${c}"></span>`).join("")}</div>
+  <div class="specimen mock ${d.cls}" data-mock style="background:var(--surface);color:var(--text);border:1px solid var(--border)">${d.spec}</div></a>`);
+ dirs.insertAdjacentHTML("beforeend",`<section class="dir" id="${d.id}">
+  <div class="dir-head"><h2>${i+1}. ${d.name}</h2><span class="tag">${d.tag}</span></div>
+  <p class="dir-why">${d.why}</p>
+  <div><p class="label">Laptop · table cockpit · concept</p><div class="frame" data-w="1120" data-h="700"><div class="inner mock ${d.cls}" data-mock>${cockpit()}</div></div></div>
+  <div class="row2">
+   <div><p class="label">Phone · lore page · concept</p><div class="frame phone-frame" data-w="360" data-h="740"><div class="inner mock ${d.cls}" data-mock>${phone()}</div></div></div>
+   <div><p class="label">TV · players see this · always dark · concept</p><div class="frame" data-w="960" data-h="540"><div class="inner mock ${d.cls}" data-mock>${tv()}</div></div></div>
+  </div></section>`);
+});
+
+function fit(){document.querySelectorAll(".frame").forEach(f=>{const w=+f.dataset.w,h=+f.dataset.h,s=Math.min(1,f.clientWidth/w);const inn=f.firstElementChild;f.style.setProperty('--fw',w+'px');inn.style.width=w+"px";inn.style.transform=`scale(${s})`;f.style.height=(h*s)+"px"})}
+new ResizeObserver(fit).observe(document.body);fit();
+
+let mode="system";try{mode=localStorage.getItem("dmlook-mode")||"system"}catch(e){}
+const mq=matchMedia("(prefers-color-scheme: dark)");
+function hostDark(){const t=document.documentElement.dataset.theme;return t?t==="dark":mq.matches}
+function apply(){const dark=mode==="dark"||(mode==="system"&&hostDark());
+ document.querySelectorAll("[data-mock]").forEach(m=>m.classList.toggle("dark",dark));
+ document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)))}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;try{localStorage.setItem("dmlook-mode",mode)}catch(e){}apply()}));
+mq.addEventListener("change",apply);new MutationObserver(apply).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});apply();
+</script>

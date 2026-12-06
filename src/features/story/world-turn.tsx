@@ -1,0 +1,124 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { button, buttonQuiet, input } from "@/components/ui/styles";
+import { flavorEvent } from "@/features/ai/brainstorm";
+import { applyWorldTurn } from "./actions";
+import { ELAPSED, proposeWorldTurn, type Elapsed, type Proposal, type WorldInput } from "./living";
+
+type Choice = Proposal & { keep: boolean; asRumor: boolean; secret: boolean };
+
+/** World turn wizard (T-07.04.01–03): pick elapsed time, roll, approve/edit/reject, apply. */
+export function WorldTurn({ worldId, campaignId, input: world, preview, flavor }: { worldId: string; campaignId: string; input: WorldInput; preview?: boolean; flavor?: boolean }) {
+  const [ideas, setIdeas] = useState<Record<string, string[] | string>>({});
+  const [flavoring, startFlavor] = useTransition();
+  const askFlavor = (c: Choice) =>
+    startFlavor(async () => {
+      const r = await flavorEvent({ worldId, campaignId, text: c.text, source: c.sourceName });
+      setIdeas((x) => ({ ...x, [c.key]: r.ok ? r.options : r.error }));
+    });
+  const [elapsed, setElapsed] = useState<Elapsed>("weeks");
+  const [when, setWhen] = useState("");
+  const [seed, setSeed] = useState<number | null>(preview ? 7 : null);
+  const [edits, setEdits] = useState<Record<string, Partial<Choice>>>({});
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<string | null>(null);
+
+  const proposals = useMemo(() => (seed === null ? [] : proposeWorldTurn(world, elapsed, seed)), [world, elapsed, seed]);
+  const choices: Choice[] = proposals.map((p) => ({ ...p, keep: true, asRumor: p.rumor, secret: false, ...edits[p.key] }));
+  const set = (key: string, patch: Partial<Choice>) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...patch } }));
+  const nothing = world.factions.length + world.fronts.length + world.situations.length + world.clocks.length + (world.npcs?.length ?? 0) === 0;
+
+  function apply() {
+    const events = choices.filter((c) => c.keep).map((c) => ({ text: c.text, source: c.source && /^[0-9a-f-]{36}$/.test(c.source) ? c.source : null, effects: c.effects, rumor: c.asRumor && !c.secret, secret: c.secret }));
+    if (preview) {
+      setResult(`Preview: would save ${events.length} events.`);
+      return;
+    }
+    start(async () => {
+      const r = await applyWorldTurn({ worldId, campaignId, when, events });
+      setResult(`World turn ${r.turn} saved: ${r.count} events.`);
+      setSeed(null);
+      setEdits({});
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Time since last session
+          <select value={elapsed} onChange={(e) => { setElapsed(e.target.value as Elapsed); setEdits({}); }} className={input}>
+            {ELAPSED.map((e) => (
+              <option key={e.key} value={e.key}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          In-world date (optional)
+          <input value={when} onChange={(e) => setWhen(e.target.value)} maxLength={120} placeholder="e.g. 3rd of Highsun" className={input} />
+        </label>
+        <button type="button" disabled={nothing} onClick={() => { setSeed(Math.floor(Math.random() * 1e9)); setEdits({}); setResult(null); }} className={buttonQuiet}>
+          {seed === null ? "Roll the world turn" : "Reroll"}
+        </button>
+      </div>
+      {nothing && <p className="text-sm text-muted">Add a faction, front, situation or clock first. Factions need a goal clock to make progress.</p>}
+      {seed !== null && choices.length === 0 && <p className="text-sm text-muted">Quiet stretch: nothing moved this time.</p>}
+      {choices.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="Proposed events">
+          {choices.map((c) => (
+            <li key={c.key} className={`flex flex-col gap-2 rounded-md border p-2 ${c.keep ? "border-border" : "border-dashed border-border opacity-60"}`}>
+              <div className="flex items-start gap-2">
+                <input type="checkbox" checked={c.keep} onChange={(e) => set(c.key, { keep: e.target.checked })} aria-label={`Keep: ${c.text}`} className="mt-3 size-5 shrink-0 accent-[var(--color-accent)]" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <input value={c.text} onChange={(e) => set(c.key, { text: e.target.value })} maxLength={200} aria-label={`Event from ${c.sourceName}`} className={`${input} min-h-9 text-sm`} />
+                  <span className="text-xs text-muted">
+                    {c.sourceName} · {c.roll}
+                    {c.effects.map((fx, i) => (
+                      <span key={i} className="text-accent"> · {fx.kind === "tick" ? `tick +${fx.by}` : fx.kind === "portent" ? "portent advances" : fx.kind === "field" ? (fx.values.whereabouts ? "moves" : "next move done") : fx.status}</span>
+                    ))}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 pl-7 text-xs">
+                <label className="flex items-center gap-1">
+                  <input type="checkbox" checked={c.asRumor && !c.secret} disabled={c.secret} onChange={(e) => set(c.key, { asRumor: e.target.checked })} /> Turn into a rumor
+                </label>
+                <label className="flex items-center gap-1 text-dm-only">
+                  <input type="checkbox" checked={c.secret} onChange={(e) => set(c.key, { secret: e.target.checked })} /> Keep secret
+                </label>
+              </div>
+              {flavor && (
+                <div className="flex flex-col gap-1 pl-7">
+                  <button type="button" onClick={() => askFlavor(c)} disabled={flavoring} className="self-start text-xs text-accent hover:underline disabled:opacity-50">
+                    {flavoring ? "Writing…" : "AI flavor: 3 ways to say it"}
+                  </button>
+                  {typeof ideas[c.key] === "string" && <p role="alert" className="text-xs text-bad">{ideas[c.key]}</p>}
+                  {Array.isArray(ideas[c.key]) && (
+                    <ul className="flex flex-col gap-1" aria-label={`Flavor for ${c.sourceName}`}>
+                      {(ideas[c.key] as string[]).map((o, i) => (
+                        <li key={i}>
+                          <button type="button" onClick={() => { set(c.key, { text: o }); setIdeas((x) => ({ ...x, [c.key]: [] })); }} className="w-full rounded border border-dashed border-border px-2 py-1 text-left text-xs hover:bg-accent-soft">
+                            {o}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {choices.length > 0 && (
+        <button type="button" onClick={apply} disabled={pending || !choices.some((c) => c.keep)} className={`${button} self-start`}>
+          {pending ? "Saving…" : `Approve ${choices.filter((c) => c.keep).length} events`}
+        </button>
+      )}
+      {result && <p role="status" className="text-sm text-good">{result}</p>}
+    </div>
+  );
+}

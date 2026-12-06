@@ -1,0 +1,681 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { MentionTextarea } from "@/features/lore/mention-textarea";
+import type { SearchEntry } from "@/features/lore/search";
+import { Markdown } from "@/lib/markdown";
+import { makeResolver } from "@/features/lore/resolver";
+import { savePrep, setPrepMeta } from "./actions";
+import { PrepTimer } from "./clocks";
+import Link from "next/link";
+import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
+import { npcCardAi } from "@/features/ai/npc-card";
+import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
+import type { NpcOption } from "./npc-cards";
+import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-kinds";
+import { newId, pace, prepScore, PREP_GOAL_MINUTES, STEP_GUIDE, stepMinutes, stepScore, type Prep, type PrepMeta, type PrepSection } from "./prep";
+
+/**
+ * The prep checklist (F-04.03): 12 guided steps with a time budget each (Carter, Dec 4), each item a line of Markdown with @-links,
+ * a "ready" checkbox, reorder and remove. Autosaves a second after the last change.
+ * The prep page shows it as steps (Verdigris prep A + B, Carter Dec 2): a list of the steps with
+ * what's in each, one step open to edit with Back and Next, and a progress rail.
+ * `compact` is the cockpit agenda view (T-04.03.06): tick items, no editing.
+ */
+export function PrepSheet({
+  sessionId,
+  worldId,
+  initial,
+  index,
+  compact = false,
+  onSave = savePrep,
+  onMeta = setPrepMeta,
+  value,
+  onChange,
+  rail,
+  top,
+  ai,
+  suggest,
+  reference,
+  npcs,
+  npcAi,
+}: {
+  sessionId: string;
+  worldId: string;
+  initial: Prep;
+  index: SearchEntry[];
+  compact?: boolean;
+  onSave?: (id: string, prep: Prep) => Promise<unknown>;
+  onMeta?: (id: string, meta: PrepMeta) => Promise<unknown>;
+  /** Cockpit: the parent owns the prep so its Now card sees ticks straight away. */
+  value?: Prep;
+  onChange?: (prep: Prep) => void;
+  /** Prep page: cards under Progress in the right rail (attendance, renown). */
+  rail?: ReactNode;
+  /** Prep page: shown above the steps (three-clue warnings). */
+  top?: ReactNode;
+  /** Prep page: lines from the Character Arcs sheet and Faction tracker, shown under a step's How box. */
+  reference?: Record<string, PrepReference>;
+  /** Prep page: AI Suggest runs for this campaign when `ai.ready`; otherwise `ai.why` explains. */
+  ai?: { campaignId: string; ready: boolean; why?: string };
+  /** Dev previews: a stand-in for the AI call. */
+  suggest?: Suggest;
+  /** Prep page: NPCs for the NPC-card step, suggested ones first. */
+  npcs?: NpcOption[];
+  /** Dev previews: a stand-in for the NPC card's AI. */
+  npcAi?: NpcCardAiCall;
+}) {
+  const [own, setOwn] = useState(initial);
+  const runSuggest: Suggest | undefined =
+    suggest ?? (ai?.ready ? (req) => suggestPrep({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
+  const aiWhy = ai && !ai.ready ? (ai.why ?? "AI is unavailable.") : undefined;
+  const runNpcAi: NpcCardAiCall | undefined = npcAi ?? (ai?.ready ? (req) => npcCardAi({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
+  const prep = value ?? own;
+  const setPrep = onChange ?? setOwn;
+  const [status, setStatus] = useState<"saved" | "saving" | "dirty" | "error">("saved");
+  const [spent, setSpent] = useState<number | null>(null);
+  const [, start] = useTransition();
+  const first = useRef(true);
+  const resolve = makeResolver(worldId, index);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const t = setTimeout(() => {
+      start(async () => {
+        setStatus("saving");
+        try {
+          await onSave(sessionId, prep);
+          setStatus("saved");
+        } catch {
+          setStatus("error");
+        }
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [prep, sessionId, onSave]);
+
+  const update = (fn: (p: Prep) => void) => {
+    const next = structuredClone(prep);
+    fn(next);
+    setStatus("dirty");
+    setPrep(next);
+  };
+  const score = prepScore(prep);
+  const saveText = status === "saving" ? "Saving…" : status === "dirty" ? "Unsaved" : status === "error" ? "Couldn't save. Retrying on next change." : "Saved";
+
+  if (!compact)
+    return (
+      <StepsView
+        prep={prep}
+        update={update}
+        resolve={resolve}
+        worldId={worldId}
+        index={index}
+        saveText={saveText}
+        saveError={status === "error"}
+        timer={<PrepTimer sessionId={sessionId} initial={initial.prepSeconds} goalMinutes={PREP_GOAL_MINUTES} onSave={onMeta} onMinutes={setSpent} />}
+        spent={spent}
+        rail={rail}
+        top={top}
+        suggest={runSuggest}
+        aiWhy={aiWhy}
+        reference={reference}
+        npcs={npcs}
+        npcAi={runNpcAi}
+      />
+    );
+
+  return (
+    <section aria-label={compact ? "Agenda" : "Prep sheet"} className="flex flex-col gap-3">
+      {!compact && (
+        <div className="print:hidden">
+          <PrepTimer sessionId={sessionId} initial={initial.prepSeconds} onSave={onMeta} />
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-muted">
+          {score.done}/{score.total} ready
+        </span>
+        <span role="status" className={`print:hidden ${status === "error" ? "text-bad" : "text-muted"}`}>
+          {saveText}
+        </span>
+      </div>
+      {prep.sections.map((sec, si) =>
+        (sec.hidden || sec.items.length === 0) && compact ? null : (
+          <div key={sec.key} className={`flex flex-col gap-1 break-inside-avoid ${sec.hidden ? "opacity-50 print:hidden" : ""}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">{sec.title}</h3>
+              {!compact && (
+                <button
+                  type="button"
+                  className="text-xs text-muted hover:underline print:hidden"
+                  onClick={() => update((p) => void (p.sections[si].hidden = !p.sections[si].hidden))}
+                >
+                  {sec.hidden ? "Show" : "Hide"}
+                </button>
+              )}
+            </div>
+            {!compact && !sec.hidden && sec.items.length === 0 && <p className="text-xs text-muted">{sec.hint}</p>}
+            {!sec.hidden && (
+              <ul className="flex flex-col gap-1">
+                {sec.items.map((it, ii) => (
+                  <li key={it.id} className="group flex items-start gap-2 rounded-md px-1 py-1 hover:bg-surface-2">
+                    <input
+                      type="checkbox"
+                      checked={it.done}
+                      aria-label={`Ready: ${it.text.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1")}`}
+                      onChange={() => update((p) => void (p.sections[si].items[ii].done = !it.done))}
+                      className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
+                    />
+                    <div className={`min-w-0 flex-1 text-sm ${it.done && compact ? "text-muted line-through" : ""}`}>
+                      <Markdown text={it.text} resolve={resolve} />
+                    </div>
+                    {!compact && (
+                      <span className="flex shrink-0 gap-1 text-xs text-muted print:hidden sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                        <button type="button" aria-label="Move up" disabled={ii === 0} onClick={() => update((p) => swap(p.sections[si].items, ii, ii - 1))} className="px-1">
+                          ↑
+                        </button>
+                        <button type="button" aria-label="Move down" disabled={ii === sec.items.length - 1} onClick={() => update((p) => swap(p.sections[si].items, ii, ii + 1))} className="px-1">
+                          ↓
+                        </button>
+                        <button type="button" aria-label="Remove" onClick={() => update((p) => void p.sections[si].items.splice(ii, 1))} className="px-1">
+                          ✕
+                        </button>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!compact && !sec.hidden && <AddItem worldId={worldId} index={index} label={sec.title} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />}
+          </div>
+        ),
+      )}
+    </section>
+  );
+}
+
+const plain = (t: string) => t.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#>]/g, "");
+const panel = "rounded-xl border border-border bg-surface";
+
+/** The prep page's steps: list (A), one step open to edit (B), progress rail. */
+function StepsView({
+  prep,
+  update,
+  resolve,
+  worldId,
+  index,
+  saveText,
+  saveError,
+  timer,
+  spent,
+  rail,
+  top,
+  suggest,
+  aiWhy,
+  reference,
+  npcs,
+  npcAi,
+}: {
+  prep: Prep;
+  update: (fn: (p: Prep) => void) => void;
+  resolve: ReturnType<typeof makeResolver>;
+  worldId: string;
+  index: SearchEntry[];
+  saveText: string;
+  saveError: boolean;
+  timer: ReactNode;
+  /** Minutes on the prep timer, once it has been started. */
+  spent?: number | null;
+  rail?: ReactNode;
+  top?: ReactNode;
+  suggest?: Suggest;
+  aiWhy?: string;
+  reference?: Record<string, PrepReference>;
+  npcs?: NpcOption[];
+  npcAi?: NpcCardAiCall;
+}) {
+  const sections = prep.sections;
+  const ready = (s: PrepSection) => !s.hidden && s.items.length > 0 && s.items.every((i) => i.done);
+  const [open, setOpen] = useState(() => {
+    const i = sections.findIndex((s) => !s.hidden && !ready(s));
+    return i < 0 ? 0 : i;
+  });
+  const si = Math.min(open, sections.length - 1);
+  const sec = sections[si];
+  const editor = useRef<HTMLElement>(null);
+  const steps = stepScore(prep);
+  const items = prepScore(prep);
+  const pct = steps.total ? Math.round((steps.done / steps.total) * 100) : 0;
+
+  const go = (i: number, scroll: boolean) => {
+    setOpen(i);
+    // Phones show the editor under the list: bring it into view.
+    if (scroll && !window.matchMedia("(min-width: 1024px)").matches)
+      requestAnimationFrame(() => editor.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+  const prev = si > 0 ? si - 1 : null;
+  const next = si < sections.length - 1 ? si + 1 : null;
+  const guide = STEP_GUIDE[sec.key];
+  // No pace line until a minute has passed: at 0 every later step would read as "ahead".
+  const where = !spent ? null : pace(sections, si, spent);
+
+  return (
+    <div className="flex flex-col gap-4">
+      {top}
+      {timer && (
+        <div className={`${panel} flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 print:hidden`}>
+          <p className="text-sm">
+            <span className="font-semibold">Prep in 75 minutes.</span> <span className="text-muted">Start the timer and each step tells you if you&rsquo;re on pace.</span>
+          </p>
+          <div className="sm:ml-auto">{timer}</div>
+        </div>
+      )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 print:hidden lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+          <nav aria-label="Prep steps" className={`${panel} p-1.5`}>
+            <ol className="flex flex-col">
+              {sections.map((s, i) => {
+                const summary = s.items.map((it) => plain(it.text)).join(" · ");
+                return (
+                  <li key={s.key}>
+                    <button
+                      type="button"
+                      onClick={() => go(i, true)}
+                      aria-label={`${s.title}${ready(s) ? ", ready" : s.hidden ? ", hidden" : ""}`}
+                      aria-describedby={`prep-sum-${s.key}`}
+                      aria-current={i === si ? "step" : undefined}
+                      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left ${i === si ? "bg-accent-soft" : "hover:bg-surface-2"} ${s.hidden ? "opacity-50" : ""}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] text-[11px] font-bold ${ready(s) ? "border-accent bg-accent text-accent-text" : "border-muted text-muted"}`}
+                      >
+                        {ready(s) ? "✓" : ""}
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className={`text-sm ${i === si ? "font-semibold" : "font-medium"}`}>
+                          {s.title}
+                        </span>
+                        <span id={`prep-sum-${s.key}`} className="line-clamp-1 text-xs text-muted">{s.hidden ? "Hidden" : summary || "Not started"}</span>
+                      </span>
+                      {stepMinutes(s.key) > 0 && (
+                        <span className="ml-auto shrink-0 pt-0.5 font-mono text-xs text-muted tabular-nums">{stepMinutes(s.key)}m</span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <section ref={editor} aria-labelledby="prep-step-h" className={`${panel} flex scroll-mt-20 flex-col gap-3 p-4 sm:p-5`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="eyebrow">
+                  Step {si + 1} of {sections.length}
+                  {guide && ` · ${guide.minutes} minutes`}
+                </p>
+                <h3 id="prep-step-h" className="text-xl font-semibold tracking-tight">
+                  {sec.title}
+                </h3>
+                <p className="text-sm text-muted">{sec.hint}</p>
+                {where && guide && (
+                  <p role="status" aria-label="Prep pace" className={`mt-1 text-xs font-medium ${where.behind ? "text-warn" : "text-good"}`}>
+                    {where.behind ? `${where.behind} min behind. Good enough is fine.` : where.ahead ? `${where.ahead} min ahead` : "On pace"}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="shrink-0 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text"
+                onClick={() => update((p) => void (p.sections[si].hidden = !p.sections[si].hidden))}
+              >
+                {sec.hidden ? "Show step" : "Hide step"}
+              </button>
+            </div>
+            {sec.hidden ? (
+              <p className="text-sm text-muted">Hidden from the checklist, the cockpit agenda and the printout.</p>
+            ) : (
+              <>
+                {guide && (
+                  <div className="rounded-lg bg-surface-2 px-3 py-2 text-sm">
+                    <p className="text-xs font-semibold text-muted">How</p>
+                    <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4">
+                      {guide.how.map((h) => (
+                        <li key={h}>{h}</li>
+                      ))}
+                    </ul>
+                    {sec.key === "idea_shelf" && (
+                      <Link href={`/w/${worldId}/inbox`} className="mt-1.5 inline-block text-sm font-medium text-accent underline-offset-2 hover:underline">
+                        Open your Inbox
+                      </Link>
+                    )}
+                  </div>
+                )}
+                {reference?.[sec.key] && <ReferenceBox r={reference[sec.key]} />}
+                {sec.items.length > 0 && (
+                  <p className="text-xs font-medium text-muted">Checklist · tick each item once it&rsquo;s ready</p>
+                )}
+                {sec.items.length > 0 && (
+                  <ul aria-label={`${sec.title} checklist`} className="flex flex-col gap-1">
+                    {sec.items.map((it, ii) => (
+                      <ItemRow
+                        key={it.id}
+                        text={it.text}
+                        done={it.done}
+                        resolve={resolve}
+                        first={ii === 0}
+                        last={ii === sec.items.length - 1}
+                        onToggle={() => update((p) => void (p.sections[si].items[ii].done = !it.done))}
+                        onUp={() => update((p) => swap(p.sections[si].items, ii, ii - 1))}
+                        onDown={() => update((p) => swap(p.sections[si].items, ii, ii + 1))}
+                        onRemove={() => update((p) => void p.sections[si].items.splice(ii, 1))}
+                      />
+                    ))}
+                  </ul>
+                )}
+                {sec.key === "npcs" && npcs && (
+                  <NpcCardBuilder npcs={npcs} ai={npcAi} aiWhy={aiWhy} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />
+                )}
+                <AddItem
+                  key={sec.key}
+                  worldId={worldId}
+                  index={index}
+                  label={sec.title}
+                  template={guide?.template}
+                  onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
+                />
+                {(suggest || aiWhy) && (
+                  <SuggestPanel
+                    key={`suggest-${sec.key}`}
+                    suggest={suggest}
+                    why={aiWhy}
+                    step={{ key: sec.key, title: sec.title, items: sec.items.map((i) => i.text) }}
+                    others={sections.filter((s) => s.key !== sec.key && !s.hidden).map((s) => ({ key: s.key, title: s.title, items: s.items.map((i) => i.text) }))}
+                    resolve={resolve}
+                    onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
+                  />
+                )}
+              </>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+              {prev !== null && (
+                <button type="button" onClick={() => go(prev, false)} className="min-h-9 rounded-md border border-border px-3 text-sm hover:bg-surface-2">
+                  Back
+                </button>
+              )}
+              {next !== null && (
+                <button type="button" onClick={() => go(next, false)} className="min-h-9 rounded-md bg-accent px-3 text-sm font-semibold text-accent-text hover:opacity-90">
+                  Good enough, next: {sections[next].title}
+                </button>
+              )}
+              <span role="status" className={`ml-auto text-xs ${saveError ? "text-bad" : "text-muted"}`}>
+                {saveText}
+              </span>
+            </div>
+          </section>
+        </div>
+
+        <aside aria-label="Prep progress" className="flex flex-col gap-4 print:hidden">
+          <section aria-labelledby="prep-progress-h" className={`${panel} flex flex-col gap-2 p-4`}>
+            <h3 id="prep-progress-h" className="text-sm font-semibold">
+              Progress
+            </h3>
+            <p className="text-4xl font-semibold leading-none tracking-tight">
+              {steps.done}
+              <span className="text-xl font-medium text-muted">/{steps.total}</span>
+              <span className="sr-only"> steps ready</span>
+            </p>
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Steps ready" aria-valuemin={0} aria-valuemax={steps.total} aria-valuenow={steps.done}>
+              <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="text-xs text-muted">
+              {items.done} of {items.total} items ready
+            </p>
+          </section>
+          {rail}
+        </aside>
+      </div>
+
+      {/* The printout: every step in full, no edit controls. */}
+      <div className="hidden flex-col gap-3 print:flex">
+        {sections
+          .filter((s) => !s.hidden)
+          .map((s) => (
+            <div key={s.key} className="break-inside-avoid">
+              <h3 className="text-sm font-semibold">{s.title}</h3>
+              <ul className="flex flex-col gap-1">
+                {s.items.map((it) => (
+                  <li key={it.id} className="flex items-start gap-2 text-sm">
+                    <span aria-hidden="true">{it.done ? "☑" : "☐"}</span>
+                    <Markdown text={it.text} resolve={resolve} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+function ItemRow({
+  text,
+  done,
+  resolve,
+  first,
+  last,
+  onToggle,
+  onUp,
+  onDown,
+  onRemove,
+}: {
+  text: string;
+  done: boolean;
+  resolve: ReturnType<typeof makeResolver>;
+  first: boolean;
+  last: boolean;
+  onToggle: () => void;
+  onUp: () => void;
+  onDown: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <li className="group flex items-start gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-surface-2">
+      <input type="checkbox" checked={done} aria-label={`Ready: ${plain(text)}`} onChange={onToggle} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
+      <div className={`min-w-0 flex-1 text-sm ${done ? "text-muted" : ""}`}>
+        <Markdown text={text} resolve={resolve} />
+      </div>
+      <span className="flex shrink-0 gap-1 text-xs text-muted sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <button type="button" aria-label="Move up" disabled={first} onClick={onUp} className="px-1">
+          ↑
+        </button>
+        <button type="button" aria-label="Move down" disabled={last} onClick={onDown} className="px-1">
+          ↓
+        </button>
+        <button type="button" aria-label="Remove" onClick={onRemove} className="px-1">
+          ✕
+        </button>
+      </span>
+    </li>
+  );
+}
+
+type StepCtx = { key: string; title: string; items: string[] };
+export type Suggest = (req: { step: StepCtx; others: StepCtx[]; style?: SuggestStyle; previous?: string[] }) => Promise<SuggestResult>;
+
+/** "Suggest" (stage 2): three AI options for the open step, from the world's notes and this prep. Add puts one in the checklist. */
+function SuggestPanel({
+  suggest,
+  why,
+  step,
+  others,
+  resolve,
+  onAdd,
+}: {
+  suggest?: Suggest;
+  why?: string;
+  step: StepCtx;
+  others: StepCtx[];
+  resolve: ReturnType<typeof makeResolver>;
+  onAdd: (text: string) => void;
+}) {
+  const [options, setOptions] = useState<{ text: string; why: string }[]>([]);
+  const [added, setAdded] = useState<Set<number>>(new Set());
+  const [style, setStyle] = useState<SuggestStyle>("again");
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+
+  if (!suggest) return <p className="text-xs text-muted print:hidden">AI suggestions: {why}</p>;
+  const run = (refine: boolean) =>
+    start(async () => {
+      setError("");
+      const res = await suggest({ step, others, ...(refine ? { style, previous: options.map((o) => o.text) } : {}) });
+      if (!res.ok) return setError(res.error);
+      setOptions(res.options);
+      setAdded(new Set());
+    });
+
+  return (
+    <section aria-label="Suggestions" className="flex flex-col gap-2 rounded-lg border border-border p-4 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold">Suggestions</h4>
+        {options.length === 0 && (
+          <button type="button" disabled={busy} onClick={() => run(false)} className="min-h-9 rounded-md border border-accent px-3 text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-60">
+            {busy ? "Thinking…" : "Suggest 3"}
+          </button>
+        )}
+      </div>
+      {options.length === 0 && !busy && !error && <p className="text-xs text-muted">Three options from your world&rsquo;s notes and this session&rsquo;s prep. Add the one you like, then edit it.</p>}
+      {options.map((o, i) => (
+        <div key={i} className="flex items-start gap-3 rounded-md bg-surface-2 px-3 py-2">
+          <div className="min-w-0 flex-1 text-sm">
+            <Markdown text={o.text} resolve={resolve} />
+            {o.why && <p className="mt-0.5 text-xs text-muted">{o.why}</p>}
+          </div>
+          <button
+            type="button"
+            disabled={added.has(i)}
+            onClick={() => {
+              onAdd(o.text);
+              setAdded(new Set(added).add(i));
+            }}
+            aria-label={added.has(i) ? `Added: ${plain(o.text).slice(0, 60)}` : `Add: ${plain(o.text).slice(0, 60)}`}
+            className="min-h-9 shrink-0 rounded-md bg-accent px-3 text-sm font-semibold text-accent-text disabled:bg-transparent disabled:text-muted"
+          >
+            {added.has(i) ? "Added ✓" : "Add"}
+          </button>
+        </div>
+      ))}
+      {options.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-muted">
+            New batch:
+            <select value={style} onChange={(e) => setStyle(e.target.value as SuggestStyle)} className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text">
+              {(Object.keys(SUGGEST_STYLES) as SuggestStyle[]).map((k) => (
+                <option key={k} value={k}>
+                  {STYLE_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" disabled={busy} onClick={() => run(true)} className="min-h-9 rounded-md border border-border px-3 text-sm hover:bg-surface-2 disabled:opacity-60">
+            {busy ? "Thinking…" : "Suggest again"}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-xs text-bad">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const STYLE_LABEL: Record<SuggestStyle, string> = { again: "Different ones", weirder: "Weirder", darker: "Darker", simpler: "Simpler", pc: "Tied to a PC's goal" };
+
+function swap<T>(a: T[], i: number, j: number) {
+  [a[i], a[j]] = [a[j], a[i]];
+}
+
+function AddItem({ worldId, index, label, template, onAdd }: { worldId: string; index: SearchEntry[]; label: string; template?: string; onAdd: (t: string) => void }) {
+  const [text, setText] = useState("");
+  const add = () => {
+    if (text.trim()) onAdd(text.trim());
+    setText("");
+  };
+  return (
+    <div className="flex flex-col gap-1.5 print:hidden">
+      <div
+        className="flex gap-2"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented) {
+            e.preventDefault();
+            add();
+          }
+        }}
+      >
+        <div className="flex-1">
+          <MentionTextarea
+            value={text}
+            onChange={setText}
+            index={index}
+            worldId={worldId}
+            label={`Add to ${label}`}
+            rows={text.length > 60 ? 3 : 1}
+            placeholder="Add… (@ to link)"
+            className="min-h-9 py-1 text-sm"
+          />
+        </div>
+        <button type="button" onClick={add} className="min-h-9 rounded-md border border-border px-3 text-sm">
+          Add
+        </button>
+      </div>
+      {template && (
+        <div aria-label="Fill-in shape" role="group" className="flex flex-col gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
+          <p className="text-xs font-semibold text-muted">Not sure what to write? Use this shape</p>
+          <p className="leading-relaxed">{template.replace(/\*\*/g, "")}</p>
+          {text === template ? (
+            <p className="text-xs text-muted">It&rsquo;s in the box above. Replace each &hellip; with your own words, then press Add.</p>
+          ) : (
+            <button type="button" onClick={() => setText(template)} className="min-h-9 self-start rounded-md border border-accent px-3 text-sm font-medium text-accent hover:bg-accent-soft">
+              Put this shape in the box
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type PrepReference = { title: string; href: string; lines: { text: string; warn?: string }[] };
+
+function ReferenceBox({ r }: { r: PrepReference }) {
+  return (
+    <section aria-label={r.title} className="rounded-lg border border-dm-only-line bg-dm-only-soft px-3 py-2 text-sm print:hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs font-semibold text-dm-only uppercase">{r.title}</p>
+        <Link href={r.href} className="text-xs font-medium text-accent underline-offset-2 hover:underline">
+          Open
+        </Link>
+      </div>
+      {r.lines.length === 0 ? (
+        <p className="mt-1 text-muted">Nothing here yet.</p>
+      ) : (
+        <ul className="mt-1 flex flex-col gap-0.5">
+          {r.lines.map((l, i) => (
+            <li key={i}>
+              {l.text}
+              {l.warn && <span className="text-warn"> · {l.warn}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

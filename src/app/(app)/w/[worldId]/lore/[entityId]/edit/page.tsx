@@ -1,0 +1,76 @@
+import { BackLink } from "@/components/ui/back-link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { entityIndex, getEntity } from "@/features/lore/data";
+import { draftRest } from "@/features/create/draft";
+import { addFlowData } from "@/features/create/data";
+import { EntityForm } from "@/features/lore/entity-form";
+import { getWorld } from "@/features/worlds/data";
+import { pageTitle } from "@/lib/site";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+
+export const metadata: Metadata = { title: pageTitle("Edit") };
+
+type Props = PageProps<"/w/[worldId]/lore/[entityId]/edit">;
+
+export default function EditEntityPage(props: Props) {
+  return (
+    <Suspense fallback={<PageSkeleton label="Loading… (an AI draft takes about 15 seconds)" />}>
+      <EditEntity {...props} />
+    </Suspense>
+  );
+}
+
+async function EditEntity({ params, searchParams }: Props) {
+  const { worldId, entityId } = await params;
+  const draft = (await searchParams).draft === "ai";
+  const [data, index, world, extra] = await Promise.all([getEntity(entityId), entityIndex(worldId), getWorld(worldId), addFlowData(worldId)]);
+  if (!data || !world || data.entity.world_id !== worldId) notFound();
+  const e = data.entity;
+  const fields = { ...((e.fields ?? {}) as Record<string, string>), ...(data.dm.fields ?? {}) };
+  const md = data.open.md ?? "";
+  // "Draft the rest with AI" from the guided add flow: fill only what's empty; nothing is saved until Save.
+  const ai = draft ? await draftRest({ worldId, campaignId: e.campaign_id, type: e.type, name: e.name, summary: e.summary, fields, hasNotes: Boolean(md.replace(/^Connected to .*$/m, "").trim()) }) : null;
+  const drafted = ai?.ok ? Object.keys(ai.fields) : [];
+  const notes = ai?.ok && ai.notes ? [md, ai.notes].filter(Boolean).join("\n\n") : md;
+  return (
+    <>
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+        <BackLink href={`/w/${worldId}/lore/${e.id}`} label={e.name} />
+        <h1 className="text-2xl font-semibold tracking-tight">{draft ? `Finish ${e.name}` : `Edit ${e.name}`}</h1>
+        {ai && (
+          <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${ai.ok ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
+            {ai.ok
+              ? drafted.length || ai.notes
+                ? `AI drafted ${drafted.length} field${drafted.length === 1 ? "" : "s"}${ai.notes ? " and the notes" : ""}. Change anything you like. Nothing is kept until you press Save.`
+                : "Everything was already filled in, so AI had nothing to add."
+              : `AI couldn't draft this: ${ai.error} Fill it in yourself below.`}
+          </p>
+        )}
+        <EntityForm
+          cultures={extra.cultures}
+          worldId={worldId}
+          campaigns={world.campaigns.filter((c) => !c.archived_at)}
+          index={index}
+          cancelHref={`/w/${worldId}/lore/${entityId}`}
+          entity={{
+            id: e.id,
+            type: e.type,
+            name: e.name,
+            summary: e.summary,
+            status: e.status,
+            aliases: e.aliases,
+            tags: e.tags,
+            parent_id: e.parent_id,
+            campaign_id: e.campaign_id,
+            visibility: e.visibility,
+            md: notes,
+            dmMd: data.dm.md ?? "",
+            fields: { ...fields, ...(ai?.ok ? ai.fields : {}) },
+          }}
+        />
+      </main>
+    </>
+  );
+}

@@ -1,0 +1,294 @@
+import "server-only";
+import { requireUser } from "@/features/worlds/data";
+import { readFeatures } from "@/features/maps/world";
+import { readStats } from "./aids";
+
+/** Campaigns I play in (not DM), with world names. */
+export async function myTables() {
+  const { supabase, user } = await requireUser();
+  const { data, error } = await supabase
+    .from("campaign_members")
+    .select("campaign_id, role, campaign:campaigns(id, name, archived_at, world:worlds(id, name, owner_id))")
+    .eq("user_id", user.id)
+    .in("role", ["player", "viewer"]);
+  if (error) throw new Error(error.message);
+  return data.flatMap((m) =>
+    m.campaign && !m.campaign.archived_at
+      ? [{ id: m.campaign.id, name: m.campaign.name, worldName: m.campaign.world?.name ?? "" }]
+      : [],
+  );
+}
+
+/** One campaign as a player sees it. Null when I'm neither a member nor its DM. */
+export async function playerCampaign(campaignId: string) {
+  const { supabase, user } = await requireUser();
+  const { data: campaign } = await supabase
+    .from("campaigns")
+    .select("id, name, current_place_id, world:worlds(id, name, owner_id)")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (!campaign?.world) return null;
+  const isDm = campaign.world.owner_id === user.id;
+  return { id: campaign.id, name: campaign.name, currentPlaceId: campaign.current_place_id ?? null, worldId: campaign.world.id, worldName: campaign.world.name, isDm, userId: user.id };
+}
+
+export async function wiki(campaignId: string, asUser?: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("player_wiki", { p_campaign: campaignId, ...(asUser ? { p_as: asUser } : {}) });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function roster(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("campaign_roster", { p_campaign: campaignId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function playedSessions(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("player_sessions", { p_campaign: campaignId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export type SheetView = {
+  entityId: string;
+  name: string;
+  summary: string;
+  portrait_url: string;
+  ddb_url: string;
+  backstory: string;
+  stats: ReturnType<typeof readStats>;
+  want: string;
+  fear: string;
+  voice: string;
+  features: string;
+  spells: string[];
+};
+
+/** My PCs in a campaign with their sheets (empty sheet if not written yet). */
+export async function mySheets(campaignId: string, asUser?: string): Promise<SheetView[]> {
+  const { supabase, user } = await requireUser();
+  const { data: links, error } = await supabase
+    .from("pc_players")
+    .select("entity_id")
+    .eq("campaign_id", campaignId)
+    .eq("user_id", asUser ?? user.id);
+  if (error) throw new Error(error.message);
+  const ids = links.map((l) => l.entity_id);
+  if (!ids.length) return [];
+  const [{ data: sheets }, { data: pcs }] = await Promise.all([
+    supabase.from("pc_sheets").select("*").in("entity_id", ids),
+    supabase.from("entities").select("id, name, summary").in("id", ids),
+  ]);
+  const wikiRows = pcs?.length ? pcs : (await wiki(campaignId, asUser)).filter((r) => ids.includes(r.id));
+  return ids.map((id) => {
+    const s = sheets?.find((x) => x.entity_id === id);
+    const e = wikiRows.find((x) => x.id === id);
+    return {
+      entityId: id,
+      name: e?.name ?? "Your character",
+      summary: e?.summary ?? "",
+      portrait_url: s?.portrait_url ?? "",
+      ddb_url: s?.ddb_url ?? "",
+      backstory: s?.backstory ?? "",
+      stats: readStats(s?.stats),
+      want: s?.want ?? "",
+      fear: s?.fear ?? "",
+      voice: s?.voice ?? "",
+      features: s?.features ?? "",
+      spells: s?.spells ?? [],
+    };
+  });
+}
+
+export async function journals(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("player_journals")
+    .select("id, user_id, title, body, privacy, created_at, updated_at")
+    .eq("campaign_id", campaignId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function partyNotes(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("party_notes").select("inventory, notes, updated_at").eq("campaign_id", campaignId).maybeSingle();
+  return data ?? { inventory: "", notes: "", updated_at: null };
+}
+
+export async function myNudges(campaignId: string) {
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase
+    .from("player_nudges")
+    .select("id, text, created_at, seen_at")
+    .eq("campaign_id", campaignId)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return data ?? [];
+}
+
+/** SRD spell one-liners for a player's spell list (T-10.06.02). */
+export async function spellLines(names: string[]) {
+  if (!names.length) return [];
+  const { supabase } = await requireUser();
+  const { data } = await supabase
+    .from("compendium_entries")
+    .select("name, summary, body_text, level")
+    .eq("kind", "spell")
+    .in("name", names.slice(0, 60));
+  return names.map((n) => {
+    const hit = data?.find((d) => d.name.toLowerCase() === n.toLowerCase());
+    return { name: n, level: hit?.level ?? null, line: hit ? firstSentence(hit.body_text) || hit.summary : "" };
+  });
+}
+
+function firstSentence(text: string) {
+  const m = text.replace(/\s+/g, " ").trim().match(/^(.{20,220}?[.!?])(\s|$)/);
+  return m ? m[1] : text.slice(0, 200);
+}
+
+/** Everything the DM's Players page needs. */
+export async function dmPlayersPage(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data: camp } = await supabase.from("campaigns").select("world_id").eq("id", campaignId).single();
+  const [invites, people, pcs, notes, dmNotes, nudges, settings, js, lore, states] = await Promise.all([
+    supabase.from("campaign_invites").select("*").eq("campaign_id", campaignId).order("created_at", { ascending: false }),
+    roster(campaignId),
+    supabase.from("entities").select("id, name, summary, status").eq("campaign_id", campaignId).eq("type", "pc").is("archived_at", null).order("name"),
+    supabase.from("pc_players").select("entity_id, user_id").eq("campaign_id", campaignId),
+    supabase.from("player_dm_notes").select("user_id, note").eq("campaign_id", campaignId),
+    supabase.from("player_nudges").select("id, user_id, text, created_at, seen_at").eq("campaign_id", campaignId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("player_settings").select("sync_stats").eq("campaign_id", campaignId).maybeSingle(),
+    journals(campaignId),
+    supabase
+      .from("entities")
+      .select("id, name, type, visibility, campaign_id")
+      .eq("world_id", camp?.world_id ?? "")
+      .is("archived_at", null)
+      .neq("type", "inbox")
+      .or(`campaign_id.is.null,campaign_id.eq.${campaignId}`)
+      .order("type")
+      .order("name")
+      .limit(500),
+    supabase.from("entity_campaign_state").select("entity_id, tier, revealed").eq("campaign_id", campaignId),
+  ]);
+  const stateById = new Map((states.data ?? []).map((s) => [s.entity_id, s]));
+  return {
+    invites: invites.data ?? [],
+    people: people.filter((p) => p.role === "player" || p.role === "viewer"),
+    pcs: pcs.data ?? [],
+    links: notes.data ?? [],
+    dmNotes: dmNotes.data ?? [],
+    nudges: nudges.data ?? [],
+    syncStats: settings.data?.sync_stats ?? true,
+    journals: js,
+    now: Date.now(),
+    reveal: (lore.data ?? []).map((e) => {
+      const st = stateById.get(e.id);
+      // Mirrors player_wiki(): hidden wins; otherwise shown when party-visible or revealed here.
+      const t = st?.tier ?? "full";
+      const shown = t !== "hidden" && (e.visibility === "party" || e.visibility === "public" || Boolean(st?.revealed));
+      const tier = shown ? t : "hidden";
+      return { id: e.id, name: e.name, type: e.type, visibility: e.visibility, tier };
+    }),
+  };
+}
+
+const HOUR = 3600;
+
+/** Handouts revealed to me (party-wide and just-for-me), with signed URLs (F-10.03.02). */
+export async function myHandouts(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("player_handouts", { p_campaign: campaignId });
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []).sort((a, b) => b.revealed_at.localeCompare(a.revealed_at));
+  const paths = [...new Set(rows.flatMap((r) => [r.path, r.thumb_path ?? ""]).filter(Boolean))];
+  const { data: signed } = paths.length ? await supabase.storage.from("assets").createSignedUrls(paths, HOUR) : { data: [] };
+  const url = new Map((signed ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl] as [string, string]] : [])));
+  return rows.map((r) => ({
+    id: r.asset_id,
+    name: r.name,
+    kind: r.kind,
+    caption: r.caption,
+    justForMe: r.just_for_me,
+    revealedAt: r.revealed_at,
+    url: url.get(r.path) ?? null,
+    thumbUrl: (r.thumb_path && url.get(r.thumb_path)) || url.get(r.path) || null,
+  }));
+}
+export type HandoutView = Awaited<ReturnType<typeof myHandouts>>[number];
+
+/** Recaps the DM shared, newest first (F-10.03.01). */
+export async function sharedRecaps(campaignId: string) {
+  const sessions = await playedSessions(campaignId);
+  return sessions.filter((s) => s.recap.trim()).map((s) => ({ number: s.number, title: s.title, playDate: s.play_date, recap: s.recap }));
+}
+
+/** The DM's handout picker: shareable files in the world and what is already revealed here. */
+export async function dmHandouts(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data: camp } = await supabase.from("campaigns").select("world_id").eq("id", campaignId).single();
+  const [assets, reveals] = await Promise.all([
+    supabase
+      .from("assets")
+      .select("id, name, kind")
+      .eq("world_id", camp?.world_id ?? "")
+      .in("kind", ["image", "pdf"])
+      .order("created_at", { ascending: false })
+      .limit(300),
+    supabase.from("handout_reveals").select("id, asset_id, user_id, caption, revealed_at").eq("campaign_id", campaignId).order("revealed_at", { ascending: false }),
+  ]);
+  return { assets: assets.data ?? [], reveals: reveals.data ?? [] };
+}
+
+/** What the table showed last, so a phone that opens mid-session catches up (F-10.09). */
+export async function tableLive(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("table_live").select("scene, initiative, frame").eq("campaign_id", campaignId).maybeSingle();
+  const frame = data?.frame as { path?: unknown; frame?: unknown } | undefined;
+  let frameUrl: string | null = null;
+  if (frame && typeof frame.path === "string") {
+    const { data: s } = await supabase.storage.from("table").createSignedUrl(frame.path, HOUR);
+    frameUrl = s?.signedUrl ? `${s.signedUrl}&v=${String(frame.frame ?? 0)}` : null;
+  }
+  return { scene: data?.scene ?? null, initiative: data?.initiative ?? null, frame: data?.frame ?? null, frameUrl };
+}
+
+/** World maps the DM shared with this table, with party-safe features and a signed picture (T-10.02.04). */
+export async function playerMaps(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("player_maps", { p_campaign: campaignId });
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const paths = [...new Set(rows.flatMap((r) => (r.path ? [r.path] : [])))];
+  const { data: signed } = paths.length ? await supabase.storage.from("assets").createSignedUrls(paths, HOUR) : { data: [] };
+  const url = new Map((signed ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl] as [string, string]] : [])));
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    url: r.path ? (url.get(r.path) ?? null) : null,
+    width: r.width ?? 2000,
+    height: r.height ?? 1500,
+    features: readFeatures(r.features),
+  }));
+}
+export type PlayerMap = Awaited<ReturnType<typeof playerMaps>>[number];
+
+/** World maps in the campaign's world and which ones players may browse. */
+export async function dmMapShares(campaignId: string) {
+  const { supabase } = await requireUser();
+  const { data: camp } = await supabase.from("campaigns").select("world_id").eq("id", campaignId).single();
+  const [maps, shared] = await Promise.all([
+    supabase.from("maps").select("id, name").eq("world_id", camp?.world_id ?? "").eq("kind", "world").order("name").limit(200),
+    supabase.from("map_reveals").select("map_id").eq("campaign_id", campaignId),
+  ]);
+  const on = new Set((shared.data ?? []).map((r) => r.map_id));
+  return (maps.data ?? []).map((m) => ({ id: m.id, name: m.name, shared: on.has(m.id) }));
+}

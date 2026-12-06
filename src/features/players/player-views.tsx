@@ -1,0 +1,982 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { button, buttonQuiet, card, input } from "@/components/ui/styles";
+import { TypeBadge } from "@/features/lore/mention-textarea";
+import { typeDef } from "@/features/lore/registry";
+import { Markdown } from "@/lib/markdown";
+import type { JournalPrivacy, RosterRow } from "@/lib/supabase/types-players";
+import {
+  GLOSSARY,
+  roleplayCard,
+  slotLine,
+  turnCard,
+  type TurnOption,
+} from "./aids";
+import type { SheetView } from "./data";
+import { WikiSearch } from "./wiki-search";
+import {
+  bodyText,
+  discoveries,
+  fieldsOf,
+  groupByType,
+  hideUnknownMentions,
+  playHref,
+  playerResolver,
+  questLog,
+  recentlyLearned,
+  wikiHref,
+  type WikiRow,
+} from "./wiki";
+
+type Action = (form: FormData) => void | Promise<void>;
+const h2 = "text-base font-semibold";
+const small = "text-sm text-muted";
+
+// ---- Home ------------------------------------------------------------------------------
+
+export function PlayerHome({
+  campaignId,
+  rows,
+  since,
+  nudges,
+  lastSession,
+  markSeen,
+  recap,
+  only,
+}: {
+  campaignId: string;
+  rows: WikiRow[];
+  since: string | null;
+  nudges: {
+    id: string;
+    text: string;
+    created_at: string;
+    seen_at: string | null;
+  }[];
+  lastSession: { number: number; title: string } | null;
+  markSeen?: Action;
+  /** "Previously on" card, shown right under the DM's nudges. */
+  recap?: ReactNode;
+  /** Render just the DM's nudges, or everything but them (the portal home splits them). */
+  only?: "nudges" | "rest";
+}) {
+  const learned = recentlyLearned(rows, since);
+  const quests = questLog(rows);
+  const found = discoveries(rows);
+  const unseen = nudges.filter((n) => !n.seen_at);
+  return (
+    <>
+      {only !== "rest" && unseen.length > 0 && (
+        <section
+          aria-label="From your DM"
+          className="flex flex-col gap-2 rounded-lg border border-dm-only-line bg-dm-only-soft p-4"
+        >
+          <h2 className={`${h2} text-dm-only`}>Just for you</h2>
+          <ul className="flex flex-col gap-2">
+            {unseen.map((n) => (
+              <li key={n.id} className="text-base">
+                {n.text}
+              </li>
+            ))}
+          </ul>
+          {markSeen && (
+            <form action={markSeen}>
+              <input type="hidden" name="campaignId" value={campaignId} />
+              <button className={`${buttonQuiet} min-h-9`}>Got it</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {only !== "nudges" && (
+        <>
+          {recap}
+
+          <section
+            aria-label="Recently learned"
+            className="flex flex-col gap-2"
+          >
+            <h2 className={h2}>
+              {lastSession
+                ? `Learned since session ${lastSession.number}`
+                : "What you know so far"}
+            </h2>
+            {learned.length === 0 ? (
+              <p className={small}>
+                Nothing new yet. New reveals show up here after each session.
+              </p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+                {learned.slice(0, 12).map(({ row, kind }) => (
+                  <li key={row.id}>
+                    <Link
+                      href={wikiHref(campaignId, row.id)}
+                      className="flex min-h-11 items-center gap-2 px-3 py-2 hover:bg-surface-2"
+                    >
+                      <TypeBadge type={row.type} />
+                      <span className="min-w-0 flex-1 truncate">
+                        {row.name}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs ${kind === "new" ? "bg-accent-soft font-medium" : "text-muted"}`}
+                      >
+                        {kind === "new" ? "New" : "Updated"}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-label="Quest log" className="flex flex-col gap-2">
+            <h2 className={h2}>Quest log</h2>
+            {quests.length === 0 ? (
+              <p className={small}>No quests yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {quests.map((q) => (
+                  <li
+                    key={q.id}
+                    className={`${card} flex items-start gap-3 py-3`}
+                  >
+                    <span
+                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${q.status === "resolved" ? "bg-good" : q.status === "hot" ? "bg-bad" : "bg-warn"}`}
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={wikiHref(campaignId, q.id)}
+                        className={`font-medium hover:underline ${q.status === "resolved" ? "text-muted line-through" : ""}`}
+                      >
+                        {q.name}
+                      </Link>
+                      {q.summary && <p className={small}>{q.summary}</p>}
+                    </div>
+                    <span className="text-xs text-muted">
+                      {q.status || "open"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {found.length > 0 && (
+            <section aria-label="Discoveries" className="flex flex-col gap-2">
+              <h2 className={h2}>Discoveries</h2>
+              <ul className="flex flex-col gap-1">
+                {found.map((f) => (
+                  <li key={f.id}>
+                    <Link
+                      href={wikiHref(campaignId, f.id)}
+                      className="hover:underline"
+                    >
+                      {f.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+// ---- Wiki ------------------------------------------------------------------------------
+
+export function WikiIndex({
+  campaignId,
+  rows,
+}: {
+  campaignId: string;
+  rows: WikiRow[];
+}) {
+  const groups = groupByType(rows);
+  const pcs = rows.filter((r) => r.type === "pc");
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">World wiki</h1>
+      <WikiSearch
+        campaignId={campaignId}
+        rows={rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          type: r.type,
+          summary: r.summary,
+          aliases: r.aliases,
+        }))}
+      />
+      {groups.length === 0 && pcs.length === 0 && (
+        <p className={small}>Your DM hasn&apos;t shared any lore yet.</p>
+      )}
+      {pcs.length > 0 && (
+        <WikiGroup campaignId={campaignId} title="The party" rows={pcs} />
+      )}
+      {groups.map(([type, list]) => (
+        <WikiGroup
+          key={type}
+          campaignId={campaignId}
+          title={typeDef(type).plural}
+          rows={list}
+        />
+      ))}
+    </>
+  );
+}
+
+function WikiGroup({
+  campaignId,
+  title,
+  rows,
+}: {
+  campaignId: string;
+  title: string;
+  rows: WikiRow[];
+}) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={title}>
+      <h2 className={h2}>
+        {title} <span className="font-normal text-muted">({rows.length})</span>
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <Link
+              href={wikiHref(campaignId, r.id)}
+              className={`${card} flex h-full flex-col gap-1 py-3 hover:border-accent`}
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <TypeBadge type={r.type} />
+                {r.name}
+              </span>
+              {r.summary ? (
+                <span className={small}>{r.summary}</span>
+              ) : (
+                r.tier === "name" && (
+                  <span className={small}>You only know the name.</span>
+                )
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function WikiEntity({
+  campaignId,
+  row,
+  rows,
+}: {
+  campaignId: string;
+  row: WikiRow;
+  rows: WikiRow[];
+}) {
+  const def = typeDef(row.type);
+  const known = new Set(rows.map((r) => r.id));
+  const resolve = playerResolver(campaignId, rows);
+  const fields = fieldsOf(row.fields);
+  const shown = def.fields.filter((f) => !f.dm && fields[f.key]);
+  const md = hideUnknownMentions(bodyText(row.body), known);
+  const parent = row.parent_id
+    ? rows.find((r) => r.id === row.parent_id)
+    : undefined;
+  const children = rows.filter((r) => r.parent_id === row.id);
+  return (
+    <article className="flex flex-col gap-4">
+      <Link
+        href={playHref(campaignId, "/wiki")}
+        className="text-sm text-muted hover:underline"
+      >
+        ← Wiki
+      </Link>
+      <header className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <TypeBadge type={row.type} />
+          <span>{def.label}</span>
+          {parent && (
+            <Link
+              href={wikiHref(campaignId, parent.id)}
+              className="hover:underline"
+            >
+              in {parent.name}
+            </Link>
+          )}
+          {row.status && (
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs">
+              {row.status}
+            </span>
+          )}
+          {row.tags.includes("player-authored") && (
+            <span className="rounded-full border border-accent px-2 py-0.5 text-xs text-accent">
+              Player-authored
+            </span>
+          )}
+          {row.tags.includes("rumor") && (
+            <span className="rounded-full border border-warn px-2 py-0.5 text-xs text-warn">
+              Rumor
+            </span>
+          )}
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{row.name}</h1>
+        {row.aliases.length > 0 && (
+          <p className={small}>Also called {row.aliases.join(", ")}</p>
+        )}
+      </header>
+      {row.summary && <p className="text-lg">{row.summary}</p>}
+      {row.tier !== "full" && (
+        <p className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted">
+          {row.tier === "name"
+            ? "You know the name, and not much else yet."
+            : "You know a little. There may be more to learn."}
+        </p>
+      )}
+      {shown.length > 0 && (
+        <dl className={`${card} grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]`}>
+          {shown.map((f) => (
+            <div key={f.key} className="contents">
+              <dt className="text-sm text-muted">{f.label}</dt>
+              <dd>
+                {f.kind === "link" ? (
+                  resolve(fields[f.key]) ? (
+                    <Link
+                      className="mention"
+                      href={resolve(fields[f.key])!.href}
+                    >
+                      {resolve(fields[f.key])!.name}
+                    </Link>
+                  ) : (
+                    <span className="text-muted">Unknown</span>
+                  )
+                ) : f.kind === "long" ? (
+                  <Markdown
+                    text={hideUnknownMentions(fields[f.key], known)}
+                    resolve={resolve}
+                  />
+                ) : (
+                  fields[f.key]
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {md && <Markdown text={md} resolve={resolve} className="prose-lore" />}
+      {children.length > 0 && (
+        <section className="flex flex-col gap-1" aria-label="Inside">
+          <h2 className={h2}>Inside</h2>
+          <ul className="flex flex-wrap gap-2">
+            {children.map((c) => (
+              <li key={c.id}>
+                <Link href={wikiHref(campaignId, c.id)} className="mention">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Link
+        href={`${playHref(campaignId, "/pitch")}?to=${row.id}`}
+        className="self-start text-sm text-muted underline"
+      >
+        Know something about {row.name}? Pitch an addition
+      </Link>
+    </article>
+  );
+}
+
+// ---- Character -------------------------------------------------------------------------
+
+const STAT_FIELDS: {
+  key: keyof SheetView["stats"];
+  label: string;
+  mode?: "numeric";
+}[] = [
+  { key: "class", label: "Class" },
+  { key: "level", label: "Level", mode: "numeric" },
+  { key: "species", label: "Species" },
+  { key: "ac", label: "AC", mode: "numeric" },
+  { key: "hp_max", label: "Max HP", mode: "numeric" },
+  { key: "speed", label: "Speed (ft)", mode: "numeric" },
+  { key: "init", label: "Initiative bonus" },
+  { key: "passive", label: "Passive Perception", mode: "numeric" },
+  { key: "saves", label: "Save bonuses" },
+];
+
+export function CharacterSheetForm({
+  campaignId,
+  sheet,
+  save,
+}: {
+  campaignId: string;
+  sheet: SheetView;
+  save: Action;
+}) {
+  const label = "flex flex-col gap-1 text-sm font-medium";
+  return (
+    <form
+      action={save}
+      className="flex flex-col gap-5"
+      aria-label={`${sheet.name} character page`}
+    >
+      <input type="hidden" name="campaignId" value={campaignId} />
+      <input type="hidden" name="entityId" value={sheet.entityId} />
+      <header className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="relative h-40 bg-surface-2 sm:h-56">
+          {sheet.stats.art_url || sheet.portrait_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- player-supplied URL, any host
+            <img
+              src={sheet.stats.art_url || sheet.portrait_url}
+              alt=""
+              className="absolute inset-0 size-full object-cover object-[center_20%]"
+            />
+          ) : (
+            <span className="hatch absolute inset-0" aria-hidden />
+          )}
+        </div>
+        <div className="flex flex-wrap items-end gap-4 px-4 pb-4">
+          <div className="relative z-10 -mt-10 shrink-0 rounded-lg bg-surface p-1 shadow-sm">
+            {sheet.portrait_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- player-supplied URL, any host
+              <img
+                src={sheet.portrait_url}
+                alt=""
+                className="size-20 rounded-md object-cover"
+              />
+            ) : (
+              <div
+                className="flex size-20 items-center justify-center rounded-md border border-dashed border-border text-2xl text-muted"
+                aria-hidden
+              >
+                {sheet.name.slice(0, 1)}
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 pt-2">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {sheet.name}
+            </h1>
+            {sheet.summary && <p className={small}>{sheet.summary}</p>}
+          </div>
+          {sheet.ddb_url && (
+            <a
+              href={sheet.ddb_url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sm underline"
+            >
+              Open on D&amp;D Beyond
+            </a>
+          )}
+        </div>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          <fieldset className={`${card} grid grid-cols-2 gap-3 sm:grid-cols-3`}>
+            <legend className="px-1 text-sm font-semibold">Quick stats</legend>
+            {STAT_FIELDS.map((f) => (
+              <label key={f.key} className={label}>
+                {f.label}
+                <input
+                  name={`s_${f.key}`}
+                  defaultValue={
+                    (sheet.stats[f.key] as string | undefined) ?? ""
+                  }
+                  inputMode={f.mode}
+                  className={input}
+                />
+              </label>
+            ))}
+            <div className="col-span-2 flex flex-col gap-1 sm:col-span-3">
+              <span className="text-sm font-medium">Spell slots per level</span>
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+                {Array.from({ length: 9 }, (_, i) => i + 1).map((l) => (
+                  <label
+                    key={l}
+                    className="flex flex-col items-center gap-1 text-xs text-muted"
+                  >
+                    {l}
+                    <input
+                      name={`slot_${l}`}
+                      aria-label={`Level ${l} slots`}
+                      defaultValue={sheet.stats.slots?.[String(l)] ?? ""}
+                      inputMode="numeric"
+                      className={`${input} px-1 text-center`}
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+          <fieldset className={`${card} flex flex-col gap-3`}>
+            <legend className="px-1 text-sm font-semibold">
+              Features and spells
+            </legend>
+            <label className={label}>
+              Key features (one per line, “Name: what it does”)
+              <textarea
+                name="features"
+                defaultValue={sheet.features}
+                rows={4}
+                className={`${input} py-2`}
+              />
+            </label>
+            <label className={label}>
+              Spells (one per line or comma separated)
+              <textarea
+                name="spells"
+                defaultValue={sheet.spells.join("\n")}
+                rows={3}
+                className={`${input} py-2`}
+              />
+            </label>
+          </fieldset>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <fieldset className={`${card} flex flex-col gap-3`}>
+            <legend className="px-1 text-sm font-semibold">Who they are</legend>
+            <label className={label}>
+              What they want most right now
+              <input name="want" defaultValue={sheet.want} className={input} />
+            </label>
+            <label className={label}>
+              What they fear
+              <input name="fear" defaultValue={sheet.fear} className={input} />
+            </label>
+            <label className={label}>
+              Voice tip
+              <input
+                name="voice"
+                defaultValue={sheet.voice}
+                placeholder="Talks fast, says “honestly” a lot"
+                className={input}
+              />
+            </label>
+            <label className={label}>
+              Backstory
+              <textarea
+                name="backstory"
+                defaultValue={sheet.backstory}
+                rows={5}
+                className={`${input} py-2`}
+              />
+            </label>
+          </fieldset>
+          <fieldset className={`${card} flex flex-col gap-3`}>
+            <legend className="px-1 text-sm font-semibold">
+              Pictures and links
+            </legend>
+            <label className={label}>
+              Face picture link (square, shown small)
+              <input
+                name="portrait_url"
+                type="url"
+                defaultValue={sheet.portrait_url}
+                placeholder="https://…"
+                className={input}
+              />
+            </label>
+            <label className={label}>
+              Full character picture link (shown big on your home page)
+              <input
+                name="art_url"
+                type="url"
+                defaultValue={sheet.stats.art_url ?? ""}
+                placeholder="https://…"
+                className={input}
+              />
+            </label>
+            <label className={label}>
+              D&amp;D Beyond character link
+              <input
+                name="ddb_url"
+                type="url"
+                defaultValue={sheet.ddb_url}
+                placeholder="https://www.dndbeyond.com/characters/…"
+                className={input}
+              />
+            </label>
+          </fieldset>
+        </div>
+      </div>
+      <button className={`${button} self-start`}>Save character</button>
+    </form>
+  );
+}
+
+// ---- Aids ------------------------------------------------------------------------------
+
+export function AidsView({
+  sheet,
+  spells,
+  seed,
+}: {
+  sheet: SheetView;
+  spells: { name: string; level: number | null; line: string }[];
+  seed: string;
+}) {
+  const t = turnCard(sheet.stats);
+  const rp = roleplayCard(
+    {
+      name: sheet.name,
+      want: sheet.want,
+      fear: sheet.fear,
+      voice: sheet.voice,
+    },
+    seed,
+  );
+  const slots = slotLine(sheet.stats.slots);
+  const features = sheet.features
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const i = l.indexOf(":");
+      return i > 0
+        ? { name: l.slice(0, i).trim(), what: l.slice(i + 1).trim() }
+        : { name: l, what: "" };
+    });
+  return (
+    <>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {sheet.name}&apos;s turn
+        </h1>
+        <p className={small}>
+          {[
+            sheet.stats.ac && `AC ${sheet.stats.ac}`,
+            sheet.stats.hp_max && `${sheet.stats.hp_max} HP`,
+            sheet.stats.speed && `${sheet.stats.speed} ft`,
+            sheet.stats.passive && `Passive ${sheet.stats.passive}`,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Add your stats on the Character tab."}
+        </p>
+      </header>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+        <section
+          aria-label="On your turn"
+          className={`${card} flex flex-col gap-3`}
+        >
+          <h2 className={h2}>On your turn</h2>
+          <p className="text-sm">
+            <span className="font-medium">Move: </span>
+            {t.movement}
+          </p>
+          <TurnGroup title="One action" items={t.action} />
+          <TurnGroup
+            title="One bonus action (if you have one)"
+            items={t.bonus}
+            empty="Nothing yet. Some spells and class features give you one."
+          />
+          <TurnGroup
+            title="One reaction (any time, until your next turn)"
+            items={t.reaction}
+          />
+          <TurnGroup title="Free" items={t.free} />
+        </section>
+        <div className="flex min-w-0 flex-col gap-5">
+          {(slots || spells.length > 0) && (
+            <section
+              aria-label="Spells"
+              className={`${card} flex flex-col gap-2`}
+            >
+              <h2 className={h2}>Spells</h2>
+              {slots && <p className="text-sm">Slots: {slots}</p>}
+              <ul className="flex flex-col gap-1">
+                {spells.map((s) => (
+                  <li key={s.name} className="text-sm">
+                    <span className="font-medium">{s.name}</span>
+                    {s.level !== null && (
+                      <span className="text-muted">
+                        {" "}
+                        · {s.level === 0 ? "cantrip" : `level ${s.level}`}
+                      </span>
+                    )}
+                    {s.line && (
+                      <span className="block text-muted">{s.line}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {features.length > 0 && (
+            <section
+              aria-label="Key features"
+              className={`${card} flex flex-col gap-2`}
+            >
+              <h2 className={h2}>Key features</h2>
+              <ul className="flex flex-col gap-1">
+                {features.map((f) => (
+                  <li key={f.name} className="text-sm">
+                    <span className="font-medium">{f.name}</span>
+                    {f.what && <span className="text-muted"> · {f.what}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section
+            aria-label="Roleplay card"
+            className={`${card} flex flex-col gap-2 border-accent`}
+          >
+            <h2 className={h2}>Roleplay card</h2>
+            <p className="text-sm">
+              <span className="font-medium">Wants: </span>
+              {rp.want}
+            </p>
+            <p className="text-sm">
+              <span className="font-medium">Fears: </span>
+              {rp.fear}
+            </p>
+            <p className="text-sm">
+              <span className="font-medium">Voice: </span>
+              {rp.voice}
+            </p>
+            <p className="mt-1 text-sm font-medium">
+              Three things you could do right now
+            </p>
+            <ol className="list-decimal pl-5 text-sm">
+              {rp.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ol>
+          </section>
+
+          <details className={card}>
+            <summary className="cursor-pointer font-semibold">
+              Rules words, explained
+            </summary>
+            <dl className="mt-3 flex flex-col gap-3">
+              {GLOSSARY.map((g) => (
+                <div key={g.term}>
+                  <dt className="font-medium">{g.term}</dt>
+                  <dd className="text-sm">{g.what}</dd>
+                  <dd className="text-sm text-muted">Example: {g.example}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TurnGroup({
+  title,
+  items,
+  empty,
+}: {
+  title: string;
+  items: TurnOption[];
+  empty?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {items.length === 0 ? (
+        <p className={small}>{empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {items.map((i) => (
+            <li key={i.name} className="text-sm">
+              <span className="font-medium">{i.name}</span>
+              {i.tag && (
+                <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px]">
+                  {i.tag}
+                </span>
+              )}
+              <span className="text-muted"> · {i.what}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ---- Journal ---------------------------------------------------------------------------
+
+const PRIVACY: Record<JournalPrivacy, string> = {
+  private: "Only me",
+  dm: "Me and the DM",
+  party: "The whole party",
+};
+
+export function JournalView({
+  campaignId,
+  me,
+  entries,
+  names,
+  save,
+  remove,
+}: {
+  campaignId: string;
+  me: string;
+  entries: {
+    id: string;
+    user_id: string;
+    title: string;
+    body: string;
+    privacy: JournalPrivacy;
+    created_at: string;
+  }[];
+  names: Record<string, string>;
+  save: Action;
+  remove: Action;
+}) {
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Journal</h1>
+      <div className="grid gap-5 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start">
+        <form
+          action={save}
+          className={`${card} flex flex-col gap-3 lg:sticky lg:top-28`}
+          aria-label="New journal entry"
+        >
+          <input type="hidden" name="campaignId" value={campaignId} />
+          <input
+            name="title"
+            placeholder="Title"
+            aria-label="Title"
+            className={input}
+          />
+          <textarea
+            name="body"
+            rows={5}
+            placeholder="What happened, what your character thinks…"
+            aria-label="Entry"
+            className={`${input} py-2`}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-sm text-muted" htmlFor="privacy">
+              Who can read it
+            </label>
+            <select
+              id="privacy"
+              name="privacy"
+              defaultValue="private"
+              className={`${input} w-auto`}
+            >
+              {Object.entries(PRIVACY).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+            <button className={`${button} ml-auto`}>Save entry</button>
+          </div>
+        </form>
+        <div className="flex min-w-0 flex-col gap-3">
+          {entries.length === 0 && <p className={small}>No entries yet.</p>}
+          <ul className="grid gap-3 xl:grid-cols-2">
+            {entries.map((e) => (
+              <li key={e.id} className={`${card} flex flex-col gap-2`}>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span>
+                    {new Date(e.created_at).toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </span>
+                  {e.user_id !== me && (
+                    <span>· {names[e.user_id] ?? "A player"}</span>
+                  )}
+                  <span className="rounded-full border border-border px-2 py-0.5">
+                    {PRIVACY[e.privacy]}
+                  </span>
+                </div>
+                {e.title && <h2 className="font-semibold">{e.title}</h2>}
+                {e.body && <Markdown text={e.body} />}
+                {e.user_id === me && (
+                  <form action={remove}>
+                    <input type="hidden" name="campaignId" value={campaignId} />
+                    <input type="hidden" name="id" value={e.id} />
+                    <button className="text-sm text-muted underline">
+                      Delete
+                    </button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ---- Party -----------------------------------------------------------------------------
+
+export function PartyView({
+  campaignId,
+  roster,
+  notes,
+  save,
+}: {
+  campaignId: string;
+  roster: RosterRow[];
+  notes: { inventory: string; notes: string };
+  save: Action;
+}) {
+  const players = roster.filter((r) => r.role === "player");
+  return (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Party</h1>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <ul className="grid gap-2 sm:grid-cols-2" aria-label="Players">
+          {players.map((p) => (
+            <li key={p.user_id} className={`${card} py-3`}>
+              <p className="font-medium">
+                {p.pcs.map((c) => c.name).join(", ") || "No character yet"}
+              </p>
+              <p className={small}>played by {p.display_name || "a player"}</p>
+            </li>
+          ))}
+        </ul>
+        <form
+          action={save}
+          className={`${card} flex flex-col gap-3`}
+          aria-label="Party notes"
+        >
+          <input type="hidden" name="campaignId" value={campaignId} />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Shared inventory
+            <textarea
+              name="inventory"
+              defaultValue={notes.inventory}
+              rows={6}
+              placeholder="Gold, rope, the strange key…"
+              className={`${input} py-2`}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Shared notes
+            <textarea
+              name="notes"
+              defaultValue={notes.notes}
+              rows={6}
+              placeholder="Names, plans, debts…"
+              className={`${input} py-2`}
+            />
+          </label>
+          <p className={small}>
+            Everyone in the party, and the DM, can edit these.
+          </p>
+          <button className={button}>Save party notes</button>
+        </form>
+      </div>
+    </>
+  );
+}

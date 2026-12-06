@@ -1,0 +1,46 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { RAIL_KEY } from "./restore-scripts";
+
+/** Collapses the laptop's left rail to its icons and back (note #248). */
+export function RailToggle() {
+  const [icons, setIcons] = useState(false);
+  useEffect(() => {
+    let on = document.documentElement.dataset.rail === "icons";
+    try {
+      on = localStorage.getItem(RAIL_KEY) === "icons";
+    } catch {
+      /* keep the pre-paint value */
+    }
+    if (on) document.documentElement.dataset.rail = "icons";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+    setIcons(on);
+  }, []);
+  const toggle = () => {
+    const next = !icons;
+    setIcons(next);
+    if (next) document.documentElement.dataset.rail = "icons";
+    else delete document.documentElement.dataset.rail;
+    try {
+      localStorage.setItem(RAIL_KEY, next ? "icons" : "full");
+    } catch {
+      /* convenience only */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={icons}
+      aria-label={icons ? "Show menu labels" : "Collapse menu to icons"}
+      title={icons ? "Show menu labels" : "Collapse menu to icons"}
+      className="mt-4 hidden min-h-9 items-center gap-2.5 rounded-md border-t border-border px-3 pt-3 text-sm text-muted hover:text-text sm:flex"
+    >
+      <svg aria-hidden viewBox="0 0 16 16" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        {icons ? <path d="M6 3.5 10.5 8 6 12.5" /> : <path d="M10 3.5 5.5 8l4.5 4.5" />}
+      </svg>
+      <span className="[html[data-rail=icons]_&]:sr-only">Collapse</span>
+    </button>
+  );
+}

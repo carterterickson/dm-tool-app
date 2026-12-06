@@ -1,0 +1,113 @@
+import Link from "next/link";
+import type { StoryRow } from "@/features/sessions/prep";
+import { setArcField } from "./actions";
+import { ARC_STAGES, ARC_TYPES, arcView, GLOSSARY, plainMentions } from "./arcs";
+import { AutoSelect } from "./auto-select";
+import { QuestionRoller } from "./question-roller";
+import { Badge, Empty, lore, type Ctx } from "./ui";
+
+const cell = "flex flex-col gap-0.5 text-sm";
+const label = "text-xs font-semibold text-muted uppercase md:hidden";
+
+/** The Character Arcs sheet: every PC's obstacle, struggle and stage on one page. */
+export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]; needsMoment: Set<string> }) {
+  if (pcs.length === 0) return <Empty>No PCs yet. Add them in Lore.</Empty>;
+  const views = pcs.map(arcView);
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="table" aria-label="Character Arcs sheet" className="flex flex-col rounded-lg border border-border bg-surface">
+        <div role="row" className="hidden gap-3 border-b border-border px-3 py-2 text-xs font-semibold text-muted uppercase md:grid md:grid-cols-[9rem_8.5rem_1fr_1fr_9rem]">
+          <span role="columnheader">PC</span>
+          <span role="columnheader">Arc type</span>
+          <span role="columnheader">External obstacle</span>
+          <span role="columnheader">Internal struggle</span>
+          <span role="columnheader">Stage</span>
+        </div>
+        {views.map((a) => {
+          const t = a.type ? ARC_TYPES[a.type] : null;
+          return (
+            <div
+              key={a.pc.id}
+              role="row"
+              aria-label={a.pc.name}
+              className="grid gap-3 border-b border-border px-3 py-3 last:border-b-0 sm:grid-cols-2 md:grid-cols-[9rem_8.5rem_1fr_1fr_9rem]"
+            >
+              <div role="cell" className={`${cell} sm:col-span-2 md:col-span-1`}>
+                <Link href={lore(ctx, a.pc.id)} className="font-semibold hover:underline">
+                  {a.pc.name}
+                </Link>
+                {a.pc.fields.player && <span className="text-xs text-muted">{a.pc.fields.player}</span>}
+                {needsMoment.has(a.pc.id) && <Badge tone="warn">needs a moment</Badge>}
+              </div>
+              <div role="cell" className={cell}>
+                <span className={label}>Arc type</span>
+                <form action={setArcField}>
+                  <input type="hidden" name="id" value={a.pc.id} />
+                  <input type="hidden" name="field" value="arc_type" />
+                  <AutoSelect name="value" value={a.type ?? ""} options={Object.keys(ARC_TYPES)} placeholder="Pick a type" label={`Arc type for ${a.pc.name}`} />
+                </form>
+                {t && <span className="text-xs text-muted">{t.about}</span>}
+              </div>
+              <div role="cell" className={cell}>
+                <span className={label}>External obstacle</span>
+                {a.obstacle ? <span>{plainMentions(a.obstacle)}</span> : <span className="text-muted">Not set</span>}
+              </div>
+              <div role="cell" className={cell}>
+                <span className={label}>Internal struggle</span>
+                {a.struggle ? (
+                  <span>{plainMentions(a.struggle)}</span>
+                ) : t ? (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-muted">Not set · struggles that fit</summary>
+                    <ul className="mt-1 list-disc pl-4">
+                      {t.struggles.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (
+                  <span className="text-muted">Not set</span>
+                )}
+              </div>
+              <div role="cell" className={cell}>
+                <span className={label}>Stage</span>
+                <form action={setArcField}>
+                  <input type="hidden" name="id" value={a.pc.id} />
+                  <input type="hidden" name="field" value="arc_stage" />
+                  <AutoSelect name="value" value={a.stage} options={ARC_STAGES} placeholder="Not started" label={`Arc stage for ${a.pc.name}`} />
+                </form>
+              </div>
+              {a.missing && (
+                <div className="flex flex-wrap items-start gap-x-3 gap-y-1 sm:col-span-2 md:col-span-5">
+                  <span className="text-xs text-muted">
+                    {a.missing === "both"
+                      ? "No obstacle or struggle yet. Start from whichever the player has in mind."
+                      : a.missing === "obstacle"
+                        ? "Has a struggle. Build an obstacle in the world to push on it."
+                        : "Has an obstacle. Talk with the player about a struggle that fits it."}
+                  </span>
+                  <QuestionRoller name={a.pc.name} missing={a.missing} />
+                  <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit`} className="min-h-9 text-xs font-medium text-accent underline-offset-2 hover:underline">
+                    Edit arc
+                  </Link>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <details className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium">What the words mean</summary>
+        <dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-[6rem_1fr]">
+          {GLOSSARY.map((g) => (
+            <div key={g.term} className="contents">
+              <dt className="font-semibold">{g.term}</dt>
+              <dd className="text-muted">{g.means}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-xs text-muted">Revisit arcs with your players every 3 or 4 sessions. Ideas from the GM&rsquo;s Handbook of Proactive Roleplaying.</p>
+      </details>
+    </div>
+  );
+}

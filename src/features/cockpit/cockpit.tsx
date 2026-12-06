@@ -1,0 +1,906 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { emptyCombat, reduce, type Action, type CombatState } from "@/features/combat/combat";
+import { monsterCombatants, type MonsterData } from "@/features/compendium/monster";
+import { MentionTextarea } from "@/features/lore/mention-textarea";
+import { makeResolver } from "@/features/lore/resolver";
+import { InWorldClock } from "@/features/sessions/clocks";
+import { PrepSheet } from "@/features/sessions/prep-sheet";
+import { carryForwardSecrets, threadStatus } from "@/features/sessions/prep";
+import { extractMentions, Markdown } from "@/lib/markdown";
+import type { CockpitApi, CockpitProps, EventRow, RuleEntry } from "./api";
+import { requestMood } from "@/features/audio/links";
+import { PaneBoundary } from "@/components/ui/pane-boundary";
+import { CombatPanel } from "./combat-panel";
+import { TableModeMenu, tableModeClass, useTableMode } from "./table-mode";
+import { CockpitSound, CockpitTableRoll, CombatHouseRules, TablesPanel } from "./extras";
+import { CockpitTv } from "@/features/display/cockpit-tv";
+import { PartyPlaceSelect } from "@/features/places/party-here";
+import { mergeEvents } from "./merge-events";
+import { revealAudience } from "./reveal";
+import { Lifeline, OffScriptButton } from "./lifeline";
+import { PacingTimer } from "./pacing-timer";
+import { SessionControl } from "./end-session";
+import { RunViewer, useRunViewer } from "./run-viewer";
+import { SearchPins, type Pin } from "./side-panel";
+import { NowScene } from "./now-scene";
+import { castFor } from "./cast";
+import { SceneList } from "@/features/scenes/scene-cards";
+
+type Tab = "scene" | "agenda" | "combat" | "notes" | "lore" | "tools";
+
+/**
+ * Table cockpit (F-05.01), Verdigris "scene focus" layout: the scene in play sits on top,
+ * one row of panes under it (keys 1–6 switch them), and on a laptop a rail on the right
+ * keeps the quick note and Off-script within reach whatever pane is open.
+ */
+// Stable, so NowScene and SceneList don't read a fresh [] as new server data.
+const NO_SCENES: NonNullable<CockpitProps["scenes"]> = [];
+
+export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
+  const { session, worldId } = p;
+  const [tab, setTab] = useState<Tab>(p.combat?.state.combatants.length ? "combat" : "scene");
+  const [prep, setPrep] = useState(p.prep);
+  const wide = useWide();
+  const rail = useRail();
+  const tucked = wide && rail.collapsed;
+  const [local, setEvents] = useState<EventRow[]>([]);
+  // Story tools log through server actions, so refreshed server events are merged with ones added here.
+  const events = useMemo(() => mergeEvents(p.events, local), [p.events, local]);
+  const [story, setStory] = useState(p.story);
+  // Secrets revealed this session drop off each NPC's "Knows" line straight away.
+  const roleplay = useMemo(() => {
+    const rp = p.extras?.roleplay;
+    if (!rp) return rp;
+    const shown = new Set(story.filter((r) => r.type === "secret" && r.status === "revealed").map((r) => r.id));
+    if (shown.size === 0) return rp;
+    return Object.fromEntries(Object.entries(rp).map(([id, r]) => [id, { ...r, knows: r.knows.filter((k) => !shown.has(k.id)) }]));
+  }, [p.extras?.roleplay, story]);
+  const [index, setIndex] = useState(p.index);
+  // A refresh (e.g. after the Run viewer closes) brings new server data: take it.
+  const [seen, setSeen] = useState({ prep: p.prep, story: p.story, index: p.index });
+  if (p.prep !== seen.prep || p.story !== seen.story || p.index !== seen.index) {
+    setSeen({ prep: p.prep, story: p.story, index: p.index });
+    if (p.prep !== seen.prep) setPrep(p.prep);
+    if (p.story !== seen.story) setStory(p.story);
+    if (p.index !== seen.index) setIndex(p.index);
+  }
+  const [pins, setPins] = useState<Pin[]>([]);
+  const [rules, setRules] = useState<Record<string, RuleEntry>>({});
+  const [combatId, setCombatId] = useState(p.combat?.id);
+  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [combat, dispatch] = useReducer((s: CombatState, a: Action) => reduce(s, a), p.combat?.state ?? emptyCombat());
+  const search = useRef<HTMLInputElement>(null);
+  const first = useRef(true);
+  const resolve = useMemo(() => makeResolver(worldId, index), [worldId, index]);
+  const pcs = story.filter((r) => r.type === "pc" && !["retired", "dead"].includes(r.status));
+  const boost = useMemo(() => new Set(p.prep.sections.flatMap((s) => s.items.flatMap((i) => extractMentions(i.text).map((m) => m.id)))), [p.prep]);
+
+  // Combat music when initiative starts (T-09.04.04): round goes from 0 to 1.
+  const lastRound = useRef(combat.round);
+  useEffect(() => {
+    if (lastRound.current === 0 && combat.round >= 1) requestMood("combat");
+    lastRound.current = combat.round;
+  }, [combat.round]);
+
+  // Pages opened from here show inside Run (maps, handouts, new scene, lore, Ctrl+K).
+  const viewer = useRunViewer(usePathname());
+
+  // "/" focuses search from anywhere (T-05.02.01).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= TABS.length) {
+        e.preventDefault();
+        setTab(TABS[n - 1][0]);
+        return;
+      }
+      if (e.key !== "/") return;
+      e.preventDefault();
+      setTab("lore");
+      requestAnimationFrame(() => search.current?.focus());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Autosave the fight (debounced).
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!combat.combatants.length && !combatId) return;
+    const t = setTimeout(() => {
+      setSaveState("saving");
+      api
+        .saveCombat({ sessionId: session.id, combatId, state: combat })
+        .then((id) => {
+          setCombatId(id);
+          setSaveState("saved");
+        })
+        .catch(() => setSaveState("error"));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [combat, combatId, api, session.id]);
+
+  // Load stat blocks for pinned rules and for monsters shown from the tracker.
+  useEffect(() => {
+    for (const pin of pins) if (pin.kind === "rule" && !rules[pin.id]) api.getRule(pin.id).then((r) => r && setRules((all) => ({ ...all, [r.id]: r })));
+  }, [pins, rules, api]);
+
+  const addEvent = useCallback((e: EventRow) => setEvents((all) => [...all, e]), []);
+  const endCombat = async () => {
+    const defeated = combat.combatants.filter((c) => c.side === "foe" && (c.hp <= 0 || c.dead)).map((c) => c.name);
+    const id = await api.saveCombat({ sessionId: session.id, combatId, state: combat, active: false });
+    const e = await api.logEvent({
+      sessionId: session.id,
+      kind: "combat",
+      text: `Combat ended after ${combat.round} round${combat.round === 1 ? "" : "s"}. Defeated: ${defeated.join(", ") || "none"}.`,
+      data: { combatId: id },
+    });
+    addEvent(e);
+    dispatch({ type: "reset", state: emptyCombat() });
+    setCombatId(undefined);
+    setTab("notes");
+  };
+
+  const showRule = (id: string) => {
+    setPins((all) => [{ kind: "rule" as const, id }, ...all.filter((x) => x.id !== id)].slice(0, 8));
+    setTab("lore");
+  };
+
+  const fight = async (names: string[]) => {
+    const counts = new Map<string, number>();
+    for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+    for (const [name, count] of counts) {
+      const hit = (await api.searchRules(name, ["creature"])).find((h) => h.name.toLowerCase() === name.toLowerCase());
+      const rule = hit && (await api.getRule(hit.id));
+      if (rule) {
+        const already = combat.combatants.filter((c) => c.compendiumId === rule.id).length;
+        dispatch({ type: "add", combatants: monsterCombatants(rule.id, rule.data as unknown as MonsterData, count, already + 1) });
+      } else dispatch({ type: "add", combatants: Array.from({ length: count }, (_, i) => ({ name: `${name} ${i + 1}`, side: "foe" as const, hpMax: 10 })) });
+    }
+    dispatch({ type: "rollInit", onlyMissing: true });
+    setTab("combat");
+  };
+
+  const paneTitle = "eyebrow";
+  const [mode, setMode] = useTableMode();
+  const [offScript, setOffScript] = useState(false);
+  const logNote = async (text: string) => addEvent(await api.logEvent({ sessionId: session.id, kind: "note", text }));
+  const count: Partial<Record<Tab, number>> = { combat: combat.combatants.length, notes: events.length, lore: pins.length };
+  const lifeline = (
+    <PaneBoundary name="Off-script">
+      <Lifeline
+        open={offScript}
+        onOpenChange={setOffScript}
+        index={index}
+        partyLevel={p.partyLevel}
+        sessionNumber={session.number}
+        onPin={(id) => {
+          setPins((all) => [{ kind: "entity" as const, id }, ...all.filter((x) => x.id !== id)]);
+          setTab("lore");
+        }}
+        onCanon={async (c) => {
+          const made = await api.createStub({ worldId, name: c.name, type: c.type, summary: c.summary, fields: c.fields, tags: ["improvised", `improvised-s${session.number}`] });
+          addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text: `Improvised ${c.type === "npc" ? "NPC" : "place"} @[${made.name}](${made.id})`, entityId: made.id }));
+          setPins((all) => [{ kind: "entity" as const, id: made.id }, ...all]);
+          setIndex((all) => [{ id: made.id, name: made.name, type: made.type, aliases: [], tags: ["improvised"], summary: c.summary, status: "", campaign_id: null }, ...all]);
+        }}
+        onLog={async (text) => addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text }))}
+        onFight={fight}
+      />
+    </PaneBoundary>
+  );
+  const quickNote = <QuickNote api={api} sessionId={session.id} worldId={worldId} index={index} onEvent={addEvent} />;
+  // Sidebar cards: the note box first, then everything about time in one place.
+  const railCard = "flex flex-col gap-3 rounded-xl border border-border border-l-4 border-l-accent bg-surface-2 p-4 shadow-sm";
+  // When the sidebar is tucked away the same card shrinks to the timer and its pause button,
+  // so the timer keeps its state (note #248).
+  const time = (
+    <section aria-labelledby="time-h" className={tucked ? "flex flex-col items-center" : railCard}>
+      <h2 id="time-h" className={tucked ? "sr-only" : paneTitle}>
+        Time
+      </h2>
+      <div className="flex flex-col gap-1.5">
+        <span className={tucked ? "sr-only" : "eyebrow"}>Real time</span>
+        <div className={tucked ? "flex flex-col items-center" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
+          <PacingTimer
+            sessionId={session.id}
+            startedAt={session.started_at}
+            plannedEnd={p.prep.plannedEnd}
+            breakEvery={p.prep.breakEvery}
+            pausedAt={p.prep.pausedAt}
+            pausedMinutes={p.prep.pausedMinutes}
+            onSave={api.setPrepMeta}
+            compact={tucked}
+          />
+        </div>
+      </div>
+      <div className={tucked ? "hidden" : "flex flex-col gap-1.5 border-t border-border pt-3"}>
+        <span className="eyebrow">In the world</span>
+        <InWorldClock sessionId={session.id} initial={p.prep.clock} label={session.in_world_date} onSave={api.setPrepMeta} />
+      </div>
+    </section>
+  );
+  const cast = castFor(prep, p.scenes ?? NO_SCENES, index);
+  // Pin from the NPCs card: the card lands on top of the Lore tab with its attitude meter.
+  const pinNpc = (id: string) => {
+    setPins((all) => [{ kind: "entity" as const, id }, ...all.filter((x) => !(x.kind === "entity" && x.id === id))].slice(0, 8));
+    setTab("lore");
+  };
+  const npcs = (
+    <section aria-labelledby="cast-h" className={railCard}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="cast-h" className={paneTitle}>
+          NPCs
+        </h2>
+        <Link href={`/w/${worldId}/lore?type=npc`} className="text-xs text-muted hover:text-text hover:underline">
+          All NPCs
+        </Link>
+      </div>
+      {cast.fallback && (
+        <p className="text-xs text-muted">{cast.rows.length ? "None linked in tonight's scenes or prep yet. From your world:" : "No NPCs in this world yet."}</p>
+      )}
+      {cast.rows.length > 0 && (
+        <ul className="-mx-1 flex flex-col">
+          {cast.rows.map((r) => {
+            const pinned = pins.some((x) => x.kind === "entity" && x.id === r.id);
+            return (
+              <li key={r.id} className="flex items-center gap-1">
+                {/* Name on top, where they appear under it: both stay readable when the sidebar is narrow. */}
+                <Link href={`/w/${worldId}/lore/${r.id}`} className="flex min-w-0 flex-1 flex-col rounded-md px-1 py-1 text-sm hover:bg-surface">
+                  <span className="truncate font-medium text-accent">{r.name}</span>
+                  {r.where && <span className="truncate text-xs text-muted">{r.where}</span>}
+                </Link>
+                <PinButton name={r.name} pinned={pinned} onClick={() => pinNpc(r.id)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+  // Two-column panes switch to a grid on wide screens; a hidden pane must stay hidden there too.
+  const pane = (k: Tab, grid = false) => (tab !== k ? "hidden" : grid ? "flex xl:grid" : "flex");
+
+  return (
+    <div className={`flex min-h-0 flex-1 flex-col bg-bg text-text ${tableModeClass(mode)}`} data-testid="cockpit" onClickCapture={viewer.onClickCapture}>
+      <RunViewer viewing={viewer.viewing} onClose={viewer.close} />
+      <h1 className="sr-only">Run: {session.title ? `Session ${session.number}, ${session.title}` : `Session ${session.number}`}</h1>
+      <div className="flex flex-col gap-2 border-b border-border bg-surface px-3 py-2 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex min-w-0 flex-col">
+            {session.title && <span className="text-xs text-muted">Session {session.number}</span>}
+            <Link href={`/w/${worldId}/c/${p.campaignId}/s/${session.id}`} className="truncate font-semibold hover:underline" title="Open this session's prep">
+              {session.title || `Session ${session.number}`}
+            </Link>
+          </div>
+          <span className={`text-xs ${saveState === "error" ? "text-bad" : "text-muted"}`} role="status">
+            {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check connection" : ""}
+          </span>
+          <span className="relative ml-auto flex items-center gap-1">
+            <SessionControl sessionId={session.id} status={session.status} pcs={pcs} attendance={p.prep.attendance} preview={p.preview} />
+            <OffScriptButton open={offScript} onClick={() => setOffScript((o) => !o)} />
+            <button
+              type="button"
+              onClick={() => {
+                setTab("tools");
+                requestAnimationFrame(() => document.getElementById("cockpit-tv")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+              }}
+              title="Show things to the players on the TV"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2 sm:min-h-9"
+            >
+              <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 5h18v12H3zM8 21h8M12 17v4" />
+              </svg>
+              TV
+            </button>
+            <TableModeMenu mode={mode} onChange={setMode} />
+          </span>
+        </div>
+        <PartyStrip pcs={pcs} combat={combat} />
+      </div>
+
+      <div className="flex-1">
+        <div
+          className="mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-6"
+          style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px` } as React.CSSProperties}
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <PaneBoundary name="The scene">
+              <NowScene
+                scenes={p.scenes ?? NO_SCENES}
+                prep={prep}
+                onPrep={setPrep}
+                worldId={worldId}
+                campaignId={p.campaignId}
+                resolve={resolve}
+                preview={p.preview}
+                onFight={() => setTab("combat")}
+                onOpen={() => setTab("scene")}
+              />
+            </PaneBoundary>
+            {!wide && lifeline}
+
+            <nav aria-label="Cockpit panes" className="sticky top-[61px] z-[4] -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5">
+              {TABS.map(([k, label], i) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={tab === k}
+                  title={`${label} (${i + 1})`}
+                  onClick={() => setTab(k)}
+                  className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm transition-colors ${tab === k ? "bg-accent font-semibold text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+                >
+                  {label}
+                  {!!count[k] && (
+                    <span aria-hidden="true" className={`rounded-full px-1.5 font-mono text-xs tabular-nums ${tab === k ? "bg-accent-text/20" : "bg-surface-2"}`}>
+                      {count[k]}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </nav>
+
+            <div className={`${pane("scene")} flex-col gap-4`}>
+              <SceneList worldId={worldId} campaignId={p.campaignId} scenes={p.scenes ?? NO_SCENES} index={index} preview={p.preview} compact />
+            </div>
+
+            <div aria-label="Agenda pane" role="group" className={`${pane("agenda", true)} flex-col gap-4 xl:grid-cols-2 xl:items-start`}>
+              <Panel title="Tonight's plan" hint="Tick items off as they happen" fit>
+                <PaneBoundary name="The agenda">
+                  <PrepSheet sessionId={session.id} worldId={worldId} initial={p.prep} value={prep} onChange={setPrep} index={index} compact onSave={api.savePrep} onMeta={api.setPrepMeta} />
+                </PaneBoundary>
+              </Panel>
+              <div className="flex flex-col gap-4">
+                <PaneBoundary name="Story tools">
+                  <Panel title="Secrets, clues and threads" hint="Mark what the party learns" fit={!p.storyTools}>
+                    <StoryActions api={api} sessionId={session.id} story={story} setStory={setStory} onEvent={addEvent} sessionNumber={session.number} worldId={worldId} />
+                  </Panel>
+                  {p.storyTools && (
+                    <Panel title="The living world" hint="Date, clocks and rumors" fit>
+                      {p.storyTools}
+                    </Panel>
+                  )}
+                </PaneBoundary>
+              </div>
+            </div>
+
+            <div className={`${pane("combat")} flex-col gap-3`}>
+              <PaneBoundary name="Combat">
+                <Panel title="Initiative" hint="Add the party and monsters, then start">
+                  <CombatPanel state={combat} dispatch={dispatch} pcs={pcs} api={api} onShowRule={showRule} onEnd={endCombat} encounters={p.encounters} />
+                </Panel>
+                <CombatHouseRules worldId={worldId} extras={p.extras} />
+              </PaneBoundary>
+            </div>
+
+            <div className={`${pane("notes")} flex-col gap-4`}>
+              <PaneBoundary name="Notes">
+                {!wide && <Panel>{quickNote}</Panel>}
+                <Panel title="Session log" hint="Newest first">
+                  <SessionLog events={events} resolve={resolve} />
+                </Panel>
+              </PaneBoundary>
+            </div>
+
+            <div className={`${pane("lore")} flex-col gap-4`}>
+              <PaneBoundary name="Search and pins">
+                <SearchPins ref={search} worldId={worldId} index={index} boost={boost} api={api} pins={pins} setPins={setPins} rules={rules} roleplay={roleplay} suggest={cast.rows}
+                  onAttitude={async (npc, from, to) =>
+                    addEvent(await api.logEvent({ sessionId: session.id, kind: "note", text: `@[${npc.name}](${npc.id}) feels ${to} toward the party (was ${from || "neutral"})`, entityId: npc.id }))
+                  }
+                />
+              </PaneBoundary>
+            </div>
+
+            <div className={`${pane("tools", true)} flex-col gap-4 xl:grid-cols-2 xl:items-start`}>
+              {!wide && (
+                <div className="flex flex-col gap-4 xl:col-span-2">
+                  {time}
+                  {npcs}
+                </div>
+              )}
+              <PaneBoundary name="Tables, sound and TV">
+                {/* Each tool in its own box, under its own heading, so it's clear what affects what (note on #216). */}
+                <div className="flex flex-col gap-4">
+                  <Panel>
+                    <CockpitTableRoll extras={p.extras} onLog={logNote} />
+                    {!!p.extras?.tables.length && <hr className="border-border" />}
+                    <TablesPanel worldId={worldId} campaignId={p.campaignId} sessionNumber={session.number} pcs={pcs} extras={p.extras} preview={p.preview} />
+                  </Panel>
+                  <Panel>
+                    <PartyPlaceSelect
+                      campaignId={p.campaignId}
+                      current={p.currentPlaceId ?? null}
+                      places={index.filter((e) => e.type === "location" || e.type === "site").map((e) => ({ id: e.id, name: e.name }))}
+                      set={p.preview ? async () => {} : undefined}
+                    />
+                  </Panel>
+                  {!!p.extras?.sounds.length && (
+                    <Panel>
+                      <CockpitSound extras={p.extras} />
+                    </Panel>
+                  )}
+                </div>
+                <Panel>
+                  <CockpitTv combat={combat} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
+                </Panel>
+              </PaneBoundary>
+            </div>
+          </div>
+
+          {wide && (
+            <div className="sticky top-[77px]">
+            {/* Drag the left edge to resize; collapse to a strip with the timer (note #248). */}
+            {!tucked && <RailHandle width={rail.width} onWidth={rail.setWidth} />}
+            <aside aria-label="Quick tools" className="flex max-h-[calc(100dvh-93px)] flex-col gap-4 overflow-y-auto">
+              <button
+                type="button"
+                onClick={() => rail.setCollapsed(!tucked)}
+                aria-expanded={!tucked}
+                aria-label={tucked ? "Show sidebar" : "Hide sidebar"}
+                title={tucked ? "Show sidebar" : "Hide sidebar"}
+                className={`flex min-h-9 items-center gap-1.5 rounded-md text-xs text-muted hover:bg-surface-2 hover:text-text ${tucked ? "justify-center self-stretch border border-border bg-surface" : "self-end px-2"}`}
+              >
+                <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  {tucked ? <path d="M10 3.5 5.5 8l4.5 4.5" /> : <path d="M6 3.5 10.5 8 6 12.5" />}
+                </svg>
+                {!tucked && "Hide"}
+              </button>
+              <div className={offScript && !tucked ? railCard : "hidden"}>{lifeline}</div>
+              <div className={tucked ? "hidden" : railCard}>{quickNote}</div>
+              {time}
+              <div className={tucked ? "hidden" : "contents"}>{npcs}</div>
+            </aside>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A titled box in a cockpit pane, so each group reads as its own thing (note on #216).
+ * `fit` caps it at the screen height on wide screens and scrolls inside, so a long list
+ * doesn't run far past its neighbor.
+ */
+function Panel({ title, hint, fit, children }: { title?: string; hint?: string; fit?: boolean; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm" data-panel={title}>
+      {title && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-2.5">
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {hint && <p className="text-xs text-muted">{hint}</p>}
+        </div>
+      )}
+      <div className={`flex flex-col gap-4 p-4 ${fit ? "xl:max-h-[calc(100dvh-10rem)] xl:overflow-y-auto xl:overscroll-contain" : ""}`}>{children}</div>
+    </div>
+  );
+}
+
+/** One-tap pin for an NPC row (#125). */
+function PinButton({ name, pinned, onClick }: { name: string; pinned: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={pinned ? `${name} is pinned. Show on the Lore tab` : `Pin ${name}`}
+      title={pinned ? "Pinned: open the Lore tab" : "Pin to the Lore tab"}
+      className={`flex min-h-9 shrink-0 items-center gap-1 rounded-md border px-2 text-xs ${pinned ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:border-accent hover:text-text"}`}
+    >
+      <PinIcon />
+      {pinned ? "Pinned" : "Pin"}
+    </button>
+  );
+}
+
+export function PinIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6z" />
+      <path d="M8 8.5V14" />
+    </svg>
+  );
+}
+
+const TABS: [Tab, string][] = [
+  ["scene", "Scene"],
+  ["agenda", "Agenda"],
+  ["combat", "Combat"],
+  ["notes", "Notes"],
+  ["lore", "Lore"],
+  ["tools", "Tools & TV"],
+];
+
+const RAIL_KEY = "dmtool:cockpit-rail";
+const RAIL_MIN = 240;
+const RAIL_MAX = 520;
+const RAIL_DEFAULT = 336;
+
+/** Width and collapsed state of the quick-tools sidebar, remembered on this device. */
+function useRail() {
+  const [state, setState] = useState({ width: RAIL_DEFAULT, collapsed: false });
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(RAIL_KEY) ?? "null");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+      if (raw) setState({ width: clampRail(Number(raw.width) || RAIL_DEFAULT), collapsed: !!raw.collapsed });
+    } catch {
+      /* defaults */
+    }
+  }, []);
+  const save = (next: { width: number; collapsed: boolean }) => {
+    setState(next);
+    try {
+      localStorage.setItem(RAIL_KEY, JSON.stringify(next));
+    } catch {
+      /* convenience only */
+    }
+  };
+  return {
+    ...state,
+    setWidth: (width: number) => save({ ...state, width: clampRail(width) }),
+    setCollapsed: (collapsed: boolean) => save({ ...state, collapsed }),
+  };
+}
+
+export function clampRail(w: number) {
+  return Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, w)));
+}
+
+/** The sidebar's left edge: drag it, or focus it and use the arrow keys. */
+function RailHandle({ width, onWidth }: { width: number; onWidth: (w: number) => void }) {
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuemin={RAIL_MIN}
+      aria-valuemax={RAIL_MAX}
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Drag to resize"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") onWidth(width + 24);
+        else if (e.key === "ArrowRight") onWidth(width - 24);
+        else return;
+        e.preventDefault();
+      }}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        const startX = e.clientX;
+        const start = width;
+        const move = (ev: PointerEvent) => onWidth(start + (startX - ev.clientX));
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          document.body.style.cursor = "";
+        };
+        document.body.style.cursor = "col-resize";
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }}
+      className="group absolute top-0 bottom-0 -left-3 z-[5] flex w-3 cursor-col-resize justify-center focus-visible:outline-none"
+    >
+      <span className="h-full w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
+    </div>
+  );
+}
+
+/** Laptop and up: the quick-tools rail is on screen. Before hydration it reads as a phone. */
+function useWide() {
+  return useSyncExternalStore(
+    (on) => {
+      const m = window.matchMedia("(min-width: 1024px)");
+      m.addEventListener("change", on);
+      return () => m.removeEventListener("change", on);
+    },
+    () => window.matchMedia("(min-width: 1024px)").matches,
+    () => false,
+  );
+}
+
+/** Party strip (T-05.01.04): every PC at a glance, AC, passive Perception, HP and conditions. Fits 7 on a laptop. */
+function PartyStrip({ pcs, combat }: { pcs: CockpitProps["story"]; combat: CombatState }) {
+  if (!pcs.length) return null;
+  return (
+    <ul aria-label="Party" tabIndex={0} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 text-xs sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] sm:overflow-visible sm:px-0">
+      {pcs.map((p) => {
+        const c = combat.combatants.find((x) => x.entityId === p.id);
+        return (
+          <li key={p.id} className="flex min-w-32 shrink-0 flex-col justify-center rounded-md border border-border bg-bg px-2 py-1 sm:min-w-0">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="token size-2.5 shrink-0" />
+              <span className="min-w-0 truncate font-semibold">{p.name}</span>
+              {c && <span className={`ml-auto font-mono ${c.hp <= 0 ? "text-bad" : c.hp / c.hpMax <= 0.5 ? "text-warn" : "text-text"}`}>{c.hp}/{c.hpMax}</span>}
+            </span>
+            <span className="flex items-center gap-2 pl-4 font-mono whitespace-nowrap text-muted">
+              {p.fields.ac && <span title="Armor class">AC {p.fields.ac}</span>}
+              {p.fields.passive && <span title="Passive Perception">PP {p.fields.passive}</span>}
+              {c && c.conditions.length > 0 && <span className="min-w-0 truncate font-sans text-warn">{c.conditions.map((k) => k.name).join(", ")}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Secrets, clues and threads with one-click table actions (T-03.04.05, T-05.07.01). */
+function StoryActions({
+  api,
+  sessionId,
+  story,
+  setStory,
+  onEvent,
+  sessionNumber,
+  worldId,
+}: {
+  api: CockpitApi;
+  sessionId: string;
+  story: CockpitProps["story"];
+  setStory: (fn: (s: CockpitProps["story"]) => CockpitProps["story"]) => void;
+  onEvent: (e: EventRow) => void;
+  sessionNumber: number;
+  worldId: string;
+}) {
+  const [revealing, setRevealing] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const party = story.filter((r) => r.type === "pc" && !["retired", "dead"].includes(r.status)).map((r) => ({ id: r.id, name: r.name }));
+  const secrets = carryForwardSecrets(story, 50);
+  const threads = threadStatus(story, sessionNumber).filter((t) => !["resolved", "dropped"].includes(t.status));
+  const clues = story.filter((r) => r.type === "clue" && r.status !== "found");
+  const patch = (id: string, status: string, fields: Record<string, string> = {}) =>
+    setStory((all) => all.map((r) => (r.id === id ? { ...r, status, fields: { ...r.fields, ...fields } } : r)));
+  const h = "eyebrow";
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-1">
+        <h2 className={`${h} text-dm-only`}>Secrets to reveal</h2>
+        {secrets.length === 0 && <p className="text-xs text-muted">None waiting.</p>}
+        {secrets.map((s) => (
+          <div key={s.id} className="flex flex-col gap-1 rounded-md border border-dm-only-line bg-dm-only-soft p-2 text-sm">
+            <span>
+              <Link href={`/w/${worldId}/lore/${s.id}`} target="_blank" className="hover:underline">{s.name}</Link>
+              {s.status === "hinted" && <span className="text-xs text-muted"> · hinted</span>}
+            </span>
+            {revealing === s.id ? (
+              <form
+                className="flex flex-col gap-1"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const a = revealAudience(party, picked);
+                  onEvent(await api.revealSecret({ sessionId, secretId: s.id, to: a.to, pcIds: a.pcIds, text: a.text }));
+                  patch(s.id, "revealed", { revealed_to: a.to, revealed_in: String(sessionNumber) });
+                  setRevealing(null);
+                }}
+              >
+                <fieldset className="flex flex-wrap gap-1">
+                  <legend className="mb-1 text-xs text-muted">Who learned it? None ticked means the whole party.</legend>
+                  {party.map((pc) => {
+                    const on = picked.includes(pc.id);
+                    return (
+                      <label key={pc.id} className={`flex min-h-8 cursor-pointer items-center gap-1 rounded border px-2 text-xs ${on ? "border-pc bg-surface font-medium text-pc" : "border-border bg-surface text-muted"}`}>
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={on}
+                          onChange={() => setPicked((all) => (on ? all.filter((x) => x !== pc.id) : [...all, pc.id]))}
+                        />
+                        {on ? "✓ " : ""}
+                        {pc.name}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <span className="flex gap-1">
+                  <button className="min-h-8 rounded bg-accent px-2 text-xs text-accent-text">
+                    Reveal to {revealAudience(party, picked).to}
+                  </button>
+                  <button type="button" onClick={() => setRevealing(null)} className="min-h-8 rounded px-2 text-xs text-muted hover:underline">
+                    Cancel
+                  </button>
+                </span>
+              </form>
+            ) : (
+              <span className="flex gap-1">
+                <button type="button" onClick={() => { setPicked([]); setRevealing(s.id); }} className="min-h-8 rounded border border-border bg-surface px-2 text-xs">Revealed…</button>
+                {s.status !== "hinted" && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      onEvent(await api.revealSecret({ sessionId, secretId: s.id, to: "the party", partial: true }));
+                      patch(s.id, "hinted");
+                    }}
+                    className="min-h-8 rounded border border-border bg-surface px-2 text-xs"
+                  >
+                    Hinted
+                  </button>
+                )}
+              </span>
+            )}
+          </div>
+        ))}
+      </section>
+      {clues.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h2 className={h}>Clues</h2>
+          {clues.map((c) => (
+            <label key={c.id} className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                onChange={async () => {
+                  onEvent(await api.markClueFound({ sessionId, clueId: c.id }));
+                  patch(c.id, "found");
+                }}
+              />
+              {c.name}
+            </label>
+          ))}
+        </section>
+      )}
+      <section className="flex flex-col gap-1">
+        <h2 className={h}>Threads</h2>
+        {threads.length === 0 && <p className="text-xs text-muted">No open threads.</p>}
+        {threads.map((t) => (
+          <div key={t.id} className="flex items-center justify-between gap-2 text-sm">
+            <span className={t.status === "hot" ? "font-medium" : ""}>{t.name}</span>
+            <button
+              type="button"
+              disabled={t.sessionsAgo === 0}
+              onClick={async () => {
+                onEvent(await api.touchThread({ sessionId, threadId: t.id }));
+                patch(t.id, t.status, { last_session: String(sessionNumber) });
+              }}
+              className="min-h-8 shrink-0 rounded border border-border px-2 text-xs disabled:opacity-40"
+            >
+              {t.sessionsAgo === 0 ? "Came up ✓" : "Came up"}
+            </button>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+/** Quick note with @-mentions, plus "mark moment", loot and consequences (T-05.07.02, T-05.07.03). */
+function QuickNote({
+  api,
+  sessionId,
+  worldId,
+  index,
+  onEvent,
+}: {
+  api: CockpitApi;
+  sessionId: string;
+  worldId: string;
+  index: CockpitProps["index"];
+  onEvent: (e: EventRow) => void;
+}) {
+  const [text, setTextRaw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // An unsent note survives a reload or a crashed tab (T-14.07.01).
+  const draftKey = `dmtool:note-draft:${sessionId}`;
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(draftKey);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+      if (saved) setTextRaw(saved);
+    } catch {
+      /* no storage */
+    }
+  }, [draftKey]);
+  const setText = (v: string) => {
+    setTextRaw(v);
+    try {
+      if (v.trim()) localStorage.setItem(draftKey, v);
+      else localStorage.removeItem(draftKey);
+    } catch {
+      /* no storage */
+    }
+  };
+  const send = async (kind: "note" | "moment" | "loot") => {
+    if (!text.trim()) return;
+    setBusy(true);
+    setFailed(false);
+    const firstMention = extractMentions(text)[0]?.id;
+    try {
+      onEvent(await api.logEvent({ sessionId, kind, text: text.trim(), entityId: firstMention }));
+      setText("");
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="eyebrow">Quick note</h2>
+      <div
+        className="flex flex-col gap-2"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented) {
+            e.preventDefault();
+            send("note");
+          }
+        }}
+      >
+        <MentionTextarea value={text} onChange={setText} index={index} worldId={worldId} label="Quick note" rows={2} placeholder="What just happened? @ to link. Enter saves." />
+        {failed && (
+          <p role="alert" className="text-sm text-bad">
+            Couldn&apos;t save that note. It&apos;s kept here; try again when you&apos;re back online.
+          </p>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 [&>button]:whitespace-nowrap">
+          <button type="button" disabled={busy} onClick={() => send("note")} className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-accent-text">
+            Note
+          </button>
+          <button type="button" disabled={busy} onClick={() => send("moment")} className="min-h-9 rounded-md border border-border px-3 text-sm" title="Big moment or memorable quote, for the recap">
+            ★ Moment
+          </button>
+          <button type="button" disabled={busy} onClick={() => send("loot")} className="min-h-9 rounded-md border border-border px-3 text-sm">
+            Loot
+          </button>
+          {api.quickConsequence && (
+            <button
+              type="button"
+              disabled={busy || !text.trim()}
+              title="Something the party did that will come back (#tags work)"
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const r = await api.quickConsequence!({ sessionId, text: text.trim() });
+                  if (r.event) onEvent(r.event);
+                  setText("");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="min-h-9 rounded-md border border-border px-3 text-sm"
+            >
+              ⇢ Consequence
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The session log, newest first, with timestamps and mention links. */
+function SessionLog({ events, resolve }: { events: EventRow[]; resolve: ReturnType<typeof makeResolver> }) {
+  const icon: Record<string, string> = { note: "·", moment: "★", reveal: "◆", improvised: "✦", combat: "⚔", thread: "↻", clue: "?", loot: "◇", roll: "⚄" };
+  return (
+    <section aria-label="Session notes" className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-1.5" aria-label="Session log">
+        {[...events].reverse().map((e) => (
+          <li key={e.id} className="flex gap-2 text-sm">
+            <span className="w-11 shrink-0 font-mono text-xs text-muted tabular-nums">{new Date(e.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+            <span className={`w-4 shrink-0 text-center ${e.kind === "moment" ? "text-warn" : e.kind === "reveal" ? "text-dm-only" : "text-muted"}`} title={e.kind}>
+              {icon[e.kind] ?? "·"}
+            </span>
+            <div className="min-w-0 flex-1">
+              {e.entity_id && !extractMentions(e.text).length && resolve(e.entity_id) && (
+                <Link href={resolve(e.entity_id)!.href} className="mention mr-1">
+                  {resolve(e.entity_id)!.name}:
+                </Link>
+              )}
+              <Markdown text={e.text} resolve={resolve} className="inline" />
+            </div>
+          </li>
+        ))}
+        {events.length === 0 && <li className="text-sm text-muted">Nothing logged yet.</li>}
+      </ol>
+    </section>
+  );
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1600" viewBox="0 0 2400 1600">
+  <defs>
+    <pattern id="waves" width="80" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 20 q20 -12 40 0 t40 0" fill="none" stroke="#5f86a3" stroke-width="2" opacity=".5"/>
+    </pattern>
+  </defs>
+  <rect width="2400" height="1600" fill="#3d6a8a"/>
+  <rect width="2400" height="1600" fill="url(#waves)"/>
+  <path d="M260 180 C620 90 1100 140 1480 220 C1820 290 2120 260 2240 420 C2330 560 2180 760 2060 900 C1960 1020 2040 1220 1860 1350 C1640 1500 1240 1460 960 1420 C700 1380 420 1440 300 1260 C190 1100 320 940 260 780 C190 600 120 300 260 180 Z" fill="#d9c79a" stroke="#8a7448" stroke-width="6"/>
+  <path d="M700 520 l60 -110 l60 110 z M800 560 l70 -130 l70 130 z M900 520 l55 -100 l55 100 z M1010 570 l65 -120 l65 120 z" fill="#9c8a66" stroke="#6b5a3a" stroke-width="4"/>
+  <g fill="#6f8f4e" opacity=".85">
+    <circle cx="1500" cy="900" r="46"/><circle cx="1560" cy="950" r="52"/><circle cx="1460" cy="980" r="44"/><circle cx="1620" cy="890" r="40"/><circle cx="1540" cy="1030" r="48"/>
+  </g>
+  <path d="M1250 260 C1230 480 1300 640 1220 820 C1160 960 1200 1180 1140 1420" fill="none" stroke="#4f7fa0" stroke-width="14" stroke-linecap="round"/>
+  <path d="M500 1100 C700 1180 820 1260 1000 1240" fill="none" stroke="#7a6640" stroke-width="5" stroke-dasharray="18 12"/>
+  <text x="1200" y="110" font-family="Georgia, serif" font-size="64" fill="#e9ddb8" text-anchor="middle">The Shattered Coast</text>
+</svg>

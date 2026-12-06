@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { mySheets, spellLines } from "@/features/players/data";
+import { lastPlayed, loadPlay } from "@/features/players/load";
+import { PlayerShell } from "@/features/players/player-shell";
+import { AidsView } from "@/features/players/player-views";
+import { pageTitle } from "@/lib/site";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+
+export const metadata: Metadata = { title: pageTitle("My turn") };
+
+type Props = PageProps<"/play/[campaignId]/aids">;
+
+export default function Page(props: Props) {
+  return (
+    <Suspense fallback={<PageSkeleton label="Loading…" />}>
+      <Aids {...props} />
+    </Suspense>
+  );
+}
+
+async function Aids({ params }: Props) {
+  const { campaignId } = await params;
+  const { campaign } = await loadPlay(campaignId);
+  const [sheets, { last }] = await Promise.all([mySheets(campaignId), lastPlayed(campaignId)]);
+  const withSpells = await Promise.all(sheets.map(async (s) => ({ s, spells: await spellLines(s.spells) })));
+  return (
+    <PlayerShell campaign={campaign} tab="aids">
+      {sheets.length === 0 && <p className="text-muted">Once your DM links your character, your turn card shows here.</p>}
+      {withSpells.map(({ s, spells }) => (
+        <AidsView key={s.entityId} sheet={s} spells={spells} seed={`session-${last?.number ?? 0}`} />
+      ))}
+    </PlayerShell>
+  );
+}

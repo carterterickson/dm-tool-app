@@ -1,0 +1,135 @@
+/*
+ * DM Tool design tokens: "Verdigris" palette on the "Field Kit" layout.
+ * Picked by Carter on 2026-12-02. Mockups: design/palettes.html.
+ *
+ * Token names match src/app/globals.css on the M0 branch, so this file can
+ * replace its token block 1:1. New tokens are additive.
+ *
+ * Theme: light by default, dark follows the system setting.
+ * An explicit choice can be forced with <html data-theme="light|dark">.
+ */
+
+:root {
+  /* Surfaces and text */
+  --bg: #f5f3ee;            /* page background, warm off-white */
+  --surface: #ffffff;       /* cards, panes, inputs */
+  --surface-2: #efebe3;     /* sunken areas: search field, HP bar track */
+  --text: #221c16;
+  --text-muted: #675c4f;
+  --border: #e2dbcf;
+
+  /* Brand */
+  --accent: #2a6858;        /* verdigris: primary buttons, current turn, links */
+  --accent-text: #ffffff;
+  --accent-soft: #dcebe4;   /* current-turn row, active agenda item */
+  --lifeline: #8e2f24;      /* oxblood: the Off-script button only */
+  --lifeline-text: #ffffff;
+
+  /* Meaning */
+  --dm-only: #8a5a12;       /* gold: anything players must not see */
+  --dm-only-soft: #f8eed8;
+  --dm-only-line: #e6cf9c;
+  --pc: #2f5e8a;            /* party tokens */
+  --foe: #a12d22;           /* enemy tokens */
+  --good: #3a7d44;          /* HP over half */
+  --warn: #a8690f;          /* HP a quarter to half, conditions */
+  --bad: #b3332a;           /* HP under a quarter */
+
+  /* TV (player display) is always dark */
+  --tv-bg: #14110e;
+  --tv-panel: #1f1a15;
+  --tv-text: #f1e8d6;
+  --tv-muted: #b3a58e;
+  --tv-pc: #8fb4dc;
+  --tv-foe: #e3907f;
+
+  /* Shape */
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14110e;
+    --surface: #1d1915;
+    --surface-2: #26211b;
+    --text: #eee6d8;
+    --text-muted: #ab9f8c;
+    --border: #352d25;
+    --accent: #7cc1a9;
+    --accent-text: #0e1f19;
+    --accent-soft: #1c312a;
+    --lifeline: #c04a3b;
+    --lifeline-text: #fff6ee;
+    --dm-only: #e2b75f;
+    --dm-only-soft: #2d2411;
+    --dm-only-line: #54421f;
+    --pc: #8db3dc;
+    --foe: #ec8b7b;
+    --good: #86c98f;
+    --warn: #e0b05a;
+    --bad: #ef8a7a;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #14110e;
+  --surface: #1d1915;
+  --surface-2: #26211b;
+  --text: #eee6d8;
+  --text-muted: #ab9f8c;
+  --border: #352d25;
+  --accent: #7cc1a9;
+  --accent-text: #0e1f19;
+  --accent-soft: #1c312a;
+  --lifeline: #c04a3b;
+  --lifeline-text: #fff6ee;
+  --dm-only: #e2b75f;
+  --dm-only-soft: #2d2411;
+  --dm-only-line: #54421f;
+  --pc: #8db3dc;
+  --foe: #ec8b7b;
+  --good: #86c98f;
+  --warn: #e0b05a;
+  --bad: #ef8a7a;
+  color-scheme: dark;
+}
+
+/* Tailwind v4 bridge: utilities like bg-surface, text-muted, border-border. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-lifeline: var(--lifeline);
+  --color-lifeline-text: var(--lifeline-text);
+  --color-dm-only: var(--dm-only);
+  --color-dm-only-soft: var(--dm-only-soft);
+  --color-dm-only-line: var(--dm-only-line);
+  --color-pc: var(--pc);
+  --color-foe: var(--foe);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-tv-bg: var(--tv-bg);
+  --color-tv-panel: var(--tv-panel);
+  --color-tv-text: var(--tv-text);
+  --color-tv-muted: var(--tv-muted);
+  --color-tv-pc: var(--tv-pc);
+  --color-tv-foe: var(--tv-foe);
+
+  /* IBM Plex via next/font/google: set --font-plex-sans / --font-plex-mono on <html>. */
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+}

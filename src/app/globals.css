@@ -1,0 +1,570 @@
+@import "tailwindcss";
+
+/* Tailwind v4 dropped the pointer cursor on buttons; bring it back app-wide (#249). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/*
+ * DM Tool design tokens: "Verdigris" palette on the "Field Kit" layout.
+ * Picked by Carter on 2026-12-02. Mockups: design/palettes.html.
+ *
+ * Token names match src/app/globals.css on the M0 branch, so this file can
+ * replace its token block 1:1. New tokens are additive.
+ *
+ * Theme: light by default, dark follows the system setting.
+ * An explicit choice can be forced with <html data-theme="light|dark">.
+ */
+
+:root {
+  /* Surfaces and text */
+  /* Codex look (Carter, Dec 3): warmer vellum surfaces, gold ink for titles. */
+  --bg: #f6f1e6; /* page background, vellum */
+  --surface: #fffdf7; /* cards, panes, inputs */
+  --surface-2: #efe8d9; /* sunken areas: search field, HP bar track */
+  --text: #241a12;
+  --text-muted: #66563f;
+  --border: #e4d7bf;
+  --gold: #a87412; /* ink rule under page titles, empty-state ring; decoration only */
+
+  /* Brand */
+  --accent: #2a6858; /* verdigris: primary buttons, current turn, links */
+  --accent-text: #ffffff;
+  --accent-soft: #dcebe4; /* current-turn row, active agenda item */
+  --lifeline: #8e2f24; /* oxblood: the Off-script button only */
+  --lifeline-text: #ffffff;
+
+  /* Meaning */
+  --dm-only: #8a5a12; /* gold: anything players must not see */
+  --dm-only-soft: #f8eed8;
+  --dm-only-line: #e6cf9c;
+  --pc: #2f5e8a; /* party tokens */
+  --foe: #a12d22; /* enemy tokens */
+  --good: #3a7d44; /* HP over half */
+  --warn: #875409; /* HP a quarter to half, conditions (5:1 on the page, AA) */
+  --bad: #b3332a; /* HP under a quarter */
+
+  /* Lore type colours: tiles, badges and connection dots (text on soft is 4.5:1+) */
+  --type-people: #6e4596; --type-people-soft: #ece3f4;
+  --type-place: #23668a; --type-place-soft: #dfecf3;
+  --type-group: #9a5a1c; --type-group-soft: #f5e8da;
+  --type-thing: #7a6614; --type-thing-soft: #f1ecd6;
+  --type-monster: #a12d22; --type-monster-soft: #f6e1de;
+  --type-divine: #2f6f6a; --type-divine-soft: #dcefec;
+  --type-story: #675c4f; --type-story-soft: #ece6dc;
+
+  /* TV (player display) is always dark */
+  --tv-bg: #14110e;
+  --tv-panel: #1f1a15;
+  --tv-text: #f1e8d6;
+  --tv-muted: #b3a58e;
+  --tv-pc: #8fb4dc;
+  --tv-foe: #e3907f;
+
+  /* Shape */
+  --radius: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17130e;
+    --surface: #211b14;
+    --surface-2: #2a231a;
+    --text: #f0e6d2;
+    --text-muted: #b5a58b;
+    --border: #3a3023;
+    --gold: #e6bd5c;
+    --accent: #7cc1a9;
+    --accent-text: #0e1f19;
+    --accent-soft: #1c312a;
+    --lifeline: #c04a3b;
+    --lifeline-text: #fff6ee;
+    --dm-only: #e2b75f;
+    --dm-only-soft: #2d2411;
+    --dm-only-line: #54421f;
+    --pc: #8db3dc;
+    --foe: #ec8b7b;
+    --good: #86c98f;
+    --warn: #e0b05a;
+    --bad: #ef8a7a;
+  --type-people: #c9a5ea; --type-people-soft: #2c2236;
+  --type-place: #8fc3e0; --type-place-soft: #1a2a33;
+  --type-group: #e7b07a; --type-group-soft: #33261a;
+  --type-thing: #ddc773; --type-thing-soft: #2e2915;
+  --type-monster: #ef9a8b; --type-monster-soft: #361d19;
+  --type-divine: #8fd1c8; --type-divine-soft: #17302d;
+  --type-story: #ab9f8c; --type-story-soft: #2a241d;
+    --type-people: #c9a5ea; --type-people-soft: #2c2236;
+    --type-place: #8fc3e0; --type-place-soft: #1a2a33;
+    --type-group: #e7b07a; --type-group-soft: #33261a;
+    --type-thing: #ddc773; --type-thing-soft: #2e2915;
+    --type-monster: #ef9a8b; --type-monster-soft: #361d19;
+    --type-divine: #8fd1c8; --type-divine-soft: #17302d;
+    --type-story: #ab9f8c; --type-story-soft: #2a241d;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #17130e;
+  --surface: #211b14;
+  --surface-2: #2a231a;
+  --text: #f0e6d2;
+  --text-muted: #b5a58b;
+  --border: #3a3023;
+  --gold: #e6bd5c;
+  --accent: #7cc1a9;
+  --accent-text: #0e1f19;
+  --accent-soft: #1c312a;
+  --lifeline: #c04a3b;
+  --lifeline-text: #fff6ee;
+  --dm-only: #e2b75f;
+  --dm-only-soft: #2d2411;
+  --dm-only-line: #54421f;
+  --pc: #8db3dc;
+  --foe: #ec8b7b;
+  --good: #86c98f;
+  --warn: #e0b05a;
+  --bad: #ef8a7a;
+  color-scheme: dark;
+}
+
+/* Tailwind v4 bridge: utilities like bg-surface, text-muted, border-border. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-lifeline: var(--lifeline);
+  --color-lifeline-text: var(--lifeline-text);
+  --color-dm-only: var(--dm-only);
+  --color-dm-only-soft: var(--dm-only-soft);
+  --color-dm-only-line: var(--dm-only-line);
+  --color-pc: var(--pc);
+  --color-foe: var(--foe);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-tv-bg: var(--tv-bg);
+  --color-tv-panel: var(--tv-panel);
+  --color-tv-text: var(--tv-text);
+  --color-tv-muted: var(--tv-muted);
+  --color-tv-pc: var(--tv-pc);
+  --color-tv-foe: var(--tv-foe);
+
+  /* Fonts via next/font/google (layout.tsx): Figtree to read, Literata for titles, Plex Mono for numbers. */
+  --font-sans:
+    var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-display: var(--font-literata), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-lg);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Notes rendered from Markdown (src/lib/markdown.tsx). */
+.prose-lite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  line-height: 1.55;
+}
+.prose-lite h3 { font-size: 1.125rem; font-weight: 600; margin-top: 0.4rem; }
+.prose-lite h4 { font-size: 1rem; font-weight: 600; margin-top: 0.3rem; }
+.prose-lite h5 { font-size: 0.875rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+.prose-lite ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.prose-lite ol { list-style: decimal; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.prose-lite li.check { list-style: none; margin-left: -1.25rem; display: flex; gap: 0.5rem; align-items: baseline; }
+.prose-lite code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surface-2); padding: 0 0.25rem; border-radius: 4px; }
+.prose-lite hr { border-color: var(--border); }
+.prose-lite .read-aloud {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.6rem 0.8rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-style: italic;
+}
+.mention {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  text-underline-offset: 2px;
+}
+
+/* Tag chips (T-01.06.03): a hue mixed into surface and text, so both themes work.
+   One color-mix per rule: Tailwind wraps each in a nested @supports fallback, and Turbopack's
+   production CSS step dropped the rest of this file when one rule held several of them. */
+.tag-chip { --tag-hue: var(--accent); }
+.tag-chip { background: color-mix(in srgb, var(--tag-hue) 14%, var(--surface)); }
+.tag-chip { color: color-mix(in srgb, var(--tag-hue) 62%, var(--text)); }
+.tag-chip { border: 1px solid color-mix(in srgb, var(--tag-hue) 30%, var(--surface)); }
+.tag-c0 { --tag-hue: #2a6858; }
+.tag-c1 { --tag-hue: #2f5e8a; }
+.tag-c2 { --tag-hue: #8a5a12; }
+.tag-c3 { --tag-hue: #7a3e8c; }
+.tag-c4 { --tag-hue: #a12d22; }
+.tag-c5 { --tag-hue: #3a7d44; }
+.tag-c6 { --tag-hue: #9a4f6e; }
+.tag-c7 { --tag-hue: #4f6470; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tag-chip { color: color-mix(in srgb, var(--tag-hue) 45%, var(--text)); }
+  :root:not([data-theme="light"]) .tag-chip { background: color-mix(in srgb, var(--tag-hue) 24%, var(--surface)); }
+}
+:root[data-theme="dark"] .tag-chip { color: color-mix(in srgb, var(--tag-hue) 45%, var(--text)); }
+:root[data-theme="dark"] .tag-chip { background: color-mix(in srgb, var(--tag-hue) 24%, var(--surface)); }
+.mention-missing { color: var(--text-muted); text-decoration: line-through; }
+/* Hover preview card for @-mentions (T-01.03.02). Shows on hover and keyboard focus. */
+.mention-wrap { position: relative; display: inline; }
+.mention-card {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(18rem, 80vw);
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.mention-wrap:hover .mention-card,
+.mention-wrap:focus-within .mention-card { display: flex; }
+@media (hover: none) { .mention-wrap:hover .mention-card { display: none; } }
+.mention-card-type { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+.mention-card-name { font-weight: 600; }
+.mention-card-summary { font-size: 0.875rem; color: var(--text-muted); }
+
+/* UI kit (T-00.07.01): native <dialog> as a centered dialog or a sheet. */
+.ui-dialog { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(85vh, 40rem); border-radius: var(--radius-lg); }
+.ui-sheet { max-height: 85vh; }
+.ui-sheet-bottom, .ui-sheet-right {
+  margin: auto auto 0; width: 100vw; max-width: 100vw;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+@media (min-width: 1024px) {
+  .ui-sheet-right {
+    margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: 26rem;
+    border-radius: 0;
+  }
+  .ui-sheet-right > div { height: 100%; }
+}
+.ui-tip { position: relative; display: inline-flex; }
+.ui-tip-label {
+  display: none; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 40; white-space: nowrap; padding: 0.2rem 0.5rem; border-radius: var(--radius);
+  background: var(--text); color: var(--bg); font-size: 0.75rem; pointer-events: none;
+}
+.ui-tip:hover .ui-tip-label, .ui-tip:focus-within .ui-tip-label { display: block; }
+@media (hover: none) { .ui-tip:hover .ui-tip-label { display: none; } }
+
+/*
+ * Verdigris building blocks from the approved prototype (design/palettes.html).
+ * Plain CSS so any page can use them without new imports. No color-mix here.
+ */
+
+@layer components {
+/* Small caps-style label over a title or section: "THE SALT CROWN · SESSION 14". */
+.eyebrow {
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif; /* stays sans even on an h2 */
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Keyboard hint chip. */
+kbd,
+.kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+/* Party and foe tokens in lists (initiative, party strip). */
+.token {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--pc);
+}
+.token-foe { background: var(--foe); }
+.token-ally { background: var(--accent); }
+
+/* Placeholder art, as on the prototype's lore page. */
+.hatch {
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--bg) 10px 20px);
+}
+
+/* Headings: page and section titles in Literata (book serif); h3 and below stay in Figtree. */
+h1,
+h2 {
+  /* Not var(--font-display): @theme inline doesn't emit it as a CSS variable. */
+  font-family: var(--font-literata), Georgia, "Times New Roman", serif;
+  letter-spacing: -0.005em;
+}
+h3 {
+  letter-spacing: -0.01em;
+}
+/* Numbers line up everywhere. */
+.font-mono {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+}
+
+/* Table mode (T-05.01.06): cockpit-only display for a dim room, glare, or reading from across the table. */
+.table-dim {
+  --bg: #0b0907; --surface: #12100d; --surface-2: #1a1612; --text: #c9bfae; --text-muted: #9a8e7b; --border: #2a241d;
+  --accent: #6fae98; --accent-text: #0b0907; --accent-soft: #16241f; --lifeline: #9e3f35; --lifeline-text: #f6ece4;
+  --dm-only: #c9a253; --dm-only-soft: #211a0d; --dm-only-line: #3e3118;
+  --pc: #86a8cc; --foe: #d9887a; --good: #7fba87; --warn: #cca257; --bad: #de8676;
+  color-scheme: dark;
+}
+.table-contrast {
+  --bg: #000; --surface: #000; --surface-2: #161616; --text: #fff; --text-muted: #d8d8d8; --border: #8a8a8a;
+  --accent: #7fffd4; --accent-text: #000; --accent-soft: #003a2e; --lifeline: #ff6b5b; --lifeline-text: #000;
+  --dm-only: #ffd166; --dm-only-soft: #1f1600; --dm-only-line: #8a6a1a;
+  --good: #7dff8a; --warn: #ffd166; --bad: #ff7a6b; --pc: #9cd0ff; --foe: #ff9c8c;
+  color-scheme: dark;
+}
+/* Table modes switch at once; a fading button would flash unreadable colors. */
+.table-dim *, .table-contrast * { transition: none; }
+.table-large { font-size: 1.2rem; }
+.table-large .text-xs { font-size: 0.9rem; }
+.table-large .text-sm { font-size: 1.05rem; }
+.table-large .text-base { font-size: 1.2rem; }
+.table-large .text-lg { font-size: 1.35rem; }
+
+/* Loading placeholder blocks (PageSkeleton). */
+@layer components {
+  .skeleton {
+    display: block;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .skeleton { animation: skeleton-pulse 1.4s ease-in-out infinite; }
+  }
+}
+@keyframes skeleton-pulse {
+  50% { opacity: 0.55; }
+}
+
+/* Guided add flow: each step slides in from the side it came from. */
+@keyframes step-in-next { from { opacity: 0; transform: translateX(14px); } }
+@keyframes step-in-back { from { opacity: 0; transform: translateX(-14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .step-in-next { animation: step-in-next 0.22s ease-out; }
+  .step-in-back { animation: step-in-back 0.22s ease-out; }
+}
+
+/* Print (T-04.03.05): always ink on white, no app chrome, for a binder page. */
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --bg: #fff; --surface: #fff; --surface-2: #f3f3f3; --text: #000; --text-muted: #444; --border: #bbb;
+    --accent: #1f4f43; --accent-soft: #fff; --dm-only: #5a3a00; --dm-only-soft: #fff; --dm-only-line: #999;
+    --pc: #1e4a73; --foe: #8a2219; --good: #23602c; --warn: #6e4407; --bad: #8f241c; --accent-text: #fff;
+    color-scheme: light;
+  }
+  body { background: #fff; }
+
+  /* No page margin leaves no room for the browser's own header and footer (title, date, long URL; #135).
+     The body's padding repeats on every page instead, so the page still has white edges. */
+  @page { margin: 0; }
+  body { padding: 0.5in 0.55in; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+  /* Keep each card, section and list item whole on one page, and headings with what follows them. */
+  main section, main article, main li, main figure, main details, main .rounded-lg, main .rounded-md, main .break-inside-avoid {
+    break-inside: avoid;
+  }
+  main h1, main h2, main h3, main h4, main summary { break-after: avoid; }
+
+  /* A box that is collapsed on screen prints open, so its content is on the page. */
+  details::details-content { content-visibility: visible; display: contents; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}
+
+/* ---------- Personality pass 1 (Dec 3): ink rule, entrances, calm mode ---------- */
+
+/* Gold ink rule under the page title. A background, not a pseudo-element, so flex titles keep their layout. */
+#main-content h1 {
+  background-image: linear-gradient(var(--gold), var(--gold));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 2.75rem 2px;
+  padding-bottom: 0.4rem;
+  animation: ink-draw 700ms 120ms cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes ink-draw {
+  from { background-size: 0 2px; }
+  to { background-size: 2.75rem 2px; }
+}
+
+/* Lists arrive one item after another. Movement only (no fade), so text contrast never dips mid-animation. */
+.stagger > * {
+  animation: rise-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stagger > :nth-child(2) { animation-delay: 35ms; }
+.stagger > :nth-child(3) { animation-delay: 70ms; }
+.stagger > :nth-child(4) { animation-delay: 105ms; }
+.stagger > :nth-child(5) { animation-delay: 140ms; }
+.stagger > :nth-child(6) { animation-delay: 175ms; }
+.stagger > :nth-child(7) { animation-delay: 210ms; }
+.stagger > :nth-child(8) { animation-delay: 245ms; }
+.stagger > :nth-child(n + 9) { animation-delay: 280ms; }
+@keyframes rise-in {
+  from { transform: translateY(8px); }
+  to { transform: none; }
+}
+
+/* Empty-state vignette: sparkles twinkle around the plate. */
+.vignette-spark {
+  animation: twinkle 2.8s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.vignette-spark:nth-of-type(2) { animation-delay: 0.9s; }
+.vignette-spark:nth-of-type(3) { animation-delay: 1.8s; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Calm mode (button in the top bar) and the system's reduced-motion setting stop all of the above. */
+html[data-calm] *,
+html[data-calm] *::before,
+html[data-calm] *::after {
+  animation: none !important;
+  transition-duration: 0s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-content h1,
+  .stagger > *,
+  .vignette-spark {
+    animation: none;
+  }
+}
+
+/* Lore hero banner: the portrait fades into the page under the name card. */
+.hero-fade {
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent);
+}
+
+/* TV living scenes (personality pass #55): slow pan and weather over pictures and title cards. */
+.tv-pan {
+  animation: tv-pan 45s ease-in-out infinite alternate;
+  transform-origin: 30% 40%;
+}
+@keyframes tv-pan {
+  from { transform: scale(1.04) translate(0, 0); }
+  to { transform: scale(1.16) translate(-3%, -2%); }
+}
+.tv-rain {
+  background-image: repeating-linear-gradient(105deg, transparent 0 22px, rgba(200, 220, 255, 0.28) 22px 23px, transparent 23px 61px);
+  animation: tv-rain 0.5s linear infinite;
+}
+.tv-rain-far {
+  opacity: 0.5;
+  background-size: 140px 140px;
+  animation-duration: 0.8s;
+}
+@keyframes tv-rain {
+  from { transform: translate(0, -60px); }
+  to { transform: translate(-16px, 60px); }
+}
+.tv-fog {
+  background:
+    radial-gradient(40% 30% at 30% 60%, rgba(220, 225, 235, 0.35), transparent 70%),
+    radial-gradient(35% 25% at 70% 40%, rgba(220, 225, 235, 0.28), transparent 70%);
+  filter: blur(20px);
+  animation: tv-fog 38s ease-in-out infinite alternate;
+}
+.tv-fog-2 {
+  animation-duration: 52s;
+  animation-direction: alternate-reverse;
+  opacity: 0.8;
+}
+@keyframes tv-fog {
+  from { transform: translateX(-8%); }
+  to { transform: translateX(8%); }
+}
+.tv-ember {
+  background: #ffb347;
+  box-shadow: 0 0 8px 2px rgba(255, 140, 40, 0.7);
+  animation: tv-ember linear infinite;
+  opacity: 0;
+}
+@keyframes tv-ember {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 0.8; }
+  100% { transform: translate(40px, -105vh); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-pan, .tv-rain, .tv-fog, .tv-ember { animation: none; }
+  .tv-ember { opacity: 0.6; }
+}
+
+/* The floating Review panel (src/features/review/review-panel.tsx) pushes the page aside on wide screens. */
+@media (min-width: 64rem) {
+  html[data-review-panel] body {
+    padding-right: var(--review-panel-w, 26rem);
+  }
+}
+
+/* A slim scroll bar in the theme's colors, for panels that scroll on their own. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 999px;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--color-muted);
+}

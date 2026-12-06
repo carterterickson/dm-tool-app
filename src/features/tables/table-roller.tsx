@@ -1,0 +1,363 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
+import { createStub } from "@/features/lore/actions";
+import { BUILT_IN_TABLES } from "./builtins";
+import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
+
+type Place = { id: string; name: string; type: string };
+
+const SAVE_AS = [
+  { type: "npc", label: "NPC" },
+  { type: "location", label: "Place" },
+  { type: "item", label: "Item" },
+  { type: "inbox", label: "Note" },
+] as const;
+
+// Roll history lives on this device. Memory is the source of truth; localStorage is a best-effort copy.
+const EMPTY: HistoryItem[] = [];
+const memory = new Map<string, HistoryItem[]>();
+const listeners = new Set<() => void>();
+
+function readHistory(key: string): HistoryItem[] {
+  const hit = memory.get(key);
+  if (hit) return hit;
+  let list: HistoryItem[] = EMPTY;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(parsed)) list = parsed.slice(0, 25);
+  } catch {
+    /* blocked or bad data: start empty */
+  }
+  memory.set(key, list);
+  return list;
+}
+
+function writeHistory(key: string, list: HistoryItem[]) {
+  memory.set(key, list);
+  try {
+    if (list.length) localStorage.setItem(key, JSON.stringify(list));
+    else localStorage.removeItem(key);
+  } catch {
+    /* history is a convenience */
+  }
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+/** Roll on built-in and custom tables, keep a history, save results as entities (F-12.05). */
+export function TableRoller({ worldId, tables, places, preview = false }: { worldId: string; tables: RandomTable[]; places: Place[]; preview?: boolean }) {
+  const [local, setLocal] = useState<RandomTable[]>([]);
+  const all = useMemo(() => [...tables, ...local, ...BUILT_IN_TABLES], [tables, local]);
+  const [scope, setScope] = useState("");
+  const [last, setLast] = useState<{ table: RandomTable; out: RollOutcome } | null>(null);
+  const [showSteps, setShowSteps] = useState(false);
+  const historyKey = `dmtool:rolls:${worldId}`;
+  const history = useSyncExternalStore(subscribe, () => readHistory(historyKey), () => EMPTY);
+  const [saved, setSaved] = useState<Record<string, { id: string; type: string }>>({});
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  const visible = tablesFor(all, scope || undefined);
+  const yours = visible.filter((t) => !t.builtIn);
+  const builtIn = visible.filter((t) => t.builtIn);
+  const scopes = places.filter((p) => all.some((t) => t.where === p.id));
+  const scopeName = (id?: string) => places.find((p) => p.id === id)?.name;
+
+  const doRoll = (table: RandomTable) => {
+    const out = rollOn(table, all, Math.random, scope || undefined);
+    setLast({ table, out });
+    setShowSteps(false);
+    setError("");
+    const item: HistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, table: table.name, text: out.text, at: Date.now() };
+    writeHistory(historyKey, pushHistory(readHistory(historyKey), item));
+  };
+
+  const save = (item: { id: string; table: string; text: string }, type: string) => {
+    const name = nameFromResult(item.text) || item.table;
+    if (preview) {
+      setSaved((s) => ({ ...s, [item.id]: { id: "", type } }));
+      return;
+    }
+    setError("");
+    start(async () => {
+      try {
+        const e = await createStub({ worldId, type, name, summary: plainResult(item.text).slice(0, 500), tags: ["rolled"] });
+        setSaved((s) => ({ ...s, [item.id]: { id: e.id, type } }));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Couldn't save it");
+      }
+    });
+  };
+
+  const clearHistory = () => writeHistory(historyKey, []);
+
+  const lastId = last ? history[0]?.id : undefined;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-3">
+        {scopes.length > 0 && (
+          <label className="flex max-w-xs flex-col gap-1 text-sm font-medium">
+            Rolling in
+            <select className={select} value={scope} onChange={(e) => setScope(e.target.value)}>
+              <option value="">The whole world</option>
+              {scopes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <TableGroup title="Your tables" tables={yours} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
+        <TableGroup title="Built in" tables={builtIn} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
+      </section>
+
+      {last && (
+        <section aria-live="polite" className="flex flex-col gap-3 rounded-lg border border-accent bg-accent-soft p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="eyebrow">{last.table.name}</h2>
+            <button type="button" className="text-sm text-accent underline" onClick={() => doRoll(last.table)}>
+              Roll again
+            </button>
+          </div>
+          <p className="text-xl leading-snug font-medium" data-testid="roll-result">
+            {plainResult(last.out.text)}
+          </p>
+          {lastId && <SaveRow item={history[0]} saved={saved[lastId]} pending={pending} onSave={save} worldId={worldId} />}
+          {last.out.steps.length > 1 && (
+            <button type="button" className="self-start text-sm text-muted underline" aria-expanded={showSteps} onClick={() => setShowSteps((s) => !s)}>
+              {showSteps ? "Hide" : "Show"} the {last.out.steps.length} rolls
+            </button>
+          )}
+          {showSteps && (
+            <ol className="flex flex-col gap-1 text-sm">
+              {last.out.steps.map((s, i) => (
+                <li key={i} style={{ paddingLeft: `${s.depth}rem` }}>
+                  <span className="font-medium">{s.table}</span> <span className="font-mono text-muted">{s.die} → {s.total}</span>: {plainResult(s.result)}
+                </li>
+              ))}
+            </ol>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-bad">
+              {error}
+            </p>
+          )}
+        </section>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="eyebrow">Roll history</h2>
+          {history.length > 0 && (
+            <button type="button" className="text-sm text-muted underline" onClick={clearHistory}>
+              Clear
+            </button>
+          )}
+        </div>
+        {history.length === 0 ? (
+          <p className="text-sm text-muted">Rolls you make land here, newest first. They stay on this device.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+            {history.map((h) => (
+              <li key={h.id} className="flex flex-col gap-1 p-3">
+                <p className="text-sm">
+                  <span className="text-muted">{h.table} · {new Date(h.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+                  <br />
+                  {plainResult(h.text)}
+                </p>
+                {h.id !== lastId && <SaveRow item={h} saved={saved[h.id]} pending={pending} onSave={save} worldId={worldId} small />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <PasteTable worldId={worldId} places={places} preview={preview} onLocal={(t) => setLocal((l) => [...l, t])} />
+    </div>
+  );
+}
+
+function TableGroup({
+  title,
+  tables,
+  onRoll,
+  worldId,
+  preview,
+  scopeName,
+}: {
+  title: string;
+  tables: RandomTable[];
+  onRoll: (t: RandomTable) => void;
+  worldId: string;
+  preview: boolean;
+  scopeName: (id?: string) => string | undefined;
+}) {
+  if (!tables.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="eyebrow">{title}</h2>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {tables.map((t) => {
+          const n = parseEntries(t.rows).entries.length;
+          const where = scopeName(t.where);
+          return (
+            <li key={t.id} className="flex flex-col">
+              <button
+                type="button"
+                onClick={() => onRoll(t)}
+                disabled={!n}
+                className="flex min-h-14 flex-col items-start justify-center rounded-lg border border-border bg-surface px-3 py-2 text-left hover:border-accent disabled:opacity-50"
+              >
+                <span className="font-medium">{t.name}</span>
+                <span className="text-xs text-muted">
+                  {n} {n === 1 ? "entry" : "entries"}
+                  {where ? ` · ${where}` : ""}
+                </span>
+              </button>
+              {!t.builtIn && !preview && !t.id.startsWith("local:") && (
+                <Link href={`/w/${worldId}/lore/${t.id}/edit`} className="mt-0.5 self-end text-xs text-muted underline">
+                  Edit
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function SaveRow({
+  item,
+  saved,
+  pending,
+  onSave,
+  worldId,
+  small = false,
+}: {
+  item: HistoryItem;
+  saved?: { id: string; type: string };
+  pending: boolean;
+  onSave: (item: HistoryItem, type: string) => void;
+  worldId: string;
+  small?: boolean;
+}) {
+  if (saved) {
+    const label = SAVE_AS.find((s) => s.type === saved.type)?.label ?? "entry";
+    return saved.id ? (
+      <Link href={`/w/${worldId}/lore/${saved.id}`} className="text-sm text-good underline">
+        Saved as {label.toLowerCase()}. Open it
+      </Link>
+    ) : (
+      <p className="text-sm text-good">Saved as {label.toLowerCase()} (preview).</p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-sm text-muted">Save as</span>
+      {SAVE_AS.map((s) => (
+        <button key={s.type} type="button" disabled={pending} onClick={() => onSave(item, s.type)} className={`${buttonQuiet} ${small ? "min-h-8 px-2 text-xs" : "min-h-9 px-3"}`}>
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; places: Place[]; preview: boolean; onLocal: (t: RandomTable) => void }) {
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [where, setWhere] = useState("");
+  const [done, setDone] = useState<{ name: string; id?: string } | null>(null);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const rows = fromPaste(text);
+  const count = parseEntries(rows).entries.length;
+
+  const create = () => {
+    const n = name.trim();
+    if (!n || !count) return;
+    setError("");
+    if (preview) {
+      onLocal({ id: `local:${Date.now()}`, name: n, rows, where: where || undefined });
+      setDone({ name: n });
+      setName("");
+      setText("");
+      return;
+    }
+    start(async () => {
+      try {
+        const e = await createStub({ worldId, type: "random_table", name: n, fields: { rows, where } });
+        onLocal({ id: e.id, name: n, rows, where: where || undefined });
+        setDone({ name: n, id: e.id });
+        setName("");
+        setText("");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Couldn't create it");
+      }
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+      <h2 className="eyebrow">Paste a list to make a table</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Table name
+          <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Market stalls" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Only in
+          <select className={select} value={where} onChange={(e) => setWhere(e.target.value)}>
+            <option value="">The whole world</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.type === "culture" ? "culture" : "place"})
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Entries
+        <textarea
+          className={`${textarea} font-mono text-sm`}
+          rows={6}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"One per line. Numbers and bullets are fine.\n3x A gull steals your lunch\nA fisherman named {{table:Names}}\n1d4 smugglers, nervous"}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={button} disabled={pending || !name.trim() || !count} onClick={create}>
+          Create table
+        </button>
+        <span className="text-sm text-muted">{count ? `${count} entries` : "Weights: 3x. Nesting: {{table:Name}}. Dice: 2d6."}</span>
+      </div>
+      {done && (
+        <p className="text-sm text-good">
+          Made “{done.name}”. It’s in Your tables.{" "}
+          {done.id && (
+            <Link className="underline" href={`/w/${worldId}/lore/${done.id}/edit`}>
+              Edit it
+            </Link>
+          )}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}

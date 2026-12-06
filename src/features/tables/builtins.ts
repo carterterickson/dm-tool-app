@@ -1,0 +1,96 @@
+// Built-in starter tables (T-12.05.02). Original content, free to use.
+// Your own table with the same name replaces a built-in, so "Names" can sound like your world.
+
+import type { RandomTable } from "./random";
+
+const t = (name: string, rows: string[], opts: Partial<RandomTable> = {}): RandomTable => ({
+  id: `builtin:${name.toLowerCase().replace(/\W+/g, "-")}`,
+  name,
+  rows: rows.join("\n"),
+  builtIn: true,
+  ...opts,
+});
+
+export const BUILT_IN_TABLES: RandomTable[] = [
+  t("Names", ["{{table:First names}} {{table:Family names}}", "{{table:First names}} {{table:Family names}}", "{{table:First names}} of {{table:Hometowns}}"]),
+  t(
+    "First names",
+    ["Adra", "Bastian", "Corra", "Dovid", "Elske", "Fintan", "Greer", "Halvard", "Ines", "Jessop", "Kaia", "Lorne", "Mabry", "Nico", "Odile", "Perrin", "Rosamund", "Soren", "Tilde", "Umber", "Vashti", "Wystan", "Yelena", "Zeke"],
+    { helper: true },
+  ),
+  t(
+    "Family names",
+    ["Applewhite", "Barrow", "Candlewick", "Dunlow", "Emberly", "Foxhall", "Gallow", "Hartwell", "Inkpen", "Juniper", "Kingsbane", "Lowmoor", "Marrowby", "Netherby", "Oldcastle", "Pennywhistle", "Ravel", "Stonebridge", "Tallow", "Wickham"],
+    { helper: true },
+  ),
+  t("Hometowns", ["the Fens", "Low Harbor", "the Ridge", "Three Wells", "the old quarter", "nowhere they'll name"], { helper: true }),
+  t("Taverns", ["The {{table:Tavern words}} {{table:Tavern things}}", "The {{table:Tavern words}} {{table:Tavern things}}", "{{table:First names}}'s {{table:Tavern things}}"]),
+  t("Tavern words", ["Tipsy", "Gilded", "Sunken", "Howling", "Copper", "Weeping", "Lucky", "Sly", "Hollow", "Painted", "Restless", "Ninth"], { helper: true }),
+  t("Tavern things", ["Badger", "Lamp", "Oar", "Hare", "Cauldron", "Bell", "Mermaid", "Wagon", "Fiddle", "Boot", "Heron", "Tankard"], { helper: true }),
+  t("Shops", [
+    "A cramped pawnshop. The owner, {{table:Names}}, asks where everything came from.",
+    "A candlemaker who also sells rumors, 1 sp each.",
+    "A map seller whose maps are 2d6 years out of date.",
+    "A tinker's cart that is never in the same street twice.",
+    "An apothecary with a sleeping cat on the scales.",
+    "A secondhand armorer. Every piece has someone else's dent.",
+    "A bakery that opens at midnight for reasons it won't explain.",
+    "A bookbinder who pays well for diaries.",
+    "A fishmonger who can get anything, if you can wait 1d4 days.",
+    "A temple stall selling blessed charms of very mixed quality.",
+  ]),
+  t("Quirks", [
+    "Taps every doorframe twice",
+    "Collects buttons from strangers",
+    "Speaks to animals more politely than people",
+    "Always knows the time without looking",
+    "Can't stand the sound of whistling",
+    "Answers questions with old proverbs",
+    "Keeps a list of everyone who owes them a favor",
+    "Laughs before the punchline",
+    "Never sits with their back to a door",
+    "Names every weapon they own",
+    "Eats only one color of food each day",
+    "Smells faintly of the sea, even inland",
+  ]),
+  t("Rumors", [
+    "{{table:Names}} was seen leaving town at night with a heavy sack.",
+    "The miller's dog won't go near the north field anymore.",
+    "Someone paid for a round at {{table:Taverns}} with coins nobody recognizes.",
+    "A traveling priest is asking about a child born under a red moon.",
+    "The road east has a new toll, and nobody knows who's collecting it.",
+    "There's a door in the old well. It wasn't there last spring.",
+    "{{table:Names}} won a duel nobody saw.",
+    "Bandits stopped robbing caravans. Nobody knows why, and that's worse.",
+  ]),
+  t("Weather", [
+    "3x Clear and mild",
+    "2x Overcast, a cold wind",
+    "2x Light rain all day",
+    "Thick fog until midday",
+    "Heavy storm. Travel at half speed",
+    "Sweltering heat. Water runs low",
+    "Hail for 1d4 hours",
+    "A strange calm. Birds don't sing",
+  ]),
+  t("Complications", [
+    "Someone the party wronged is here, and they remember.",
+    "The thing they need costs twice what they have.",
+    "A guard asks for papers nobody told them about.",
+    "Their guide quits halfway, demanding pay.",
+    "A crowd forms, and it isn't friendly.",
+    "The weather turns: {{table:Weather}}.",
+    "A rival wants the same prize and got here first.",
+    "A small fire, a big panic.",
+    "An animal steals something shiny from a PC.",
+    "A friendly face asks for a favor right now.",
+  ]),
+  t("Treasure", [
+    "01-30 | 3d6 × 10 sp in a cloth purse",
+    "31-55 | 2d6 × 10 gp and a ring of polished bone",
+    "56-75 | A silver locket with a stranger's portrait (25 gp)",
+    "76-88 | A potion in an unlabeled flask",
+    "89-96 | A gemstone worth 1d4 × 50 gp",
+    "97-00 | A minor magic item. Pick one the party will love",
+  ], { die: "d100" }),
+];

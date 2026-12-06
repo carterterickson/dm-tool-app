@@ -1,0 +1,212 @@
+// Player aids for newer players (F-10.06). Plain-language rules in our own words (D&D 2024 core
+// turn structure), class extras by level, a roleplay prompt card, and a short glossary.
+// Pure functions: no database, so they run on the server, in tests and in previews alike.
+
+export type SheetStats = {
+  /** Full-length character picture for the portal hero (the face is pc_sheets.portrait_url). */
+  art_url?: string;
+  class?: string;
+  level?: string;
+  species?: string;
+  ac?: string;
+  hp_max?: string;
+  speed?: string;
+  init?: string;
+  passive?: string;
+  saves?: string;
+  /** Spell slots by level, e.g. { "1": "4", "2": "2" }. */
+  slots?: Record<string, string>;
+};
+
+export type TurnOption = { name: string; what: string; tag?: string };
+export type TurnCard = {
+  movement: string;
+  action: TurnOption[];
+  bonus: TurnOption[];
+  reaction: TurnOption[];
+  free: TurnOption[];
+};
+
+/** Read stats JSON from the database into strings, ignoring junk. */
+export function readStats(json: unknown): SheetStats {
+  if (!json || typeof json !== "object" || Array.isArray(json)) return {};
+  const o = json as Record<string, unknown>;
+  const s: SheetStats = {};
+  for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"] as const) {
+    const v = o[k];
+    if (typeof v === "string" || typeof v === "number") s[k] = String(v).slice(0, 80);
+  }
+  if (o.slots && typeof o.slots === "object" && !Array.isArray(o.slots)) {
+    const slots: Record<string, string> = {};
+    for (const [k, v] of Object.entries(o.slots as Record<string, unknown>)) {
+      if (/^[1-9]$/.test(k) && (typeof v === "string" || typeof v === "number") && String(v).trim()) slots[k] = String(v);
+    }
+    if (Object.keys(slots).length) s.slots = slots;
+  }
+  if (typeof o.art_url === "string" && /^(https:\/\/|\/(?!\/))/.test(o.art_url) && o.art_url.length <= 500) s.art_url = o.art_url;
+  return s;
+}
+
+/** "3 slots of level 1, 2 of level 2" from a slots map. */
+export function slotLine(slots: Record<string, string> | undefined): string {
+  if (!slots) return "";
+  return Object.entries(slots)
+    .sort((a, b) => Number(a[0]) - Number(b[0]))
+    .map(([lvl, n]) => `${n} × level ${lvl}`)
+    .join(", ");
+}
+
+const ACTIONS: TurnOption[] = [
+  { name: "Attack", what: "Swing a weapon or make an unarmed strike. Roll d20 + your attack bonus; meet or beat their AC to hit." },
+  { name: "Magic", what: "Cast a spell that takes an action, or use a magic item." },
+  { name: "Dash", what: "Move again: you get your speed a second time this turn." },
+  { name: "Disengage", what: "Moving away this turn doesn't let enemies take a free swing at you." },
+  { name: "Dodge", what: "Until your next turn, attacks against you are at disadvantage and your Dex saves have advantage." },
+  { name: "Help", what: "Give an ally advantage on their next check, or on their next attack against an enemy next to you." },
+  { name: "Hide", what: "Make a Stealth check while out of sight. If it works, enemies don't know where you are." },
+  { name: "Influence", what: "Try to talk someone into something: persuade, deceive, intimidate or perform." },
+  { name: "Ready", what: "Pick a trigger (\"if the door opens…\") and an action. When it happens, you act." },
+  { name: "Search", what: "Look, listen or sense: Perception, Insight, Medicine or Survival." },
+  { name: "Study", what: "Recall or work something out: Arcana, History, Investigation, Nature or Religion." },
+  { name: "Utilize", what: "Use an object: pull a lever, drink a potion, open a tricky lock." },
+];
+
+const REACTIONS: TurnOption[] = [
+  { name: "Opportunity attack", what: "When an enemy you can reach moves away from you, take one swing at it." },
+  { name: "Readied action", what: "If you used Ready, you act when your trigger happens." },
+];
+
+const FREE: TurnOption[] = [
+  { name: "Talk", what: "Say a few words, even on other people's turns." },
+  { name: "One small thing", what: "Draw or stow a weapon, open a door, pick something up." },
+];
+
+type ClassExtra = { level: number; slot: "action" | "bonus" | "reaction" | "free"; option: TurnOption };
+
+const CLASS_EXTRAS: Record<string, ClassExtra[]> = {
+  barbarian: [{ level: 1, slot: "bonus", option: { name: "Rage", what: "Hit harder and shrug off weapon damage for a while. Not while wearing heavy armor." } }],
+  bard: [{ level: 1, slot: "bonus", option: { name: "Bardic Inspiration", what: "Give an ally a die they can add to a roll that fails." } }],
+  cleric: [{ level: 2, slot: "action", option: { name: "Channel Divinity", what: "Call on your god for a special power (see your features)." } }],
+  druid: [{ level: 2, slot: "bonus", option: { name: "Wild Shape", what: "Turn into a beast you know." } }],
+  fighter: [
+    { level: 1, slot: "bonus", option: { name: "Second Wind", what: "Catch your breath and heal a little." } },
+    { level: 2, slot: "free", option: { name: "Action Surge", what: "Once per rest, take one extra action this turn." } },
+  ],
+  monk: [{ level: 1, slot: "bonus", option: { name: "Martial Arts strike", what: "After you attack, make one more unarmed strike." } }],
+  paladin: [
+    { level: 1, slot: "bonus", option: { name: "Lay on Hands", what: "Touch someone and heal them from your pool of healing." } },
+    { level: 2, slot: "free", option: { name: "Divine Smite", what: "When you hit, spend a spell slot to add radiant damage." } },
+  ],
+  ranger: [{ level: 1, slot: "bonus", option: { name: "Hunter's Mark", what: "Mark one target; your hits on it do extra damage." } }],
+  rogue: [
+    { level: 1, slot: "free", option: { name: "Sneak Attack", what: "Once a turn, extra damage when you have advantage or an ally is next to the target." } },
+    { level: 2, slot: "bonus", option: { name: "Cunning Action", what: "Dash, Disengage or Hide as a bonus action." } },
+    { level: 5, slot: "reaction", option: { name: "Uncanny Dodge", what: "Halve the damage of one attack that hits you." } },
+  ],
+  sorcerer: [{ level: 2, slot: "free", option: { name: "Metamagic", what: "Spend sorcery points to twist a spell (farther, quieter, twinned…)." } }],
+  warlock: [{ level: 1, slot: "free", option: { name: "Pact Magic", what: "Your few spell slots come back on a short rest. Use them freely." } }],
+  wizard: [{ level: 1, slot: "free", option: { name: "Ritual casting", what: "Cast a ritual spell from your book without a slot if you have 10 extra minutes." } }],
+};
+
+const CASTERS = new Set(["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"]);
+
+/** Everything a player can do on their turn, with their class extras (T-10.06.01). */
+export function turnCard(stats: SheetStats): TurnCard {
+  const cls = (stats.class ?? "").trim().toLowerCase().split(/\s+/)[0] ?? "";
+  const level = Number.parseInt(stats.level ?? "", 10) || 1;
+  const card: TurnCard = {
+    movement: `Move up to ${stats.speed?.trim() || "30"} ft. You can split it around your action.`,
+    action: [...ACTIONS],
+    bonus: [],
+    reaction: [...REACTIONS],
+    free: [...FREE],
+  };
+  for (const extra of CLASS_EXTRAS[cls] ?? []) {
+    if (level >= extra.level) card[extra.slot].push({ ...extra.option, tag: "Your class" });
+  }
+  if (CASTERS.has(cls) || stats.slots) {
+    card.bonus.push({ name: "Bonus-action spell", what: "Some spells take a bonus action. If you cast one, your action can only be a cantrip." });
+  }
+  return card;
+}
+
+export type RoleplaySheet = { name: string; want?: string; fear?: string; voice?: string };
+
+/** A small seeded random so the same seed gives the same prompts (stable on reload). */
+export function seeded(seed: string) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507);
+    h = Math.imul(h ^ (h >>> 13), 3266489909);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+}
+
+const LINES_WANT = [
+  "Ask someone here if they can help you get closer to {want}.",
+  "Say out loud why {want} matters to you.",
+  "Notice something in the room that reminds you of {want}, and point it out.",
+];
+const LINES_FEAR = [
+  "Admit you're uneasy: this reminds you of {fear}.",
+  "Change the subject quickly when anyone gets near {fear}.",
+  "Ask the others what they'd do if {fear} happened.",
+];
+const LINES_ANY = [
+  "Ask the person in front of you a question about themselves.",
+  "Tell the party what your character thinks we should do next, and why.",
+  "Compliment or tease another character.",
+  "Describe one thing your character does with their hands right now.",
+  "Share a short memory from before the adventure.",
+  "Disagree with someone, politely or not.",
+];
+
+/** Roleplay prompt card (T-10.06.03): want, fear, voice tip and three things to say now. */
+export function roleplayCard(sheet: RoleplaySheet, seed: string) {
+  const rand = seeded(seed + sheet.name);
+  const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
+  const lines: string[] = [];
+  const want = sheet.want?.trim();
+  const fear = sheet.fear?.trim();
+  if (want) lines.push(pick(LINES_WANT).replace("{want}", lower(want)));
+  if (fear) lines.push(pick(LINES_FEAR).replace("{fear}", lower(fear)));
+  const pool = [...LINES_ANY];
+  while (lines.length < 3) {
+    const i = Math.floor(rand() * pool.length);
+    lines.push(pool.splice(i, 1)[0]);
+  }
+  return {
+    want: want || "Not written yet. What does your character want most right now?",
+    fear: fear || "Not written yet. What would your character hate to see happen?",
+    voice: sheet.voice?.trim() || "Pick one habit: a phrase you repeat, a way you stand, or how fast you talk.",
+    lines,
+  };
+}
+
+function lower(s: string) {
+  return s.charAt(0).toLowerCase() + s.slice(1).replace(/[.!]+$/, "");
+}
+
+/** Rules terms in plain words, with an example (T-10.06.05). */
+export const GLOSSARY: { term: string; what: string; example: string }[] = [
+  { term: "Ability check", what: "Roll d20 + a skill or ability bonus to see if you pull something off.", example: "Climbing a wet wall: Athletics check, DM says 15 or higher." },
+  { term: "Advantage", what: "Roll two d20s and keep the higher one.", example: "Attacking an enemy who is knocked prone next to you." },
+  { term: "Disadvantage", what: "Roll two d20s and keep the lower one.", example: "Shooting at something you can't see." },
+  { term: "Armor Class (AC)", what: "How hard you are to hit. An attack must meet or beat it.", example: "AC 15 means the enemy needs 15 or more on their attack roll." },
+  { term: "Saving throw", what: "A roll to resist something bad happening to you.", example: "A fireball: Dexterity save to take half damage." },
+  { term: "DC", what: "The number you need to reach on a check or save.", example: "DC 13 Wisdom save: roll d20 + Wisdom save bonus, 13 or more succeeds." },
+  { term: "Bonus action", what: "A small extra thing some features let you do on your turn. Only one per turn.", example: "A rogue hiding after attacking." },
+  { term: "Reaction", what: "One quick response you can take even on someone else's turn. Comes back at the start of your turn.", example: "Swinging at an enemy who runs past you." },
+  { term: "Concentration", what: "Some spells last only while you keep focus. Taking damage means a Constitution save to keep it. Only one at a time.", example: "Hit while holding Bless: save DC 10 or half the damage, whichever is higher." },
+  { term: "Hit points (HP)", what: "How much harm you can take. At 0 you fall unconscious and start death saves.", example: "At 0 HP, roll d20 each turn: 10+ is a success, three successes and you stabilize." },
+  { term: "Short rest", what: "An hour of downtime. Spend Hit Dice to heal; some features come back.", example: "A warlock gets spell slots back." },
+  { term: "Long rest", what: "A full night's sleep. Get all HP and most features back.", example: "Spell slots return for most casters." },
+  { term: "Proficiency bonus", what: "A bonus you add to things you're trained in. Grows with level (+2 at level 1).", example: "A level 5 fighter adds +3 to weapon attacks." },
+  { term: "Cover", what: "Something between you and the attacker makes you harder to hit.", example: "Half cover behind a low wall: +2 AC." },
+  { term: "Opportunity attack", what: "When you leave an enemy's reach without Disengaging, they get a free swing.", example: "Running past the ogre to reach the door." },
+  { term: "Prone", what: "Knocked down. Attacks next to you get advantage; standing costs half your movement.", example: "Tripped by a wolf." },
+  { term: "Grappled", what: "Held in place: your speed is 0 until you escape.", example: "An ogre grabs you; use your action to break free." },
+  { term: "Initiative", what: "Who goes first in a fight. Roll d20 + your initiative bonus.", example: "Highest goes first, then down the list." },
+];

@@ -1,0 +1,10 @@
+# Paths left out of the public copy (carterterickson/dm-tool-app). One git pathspec per line.
+# Personal planning, research and the DM-style quiz.
+plan
+research
+quiz
+# Indexes Carter's own book PDFs; private by design.
+scripts/book-index
+# The private review workflow notes and this mirror's own workflow.
+docs/review-layer.md
+.github/workflows/mirror-public.yml

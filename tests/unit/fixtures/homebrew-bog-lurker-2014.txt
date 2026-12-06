@@ -1,0 +1,27 @@
+BOG LURKER
+Medium monstrosity, neutral evil
+Armor Class 14 (natural armor)
+Hit Points 39 (6d8 + 12)
+Speed 30 ft., swim 30 ft.
+STR DEX CON INT WIS CHA
+16 (+3) 12 (+1) 14 (+2) 7 (-2) 13 (+1) 6 (-2)
+Saving Throws Con +4, Wis +3
+Skills Perception +3, Stealth +5
+Damage Resistances cold; bludgeoning, piercing, and slashing from nonmagical attacks
+Condition Immunities frightened
+Senses darkvision 60 ft., passive Perception 13
+Languages understands Common but can't speak
+Challenge 2 (450 XP)
+Amphibious. The lurker can breathe air and water.
+Mud Camouflage. The lurker has advantage on Dexterity (Stealth) checks made to
+hide in swampy terrain.
+ACTIONS
+Multiattack. The lurker makes two attacks: one with its bite and one with its
+claws.
+Bite. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 7 (1d8 + 3)
+piercing damage.
+Claws. Melee Weapon Attack: +5 to hit, reach 5 ft., one target. Hit: 10 (2d6 + 3)
+slashing damage.
+REACTIONS
+Slip Away. When a creature the lurker can see hits it with an attack, the lurker
+can move up to half its speed without provoking opportunity attacks.

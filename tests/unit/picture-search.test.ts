@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import icons from "@iconify-json/game-icons/icons.json";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import catalog from "@/features/compendium/art-catalog.json";
 import { ALSO, findArt, findIcons, titleOf } from "@/features/compendium/picture-search";
 
@@ -50,5 +50,15 @@ describe("portrait art search", () => {
   it("has a file for every catalog entry and unique ids", () => {
     expect(new Set(art.map((e) => e.id)).size).toBe(art.length);
     expect(art.filter((e) => !existsSync(`public/art/portraits/${e.id}.webp`))).toEqual([]);
+  });
+  it("credits every picture and ships the license text", () => {
+    const credits = readFileSync("public/art/portraits/CREDITS.md", "utf8");
+    expect(art.filter((e) => !credits.includes(`| ${e.id}.webp |`))).toEqual([]);
+    expect(readFileSync("public/art/portraits/COPYING-GPL-2.0.txt", "utf8")).toContain("GNU GENERAL PUBLIC LICENSE");
+  });
+  it("includes named characters from the campaigns", () => {
+    expect(art.length).toBeGreaterThan(400);
+    expect(ids("vampire")).toContain("c-the-rise-of-wesnoth-vampire-lady");
+    expect(ids("king", 20).some((id) => id.startsWith("c-"))).toBe(true);
   });
 });

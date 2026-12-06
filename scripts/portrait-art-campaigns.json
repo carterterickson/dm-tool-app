@@ -1,0 +1,2370 @@
+[
+ {
+  "source": "data/campaigns/Dead_Water/images/portraits/caladon.webp",
+  "title": "Hooded wizard",
+  "tags": [
+   "wizard",
+   "mage",
+   "sorcerer",
+   "warlock",
+   "hooded",
+   "staff",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Dead_Water/images/portraits/cylanna.webp",
+  "title": "Mermaid sorceress",
+  "tags": [
+   "merfolk",
+   "mermaid",
+   "sorcerer",
+   "mage",
+   "sea",
+   "witch",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Dead_Water/images/portraits/gwabbo.webp",
+  "title": "Merfolk warrior",
+  "tags": [
+   "merfolk",
+   "merman",
+   "triton",
+   "sea",
+   "warrior",
+   "fighter"
+  ]
+ },
+ {
+  "source": "data/campaigns/Dead_Water/images/portraits/kai_krellis.webp",
+  "title": "Merfolk king",
+  "tags": [
+   "merfolk",
+   "merman",
+   "triton",
+   "sea",
+   "king",
+   "noble",
+   "ruler"
+  ]
+ },
+ {
+  "source": "data/campaigns/Dead_Water/images/portraits/kai_krellis2.webp",
+  "title": "Merfolk lord in armor",
+  "tags": [
+   "merfolk",
+   "merman",
+   "triton",
+   "sea",
+   "king",
+   "noble",
+   "knight"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/darken_volk.webp",
+  "title": "Old scholar",
+  "tags": [
+   "scholar",
+   "sage",
+   "noble",
+   "advisor",
+   "merchant",
+   "human",
+   "man",
+   "old",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/dela.webp",
+  "title": "Young adventurer",
+  "tags": [
+   "commoner",
+   "villager",
+   "peasant",
+   "adventurer",
+   "fighter",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/drogan.webp",
+  "title": "Armored guard",
+  "tags": [
+   "guard",
+   "soldier",
+   "knight",
+   "fighter",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/karae.webp",
+  "title": "Healer with staff",
+  "tags": [
+   "cleric",
+   "priest",
+   "druid",
+   "healer",
+   "mage",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/malin_lich-ancient.webp",
+  "title": "Ancient lich",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "demilich",
+   "wizard"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/malin_lich.webp",
+  "title": "Lich",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "wizard"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/malin_old-decay.webp",
+  "title": "Old necromancer",
+  "tags": [
+   "necromancer",
+   "warlock",
+   "wizard",
+   "mage",
+   "evil",
+   "cultist",
+   "old",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/malin_old.webp",
+  "title": "Necromancer",
+  "tags": [
+   "necromancer",
+   "warlock",
+   "wizard",
+   "mage",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Descent_Into_Darkness/images/portraits/malin_young.webp",
+  "title": "Young apprentice",
+  "tags": [
+   "apprentice",
+   "wizard",
+   "mage",
+   "druid",
+   "human",
+   "man",
+   "young",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Dusk_of_Dawn/images/portraits/crelanu.webp",
+  "title": "Old wizard",
+  "tags": [
+   "wizard",
+   "mage",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/dacyn.webp",
+  "title": "Old priest",
+  "tags": [
+   "cleric",
+   "priest",
+   "sage",
+   "scholar",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/disguise.webp",
+  "title": "Masked soldier",
+  "tags": [
+   "soldier",
+   "guard",
+   "warrior",
+   "fighter",
+   "bandit",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/gaennell-adept.webp",
+  "title": "Hooded witch",
+  "tags": [
+   "witch",
+   "warlock",
+   "sorcerer",
+   "cultist",
+   "dark",
+   "adept",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/gweddry.webp",
+  "title": "Young officer",
+  "tags": [
+   "captain",
+   "officer",
+   "noble",
+   "soldier",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/konrad_II.webp",
+  "title": "King in red",
+  "tags": [
+   "king",
+   "noble",
+   "lord",
+   "ruler",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/mal-ravanal-ghost.webp",
+  "title": "Ghostly lich",
+  "tags": [
+   "lich",
+   "undead",
+   "ghost",
+   "wraith",
+   "specter",
+   "necromancer"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/mal-ravanal.webp",
+  "title": "Undead lord",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "king"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/owaec.webp",
+  "title": "Mounted knight",
+  "tags": [
+   "knight",
+   "cavalier",
+   "rider",
+   "horse",
+   "paladin",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/pyre-wight.webp",
+  "title": "Burning undead rider",
+  "tags": [
+   "undead",
+   "wight",
+   "death",
+   "knight",
+   "rider",
+   "horse",
+   "fire"
+  ]
+ },
+ {
+  "source": "data/campaigns/Eastern_Invasion/images/portraits/terraent.webp",
+  "title": "Golden paladin",
+  "tags": [
+   "paladin",
+   "knight",
+   "rider",
+   "horse",
+   "holy",
+   "hero"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/alchemist.webp",
+  "title": "Alchemist",
+  "tags": [
+   "alchemist",
+   "scholar",
+   "sage",
+   "apothecary",
+   "wizard",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/angarthing.webp",
+  "title": "Dwarf with a bomb",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "artificer",
+   "engineer",
+   "bomb",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/asheviere.webp",
+  "title": "Evil queen",
+  "tags": [
+   "queen",
+   "noble",
+   "sorcerer",
+   "witch",
+   "villain",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/chantal-shyde.webp",
+  "title": "Fairy",
+  "tags": [
+   "fairy",
+   "faerie",
+   "pixie",
+   "sprite",
+   "fey",
+   "elf",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/delfador-elvish.webp",
+  "title": "Old druid",
+  "tags": [
+   "druid",
+   "wizard",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/delfador.webp",
+  "title": "Wizard in purple",
+  "tags": [
+   "wizard",
+   "mage",
+   "sorcerer",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/ethiliel.webp",
+  "title": "Faerie queen",
+  "tags": [
+   "fairy",
+   "faerie",
+   "pixie",
+   "fey",
+   "elf",
+   "queen",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/harper-old.webp",
+  "title": "Masked rogue",
+  "tags": [
+   "rogue",
+   "thief",
+   "assassin",
+   "bandit",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/isolde-old.png",
+  "title": "Old swordswoman",
+  "tags": [
+   "fighter",
+   "swordsman",
+   "veteran",
+   "old",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/kalenz.webp",
+  "title": "Elf warrior",
+  "tags": [
+   "elf",
+   "elven",
+   "warrior",
+   "fighter",
+   "swordsman",
+   "ranger",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/konrad-adult.webp",
+  "title": "Young hero",
+  "tags": [
+   "hero",
+   "prince",
+   "fighter",
+   "adventurer",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/konrad-chainmail.webp",
+  "title": "Young knight in mail",
+  "tags": [
+   "knight",
+   "prince",
+   "fighter",
+   "adventurer",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/lisar.webp",
+  "title": "Blonde warrior princess",
+  "tags": [
+   "princess",
+   "noble",
+   "fighter",
+   "knight",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/maddock.webp",
+  "title": "Knight with helm",
+  "tags": [
+   "knight",
+   "soldier",
+   "guard",
+   "captain",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/moremirmu.webp",
+  "title": "Old priest with sword",
+  "tags": [
+   "cleric",
+   "priest",
+   "paladin",
+   "old",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/sea-orc.webp",
+  "title": "Sea orc pirate",
+  "tags": [
+   "orc",
+   "pirate",
+   "sailor",
+   "half",
+   "bandit"
+  ]
+ },
+ {
+  "source": "data/campaigns/Heir_To_The_Throne/images/portraits/shaman.webp",
+  "title": "Dark sorceress",
+  "tags": [
+   "sorcerer",
+   "witch",
+   "warlock",
+   "cultist",
+   "shaman",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/aldar.webp",
+  "title": "Dark knight with shield",
+  "tags": [
+   "knight",
+   "fighter",
+   "guard",
+   "soldier",
+   "blackguard",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/cleodil.webp",
+  "title": "Fairy with wings",
+  "tags": [
+   "fairy",
+   "faerie",
+   "pixie",
+   "sprite",
+   "fey",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/crelanu.webp",
+  "title": "Wizard with staff",
+  "tags": [
+   "wizard",
+   "mage",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/dionli.webp",
+  "title": "Fire fairy",
+  "tags": [
+   "fairy",
+   "faerie",
+   "fey",
+   "sorcerer",
+   "fire",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/galtrid.webp",
+  "title": "Swordsman in black",
+  "tags": [
+   "fighter",
+   "swordsman",
+   "rogue",
+   "duelist",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/haldricII.webp",
+  "title": "Dark-haired warrior",
+  "tags": [
+   "fighter",
+   "rogue",
+   "ranger",
+   "warrior",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/kalenz_young.webp",
+  "title": "Young elf",
+  "tags": [
+   "elf",
+   "elven",
+   "ranger",
+   "scout",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/landar.webp",
+  "title": "Elf archer",
+  "tags": [
+   "elf",
+   "elven",
+   "archer",
+   "ranger",
+   "bow",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/olurf.webp",
+  "title": "Dwarf with horned helm",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "warrior",
+   "fighter",
+   "viking",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/uradredia.webp",
+  "title": "Elf swordsman",
+  "tags": [
+   "elf",
+   "elven",
+   "fighter",
+   "swordsman",
+   "ranger",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Legend_of_Wesmere/images/portraits/velon.webp",
+  "title": "Elf noble",
+  "tags": [
+   "elf",
+   "elven",
+   "noble",
+   "lord",
+   "scholar",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Liberty/images/portraits/baldras.webp",
+  "title": "Rebel leader",
+  "tags": [
+   "fighter",
+   "rebel",
+   "leader",
+   "captain",
+   "veteran",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Liberty/images/portraits/dommel.webp",
+  "title": "Armored captain",
+  "tags": [
+   "knight",
+   "captain",
+   "soldier",
+   "guard",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Liberty/images/portraits/harper-male.webp",
+  "title": "Rebel fighter",
+  "tags": [
+   "fighter",
+   "rebel",
+   "commoner",
+   "adventurer",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Liberty/images/portraits/helicrom.webp",
+  "title": "Shady swordsman",
+  "tags": [
+   "rogue",
+   "assassin",
+   "villain",
+   "noble",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Liberty/images/portraits/relana.webp",
+  "title": "Village woman",
+  "tags": [
+   "peasant",
+   "commoner",
+   "villager",
+   "farmer",
+   "old",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Arthian.webp",
+  "title": "Hooded mage",
+  "tags": [
+   "mage",
+   "wizard",
+   "cultist",
+   "warlock",
+   "hooded"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Camerin.webp",
+  "title": "Evil sorcerer",
+  "tags": [
+   "sorcerer",
+   "warlock",
+   "wizard",
+   "villain",
+   "evil",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Elenia.webp",
+  "title": "Elf with horn",
+  "tags": [
+   "elf",
+   "elven",
+   "ranger",
+   "druid",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Eryssa.webp",
+  "title": "Elf mage",
+  "tags": [
+   "elf",
+   "elven",
+   "mage",
+   "sorcerer",
+   "wizard",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Father_Morvin.webp",
+  "title": "Masked priest",
+  "tags": [
+   "cleric",
+   "priest",
+   "cultist",
+   "mask",
+   "villain"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Hamel.webp",
+  "title": "Dwarf warrior with axe",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "warrior",
+   "fighter",
+   "axe",
+   "chief"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Hidel.webp",
+  "title": "Elf in red cloak",
+  "tags": [
+   "elf",
+   "elven",
+   "ranger",
+   "scout",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Malifor.webp",
+  "title": "Skeleton sorcerer",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "wizard"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Rakshas.webp",
+  "title": "Orc chief",
+  "tags": [
+   "orc",
+   "orcish",
+   "chief",
+   "warlord",
+   "brute",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Ro_Sothian.webp",
+  "title": "Lich king",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "king"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Sisal.webp",
+  "title": "Bandit woman",
+  "tags": [
+   "rogue",
+   "bandit",
+   "fighter",
+   "thief",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Sister_Thera.webp",
+  "title": "Nun with a scroll",
+  "tags": [
+   "cleric",
+   "priest",
+   "nun",
+   "scholar",
+   "sage",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Stalrag.webp",
+  "title": "Barbarian with axe",
+  "tags": [
+   "barbarian",
+   "berserker",
+   "fighter",
+   "warrior",
+   "viking",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Northern_Rebirth/images/portraits/Tallin.webp",
+  "title": "Young warrior",
+  "tags": [
+   "fighter",
+   "adventurer",
+   "warrior",
+   "hero",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Of_Pearls_and_Pirates/images/portraits/thea.webp",
+  "title": "Young archer",
+  "tags": [
+   "archer",
+   "ranger",
+   "hunter",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/alanin-epilogue.webp",
+  "title": "Old soldier",
+  "tags": [
+   "soldier",
+   "veteran",
+   "guard",
+   "fighter",
+   "old",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/alanin-old.webp",
+  "title": "Old knight on horse",
+  "tags": [
+   "knight",
+   "paladin",
+   "rider",
+   "horse",
+   "veteran",
+   "old",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/alanin.webp",
+  "title": "Rider on a war beast",
+  "tags": [
+   "rider",
+   "knight",
+   "mount",
+   "warrior",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/baglur.webp",
+  "title": "Old dwarf guard",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "guard",
+   "spearman",
+   "veteran",
+   "old",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/durstorn.webp",
+  "title": "Dwarf lord in armor",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "lord",
+   "king",
+   "warrior",
+   "axe",
+   "chief"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/elvish_marshal.webp",
+  "title": "Elf with a banner",
+  "tags": [
+   "elf",
+   "elven",
+   "marshal",
+   "captain",
+   "knight",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/glildur.webp",
+  "title": "Elf lord",
+  "tags": [
+   "elf",
+   "elven",
+   "lord",
+   "noble",
+   "warrior",
+   "swordsman",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/haldric-ii-old.webp",
+  "title": "Noble in red",
+  "tags": [
+   "noble",
+   "lord",
+   "merchant",
+   "king",
+   "old",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/haldric-ii.webp",
+  "title": "Young lord in mail",
+  "tags": [
+   "noble",
+   "lord",
+   "knight",
+   "fighter",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/monsters/cave-imp.webp",
+  "title": "Cave imp",
+  "tags": [
+   "imp",
+   "goblin",
+   "gremlin",
+   "quasit",
+   "demon",
+   "creature"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/monsters/snowgolem.webp",
+  "title": "Snow golem",
+  "tags": [
+   "golem",
+   "elemental",
+   "ice",
+   "snow",
+   "frost",
+   "yeti"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm-elder.webp",
+  "title": "Elder wyrm",
+  "tags": [
+   "dragon",
+   "wyrm",
+   "drake",
+   "gold",
+   "flying"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/monsters/wyrm.webp",
+  "title": "Green wyrm",
+  "tags": [
+   "dragon",
+   "wyrm",
+   "drake",
+   "wyvern",
+   "green",
+   "flying"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/rugnur.webp",
+  "title": "Dwarf miner",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "miner",
+   "smith",
+   "commoner",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Sceptre_of_Fire/images/portraits/thursagan.webp",
+  "title": "Old dwarf sage",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "sage",
+   "elder",
+   "smith",
+   "runemaster",
+   "old",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/ardonna-lich.webp",
+  "title": "Lich sorceress",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/ardonna.webp",
+  "title": "Dark adept",
+  "tags": [
+   "warlock",
+   "witch",
+   "sorcerer",
+   "cultist",
+   "dark",
+   "adept",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/bone-captain1.webp",
+  "title": "Undead captain",
+  "tags": [
+   "undead",
+   "pirate",
+   "captain",
+   "zombie",
+   "ghoul"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/captain.webp",
+  "title": "Ship captain",
+  "tags": [
+   "captain",
+   "pirate",
+   "sailor",
+   "noble",
+   "merchant",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/crelanu.webp",
+  "title": "Bearded wizard",
+  "tags": [
+   "wizard",
+   "mage",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/orcish-shaman.webp",
+  "title": "Orc shaman",
+  "tags": [
+   "orc",
+   "orcish",
+   "shaman",
+   "cleric",
+   "druid",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/shynal-outlaw.webp",
+  "title": "Redheaded outlaw",
+  "tags": [
+   "rogue",
+   "bandit",
+   "outlaw",
+   "fighter",
+   "thief",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Secrets_of_the_Ancients/images/portraits/zombie-farmer.webp",
+  "title": "Zombie farmer",
+  "tags": [
+   "zombie",
+   "undead",
+   "corpse",
+   "ghoul",
+   "peasant"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/albrock.webp",
+  "title": "Orc warrior",
+  "tags": [
+   "orc",
+   "orcish",
+   "warrior",
+   "fighter",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/flartar.webp",
+  "title": "Orc in green armor",
+  "tags": [
+   "orc",
+   "orcish",
+   "warrior",
+   "chief",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/gruu.webp",
+  "title": "Troll with a hammer",
+  "tags": [
+   "troll",
+   "giant",
+   "ogre",
+   "brute"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/howgarth.webp",
+  "title": "Bearded warrior with shield",
+  "tags": [
+   "fighter",
+   "warrior",
+   "soldier",
+   "viking",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/inarix.webp",
+  "title": "Saurian warrior",
+  "tags": [
+   "lizardfolk",
+   "lizard",
+   "kobold",
+   "saurian",
+   "reptile",
+   "warrior"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/jetto.webp",
+  "title": "Masked assassin",
+  "tags": [
+   "assassin",
+   "rogue",
+   "thief",
+   "ninja",
+   "killer"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/kapoue.webp",
+  "title": "Orc in red cloak",
+  "tags": [
+   "orc",
+   "orcish",
+   "chief",
+   "warlord",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/lanbech.webp",
+  "title": "Knight in gold armor",
+  "tags": [
+   "knight",
+   "paladin",
+   "noble",
+   "lord",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/old_orcish_shaman.webp",
+  "title": "Old orc shaman",
+  "tags": [
+   "orc",
+   "orcish",
+   "shaman",
+   "druid",
+   "elder",
+   "old",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/orcish_shaman.webp",
+  "title": "Hooded orc",
+  "tags": [
+   "orc",
+   "orcish",
+   "shaman",
+   "hooded",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/Son_Of_The_Black_Eye/images/portraits/shan_taum.webp",
+  "title": "Orc with a sword",
+  "tags": [
+   "orc",
+   "orcish",
+   "warrior",
+   "fighter",
+   "half"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/asheviere-young.webp",
+  "title": "Young sorceress",
+  "tags": [
+   "sorcerer",
+   "witch",
+   "noble",
+   "villain",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/chantal-druid.webp",
+  "title": "Elf druid",
+  "tags": [
+   "elf",
+   "elven",
+   "druid",
+   "fey",
+   "nature",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/crab.webp",
+  "title": "Giant crab",
+  "tags": [
+   "crab",
+   "giant",
+   "beast",
+   "monster",
+   "sea"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/deoran-old.webp",
+  "title": "Knight on a black horse",
+  "tags": [
+   "knight",
+   "rider",
+   "horse",
+   "noble",
+   "lord",
+   "paladin"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/dommel.webp",
+  "title": "Knight in plate",
+  "tags": [
+   "knight",
+   "captain",
+   "soldier",
+   "fighter",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/eldred.webp",
+  "title": "Young swordsman",
+  "tags": [
+   "fighter",
+   "swordsman",
+   "adventurer",
+   "hero",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/elende-mirror.webp",
+  "title": "Dark fairy",
+  "tags": [
+   "fairy",
+   "faerie",
+   "fey",
+   "witch",
+   "sorcerer",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/eyestalk.webp",
+  "title": "Eyestalk plant",
+  "tags": [
+   "plant",
+   "monster",
+   "aberration",
+   "beholder",
+   "eye",
+   "tentacle"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/garard.webp",
+  "title": "Lord in blue",
+  "tags": [
+   "noble",
+   "lord",
+   "king",
+   "warrior",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/kalenz.webp",
+  "title": "Elf swordsman with white hair",
+  "tags": [
+   "elf",
+   "elven",
+   "warrior",
+   "swordsman",
+   "noble",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/leollyn.webp",
+  "title": "Hooded monk",
+  "tags": [
+   "monk",
+   "cleric",
+   "priest",
+   "hermit",
+   "hooded",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/lich-mirror.webp",
+  "title": "Lich with lightning",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "wizard"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/lionel.webp",
+  "title": "Blonde knight",
+  "tags": [
+   "knight",
+   "soldier",
+   "paladin",
+   "fighter",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/methor-old.webp",
+  "title": "Old high priest",
+  "tags": [
+   "cleric",
+   "priest",
+   "high",
+   "holy",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/young_delfador.webp",
+  "title": "Young sorcerer",
+  "tags": [
+   "sorcerer",
+   "wizard",
+   "warlock",
+   "mage",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Deceivers_Gambit/images/portraits/younger_delfador.webp",
+  "title": "Hooded mage with wand",
+  "tags": [
+   "mage",
+   "wizard",
+   "warlock",
+   "hooded",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/aiglondur.webp",
+  "title": "Dwarf in gold armor",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "knight",
+   "lord",
+   "warrior"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/dulcatulos.webp",
+  "title": "Dwarf knight",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "knight",
+   "paladin",
+   "warrior"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/elurin.webp",
+  "title": "Elf rider",
+  "tags": [
+   "elf",
+   "elven",
+   "rider",
+   "horse",
+   "scout",
+   "ranger"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/grenadier.webp",
+  "title": "Dwarf with a torch",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "miner",
+   "grenadier",
+   "explorer"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/hamel.webp",
+  "title": "Dwarf smith",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "smith",
+   "blacksmith",
+   "artificer",
+   "old"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/karrag.webp",
+  "title": "Dark knight casting",
+  "tags": [
+   "knight",
+   "blackguard",
+   "warlock",
+   "sorcerer",
+   "villain"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/maskeddwarf.webp",
+  "title": "Masked dwarf warrior",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "warrior",
+   "guard",
+   "soldier"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/pelias.webp",
+  "title": "Rider with a horse",
+  "tags": [
+   "rider",
+   "squire",
+   "knight",
+   "noble",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Hammer_of_Thursagan/images/portraits/ratheln.webp",
+  "title": "Bearded sorcerer",
+  "tags": [
+   "sorcerer",
+   "wizard",
+   "warlock",
+   "druid",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/addroran.webp",
+  "title": "Old lord on horseback",
+  "tags": [
+   "noble",
+   "lord",
+   "king",
+   "rider",
+   "horse",
+   "old",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/aethyr-first.webp",
+  "title": "Crusader knight",
+  "tags": [
+   "knight",
+   "paladin",
+   "crusader",
+   "templar",
+   "soldier",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/aryad.webp",
+  "title": "Elf noble in red",
+  "tags": [
+   "elf",
+   "elven",
+   "noble",
+   "lord",
+   "scholar",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/burin.webp",
+  "title": "Dwarf warrior",
+  "tags": [
+   "dwarf",
+   "dwarven",
+   "warrior",
+   "fighter",
+   "soldier"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/daellyn.webp",
+  "title": "Old elf sage",
+  "tags": [
+   "elf",
+   "elven",
+   "sage",
+   "druid",
+   "elder",
+   "old",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/edmond.webp",
+  "title": "Mage casting",
+  "tags": [
+   "wizard",
+   "mage",
+   "sorcerer",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/eldaric.webp",
+  "title": "Old warlord",
+  "tags": [
+   "king",
+   "noble",
+   "lord",
+   "warlord",
+   "villain",
+   "old",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/familiar.webp",
+  "title": "Skull familiar",
+  "tags": [
+   "familiar",
+   "skull",
+   "undead",
+   "flying",
+   "imp"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/haldric.webp",
+  "title": "Young prince",
+  "tags": [
+   "prince",
+   "noble",
+   "lord",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/isomithir.webp",
+  "title": "Elf in white fur",
+  "tags": [
+   "elf",
+   "elven",
+   "noble",
+   "druid",
+   "ranger",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/jessica.webp",
+  "title": "Redheaded peasant",
+  "tags": [
+   "peasant",
+   "commoner",
+   "villager",
+   "farmer",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/jevyan.webp",
+  "title": "Lich lord",
+  "tags": [
+   "lich",
+   "undead",
+   "skeleton",
+   "necromancer",
+   "demon",
+   "horned"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/ladoc.webp",
+  "title": "Rider in mail",
+  "tags": [
+   "rider",
+   "soldier",
+   "scout",
+   "knight",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/lady_outlaw.webp",
+  "title": "Lady outlaw",
+  "tags": [
+   "rogue",
+   "bandit",
+   "outlaw",
+   "ranger",
+   "hooded",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/logalmier.webp",
+  "title": "Elf ranger",
+  "tags": [
+   "elf",
+   "elven",
+   "ranger",
+   "rogue",
+   "scout",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/rithrandil-winter.webp",
+  "title": "Tree spirit in winter",
+  "tags": [
+   "treant",
+   "tree",
+   "plant",
+   "dryad",
+   "fey",
+   "forest"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/rithrandil.webp",
+  "title": "Autumn tree spirit",
+  "tags": [
+   "treant",
+   "tree",
+   "plant",
+   "dryad",
+   "fey",
+   "forest"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/ruddry.webp",
+  "title": "Soldier in mail",
+  "tags": [
+   "soldier",
+   "guard",
+   "warrior",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/tinry.webp",
+  "title": "Old priest with staff",
+  "tags": [
+   "cleric",
+   "priest",
+   "mage",
+   "old",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/typhon.webp",
+  "title": "Sea monster lord",
+  "tags": [
+   "merfolk",
+   "sahuagin",
+   "sea",
+   "monster",
+   "triton",
+   "naga"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_Rise_Of_Wesnoth/images/portraits/vampire_lady.webp",
+  "title": "Vampire lady",
+  "tags": [
+   "vampire",
+   "undead",
+   "noble",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/deoran.webp",
+  "title": "Knight on a horse",
+  "tags": [
+   "knight",
+   "rider",
+   "horse",
+   "cavalier",
+   "soldier"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/eltenmir.webp",
+  "title": "Elf on horseback",
+  "tags": [
+   "elf",
+   "elven",
+   "rider",
+   "horse",
+   "scout",
+   "ranger"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/eyestalk.webp",
+  "title": "Carnivorous plant",
+  "tags": [
+   "plant",
+   "monster",
+   "eye",
+   "beholder",
+   "aberration"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/garard.webp",
+  "title": "Lord with a beard",
+  "tags": [
+   "noble",
+   "lord",
+   "captain",
+   "fighter",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/hylas.webp",
+  "title": "Old wizard in gray",
+  "tags": [
+   "wizard",
+   "mage",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/ithelden.webp",
+  "title": "Elf warrior in gold",
+  "tags": [
+   "elf",
+   "elven",
+   "warrior",
+   "knight",
+   "swordsman"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/mal-mbrin.webp",
+  "title": "Dark cultist",
+  "tags": [
+   "cultist",
+   "warlock",
+   "necromancer",
+   "hooded",
+   "villain",
+   "evil"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/mari.webp",
+  "title": "Village girl",
+  "tags": [
+   "peasant",
+   "commoner",
+   "villager",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/sir-gerrick.webp",
+  "title": "Knight with a halberd",
+  "tags": [
+   "knight",
+   "guard",
+   "soldier",
+   "halberd",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/urza-afalas-masked.webp",
+  "title": "Masked bandit",
+  "tags": [
+   "bandit",
+   "outlaw",
+   "thug",
+   "rogue",
+   "brigand"
+  ]
+ },
+ {
+  "source": "data/campaigns/The_South_Guard/images/portraits/urza-afalas.webp",
+  "title": "Bandit with a club",
+  "tags": [
+   "bandit",
+   "outlaw",
+   "thug",
+   "brawler",
+   "human",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Two_Brothers/images/portraits/arvith.webp",
+  "title": "Knight on white horse",
+  "tags": [
+   "knight",
+   "paladin",
+   "rider",
+   "horse",
+   "cavalier"
+  ]
+ },
+ {
+  "source": "data/campaigns/Two_Brothers/images/portraits/baran.webp",
+  "title": "Old wizard with orb",
+  "tags": [
+   "wizard",
+   "mage",
+   "sage",
+   "old",
+   "elder",
+   "human",
+   "man",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/cloaked.webp",
+  "title": "Cloaked stranger",
+  "tags": [
+   "rogue",
+   "spy",
+   "hooded",
+   "stranger",
+   "mysterious"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/commander.webp",
+  "title": "Desert commander",
+  "tags": [
+   "commander",
+   "captain",
+   "nomad",
+   "desert",
+   "warrior"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/eloh.webp",
+  "title": "Radiant goddess",
+  "tags": [
+   "deity",
+   "goddess",
+   "angel",
+   "celestial",
+   "spirit",
+   "holy",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/elyssa.webp",
+  "title": "Fire mage",
+  "tags": [
+   "sorcerer",
+   "mage",
+   "wizard",
+   "fire",
+   "human",
+   "woman",
+   "npc"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/garak.webp",
+  "title": "Desert swordsman",
+  "tags": [
+   "fighter",
+   "nomad",
+   "desert",
+   "scimitar",
+   "warrior",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/kaleh.webp",
+  "title": "Desert rogue",
+  "tags": [
+   "rogue",
+   "thief",
+   "nomad",
+   "desert",
+   "human",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/melusand.webp",
+  "title": "Naga sorceress",
+  "tags": [
+   "naga",
+   "yuan",
+   "ti",
+   "serpent",
+   "sorcerer",
+   "witch"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/monsters/flesh_golem.webp",
+  "title": "Flesh golem",
+  "tags": [
+   "golem",
+   "flesh",
+   "construct",
+   "frankenstein",
+   "monster",
+   "undead"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/nagas/naga-hunter.webp",
+  "title": "Naga hunter",
+  "tags": [
+   "naga",
+   "yuan",
+   "ti",
+   "serpent",
+   "hunter",
+   "archer"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/nym.webp",
+  "title": "Hooded archer",
+  "tags": [
+   "archer",
+   "ranger",
+   "hooded",
+   "desert",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/archer.webp",
+  "title": "Antelope rider",
+  "tags": [
+   "rider",
+   "archer",
+   "nomad",
+   "desert",
+   "mount"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/champion.webp",
+  "title": "Champion in armor",
+  "tags": [
+   "warrior",
+   "champion",
+   "knight",
+   "fighter"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/druid.webp",
+  "title": "Desert druid",
+  "tags": [
+   "druid",
+   "shaman",
+   "healer",
+   "nomad",
+   "desert",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/fighter.webp",
+  "title": "Desert warrior with shield",
+  "tags": [
+   "warrior",
+   "fighter",
+   "soldier",
+   "nomad",
+   "desert",
+   "man"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/flanker.webp",
+  "title": "Masked spear fighter",
+  "tags": [
+   "warrior",
+   "fighter",
+   "spear",
+   "masked"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/marksman.webp",
+  "title": "Old archer on antelope",
+  "tags": [
+   "archer",
+   "marksman",
+   "rider",
+   "nomad",
+   "desert",
+   "old"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/mystic.webp",
+  "title": "Desert mystic",
+  "tags": [
+   "mystic",
+   "cleric",
+   "priest",
+   "healer",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/outrider.webp",
+  "title": "Antelope outrider",
+  "tags": [
+   "rider",
+   "scout",
+   "nomad",
+   "desert"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/shaman.webp",
+  "title": "Desert shaman",
+  "tags": [
+   "shaman",
+   "druid",
+   "cleric",
+   "healer",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/shyde.webp",
+  "title": "Desert fairy",
+  "tags": [
+   "fairy",
+   "faerie",
+   "fey",
+   "shyde",
+   "druid",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/sun_singer.webp",
+  "title": "Sun priestess",
+  "tags": [
+   "cleric",
+   "priest",
+   "sun",
+   "singer",
+   "bard",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/sun_sylph.webp",
+  "title": "Fire sylph",
+  "tags": [
+   "fairy",
+   "faerie",
+   "fey",
+   "sylph",
+   "fire",
+   "sorcerer"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/tauroch_flagbearer.webp",
+  "title": "Ox rider",
+  "tags": [
+   "rider",
+   "ox",
+   "bull",
+   "mount",
+   "warrior"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/quenoth/warrior.webp",
+  "title": "Desert warrior in red",
+  "tags": [
+   "warrior",
+   "fighter",
+   "soldier",
+   "nomad",
+   "desert"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/uncloaked.webp",
+  "title": "Desert youth",
+  "tags": [
+   "commoner",
+   "urchin",
+   "peasant",
+   "villager",
+   "human"
+  ]
+ },
+ {
+  "source": "data/campaigns/Under_the_Burning_Suns/images/portraits/zhul.webp",
+  "title": "Old desert druid",
+  "tags": [
+   "druid",
+   "shaman",
+   "elder",
+   "old",
+   "woman"
+  ]
+ },
+ {
+  "source": "data/campaigns/Winds_of_Fate/images/portraits/wyrm.webp",
+  "title": "Small green wyrm",
+  "tags": [
+   "dragon",
+   "wyrm",
+   "drake",
+   "wyvern",
+   "green",
+   "flying"
+  ]
+ }
+]

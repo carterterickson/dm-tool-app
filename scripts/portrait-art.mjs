@@ -1,12 +1,14 @@
 // Imports painted fantasy portraits from Battle for Wesnoth (GPL v2+ / CC BY-SA 4.0) into the
 // homebrew picture library: public/art/portraits/*.webp plus src/features/compendium/art-catalog.json.
+// Core unit portraits are named from their folder and file (GROUP and ONE below); named characters from
+// the campaigns get plain-English titles and search words from portrait-art-campaigns.json.
 // Run after changing the list below:
 //   git clone --depth 1 --filter=blob:none --sparse https://github.com/wesnoth/wesnoth.git /tmp/wesnoth
-//   git -C /tmp/wesnoth sparse-checkout set data/core/images/portraits
+//   git -C /tmp/wesnoth sparse-checkout set data/core/images/portraits $(git -C /tmp/wesnoth ls-tree -r --name-only HEAD data/campaigns | grep images/portraits/ | sed 's|/[^/]*$||' | sort -u)
 //   node scripts/portrait-art.mjs /tmp/wesnoth
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const require = createRequire(createRequire(import.meta.url).resolve("next"));
@@ -254,5 +256,33 @@ for (const group of readdirSync(DIR).sort()) {
     out.push({ id, title, tags: [...words].filter((w) => w.length >= 2), source: `data/core/images/portraits/${group}/${file}` });
   }
 }
+const CAMPAIGNS = JSON.parse(readFileSync(join(import.meta.dirname, "portrait-art-campaigns.json"), "utf8"));
+for (const c of CAMPAIGNS) {
+  const [, , campaign] = c.source.split("/");
+  const base = c.source.split("/").pop().replace(/\.(webp|png)$/, "");
+  const id = `c-${campaign}-${base}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  await sharp(join(SRC, c.source)).resize(SIZE, SIZE, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp({ quality: 78, alphaQuality: 90 }).toFile(join(OUT, `${id}.webp`));
+  out.push({ id, title: c.title, tags: c.tags, source: c.source });
+}
 writeFileSync(CATALOG, JSON.stringify({ commit, pictures: out }, null, 1) + "\n");
+// Credits and license text beside the pictures.
+const about = readFileSync(join(SRC, "data/core/about.cfg"), "utf8");
+const artSection = about.slice(about.indexOf('title = _"Artwork and Graphics"'), about.indexOf('title = _"Music"'));
+const artists = [...artSection.matchAll(/name = "([^"]+)"/g)].map((m) => m[1]).join(", ");
+copyFileSync(join(SRC, "COPYING"), join(OUT, "COPYING-GPL-2.0.txt"));
+writeFileSync(
+  join(OUT, "CREDITS.md"),
+  `# Portrait art credits
+
+These portraits come from [Battle for Wesnoth](https://www.wesnoth.org) (source: https://github.com/wesnoth/wesnoth, commit ${commit}, folders data/core/images/portraits and data/campaigns/*/images/portraits).
+
+Artists: the Battle for Wesnoth art team, as credited in Wesnoth's data/core/about.cfg ("Artwork and Graphics"): ${artists}.
+
+License: GNU GPL v2 or later, or Creative Commons BY-SA 4.0 (https://wiki.wesnoth.org/Wesnoth:Copyrights). A copy of the GPL v2 is in COPYING-GPL-2.0.txt beside this file. They keep their own license here; they are not covered by DM Tool's own license. Changes: resized to ${SIZE} px and saved as WebP by scripts/portrait-art.mjs.
+
+| File | Name in DM Tool | Wesnoth source file |
+|---|---|---|
+${out.map((p) => `| ${p.id}.webp | ${p.title} | ${p.source} |`).join("\n")}
+`,
+);
 console.log(`${out.length} portraits from wesnoth ${commit.slice(0, 7)}`);

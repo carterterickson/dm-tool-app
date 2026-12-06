@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { button, buttonQuiet, card, input, label, select, textarea } from "@/components/ui/styles";
-import type { CastRow } from "./build";
+import { BUILD_STEPS, stepDone, type CastRow } from "./build";
 import { BuildWorld, type BuildActions } from "./build-world";
 import { suggestZero } from "@/features/ai/zero-suggest";
 import type { ZeroAsk } from "./zero-suggest-panel";
@@ -22,14 +22,18 @@ type Ctx = { worldId: string; campaignId: string; actions: Actions; preview: boo
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't save");
 const SECTIONS = [
   ["build", "Build the world"],
-  ["guide", "Guide"],
-  ["safety", "Safety"],
+  ["guide", "Campaign guide"],
+  ["safety", "Safety tools"],
   ["questions", "World questions"],
   ["bonds", "Party bonds"],
   ["backstories", "Backstories"],
 ] as const;
 
-/** Session zero (F-02.02): everything to run it from one page, saved as you go. */
+/**
+ * Session zero (F-02.02), one step at a time (layout pick, Dec 6 2026): a step list with check marks,
+ * only the current part on screen, Back and Next under it. Every part stays mounted, so text typed in
+ * one step is still there after a look at another. `#bonds` and the other section links open that step.
+ */
 export function ZeroHub({
   worldId,
   campaignId,
@@ -65,31 +69,116 @@ export function ZeroHub({
   const [pcs, setPcs] = useState(initialPcs);
   const patchPc = (id: string, values: Record<string, string>) => setPcs((all) => all.map((p) => (p.id === id ? { ...p, fields: { ...p.fields, ...values } } : p)));
 
+  const [step, setStep] = useState(0);
+  const [guideFields, setGuideFields] = useState<Record<string, string>>(guide?.fields ?? {});
+  const [guidePitch, setGuidePitch] = useState(guide?.summary || pitch);
+  const [answered, setAnswered] = useState(initialAnswers.length);
+  const [built, setBuilt] = useState(() => BUILD_STEPS.every((b) => stepDone(b.key, guide?.fields ?? {}, cast)));
+  useEffect(() => {
+    const open = () => {
+      const i = SECTIONS.findIndex(([k]) => `#${k}` === window.location.hash);
+      if (i >= 0) setStep(i);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  const go = (i: number) => {
+    setStep(i);
+    window.history.replaceState(null, "", `#${SECTIONS[i][0]}`);
+    document.getElementById("zero-step")?.scrollIntoView({ block: "nearest" });
+  };
+  const done: Record<(typeof SECTIONS)[number][0], boolean> = {
+    build: built,
+    guide: !!guidePitch.trim() && !!(guideFields.tone ?? "").trim(),
+    safety: !!((guideFields.lines ?? "").trim() || (guideFields.veils ?? "").trim()),
+    questions: pcs.length > 0 && answered >= pcs.length,
+    bonds: pcs.length > 1 && unbonded(pcs).length === 0,
+    backstories: pcs.length > 0 && pcs.every((p) => intakeDone(p.fields) === INTAKE.length),
+  };
+  const count = SECTIONS.filter(([k]) => done[k]).length;
+  const panel = (i: number, children: ReactNode) => (
+    <div hidden={step !== i} className="flex flex-col gap-8">
+      {children}
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-8">
-      <nav aria-label="Session zero sections" className="flex flex-wrap gap-1.5">
-        {SECTIONS.map(([k, l]) => (
-          <a key={k} href={`#${k}`} className="rounded-full border border-border px-3 py-1 text-sm hover:bg-surface-2">
-            {l}
-          </a>
-        ))}
-      </nav>
-      <BuildWorld
-        worldId={worldId}
-        campaignId={campaignId}
-        fields={guide?.fields ?? {}}
-        cast={cast}
-        factions={factions}
-        players={pcs.map((p) => ({ id: p.id, name: p.fields.player ? `${p.name} (${p.fields.player})` : p.name }))}
-        actions={actions}
-        preview={preview}
-        suggest={ask}
-        aiWhy={ai && !ai.ready ? (ai.why ?? "AI is unavailable.") : undefined}
-      />
-      <GuideSections ctx={ctx} pitch={guide?.summary || pitch} fields={guide?.fields ?? {}} playerGuideHref={playerGuideHref} />
-      <Questions ctx={ctx} pcs={pcs} initial={initialAnswers} />
-      <Bonds ctx={ctx} pcs={pcs} onSaved={(id, bonds) => patchPc(id, { bonds })} />
-      <Backstories ctx={ctx} pcs={pcs} onSaved={patchPc} />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <div className="shadow-card flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface p-2.5 lg:sticky lg:top-20">
+        <p className="eyebrow px-2 pt-1" data-testid="zero-progress">
+          Step {step + 1} of {SECTIONS.length} · {count} done
+        </p>
+        <nav aria-label="Session zero sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
+          {SECTIONS.map(([k, l], i) => (
+            <button
+              key={k}
+              type="button"
+              aria-current={step === i ? "step" : undefined}
+              aria-label={done[k] ? `${l} (done)` : undefined}
+              onClick={() => go(i)}
+              className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm whitespace-nowrap sm:min-h-9 ${step === i ? "bg-accent-soft font-semibold text-accent" : "font-medium text-text hover:bg-surface-2"}`}
+            >
+              <span
+                aria-hidden
+                className={`grid size-5.5 shrink-0 place-items-center rounded-full border text-[11px] leading-none ${done[k] ? "border-good bg-good text-surface" : step === i ? "border-accent font-bold text-accent" : "border-border bg-surface text-muted"}`}
+              >
+                {done[k] ? "✓" : i + 1}
+              </span>
+              {l}
+            </button>
+          ))}
+        </nav>
+        <div className="mx-2 mb-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(count / SECTIONS.length) * 100}%` }} />
+        </div>
+      </div>
+      <div id="zero-step" className="flex min-w-0 scroll-mt-20 flex-col gap-6">
+        {panel(
+          0,
+          <BuildWorld
+            worldId={worldId}
+            campaignId={campaignId}
+            fields={guide?.fields ?? {}}
+            cast={cast}
+            factions={factions}
+            players={pcs.map((p) => ({ id: p.id, name: p.fields.player ? `${p.name} (${p.fields.player})` : p.name }))}
+            actions={actions}
+            preview={preview}
+            suggest={ask}
+            aiWhy={ai && !ai.ready ? (ai.why ?? "AI is unavailable.") : undefined}
+            onDone={setBuilt}
+          />,
+        )}
+        <GuideSections
+          ctx={ctx}
+          pitch={guide?.summary || pitch}
+          fields={guide?.fields ?? {}}
+          playerGuideHref={playerGuideHref}
+          show={step === 1 ? "guide" : step === 2 ? "safety" : null}
+          onSaved={(p, f) => {
+            setGuidePitch(p);
+            setGuideFields(f);
+          }}
+        />
+        {panel(3, <Questions ctx={ctx} pcs={pcs} initial={initialAnswers} onAnswered={() => setAnswered((n) => n + 1)} />)}
+        {panel(4, <Bonds ctx={ctx} pcs={pcs} onSaved={(id, bonds) => patchPc(id, { bonds })} />)}
+        {panel(5, <Backstories ctx={ctx} pcs={pcs} onSaved={patchPc} />)}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          {step > 0 ? (
+            <button type="button" className={buttonQuiet} onClick={() => go(step - 1)}>
+              ← {SECTIONS[step - 1][1]}
+            </button>
+          ) : (
+            <span />
+          )}
+          {step < SECTIONS.length - 1 && (
+            <button type="button" className={button} onClick={() => go(step + 1)}>
+              Next part: {SECTIONS[step + 1][1]} →
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -119,17 +208,21 @@ function Status({ msg }: { msg: string }) {
   ) : null;
 }
 
-function GuideSections({ ctx, pitch: initialPitch, fields: initial, playerGuideHref }: { ctx: Ctx; pitch: string; fields: Record<string, string>; playerGuideHref?: string }) {
+function GuideSections({ ctx, pitch: initialPitch, fields: initial, playerGuideHref, show, onSaved }: { ctx: Ctx; pitch: string; fields: Record<string, string>; playerGuideHref?: string; show: "guide" | "safety" | null; onSaved: (pitch: string, fields: Record<string, string>) => void }) {
   const [pitch, setPitch] = useState(initialPitch);
   const [f, setF] = useState<Record<string, string>>({ x_card: DEFAULT_X_CARD, check_ins: DEFAULT_CHECK_INS, ...initial });
   const guide = useSave();
   const safety = useSave();
   const set = (k: string) => (e: { target: { value: string } }) => setF((all) => ({ ...all, [k]: e.target.value }));
-  const save = (s: ReturnType<typeof useSave>) => s.run(async () => (ctx.preview ? null : ctx.actions.saveGuide({ worldId: ctx.worldId, campaignId: ctx.campaignId, pitch, fields: f })), "Saved and shared with your players.");
+  const save = (s: ReturnType<typeof useSave>) =>
+    s.run(async () => {
+      if (!ctx.preview) await ctx.actions.saveGuide({ worldId: ctx.worldId, campaignId: ctx.campaignId, pitch, fields: f });
+      onSaved(pitch, f);
+    }, "Saved and shared with your players.");
 
   return (
     <>
-      <section id="guide" className="flex scroll-mt-20 flex-col gap-3" aria-labelledby="guide-h">
+      <section id="guide" hidden={show !== "guide"} className="flex scroll-mt-20 flex-col gap-3" aria-labelledby="guide-h">
         <div>
           <h2 id="guide-h" className="text-lg font-semibold">
             Campaign guide
@@ -171,7 +264,7 @@ function GuideSections({ ctx, pitch: initialPitch, fields: initial, playerGuideH
         </div>
       </section>
 
-      <section id="safety" className="flex scroll-mt-20 flex-col gap-3" aria-labelledby="safety-h">
+      <section id="safety" hidden={show !== "safety"} className="flex scroll-mt-20 flex-col gap-3" aria-labelledby="safety-h">
         <div>
           <h2 id="safety-h" className="text-lg font-semibold">
             Safety tools
@@ -207,7 +300,7 @@ function GuideSections({ ctx, pitch: initialPitch, fields: initial, playerGuideH
   );
 }
 
-function Questions({ ctx, pcs, initial }: { ctx: Ctx; pcs: ZeroPc[]; initial: ZeroAnswer[] }) {
+function Questions({ ctx, pcs, initial, onAnswered }: { ctx: Ctx; pcs: ZeroPc[]; initial: ZeroAnswer[]; onAnswered: () => void }) {
   const [answers, setAnswers] = useState(initial);
   const used = answers.map((a) => a.summary);
   // A different starting question per PC, the same on server and browser.
@@ -224,7 +317,11 @@ function Questions({ ctx, pcs, initial }: { ctx: Ctx; pcs: ZeroPc[]; initial: Ze
       {pcs.length === 0 && <p className="text-sm text-muted">Add the player characters to the campaign first.</p>}
       <ul className="flex flex-col gap-3">
         {pcs.map((p, i) => (
-          <QuestionCard key={p.id} ctx={ctx} pc={p} start={pool[(i * 7) % pool.length]} used={used} onSaved={(a) => setAnswers((all) => [...all, a])} />
+          <QuestionCard key={p.id} ctx={ctx} pc={p} start={pool[(i * 7) % pool.length]} used={used} onSaved={(a) => {
+              setAnswers((all) => [...all, a]);
+              onAnswered();
+            }}
+          />
         ))}
       </ul>
       {answers.length > 0 && (

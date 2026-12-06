@@ -247,7 +247,7 @@ export function RenownStrip({
   const [shifted, setShifted] = useState("");
   const [error, setError] = useState("");
   const [, start] = useTransition();
-  const all = `/w/${worldId}/c/${campaignId}/world#renown-h`;
+  const all = `/w/${worldId}/c/${campaignId}/world/trackers#renown-h`;
   const name = (t: Track) => names[t.fields.toward] ?? "Unknown";
 
   const change = (t: Track, by: number) => {

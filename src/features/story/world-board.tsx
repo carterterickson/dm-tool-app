@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { StoryRow } from "@/features/sessions/prep";
 import { DANGER_TYPES } from "./types";
 import { stepPortent } from "./actions";
-import { factionGoalClock, frontView } from "./living";
+import { clockView, factionGoalClock, frontView, type FrontView } from "./living";
 import { ARCHETYPE_HINT, factionGoals, plainMentions, trackerWarnings } from "./arcs";
 import { RumorRoller } from "./rumor-roller";
-import { AddForm, Badge, ClockCard, Empty, lore, Section, Status, type Ctx } from "./ui";
+import { AddForm, Badge, ClockCard, ClockPie, Empty, lore, Section, Status, type Ctx } from "./ui";
 import { RenownBoard } from "@/features/renown/renown-board";
 import { WorldTurn } from "./world-turn";
 import { FactionClockPicker } from "./faction-clock";
@@ -13,8 +13,12 @@ import { FactionClockPicker } from "./faction-clock";
 const pick = "min-h-11 sm:min-h-9 max-w-[45%] shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text";
 const ATT: Record<string, "bad" | "warn" | "muted" | "good" | "accent"> = { hostile: "bad", wary: "warn", neutral: "muted", friendly: "good", allied: "accent" };
 
-/** Living world (WS-07): fronts, clocks, factions, situations, world turn, rumors and the turn log. */
-export function WorldBoard({ ctx, rows, preview, aiFlavor }: { ctx: Ctx; rows: StoryRow[]; preview?: boolean; aiFlavor?: boolean }) {
+/**
+ * Living world (WS-07): fronts, clocks, factions, situations, world turn, rumors and the turn log.
+ * `view` splits it in two pages (layout pick, Dec 6 2026): "turn" is the world turn with a summary of
+ * the world beside it and the log under it; "trackers" holds everything you edit. No view shows it all.
+ */
+export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; rows: StoryRow[]; preview?: boolean; aiFlavor?: boolean; view?: "turn" | "trackers" }) {
   const of = (t: string) => rows.filter((r) => r.type === t);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const fronts = of("front").map(frontView);
@@ -28,10 +32,49 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor }: { ctx: Ctx; rows: S
 
   return (
     <div className="flex flex-col gap-8">
-      <Section id="turn" title="World turn" hint="Run it between sessions. Nothing changes until you approve the events.">
-        <WorldTurn worldId={ctx.worldId} campaignId={ctx.campaignId} input={{ factions, fronts, clocks, situations, npcs: agendas, places: places.map((p) => p.id) }} preview={preview} flavor={aiFlavor} />
-      </Section>
-
+      {view === "turn" ? (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className="flex min-w-0 flex-col gap-8">
+            <Section id="turn" title="World turn" hint="Run it between sessions. Nothing changes until you approve the events.">
+              <WorldTurn worldId={ctx.worldId} campaignId={ctx.campaignId} input={{ factions, fronts, clocks, situations, npcs: agendas, places: places.map((p) => p.id) }} preview={preview} flavor={aiFlavor} />
+            </Section>
+            <Section id="log" title="World turn log">
+              {turns.length === 0 && <Empty>No world turns yet.</Empty>}
+              {turns.map((t) => (
+                <div key={t} className="flex flex-col gap-1">
+                  <h3 className="text-sm font-semibold">
+                    {t ? `Turn ${t}` : "Other events"}
+                    {events.find((e) => Number(e.fields.turn) === t && e.fields.when)?.fields.when && (
+                      <span className="font-normal text-muted"> · {events.find((e) => Number(e.fields.turn) === t && e.fields.when)!.fields.when}</span>
+                    )}
+                  </h3>
+                  <ul className="flex flex-col gap-1 border-l-2 border-border pl-3 text-sm">
+                    {events
+                      .filter((e) => (Number(e.fields.turn) || 0) === t)
+                      .map((e) => (
+                        <li key={e.id} className="flex items-center justify-between gap-2">
+                          <Link href={lore(ctx, e.id)} className="hover:underline">{e.name}</Link>
+                          <Badge tone={e.status === "secret" ? "dm" : e.status === "rumored" ? "accent" : "muted"}>{e.status}</Badge>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </Section>
+          </div>
+          <WorldNow ctx={ctx} clocks={clocks} fronts={fronts} agendas={agendas} situations={situations} owner={(id) => byId.get(id ?? "")?.name} />
+        </div>
+      ) : (
+        !view && (
+          <>
+            <Section id="turn" title="World turn" hint="Run it between sessions. Nothing changes until you approve the events.">
+              <WorldTurn worldId={ctx.worldId} campaignId={ctx.campaignId} input={{ factions, fronts, clocks, situations, npcs: agendas, places: places.map((p) => p.id) }} preview={preview} flavor={aiFlavor} />
+            </Section>
+          </>
+        )
+      )}
+      {view !== "turn" && (
+        <>
       <Section id="fronts" title="Fronts" hint="Threats with grim portents. Mark a portent when it happens." dm>
         <AddForm ctx={ctx} type="front" placeholder="A threat, e.g. The Drowned King">
           <label className="sr-only" htmlFor="front-danger">Danger type</label>
@@ -247,6 +290,10 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor }: { ctx: Ctx; rows: S
         <AddForm ctx={ctx} type="rumor" placeholder="Write a rumor, e.g. The harbormaster drinks with smugglers" small />
       </Section>
 
+        </>
+      )}
+      {!view && (
+        <>
       <Section id="log" title="World turn log">
         {turns.length === 0 && <Empty>No world turns yet.</Empty>}
         {turns.map((t) => (
@@ -270,7 +317,91 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor }: { ctx: Ctx; rows: S
           </div>
         ))}
       </Section>
+        </>
+      )}
     </div>
+  );
+}
+
+/** What the world looks like right now, read while you approve a world turn. Read-only; editing is on the trackers page. */
+function WorldNow({ ctx, clocks, fronts, agendas, situations, owner }: { ctx: Ctx; clocks: StoryRow[]; fronts: FrontView[]; agendas: StoryRow[]; situations: StoryRow[]; owner: (id?: string) => string | undefined }) {
+  const live = clocks.map(clockView).filter((c) => !c.full).sort((a, b) => b.filled / (b.segments || 1) - a.filled / (a.segments || 1));
+  const portents = fronts.filter((f) => f.next);
+  const brewing = situations.filter((s) => s.status !== "resolved");
+  const empty = live.length + portents.length + agendas.length + brewing.length === 0;
+  const block = "flex flex-col gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0";
+  return (
+    <aside aria-label="The world right now" className="shadow-card flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 lg:sticky lg:top-20">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="eyebrow">The world right now</h2>
+        <Link href={`/w/${ctx.worldId}/c/${ctx.campaignId}/world/trackers`} className="text-sm font-semibold text-accent hover:underline">
+          Edit trackers →
+        </Link>
+      </div>
+      {empty && <p className="text-sm text-muted">Nothing is moving yet. Add a clock, front or faction in the trackers.</p>}
+      <div className="flex flex-col gap-3">
+        {live.length > 0 && (
+          <ul className={block} aria-label="Clocks">
+            {live.slice(0, 5).map((c) => (
+              <li key={c.id} className="flex items-center gap-3">
+                <ClockPie segments={c.segments} filled={c.filled} size={36} label={c.name} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-semibold">{c.name}</span>
+                  <span className="text-xs text-muted">
+                    {c.filled}/{c.segments}
+                    {owner(c.fields.owner) && ` · ${owner(c.fields.owner)}`}
+                  </span>
+                </span>
+              </li>
+            ))}
+            {live.length > 5 && <li className="text-xs text-muted">+{live.length - 5} more clocks</li>}
+          </ul>
+        )}
+        {portents.length > 0 && (
+          <div className={block}>
+            <h3 className="text-sm font-semibold">Next grim portent</h3>
+            {portents.slice(0, 3).map((f) => (
+              <p key={f.id} className="flex flex-col">
+                <span className="story text-[15px] leading-snug">{f.next}</span>
+                <span className="text-xs text-muted">
+                  {f.name} · {f.done + 1} of {f.portents.length}
+                </span>
+              </p>
+            ))}
+          </div>
+        )}
+        {agendas.length > 0 && (
+          <div className={block}>
+            <h3 className="text-sm font-semibold">NPCs on the move</h3>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {agendas.slice(0, 6).map((n) => (
+                <li key={n.id} className="flex items-center justify-between gap-2">
+                  <Link href={lore(ctx, n.id)} className="truncate hover:underline">
+                    {n.name}
+                  </Link>
+                  {n.fields.mood && <Badge tone={n.fields.mood === "afraid" ? "muted" : n.fields.mood === "calm" ? "good" : "warn"}>{n.fields.mood}</Badge>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {brewing.length > 0 && (
+          <div className={block}>
+            <h3 className="text-sm font-semibold">Situations</h3>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {brewing.slice(0, 5).map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-2">
+                  <Link href={lore(ctx, s.id)} className="truncate hover:underline">
+                    {s.name}
+                  </Link>
+                  <Badge tone={s.status === "active" ? "warn" : "muted"}>{s.status}</Badge>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </aside>
   );
 }
 

@@ -87,7 +87,7 @@ async function SessionPrep({ params }: Props) {
   const reference = {
     characters: { title: "From your Character Arcs sheet", href: `/w/${worldId}/c/${campaignId}/story/characters`, lines: arcLines(pcs, needsMoment) },
     idea_shelf: { title: `On your idea shelf (${shelf.length})`, href: `/w/${worldId}/inbox`, lines: shelfLines(shelf) },
-    world_turn: { title: "From your Faction tracker", href: `/w/${worldId}/c/${campaignId}/world#factions-h`, lines: factionLines(living.rows.filter((r) => r.type === "faction")) },
+    world_turn: { title: "From your Faction tracker", href: `/w/${worldId}/c/${campaignId}/world/trackers#factions-h`, lines: factionLines(living.rows.filter((r) => r.type === "faction")) },
   };
   const notes = partyNotes(pcs, { lastAttendance, needsMoment });
   const prep = seedPrep(readPrep(session.prep), secrets, pcs, lastNotes);

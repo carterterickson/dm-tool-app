@@ -28,7 +28,7 @@ async function Zero({ params }: Props) {
   if (!world || !campaign) notFound();
   const [data, ai] = await Promise.all([zeroData(worldId, campaignId), featureReady("zero")]);
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
       <div className="flex flex-col gap-1">
         <Link href={`/w/${worldId}/c/${campaignId}`} className="text-sm text-muted hover:underline">
           {campaign.name}

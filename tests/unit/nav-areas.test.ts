@@ -45,7 +45,7 @@ describe("rail sub-pages", () => {
     expect(subNav("prep", "w1", "c1")[0]).toEqual({ label: "Next session", href: "/w/w1/c/c1/prep" });
     // Carter's reviews #199/#200: Character Arcs and the faction tracker sit in the rail.
     expect(subNav("story", "w1", "c1")).toContainEqual({ label: "Character Arcs", href: "/w/w1/c/c1/story/characters" });
-    expect(subNav("turn", "w1", "c1")).toContainEqual({ label: "Factions and clocks", href: "/w/w1/c/c1/world#factions-h" });
+    expect(subNav("turn", "w1", "c1")).toContainEqual({ label: "Factions and clocks", href: "/w/w1/c/c1/world/trackers#factions-h" });
     expect(subNav("story", "w1")).toEqual([]);
   });
 });

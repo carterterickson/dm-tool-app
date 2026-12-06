@@ -127,7 +127,7 @@ const AREAS: Area[] = [
     inCampaign: [/^\/world(\/|$)/],
     subs: ({ c }) => [
       { label: "World turn", href: `${c}/world` },
-      { label: "Factions and clocks", href: `${c}/world#factions-h` },
+      { label: "Factions and clocks", href: `${c}/world/trackers#factions-h` },
     ],
   },
   {

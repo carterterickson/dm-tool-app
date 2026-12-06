@@ -370,10 +370,16 @@ test("session zero: one entry box builds each list, and AI help fills genre, nam
 
 test("session zero: guide, world question, bonds and backstory (F-02.02)", async ({ page }) => {
   await page.goto("/dev/m1/zero");
+  // One part at a time (layout pick, Dec 6 2026): the step list opens each part.
+  const parts = page.getByRole("navigation", { name: "Session zero sections" });
+  await expect(parts.getByRole("button")).toHaveCount(6);
+  await expect(page.getByRole("button", { name: "Save guide" })).toBeHidden();
+  await parts.getByRole("button", { name: "Campaign guide" }).click();
   await page.getByRole("button", { name: "Save guide" }).click();
   await expect(page.getByRole("status").first()).toHaveText("Saved and shared with your players.");
 
   // World question → lore credited to the player.
+  await parts.getByRole("button", { name: "World questions" }).click();
   const mira = page.getByTestId("question-card").filter({ hasText: "Mira" });
   const asked = await mira.getByTestId("question").textContent();
   await mira.getByRole("button", { name: "Another question" }).click();
@@ -382,7 +388,8 @@ test("session zero: guide, world question, bonds and backstory (F-02.02)", async
   await mira.getByRole("button", { name: "Save answer" }).click();
   await expect(page.getByRole("list", { name: "Answers" })).toContainText("The Drowned Choir");
 
-  // Bonds: Tamsin isn't tied to anyone until one is added.
+  // Bonds: Tamsin isn't tied to anyone until one is added. Next moves one part on.
+  await page.getByRole("button", { name: "Next part: Party bonds →" }).click();
   await expect(page.getByTestId("bond-check")).toHaveText("Not tied to anyone yet: Tamsin");
   const tamsin = page.getByRole("listitem", { name: "Tamsin bonds" });
   await tamsin.getByLabel("Who Tamsin knows").selectOption({ label: "Rook" });
@@ -392,6 +399,7 @@ test("session zero: guide, world question, bonds and backstory (F-02.02)", async
   await expect(page.getByRole("listitem", { name: "Rook bonds" })).toContainText("Tamsin knows them: Ran cons together in Duskport");
 
   // Backstory intake counts what's filled.
+  await parts.getByRole("button", { name: "Backstories" }).click();
   await page.getByLabel("Mira: Goals").fill("Break her pact before it comes due");
   await page.getByRole("button", { name: "Save Mira" }).click();
 });

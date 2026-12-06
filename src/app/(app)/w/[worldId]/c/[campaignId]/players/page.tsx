@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import * as actions from "@/features/players/actions";
 import { dmPlayersPage } from "@/features/players/data";
-import { LiveTableCard } from "@/features/players/handouts-admin";
 import { card } from "@/components/ui/styles";
 import { PlayersAdmin } from "@/features/players/players-admin";
 import { pendingCount } from "@/features/proposals/data";
@@ -35,18 +34,14 @@ async function Players({ params }: Props) {
   const [data, waiting] = await Promise.all([dmPlayersPage(campaignId), pendingCount(campaignId).catch(() => 0)]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6">
-        <LocalDevNotice what="Inviting players" />
-        {waiting > 0 && (
-          <Link href={`/w/${worldId}/c/${campaignId}/approvals`} className="rounded-lg border border-accent bg-accent-soft px-4 py-3 text-sm font-medium">
-            {waiting} lore {waiting === 1 ? "pitch is" : "pitches are"} waiting for you →
-          </Link>
-        )}
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
         <PlayersAdmin
           worldId={worldId}
           campaignId={campaignId}
           origin={origin}
           data={data}
+          liveHref={`/w/${worldId}/c/${campaignId}/players/live`}
+          notice={<LocalDevNotice what="Inviting players" />}
           actions={{
             createInvite: actions.createInvite,
             revokeInvite: actions.revokeInvite,
@@ -57,22 +52,26 @@ async function Players({ params }: Props) {
             setSyncStats: actions.setSyncStats,
             setReveal: actions.setReveal,
           }}
-        />
-        <LiveTableCard liveHref={`/w/${worldId}/c/${campaignId}/players/live`} />
-        {/* Handouts and maps are shared from where they live (choice 10); Players keeps people. */}
-        <section aria-label="Share handouts and maps" className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold">Share handouts and maps</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
+        >
+          {/* Handouts and maps are shared from where they live (choice 10); Players keeps people. */}
+          <section aria-label="Share with players" className="grid gap-4 sm:grid-cols-3">
             <Link href={`/w/${worldId}/handouts?campaign=${campaignId}#share`} className={`${card} flex flex-col gap-0.5 py-3 hover:border-accent`}>
-              <span className="font-medium">Handouts</span>
+              <span className="font-semibold">Handouts</span>
               <span className="text-sm text-muted">Show a letter or picture to the party or one player</span>
             </Link>
             <Link href={`/w/${worldId}/maps?campaign=${campaignId}#share`} className={`${card} flex flex-col gap-0.5 py-3 hover:border-accent`}>
-              <span className="font-medium">Maps</span>
+              <span className="font-semibold">Maps</span>
               <span className="text-sm text-muted">Choose which world maps players can browse</span>
             </Link>
-          </div>
-        </section>
+            <Link href={`/w/${worldId}/c/${campaignId}/approvals`} className={`${card} flex flex-col gap-0.5 py-3 hover:border-accent`}>
+              <span className="flex items-center gap-2 font-semibold">
+                Lore pitches
+                {waiting > 0 && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{waiting} waiting</span>}
+              </span>
+              <span className="text-sm text-muted">{waiting > 0 ? "Players suggested new lore" : "Nothing is waiting for you"}</span>
+            </Link>
+          </section>
+        </PlayersAdmin>
       </main>
     </>
   );

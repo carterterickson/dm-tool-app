@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { button, buttonQuiet, card, input, label, select, textarea } from "@/components/ui/styles";
 import { BUILD_MINUTES, BUILD_STEPS, castTargets, castWarnings, KIND_LABEL, pickedConflicts, stepDone, togglePick, type BuildKind, type CastRow } from "./build";
 import { listLines } from "./zero";
@@ -27,13 +27,15 @@ type Props = {
   /** AI help per step when AI is ready; otherwise `aiWhy` says why it is off. */
   suggest?: ZeroAsk;
   aiWhy?: string;
+  /** Told whether every build step has something in it, for the Session zero step list. */
+  onDone?: (done: boolean) => void;
 };
 
 const KINDS: BuildKind[] = ["faction", "npc", "location"];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't save");
 
 /** Session −1/0, guided: six steps that build the world with the players and save real entries. */
-export function BuildWorld({ worldId, campaignId, fields: initial, cast: initialCast, factions: worldFactions, players, actions, preview = false, suggest: ask, aiWhy }: Props) {
+export function BuildWorld({ worldId, campaignId, fields: initial, cast: initialCast, factions: worldFactions, players, actions, preview = false, suggest: ask, aiWhy, onDone }: Props) {
   const [fields, setFields] = useState(initial);
   // What's typed in the step boxes, saved or not, so Next can save it and AI help can fill it.
   const [draft, setDraft] = useState<Record<string, string>>(initial);
@@ -42,6 +44,8 @@ export function BuildWorld({ worldId, campaignId, fields: initial, cast: initial
   const [msg, setMsg] = useState("");
   const [pending, start] = useTransition();
   const step = BUILD_STEPS[si];
+  const allDone = BUILD_STEPS.every((b) => stepDone(b.key, fields, cast));
+  useEffect(() => onDone?.(allDone), [allDone, onDone]);
   const run = (f: () => Promise<unknown>, ok: string, after?: () => void) => {
     setMsg("");
     start(async () => {

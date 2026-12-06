@@ -1,9 +1,11 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import type { RosterRow } from "@/lib/supabase/types-players";
+import { AutoSelect } from "./auto-select";
 import { CopyButton } from "./copy-button";
 import { RevealList } from "./reveal-list";
-import { inviteState } from "./wiki";
+import { inviteState, TIER_LABEL } from "./wiki";
 import { EmptyState } from "@/components/ui/empty-state";
 
 type Action = (form: FormData) => void | Promise<void>;
@@ -38,19 +40,37 @@ const small = "text-sm text-muted";
 // Fixed-width select (the shared input style is full width).
 const select = "min-h-11 sm:min-h-9 shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text";
 
-/** DM's Players page (F-10.01, T-10.02.02, T-10.06.04, T-10.06.06). */
+/** Bar colors for what the party can see, from hidden to full. */
+const TIER_BAR: Record<string, string> = { hidden: "bg-surface-2", name: "bg-[var(--heat-1)]", partial: "bg-[var(--heat-2)]", full: "bg-accent" };
+/** One steady color per card, picked from the lore type colors by position. */
+const TONES = ["var(--type-people)", "var(--type-place)", "var(--type-story)", "var(--type-thing)", "var(--type-divine)", "var(--type-group)"];
+
+/**
+ * DM's Players page (F-10.01, T-10.02.02, T-10.06.04, T-10.06.06) as a card per character (layout
+ * pick, Dec 6 2026): who plays them, whether they joined, and that player's tools in one place.
+ * What the party sees, sharing and invite links sit under the cards.
+ */
 export function PlayersAdmin({
   worldId,
   campaignId,
   origin,
   data,
   actions,
+  liveHref,
+  notice,
+  children,
 }: {
   worldId: string;
   campaignId: string;
   origin: string;
   data: PlayersAdminData;
   actions: PlayersAdminActions;
+  /** Opens the live table for phones; shown as the main button beside the title. */
+  liveHref?: string;
+  /** A notice that belongs under the title (the local app's "still in development" note). */
+  notice?: ReactNode;
+  /** Sharing cards (handouts, maps, pitches), shown under "What the party can see". */
+  children?: ReactNode;
 }) {
   const now = data.now;
   const ids = (
@@ -62,40 +82,177 @@ export function PlayersAdmin({
   const nameOf = (uid: string) => data.people.find((p) => p.user_id === uid)?.display_name || "Player";
   const activeInvites = data.invites.filter((i) => inviteState(i, now) === "active");
   const oldInvites = data.invites.filter((i) => inviteState(i, now) !== "active").slice(0, 5);
+  const firstLink = activeInvites[0] ? `${origin}/join/${activeInvites[0].token}` : "";
+  const ownerOf = (pcId: string) => data.links.find((l) => l.entity_id === pcId)?.user_id ?? "";
+  // Only links to a character shown here count, so a player whose character was archived keeps a card.
+  const shownPcs = new Set(data.pcs.map((pc) => pc.id));
+  const linked = new Set(data.links.filter((l) => shownPcs.has(l.entity_id)).map((l) => l.user_id));
+  const unlinked = data.people.filter((p) => !linked.has(p.user_id));
+  const shared = (uid: string) => data.journals.filter((j) => j.user_id === uid).length;
+  const tiers = Object.keys(TIER_LABEL).map((k) => ({ key: k, label: TIER_LABEL[k], n: data.reveal.filter((r) => r.tier === k).length }));
+
+  /** Nudge, private note and remove for one player, folded away until needed. */
+  const personTools = (uid: string) => {
+    const note = data.dmNotes.find((n) => n.user_id === uid)?.note ?? "";
+    const last = data.nudges.find((n) => n.user_id === uid);
+    return (
+      <details className="w-full text-left">
+        <summary className="cursor-pointer text-sm font-semibold text-accent">Nudge and notes</summary>
+        <div className="flex flex-col gap-3 pt-3">
+          <form action={actions.sendNudge} className="flex gap-2" aria-label={`Nudge ${nameOf(uid)}`}>
+            {ids}
+            <input type="hidden" name="userId" value={uid} />
+            <input name="text" placeholder="Private nudge" aria-label="Nudge text" className={input} />
+            <button className={buttonQuiet}>Send</button>
+          </form>
+          {last && (
+            <p className="text-xs text-muted">
+              Last nudge: “{last.text}” {last.seen_at ? "· seen" : "· not seen yet"}
+            </p>
+          )}
+          <form action={actions.saveDmNote} className="flex flex-col gap-2">
+            {ids}
+            <input type="hidden" name="userId" value={uid} />
+            <label className="flex flex-col gap-1 text-sm font-medium text-dm-only">
+              What helps them engage (only you see this)
+              <textarea name="note" defaultValue={note} rows={2} className={`${input} py-2 text-text`} />
+            </label>
+            <button className={`${buttonQuiet} min-h-9 self-start`}>Save note</button>
+          </form>
+          <form action={actions.removePlayer}>
+            {ids}
+            <input type="hidden" name="userId" value={uid} />
+            <button className="text-sm text-muted underline">Remove from campaign</button>
+          </form>
+        </div>
+      </details>
+    );
+  };
+  const avatar = (name: string, tone: string) => (
+    <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full font-display text-2xl font-bold text-surface" style={{ background: tone }}>
+      {name.trim().charAt(0).toUpperCase() || "?"}
+    </span>
+  );
+  const cardBox = `${card} flex flex-col items-center gap-2.5 border-t-[3px] text-center`;
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Players</h1>
-        <p className={small}>Invite players, link them to their characters, and choose what they can see.</p>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Players</h1>
+          <p className={small}>Your table at a glance: who plays whom, who has joined, and what they can see.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {firstLink && <CopyButton text={firstLink} label="Copy invite link" />}
+          {liveHref && (
+            <a href={liveHref} target="dm-tool-phones" className={button}>
+              Share to phones
+            </a>
+          )}
+        </div>
       </div>
+      {notice}
+
+      {/* Characters and the people who play them */}
+      <section aria-label="Characters" className="flex flex-col gap-3">
+        <h2 className="sr-only">Who plays whom</h2>
+        {data.pcs.length === 0 && data.people.length === 0 && <EmptyState compact icon="people" title="No characters yet" hint="Add the player characters on the Story page, then send an invite link." />}
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {data.pcs.map((pc, i) => {
+            const owner = ownerOf(pc.id);
+            const tone = TONES[i % TONES.length];
+            return (
+              <li key={pc.id} className={cardBox} style={{ borderTopColor: tone }}>
+                {avatar(pc.name, tone)}
+                <div className="flex min-w-0 flex-col">
+                  <Link href={`/w/${worldId}/lore/${pc.id}`} className="font-display text-lg font-semibold hover:underline">
+                    {pc.name}
+                  </Link>
+                  {pc.summary && <span className={`${small} line-clamp-2`}>{pc.summary}</span>}
+                </div>
+                <form action={actions.linkPc} className="w-full">
+                  {ids}
+                  <input type="hidden" name="entityId" value={pc.id} />
+                  <AutoSelect name="userId" defaultValue={owner} aria-label={`Player for ${pc.name}`} className={`${select} w-full`}>
+                    <option value="">Nobody yet</option>
+                    {data.people.map((p) => (
+                      <option key={p.user_id} value={p.user_id}>
+                        Played by {p.display_name || "Player"}
+                      </option>
+                    ))}
+                  </AutoSelect>
+                </form>
+                {owner ? (
+                  <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">joined</span>
+                ) : (
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-muted">{data.people.length ? "no player linked" : "nobody has joined yet"}</span>
+                )}
+                {owner && (
+                  <>
+                    <div className="flex w-full items-center justify-between border-t border-border pt-2.5 text-sm">
+                      <span className="text-muted">Journal</span>
+                      <span className="font-semibold">{shared(owner)} shared</span>
+                    </div>
+                    <Link href={`/w/${worldId}/c/${campaignId}/players/view/${owner}`} className="text-sm font-semibold text-accent hover:underline">
+                      View as {nameOf(owner)} →
+                    </Link>
+                    {personTools(owner)}
+                  </>
+                )}
+              </li>
+            );
+          })}
+          {unlinked.map((p) => (
+            <li key={p.user_id} className={`${cardBox} border-dashed`}>
+              {avatar(p.display_name || "Player", "var(--text-muted)")}
+              <div className="flex flex-col">
+                <span className="font-display text-lg font-semibold">{p.display_name || "Player"}</span>
+                <span className={small}>Joined, no character linked yet</span>
+              </div>
+              <Link href={`/w/${worldId}/c/${campaignId}/players/view/${p.user_id}`} className="text-sm font-semibold text-accent hover:underline">
+                View as {p.display_name || "Player"} →
+              </Link>
+              {personTools(p.user_id)}
+            </li>
+          ))}
+        </ul>
+        <form action={actions.setSyncStats} className="flex flex-wrap items-center gap-2 text-sm">
+          {ids}
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="sync" defaultChecked={data.syncStats} className="h-5 w-5" />
+            Copy AC, HP, initiative and passive Perception from players&apos; sheets to your PC notes
+          </label>
+          <button className={`${buttonQuiet} min-h-9`}>Save</button>
+        </form>
+      </section>
+
+      {/* Reveal tiers */}
+      <section aria-label="What players can see" className={`${card} flex flex-col gap-3`}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex flex-col">
+            <h2 className="font-semibold">What the whole party can see</h2>
+            <p className="text-xs text-muted">{tiers.map((t) => `${t.n} ${t.label.toLowerCase()}`).join(" · ")}</p>
+          </div>
+          <div className="flex h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={tiers.map((t) => `${t.n} ${t.label}`).join(", ")}>
+            {tiers.map((t) => t.n > 0 && <span key={t.key} className={TIER_BAR[t.key] ?? "bg-surface-2"} style={{ flexGrow: t.n, flexBasis: 0 }} />)}
+          </div>
+        </div>
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-accent">Manage lore</summary>
+          <div className="flex flex-col gap-2 pt-3">
+            <p className={small}>Name only shows just the name. Partial adds the one-line summary. Full shows the page, never your DM notes.</p>
+            <RevealList rows={data.reveal} hidden={ids} action={actions.setReveal} />
+          </div>
+        </details>
+      </section>
+
+      {children}
 
       {/* Invites */}
       <section aria-label="Invite links" className="flex flex-col gap-3">
         <h2 className={h2}>Invite links</h2>
-        <form action={actions.createInvite} className={`${card} flex flex-col gap-3 sm:flex-row sm:items-end`}>
-          {ids}
-          <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
-            Label (optional)
-            <input name="label" placeholder="Thursday group" className={input} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium sm:w-32">
-            Expires in
-            <select name="days" defaultValue="14" className={input}>
-              <option value="1">1 day</option>
-              <option value="7">7 days</option>
-              <option value="14">14 days</option>
-              <option value="30">30 days</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium sm:w-28">
-            Max joins
-            <input name="maxUses" inputMode="numeric" placeholder="Any" className={input} />
-          </label>
-          <button className={button}>New invite link</button>
-        </form>
         {activeInvites.length === 0 ? (
-          <EmptyState compact icon="people" title="No active invite links" hint="Make one above and send it to your group." />
+          <EmptyState compact icon="people" title="No active invite links" hint="Make one below and send it to your group." />
         ) : (
           <ul className="flex flex-col gap-2">
             {activeInvites.map((i) => {
@@ -123,116 +280,35 @@ export function PlayersAdmin({
             })}
           </ul>
         )}
+        <details open={activeInvites.length === 0}>
+          <summary className="cursor-pointer text-sm font-semibold text-accent">New invite link</summary>
+          <form action={actions.createInvite} className={`${card} mt-3 flex flex-col gap-3 sm:flex-row sm:items-end`}>
+            {ids}
+            <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
+              Label (optional)
+              <input name="label" placeholder="Thursday group" className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium sm:w-32">
+              Expires in
+              <select name="days" defaultValue="14" className={input}>
+                <option value="1">1 day</option>
+                <option value="7">7 days</option>
+                <option value="14">14 days</option>
+                <option value="30">30 days</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-medium sm:w-28">
+              Max joins
+              <input name="maxUses" inputMode="numeric" placeholder="Any" className={input} />
+            </label>
+            <button className={button}>Create link</button>
+          </form>
+        </details>
         {oldInvites.length > 0 && (
           <p className="text-xs text-muted">
             Old links: {oldInvites.map((i) => `${i.label || "link"} (${inviteState(i, now)})`).join(", ")}
           </p>
         )}
-      </section>
-
-      {/* People */}
-      <section aria-label="Players at the table" className="flex flex-col gap-3">
-        <h2 className={h2}>At the table ({data.people.length})</h2>
-        {data.people.length === 0 && <EmptyState compact icon="people" title="Nobody has joined yet" hint="Send an invite link." />}
-        <ul className="grid gap-3 lg:grid-cols-2">
-          {data.people.map((p) => {
-            const note = data.dmNotes.find((n) => n.user_id === p.user_id)?.note ?? "";
-            const last = data.nudges.find((n) => n.user_id === p.user_id);
-            return (
-              <li key={p.user_id} className={`${card} flex flex-col gap-3`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-semibold">{p.display_name || "Player"}</p>
-                    <p className={small}>{p.pcs.map((c) => c.name).join(", ") || "No character linked"}</p>
-                  </div>
-                  <Link href={`/w/${worldId}/c/${campaignId}/players/view/${p.user_id}`} className={`${buttonQuiet} min-h-9 shrink-0`}>
-                    View as
-                  </Link>
-                </div>
-                <form action={actions.sendNudge} className="flex gap-2" aria-label={`Nudge ${p.display_name}`}>
-                  {ids}
-                  <input type="hidden" name="userId" value={p.user_id} />
-                  <input name="text" placeholder="Private nudge: “Your character recognizes this symbol”" aria-label="Nudge text" className={input} />
-                  <button className={buttonQuiet}>Send</button>
-                </form>
-                {last && (
-                  <p className="text-xs text-muted">
-                    Last nudge: “{last.text}” {last.seen_at ? "· seen" : "· not seen yet"}
-                  </p>
-                )}
-                <form action={actions.saveDmNote} className="flex flex-col gap-2">
-                  {ids}
-                  <input type="hidden" name="userId" value={p.user_id} />
-                  <label className="flex flex-col gap-1 text-sm font-medium text-dm-only">
-                    What helps them engage (only you see this)
-                    <textarea name="note" defaultValue={note} rows={2} className={`${input} py-2 text-text`} />
-                  </label>
-                  <div className="flex justify-between gap-2">
-                    <button className={`${buttonQuiet} min-h-9`}>Save note</button>
-                  </div>
-                </form>
-                <form action={actions.removePlayer}>
-                  {ids}
-                  <input type="hidden" name="userId" value={p.user_id} />
-                  <button className="text-sm text-muted underline">Remove from campaign</button>
-                </form>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {/* PCs */}
-      <section aria-label="Characters" className="flex flex-col gap-3">
-        <h2 className={h2}>Who plays whom</h2>
-        {data.pcs.length === 0 ? (
-          <p className={small}>No PCs in this campaign yet. Add them on the Story page.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-            {data.pcs.map((pc) => {
-              const owner = data.links.find((l) => l.entity_id === pc.id)?.user_id ?? "";
-              return (
-                <li key={pc.id}>
-                  <form action={actions.linkPc} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                    {ids}
-                    <input type="hidden" name="entityId" value={pc.id} />
-                    <span className="min-w-0 flex-1">
-                      <span className="font-medium">{pc.name}</span> <span className={small}>{pc.summary}</span>
-                    </span>
-                    <select name="userId" defaultValue={owner} aria-label={`Player for ${pc.name}`} className={`${select} w-40`}>
-                      <option value="">Nobody</option>
-                      {data.people.map((p) => (
-                        <option key={p.user_id} value={p.user_id}>
-                          {p.display_name || "Player"}
-                        </option>
-                      ))}
-                    </select>
-                    <button className={`${buttonQuiet} min-h-11`}>Save</button>
-                  </form>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <form action={actions.setSyncStats} className="flex items-center gap-2 text-sm">
-          {ids}
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="sync" defaultChecked={data.syncStats} className="h-5 w-5" />
-            Copy AC, HP, initiative and passive Perception from players&apos; sheets to your PC notes
-          </label>
-          <button className={`${buttonQuiet} min-h-9`}>Save</button>
-        </form>
-      </section>
-
-      {/* Reveal tiers */}
-      <section aria-label="What players can see" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className={h2}>What players can see</h2>
-          <p className={small}>
-            Name only shows just the name. Partial adds the one-line summary. Full shows the page, never your DM notes.
-          </p>
-        </div>
-        <RevealList rows={data.reveal} hidden={ids} action={actions.setReveal} />
       </section>
 
       {/* Journals */}

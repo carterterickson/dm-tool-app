@@ -16,7 +16,7 @@ export default function Page() {
   if (process.env.VERCEL_ENV === "production") notFound();
   return (
     <ShellFrame worlds={worlds} worldId={W} campaignId={C} area="prep" paletteIndex={index} back={{ href: "/dev/m1/prep", label: "Prep" }}>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
         <div className="flex flex-col gap-1">
           <p className="text-sm text-muted">Salt and Ash</p>
           <h1 className="text-2xl font-semibold tracking-tight">Session zero</h1>

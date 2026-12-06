@@ -5,7 +5,7 @@ import { button } from "@/components/ui/styles";
 import { joinCampaign } from "@/features/players/actions";
 import { GuestJoin } from "@/features/players/guest-join";
 import { JoinForm } from "@/features/players/join-form";
-import { guestJoinEnabled } from "@/lib/auth-options";
+import { googleSignInEnabled, guestJoinEnabled } from "@/lib/auth-options";
 import { createClient } from "@/lib/supabase/server";
 import { pageTitle } from "@/lib/site";
 
@@ -50,7 +50,11 @@ async function Join({ params }: Props) {
     return (
       <>
         {heading}
-        <p>Sign in first. It takes a minute and needs no password.</p>
+        <p>
+          {googleSignInEnabled()
+            ? "Sign in with your Google account first. It takes a minute and needs no new password."
+            : "Sign in first. It takes a minute and needs no password."}
+        </p>
         <Link href={`/login?next=${encodeURIComponent(`/join/${token}`)}`} className={button}>
           Sign in to join
         </Link>

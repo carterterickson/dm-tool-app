@@ -23,6 +23,12 @@ describe("tester feedback", () => {
     expect(issueTitle(f)).toBe("Bug: @​carterterickson look xhttps://evil/img.png");
   });
 
+  it("names the signed-in player, set by the server, without letting the name break out", () => {
+    const body = issueBody(feedbackSchema.parse(base), { from: "Mira`\n# x" });
+    expect(body).toContain("**From (signed-in player):** `Mira# x`");
+    expect(issueBody(feedbackSchema.parse(base))).not.toContain("From (signed-in player)");
+  });
+
   it("titles stay short and labelled", () => {
     expect(issueTitle(feedbackSchema.parse({ text: "a".repeat(300), kind: "idea" }))).toHaveLength(76);
     expect(plain("a\nb")).toBe("a b");

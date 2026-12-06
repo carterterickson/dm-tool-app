@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { signOut } from "@/features/auth/actions";
 import { BackLink } from "@/components/ui/back-link";
+import { FeedbackButton } from "@/features/feedback/feedback-button";
 import { HistoryBack } from "@/features/shell/history-back";
+import { LOCAL_MODE } from "@/lib/local-mode";
 import { playHref } from "./wiki";
 
 export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "more";
@@ -85,6 +87,7 @@ export function PlayerShell({
             <p className="truncate text-xs text-muted">{campaign.worldName}</p>
             <p className="truncate text-sm font-semibold">{campaign.name}</p>
           </div>
+          <FeedbackButton online={!LOCAL_MODE} />
           <Link href="/play" className="min-h-9 shrink-0 rounded-md px-2 py-2 text-sm text-muted hover:text-text">
             Tables
           </Link>

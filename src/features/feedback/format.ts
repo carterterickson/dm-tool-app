@@ -26,10 +26,12 @@ export function issueTitle(f: Feedback): string {
 }
 
 /** The issue body. Tester text sits in a fenced block, so links, images and @mentions stay inert. */
-export function issueBody(f: Feedback): string {
+export function issueBody(f: Feedback, extra: { from?: string } = {}): string {
   const fence = "~~~~~~";
   const text = f.text.replaceAll("~~~", "～～～");
   const facts = [
+    // Set by the server from the signed-in player's profile, never typed into the form.
+    extra.from && `**From (signed-in player):** \`${extra.from.replace(/[`\r\n]/g, "").slice(0, 80)}\``,
     f.page && `**Page:** \`${f.page.replaceAll("`", "")}\``,
     f.viewport && `**Screen:** ${f.viewport}${f.theme ? `, ${f.theme}` : ""}`,
     f.version && `**App version:** ${f.version}`,

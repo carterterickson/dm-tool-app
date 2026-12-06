@@ -12,8 +12,11 @@ const KINDS = [
   { id: "other", text: "Other" },
 ] as const;
 
-/** Local app: send a note to the DM Tool's maker. Text only; nothing from your campaign is attached. */
-export function FeedbackButton() {
+/**
+ * Send a note to the DM Tool's maker. Text only; nothing from the campaign is attached.
+ * Local app: anyone, optional contact. Online (player portal): signed-in players, sent with their name.
+ */
+export function FeedbackButton({ online = false }: { online?: boolean }) {
   const page = usePathname();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("idea");
@@ -49,7 +52,9 @@ export function FeedbackButton() {
       <Dialog open={open} onClose={() => setOpen(false)} title="Send feedback" side="right">
         <form onSubmit={send} className="flex flex-col gap-4">
           <p className="text-sm text-muted">
-            Goes straight to the person who made this tool, a DM building it for their own table. Ideas for new features are as welcome as bug reports.
+            {online
+              ? "Goes straight to your DM, who is building this tool. Ideas, confusing bits and bugs all help."
+              : "Goes straight to the person who made this tool, a DM building it for their own table. Ideas for new features are as welcome as bug reports."}
           </p>
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium">What is it?</legend>
@@ -64,12 +69,14 @@ export function FeedbackButton() {
             Your note
             <textarea className={textarea} rows={6} value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} placeholder="What happened, or what would help?" required />
           </label>
-          <label className={label}>
+          {!online && <label className={label}>
             How to reach you (optional)
             <input className={input} value={contact} onChange={(e) => setContact(e.target.value)} maxLength={200} placeholder="Reddit or Discord name, email…" />
-          </label>
+          </label>}
           <p className="text-xs text-muted">
-            Sent: your note, this page&apos;s address (ids removed), screen size, light or dark, and app version. Nothing from your campaign.
+            {online
+              ? "Sent with your name: your note, this page's address (ids removed), screen size, light or dark, and app version."
+              : "Sent: your note, this page's address (ids removed), screen size, light or dark, and app version. Nothing from your campaign."}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className={button} disabled={pending || text.trim().length < 3}>

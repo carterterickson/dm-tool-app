@@ -3,7 +3,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { LOCAL_MODE } from "@/lib/local-mode";
-import { feedbackSchema, type Feedback } from "./format";
+import { createClient } from "@/lib/supabase/server";
+import { feedbackSchema, RateLimit, type Feedback } from "./format";
+import { fileFeedbackIssue } from "./github";
 
 // The local app sends notes from its own server (not the browser) to Carter's site. If that fails
 // (offline, site down), the note waits in the data folder and goes with the next one.
@@ -43,10 +45,29 @@ async function post(url: string, f: Feedback): Promise<"sent" | "rejected" | "re
   }
 }
 
+// Online: a few notes per signed-in person per hour, so one stuck tab can't flood the inbox.
+const playerLimit = new RateLimit(8, 120);
+
+/** Online site: a signed-in player's note, filed with their name so the DM knows who sent it. */
+async function sendOnline(f: Feedback): Promise<{ ok: boolean; error?: string }> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user) return { ok: false, error: "Sign in again, then send it." };
+  if (!playerLimit.allow(user.id)) return { ok: false, error: "Lots of notes just now. Try again in an hour." };
+  const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  const from = profile?.display_name?.trim() || user.email?.split("@")[0] || "a player";
+  const labels = f.page?.startsWith("/play") ? ["player-test"] : [];
+  const r = await fileFeedbackIssue({ ...f, contact: undefined }, { from, labels });
+  if (r === "off") return { ok: false, error: "Feedback isn't switched on for this site yet. Tell your DM directly." };
+  if (r === "failed") return { ok: false, error: "Couldn't send it right now. Try again in a minute." };
+  return { ok: true };
+}
+
 export async function sendFeedback(raw: unknown): Promise<{ ok: boolean; queued?: boolean; error?: string }> {
-  if (!LOCAL_MODE) return { ok: false, error: "Feedback from this button is for the local app." };
   const parsed = feedbackSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "Write at least a few words." };
+  if (!LOCAL_MODE) return sendOnline(parsed.data);
   const url = target();
   if (!url) return { ok: false, error: "Sending feedback is switched off on this computer (FEEDBACK_URL=off)." };
 

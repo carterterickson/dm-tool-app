@@ -19,12 +19,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeNext(
     typeof params.next === "string" ? params.next : undefined,
   );
+  const google = googleSignInEnabled();
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-16">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-semibold tracking-tight">Sign in</h1>
         <p className="text-muted">
-          We&apos;ll email you a link. No password needed.
+          {google ? "Use your Google account. No password to make." : "We'll email you a link. No password needed."}
         </p>
       </div>
       {params.error === "link" && (
@@ -34,17 +35,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
       {params.error === "google" && (
         <p role="alert" className="text-sm text-dm-only">
-          Google sign-in didn&apos;t work. Use the email link instead.
+          Google sign-in didn&apos;t work. Try again, or open this page in Safari or Chrome instead of an app.
         </p>
       )}
-      <LoginForm next={next} withCode={emailCodeSignInEnabled()} />
-      {googleSignInEnabled() && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 text-sm text-muted" aria-hidden>
-            <span className="h-px flex-1 bg-border" />
-            or
-            <span className="h-px flex-1 bg-border" />
-          </div>
+      {google ? (
+        <>
           {googleClientId() ? (
             <GoogleButton clientId={googleClientId()!} next={next} />
           ) : (
@@ -53,7 +48,21 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <button className={`${buttonQuiet} w-full`}>Continue with Google</button>
             </form>
           )}
-        </div>
+          {/* The site's built-in email only reaches addresses on the DM Tool's own team, so players
+              would wait for a link that never comes. It stays one tap away for the DM. */}
+          <details className="group rounded-md border border-border">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-sm text-muted hover:text-text sm:min-h-9">
+              Use an email link instead
+              <span aria-hidden className="transition group-open:rotate-90">›</span>
+            </summary>
+            <div className="flex flex-col gap-3 border-t border-border p-3">
+              <p className="text-sm text-muted">Email links only reach addresses the DM has set up. Players: use Google above.</p>
+              <LoginForm next={next} withCode={emailCodeSignInEnabled()} />
+            </div>
+          </details>
+        </>
+      ) : (
+        <LoginForm next={next} withCode={emailCodeSignInEnabled()} />
       )}
     </main>
   );

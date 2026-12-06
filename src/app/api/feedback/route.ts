@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { feedbackSchema, issueBody, issueTitle, RateLimit } from "@/features/feedback/format";
+import { feedbackSchema, RateLimit } from "@/features/feedback/format";
+import { fileFeedbackIssue } from "@/features/feedback/github";
 
 // Receives tester notes from copies of the local app and files them as issues in Carter's private
 // feedback repo. The GitHub token lives only here (Vercel env) and can only create issues there.
@@ -28,15 +29,8 @@ export async function POST(req: NextRequest) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   if (!limit.allow(ip)) return NextResponse.json({ ok: false, error: "Lots of notes just now. Try again in an hour." }, { status: 429 });
 
-  const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
-  const res = await fetch(`${api}/repos/${repo}/issues`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "content-type": "application/json" },
-    body: JSON.stringify({ title: issueTitle(parsed.data), body: issueBody(parsed.data), labels: ["tester-feedback", parsed.data.kind] }),
-  }).catch(() => null);
-  if (!res?.ok) {
-    console.error("feedback: GitHub said", res?.status);
-    return NextResponse.json({ ok: false, error: "Couldn't file it right now." }, { status: 502 });
-  }
+  const filed = await fileFeedbackIssue(parsed.data);
+  if (filed === "off") return NextResponse.json({ ok: false, error: "Feedback is switched off." }, { status: 503 });
+  if (filed === "failed") return NextResponse.json({ ok: false, error: "Couldn't file it right now." }, { status: 502 });
   return NextResponse.json({ ok: true });
 }

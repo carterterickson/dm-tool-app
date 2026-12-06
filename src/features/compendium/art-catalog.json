@@ -1,0 +1,3561 @@
+{
+ "commit": "b4b3c054938b4a5af614df54d97581fb89c3f5d7",
+ "pictures": [
+  {
+   "id": "drakes-blademaster",
+   "title": "Drake blademaster",
+   "tags": [
+    "blademaster",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/blademaster.webp"
+  },
+  {
+   "id": "drakes-burner",
+   "title": "Drake burner",
+   "tags": [
+    "burner",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged",
+    "fire",
+    "red"
+   ],
+   "source": "data/core/images/portraits/drakes/burner.webp"
+  },
+  {
+   "id": "drakes-clasher",
+   "title": "Drake clasher",
+   "tags": [
+    "clasher",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/clasher.webp"
+  },
+  {
+   "id": "drakes-enforcer",
+   "title": "Drake enforcer",
+   "tags": [
+    "enforcer",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/enforcer.webp"
+  },
+  {
+   "id": "drakes-fighter",
+   "title": "Drake fighter",
+   "tags": [
+    "fighter",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/fighter.webp"
+  },
+  {
+   "id": "drakes-flameheart",
+   "title": "Drake flameheart",
+   "tags": [
+    "flameheart",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged",
+    "fire"
+   ],
+   "source": "data/core/images/portraits/drakes/flameheart.webp"
+  },
+  {
+   "id": "drakes-glider",
+   "title": "Drake glider",
+   "tags": [
+    "glider",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/glider.webp"
+  },
+  {
+   "id": "drakes-hurricane",
+   "title": "Drake hurricane",
+   "tags": [
+    "hurricane",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/hurricane.webp"
+  },
+  {
+   "id": "drakes-inferno",
+   "title": "Drake inferno",
+   "tags": [
+    "inferno",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged",
+    "fire"
+   ],
+   "source": "data/core/images/portraits/drakes/inferno.webp"
+  },
+  {
+   "id": "drakes-warden",
+   "title": "Drake warden",
+   "tags": [
+    "warden",
+    "drake",
+    "dragonborn",
+    "dragon",
+    "draconic",
+    "winged"
+   ],
+   "source": "data/core/images/portraits/drakes/warden.webp"
+  },
+  {
+   "id": "dunefolk-falconer",
+   "title": "Dunefolk falconer",
+   "tags": [
+    "falconer",
+    "human",
+    "desert",
+    "nomad",
+    "npc",
+    "merchant"
+   ],
+   "source": "data/core/images/portraits/dunefolk/falconer.webp"
+  },
+  {
+   "id": "dunefolk-herbalist",
+   "title": "Dunefolk herbalist",
+   "tags": [
+    "herbalist",
+    "human",
+    "desert",
+    "nomad",
+    "npc",
+    "merchant",
+    "healer",
+    "apothecary",
+    "alchemist"
+   ],
+   "source": "data/core/images/portraits/dunefolk/herbalist.webp"
+  },
+  {
+   "id": "dunefolk-rover",
+   "title": "Dunefolk rover",
+   "tags": [
+    "rover",
+    "human",
+    "desert",
+    "nomad",
+    "npc",
+    "merchant"
+   ],
+   "source": "data/core/images/portraits/dunefolk/rover.webp"
+  },
+  {
+   "id": "dwarves-dragonguard",
+   "title": "Dwarf dragonguard",
+   "tags": [
+    "dragonguard",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "gunner",
+    "artificer"
+   ],
+   "source": "data/core/images/portraits/dwarves/dragonguard.webp"
+  },
+  {
+   "id": "dwarves-explorer",
+   "title": "Dwarf explorer",
+   "tags": [
+    "explorer",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/explorer.webp"
+  },
+  {
+   "id": "dwarves-fighter-2",
+   "title": "Dwarf fighter",
+   "tags": [
+    "fighter",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/fighter-2.webp"
+  },
+  {
+   "id": "dwarves-fighter",
+   "title": "Dwarf fighter",
+   "tags": [
+    "fighter",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/fighter.webp"
+  },
+  {
+   "id": "dwarves-gryphon-rider",
+   "title": "Dwarf gryphon rider",
+   "tags": [
+    "gryphon",
+    "rider",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "griffon"
+   ],
+   "source": "data/core/images/portraits/dwarves/gryphon-rider.webp"
+  },
+  {
+   "id": "dwarves-guard",
+   "title": "Dwarf guard",
+   "tags": [
+    "guard",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/guard.webp"
+  },
+  {
+   "id": "dwarves-lord",
+   "title": "Dwarf lord",
+   "tags": [
+    "lord",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "king",
+    "noble",
+    "chief"
+   ],
+   "source": "data/core/images/portraits/dwarves/lord.webp"
+  },
+  {
+   "id": "dwarves-runemaster",
+   "title": "Dwarf runemaster",
+   "tags": [
+    "runemaster",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "smith",
+    "blacksmith",
+    "rune",
+    "artificer",
+    "cleric"
+   ],
+   "source": "data/core/images/portraits/dwarves/runemaster.webp"
+  },
+  {
+   "id": "dwarves-scout",
+   "title": "Dwarf scout",
+   "tags": [
+    "scout",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/scout.webp"
+  },
+  {
+   "id": "dwarves-sentinel",
+   "title": "Dwarf sentinel",
+   "tags": [
+    "sentinel",
+    "dwarf",
+    "dwarven",
+    "npc"
+   ],
+   "source": "data/core/images/portraits/dwarves/sentinel.webp"
+  },
+  {
+   "id": "dwarves-thunderer",
+   "title": "Dwarf thunderer",
+   "tags": [
+    "thunderer",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "gunner",
+    "rifle"
+   ],
+   "source": "data/core/images/portraits/dwarves/thunderer.webp"
+  },
+  {
+   "id": "dwarves-ulfserker",
+   "title": "Dwarf ulfserker",
+   "tags": [
+    "ulfserker",
+    "dwarf",
+    "dwarven",
+    "npc",
+    "berserker",
+    "barbarian"
+   ],
+   "source": "data/core/images/portraits/dwarves/ulfserker.webp"
+  },
+  {
+   "id": "elves-archer-female",
+   "title": "Elf archer (woman)",
+   "tags": [
+    "archer",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "bow",
+    "ranger",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/elves/archer+female.webp"
+  },
+  {
+   "id": "elves-archer",
+   "title": "Elf archer",
+   "tags": [
+    "archer",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "bow",
+    "ranger"
+   ],
+   "source": "data/core/images/portraits/elves/archer.webp"
+  },
+  {
+   "id": "elves-captain",
+   "title": "Elf captain",
+   "tags": [
+    "captain",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/captain.webp"
+  },
+  {
+   "id": "elves-druid",
+   "title": "Elf druid",
+   "tags": [
+    "druid",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "healer",
+    "nature"
+   ],
+   "source": "data/core/images/portraits/elves/druid.webp"
+  },
+  {
+   "id": "elves-fighter",
+   "title": "Elf fighter",
+   "tags": [
+    "fighter",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/fighter.webp"
+  },
+  {
+   "id": "elves-hero",
+   "title": "Elf hero",
+   "tags": [
+    "hero",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/hero.webp"
+  },
+  {
+   "id": "elves-high-lord",
+   "title": "Elf high lord",
+   "tags": [
+    "high",
+    "lord",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "noble",
+    "king"
+   ],
+   "source": "data/core/images/portraits/elves/high-lord.webp"
+  },
+  {
+   "id": "elves-lady",
+   "title": "Elf lady",
+   "tags": [
+    "lady",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "noble",
+    "queen",
+    "princess"
+   ],
+   "source": "data/core/images/portraits/elves/lady.webp"
+  },
+  {
+   "id": "elves-lord",
+   "title": "Elf lord",
+   "tags": [
+    "lord",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "noble",
+    "prince"
+   ],
+   "source": "data/core/images/portraits/elves/lord.webp"
+  },
+  {
+   "id": "elves-marksman-female",
+   "title": "Elf marksman (woman)",
+   "tags": [
+    "marksman",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/elves/marksman+female.webp"
+  },
+  {
+   "id": "elves-marksman",
+   "title": "Elf marksman",
+   "tags": [
+    "marksman",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/marksman.webp"
+  },
+  {
+   "id": "elves-ranger-female",
+   "title": "Elf ranger (woman)",
+   "tags": [
+    "ranger",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/elves/ranger+female.webp"
+  },
+  {
+   "id": "elves-ranger",
+   "title": "Elf ranger",
+   "tags": [
+    "ranger",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/ranger.webp"
+  },
+  {
+   "id": "elves-scout",
+   "title": "Elf scout",
+   "tags": [
+    "scout",
+    "elf",
+    "elven",
+    "npc",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/elves/scout.webp"
+  },
+  {
+   "id": "elves-shaman",
+   "title": "Elf shaman",
+   "tags": [
+    "shaman",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "druid",
+    "healer",
+    "nature"
+   ],
+   "source": "data/core/images/portraits/elves/shaman.webp"
+  },
+  {
+   "id": "elves-shyde",
+   "title": "Elf shyde",
+   "tags": [
+    "shyde",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "fairy",
+    "faerie",
+    "pixie",
+    "sprite"
+   ],
+   "source": "data/core/images/portraits/elves/shyde.webp"
+  },
+  {
+   "id": "elves-sorceress",
+   "title": "Elf sorceress",
+   "tags": [
+    "sorceress",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "mage",
+    "wizard",
+    "sorcerer",
+    "warlock"
+   ],
+   "source": "data/core/images/portraits/elves/sorceress.webp"
+  },
+  {
+   "id": "elves-sylph",
+   "title": "Elf sylph",
+   "tags": [
+    "sylph",
+    "elf",
+    "elven",
+    "npc",
+    "fey",
+    "fairy",
+    "faerie",
+    "pixie",
+    "mage"
+   ],
+   "source": "data/core/images/portraits/elves/sylph.webp"
+  },
+  {
+   "id": "goblins-direwolver",
+   "title": "Goblin direwolver",
+   "tags": [
+    "direwolver",
+    "goblin",
+    "hobgoblin",
+    "bugbear",
+    "wolf",
+    "rider",
+    "worg"
+   ],
+   "source": "data/core/images/portraits/goblins/direwolver.webp"
+  },
+  {
+   "id": "goblins-impaler",
+   "title": "Goblin impaler",
+   "tags": [
+    "impaler",
+    "goblin",
+    "hobgoblin",
+    "bugbear"
+   ],
+   "source": "data/core/images/portraits/goblins/impaler.webp"
+  },
+  {
+   "id": "goblins-pillager",
+   "title": "Goblin pillager",
+   "tags": [
+    "pillager",
+    "goblin",
+    "hobgoblin",
+    "bugbear",
+    "raider",
+    "bandit"
+   ],
+   "source": "data/core/images/portraits/goblins/pillager.webp"
+  },
+  {
+   "id": "goblins-rouser-2",
+   "title": "Goblin rouser",
+   "tags": [
+    "rouser",
+    "goblin",
+    "hobgoblin",
+    "bugbear",
+    "chief",
+    "boss",
+    "leader"
+   ],
+   "source": "data/core/images/portraits/goblins/rouser-2.webp"
+  },
+  {
+   "id": "goblins-rouser",
+   "title": "Goblin rouser",
+   "tags": [
+    "rouser",
+    "goblin",
+    "hobgoblin",
+    "bugbear",
+    "chief",
+    "boss",
+    "leader"
+   ],
+   "source": "data/core/images/portraits/goblins/rouser.webp"
+  },
+  {
+   "id": "goblins-spearman-2",
+   "title": "Goblin spearman",
+   "tags": [
+    "spearman",
+    "goblin",
+    "hobgoblin",
+    "bugbear"
+   ],
+   "source": "data/core/images/portraits/goblins/spearman-2.webp"
+  },
+  {
+   "id": "goblins-spearman",
+   "title": "Goblin spearman",
+   "tags": [
+    "spearman",
+    "goblin",
+    "hobgoblin",
+    "bugbear"
+   ],
+   "source": "data/core/images/portraits/goblins/spearman.webp"
+  },
+  {
+   "id": "goblins-wolf-rider",
+   "title": "Goblin wolf rider",
+   "tags": [
+    "wolf",
+    "rider",
+    "goblin",
+    "hobgoblin",
+    "bugbear",
+    "worg"
+   ],
+   "source": "data/core/images/portraits/goblins/wolf-rider.webp"
+  },
+  {
+   "id": "humans-assassin-female",
+   "title": "Human assassin (woman)",
+   "tags": [
+    "assassin",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "ninja",
+    "killer",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/assassin+female.webp"
+  },
+  {
+   "id": "humans-assassin",
+   "title": "Human assassin",
+   "tags": [
+    "assassin",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "ninja",
+    "killer"
+   ],
+   "source": "data/core/images/portraits/humans/assassin.webp"
+  },
+  {
+   "id": "humans-bandit",
+   "title": "Human bandit",
+   "tags": [
+    "bandit",
+    "human",
+    "npc",
+    "person",
+    "thug",
+    "brigand",
+    "rogue",
+    "criminal"
+   ],
+   "source": "data/core/images/portraits/humans/bandit.webp"
+  },
+  {
+   "id": "humans-bowman",
+   "title": "Human bowman",
+   "tags": [
+    "bowman",
+    "human",
+    "npc",
+    "person",
+    "archer",
+    "bow",
+    "guard"
+   ],
+   "source": "data/core/images/portraits/humans/bowman.webp"
+  },
+  {
+   "id": "humans-cavalier",
+   "title": "Human cavalier",
+   "tags": [
+    "cavalier",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "rider",
+    "horse"
+   ],
+   "source": "data/core/images/portraits/humans/cavalier.webp"
+  },
+  {
+   "id": "humans-cavalryman",
+   "title": "Human cavalryman",
+   "tags": [
+    "cavalryman",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "rider",
+    "horse",
+    "soldier"
+   ],
+   "source": "data/core/images/portraits/humans/cavalryman.webp"
+  },
+  {
+   "id": "humans-dark-adept-female",
+   "title": "Dark adept (woman)",
+   "tags": [
+    "dark",
+    "adept",
+    "human",
+    "npc",
+    "person",
+    "cultist",
+    "warlock",
+    "necromancer",
+    "sorcerer",
+    "mage",
+    "evil",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/dark-adept+female.webp"
+  },
+  {
+   "id": "humans-dark-adept",
+   "title": "Dark adept",
+   "tags": [
+    "dark",
+    "adept",
+    "human",
+    "npc",
+    "person",
+    "cultist",
+    "warlock",
+    "necromancer",
+    "sorcerer",
+    "mage",
+    "evil"
+   ],
+   "source": "data/core/images/portraits/humans/dark-adept.webp"
+  },
+  {
+   "id": "humans-duelist",
+   "title": "Human duelist",
+   "tags": [
+    "duelist",
+    "human",
+    "npc",
+    "person",
+    "fighter",
+    "swashbuckler",
+    "rogue",
+    "noble"
+   ],
+   "source": "data/core/images/portraits/humans/duelist.webp"
+  },
+  {
+   "id": "humans-fencer",
+   "title": "Human fencer",
+   "tags": [
+    "fencer",
+    "human",
+    "npc",
+    "person",
+    "fighter",
+    "swashbuckler",
+    "rogue",
+    "duelist"
+   ],
+   "source": "data/core/images/portraits/humans/fencer.webp"
+  },
+  {
+   "id": "humans-footpad-female",
+   "title": "Human footpad (woman)",
+   "tags": [
+    "footpad",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "thief",
+    "street",
+    "urchin",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/footpad+female.webp"
+  },
+  {
+   "id": "humans-footpad",
+   "title": "Human footpad",
+   "tags": [
+    "footpad",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "thief",
+    "street",
+    "urchin"
+   ],
+   "source": "data/core/images/portraits/humans/footpad.webp"
+  },
+  {
+   "id": "humans-general",
+   "title": "Human general",
+   "tags": [
+    "general",
+    "human",
+    "npc",
+    "person",
+    "noble",
+    "commander",
+    "lord",
+    "captain"
+   ],
+   "source": "data/core/images/portraits/humans/general.webp"
+  },
+  {
+   "id": "humans-grand-knight-2",
+   "title": "Human grand knight",
+   "tags": [
+    "grand",
+    "knight",
+    "human",
+    "npc",
+    "person",
+    "paladin",
+    "rider",
+    "horse"
+   ],
+   "source": "data/core/images/portraits/humans/grand-knight-2.webp"
+  },
+  {
+   "id": "humans-grand-knight",
+   "title": "Human grand knight",
+   "tags": [
+    "grand",
+    "knight",
+    "human",
+    "npc",
+    "person",
+    "paladin",
+    "rider",
+    "horse"
+   ],
+   "source": "data/core/images/portraits/humans/grand-knight.webp"
+  },
+  {
+   "id": "humans-halberdier",
+   "title": "Human halberdier",
+   "tags": [
+    "halberdier",
+    "human",
+    "npc",
+    "person",
+    "guard",
+    "soldier",
+    "watch"
+   ],
+   "source": "data/core/images/portraits/humans/halberdier.webp"
+  },
+  {
+   "id": "humans-heavy-infantry",
+   "title": "Human heavy infantry",
+   "tags": [
+    "heavy",
+    "infantry",
+    "human",
+    "npc",
+    "person",
+    "guard",
+    "soldier",
+    "fighter",
+    "armor"
+   ],
+   "source": "data/core/images/portraits/humans/heavy-infantry.webp"
+  },
+  {
+   "id": "humans-horseman",
+   "title": "Human horseman",
+   "tags": [
+    "horseman",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "rider",
+    "horse"
+   ],
+   "source": "data/core/images/portraits/humans/horseman.webp"
+  },
+  {
+   "id": "humans-huntsman",
+   "title": "Human huntsman",
+   "tags": [
+    "huntsman",
+    "human",
+    "npc",
+    "person",
+    "hunter",
+    "ranger",
+    "trapper"
+   ],
+   "source": "data/core/images/portraits/humans/huntsman.webp"
+  },
+  {
+   "id": "humans-iron-mauler",
+   "title": "Human iron mauler",
+   "tags": [
+    "iron",
+    "mauler",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "fighter",
+    "armor",
+    "black"
+   ],
+   "source": "data/core/images/portraits/humans/iron-mauler.webp"
+  },
+  {
+   "id": "humans-javelineer",
+   "title": "Human javelineer",
+   "tags": [
+    "javelineer",
+    "human",
+    "npc",
+    "person"
+   ],
+   "source": "data/core/images/portraits/humans/javelineer.webp"
+  },
+  {
+   "id": "humans-knight",
+   "title": "Human knight",
+   "tags": [
+    "knight",
+    "human",
+    "npc",
+    "person",
+    "paladin",
+    "rider",
+    "horse"
+   ],
+   "source": "data/core/images/portraits/humans/knight.webp"
+  },
+  {
+   "id": "humans-lancer",
+   "title": "Human lancer",
+   "tags": [
+    "lancer",
+    "human",
+    "npc",
+    "person"
+   ],
+   "source": "data/core/images/portraits/humans/lancer.webp"
+  },
+  {
+   "id": "humans-lieutenant",
+   "title": "Human lieutenant",
+   "tags": [
+    "lieutenant",
+    "human",
+    "npc",
+    "person",
+    "captain",
+    "commander",
+    "noble",
+    "officer"
+   ],
+   "source": "data/core/images/portraits/humans/lieutenant.webp"
+  },
+  {
+   "id": "humans-longbowman",
+   "title": "Human longbowman",
+   "tags": [
+    "longbowman",
+    "human",
+    "npc",
+    "person"
+   ],
+   "source": "data/core/images/portraits/humans/longbowman.webp"
+  },
+  {
+   "id": "humans-mage-female",
+   "title": "Human mage (woman)",
+   "tags": [
+    "mage",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "scholar",
+    "apprentice",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage+female.webp"
+  },
+  {
+   "id": "humans-mage-arch-female",
+   "title": "Arch mage (woman)",
+   "tags": [
+    "mage",
+    "arch",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "archmage",
+    "old",
+    "sage",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage-arch+female.webp"
+  },
+  {
+   "id": "humans-mage-arch",
+   "title": "Arch mage",
+   "tags": [
+    "mage",
+    "arch",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "archmage",
+    "old",
+    "sage"
+   ],
+   "source": "data/core/images/portraits/humans/mage-arch.webp"
+  },
+  {
+   "id": "humans-mage-light-female",
+   "title": "Mage of light (woman)",
+   "tags": [
+    "mage",
+    "light",
+    "human",
+    "npc",
+    "person",
+    "cleric",
+    "priest",
+    "wizard",
+    "holy",
+    "healer",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage-light+female.webp"
+  },
+  {
+   "id": "humans-mage-light",
+   "title": "Mage of light",
+   "tags": [
+    "mage",
+    "light",
+    "human",
+    "npc",
+    "person",
+    "cleric",
+    "priest",
+    "wizard",
+    "holy",
+    "healer"
+   ],
+   "source": "data/core/images/portraits/humans/mage-light.webp"
+  },
+  {
+   "id": "humans-mage-red-female",
+   "title": "Red mage (woman)",
+   "tags": [
+    "mage",
+    "red",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "fire",
+    "battle",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage-red+female.webp"
+  },
+  {
+   "id": "humans-mage-red",
+   "title": "Red mage",
+   "tags": [
+    "mage",
+    "red",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "fire",
+    "battle"
+   ],
+   "source": "data/core/images/portraits/humans/mage-red.webp"
+  },
+  {
+   "id": "humans-mage-silver-female",
+   "title": "Silver mage (woman)",
+   "tags": [
+    "mage",
+    "silver",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "teleport",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage-silver+female.webp"
+  },
+  {
+   "id": "humans-mage-silver",
+   "title": "Silver mage",
+   "tags": [
+    "mage",
+    "silver",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "teleport"
+   ],
+   "source": "data/core/images/portraits/humans/mage-silver.webp"
+  },
+  {
+   "id": "humans-mage-white-female",
+   "title": "White mage (woman)",
+   "tags": [
+    "mage",
+    "white",
+    "human",
+    "npc",
+    "person",
+    "cleric",
+    "priest",
+    "healer",
+    "wizard",
+    "holy",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/mage-white+female.webp"
+  },
+  {
+   "id": "humans-mage-white",
+   "title": "White mage",
+   "tags": [
+    "mage",
+    "white",
+    "human",
+    "npc",
+    "person",
+    "cleric",
+    "priest",
+    "healer",
+    "wizard",
+    "holy"
+   ],
+   "source": "data/core/images/portraits/humans/mage-white.webp"
+  },
+  {
+   "id": "humans-mage",
+   "title": "Human mage",
+   "tags": [
+    "mage",
+    "human",
+    "npc",
+    "person",
+    "wizard",
+    "sorcerer",
+    "scholar",
+    "apprentice"
+   ],
+   "source": "data/core/images/portraits/humans/mage.webp"
+  },
+  {
+   "id": "humans-marshal-2",
+   "title": "Human marshal",
+   "tags": [
+    "marshal",
+    "human",
+    "npc",
+    "person",
+    "commander",
+    "general",
+    "noble",
+    "lord"
+   ],
+   "source": "data/core/images/portraits/humans/marshal-2.webp"
+  },
+  {
+   "id": "humans-marshal",
+   "title": "Human marshal",
+   "tags": [
+    "marshal",
+    "human",
+    "npc",
+    "person",
+    "commander",
+    "general",
+    "noble",
+    "lord"
+   ],
+   "source": "data/core/images/portraits/humans/marshal.webp"
+  },
+  {
+   "id": "humans-master-at-arms",
+   "title": "Human master at arms",
+   "tags": [
+    "master",
+    "at",
+    "arms",
+    "human",
+    "npc",
+    "person",
+    "fighter",
+    "duelist",
+    "trainer",
+    "veteran"
+   ],
+   "source": "data/core/images/portraits/humans/master-at-arms.webp"
+  },
+  {
+   "id": "humans-master-bowman",
+   "title": "Human master bowman",
+   "tags": [
+    "master",
+    "bowman",
+    "human",
+    "npc",
+    "person",
+    "archer",
+    "bow",
+    "ranger"
+   ],
+   "source": "data/core/images/portraits/humans/master-bowman.webp"
+  },
+  {
+   "id": "humans-necromancer-female",
+   "title": "Human necromancer (woman)",
+   "tags": [
+    "necromancer",
+    "human",
+    "npc",
+    "person",
+    "warlock",
+    "cultist",
+    "evil",
+    "wizard",
+    "lich",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/necromancer+female.webp"
+  },
+  {
+   "id": "humans-necromancer",
+   "title": "Human necromancer",
+   "tags": [
+    "necromancer",
+    "human",
+    "npc",
+    "person",
+    "warlock",
+    "cultist",
+    "evil",
+    "wizard",
+    "lich"
+   ],
+   "source": "data/core/images/portraits/humans/necromancer.webp"
+  },
+  {
+   "id": "humans-outlaw-female",
+   "title": "Human outlaw (woman)",
+   "tags": [
+    "outlaw",
+    "human",
+    "npc",
+    "person",
+    "bandit",
+    "thug",
+    "rogue",
+    "criminal",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/outlaw+female.webp"
+  },
+  {
+   "id": "humans-outlaw",
+   "title": "Human outlaw",
+   "tags": [
+    "outlaw",
+    "human",
+    "npc",
+    "person",
+    "bandit",
+    "thug",
+    "rogue",
+    "criminal"
+   ],
+   "source": "data/core/images/portraits/humans/outlaw.webp"
+  },
+  {
+   "id": "humans-paladin",
+   "title": "Human paladin",
+   "tags": [
+    "paladin",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "holy",
+    "cleric",
+    "rider"
+   ],
+   "source": "data/core/images/portraits/humans/paladin.webp"
+  },
+  {
+   "id": "humans-peasant",
+   "title": "Human peasant",
+   "tags": [
+    "peasant",
+    "human",
+    "npc",
+    "person",
+    "commoner",
+    "farmer",
+    "villager",
+    "townsfolk"
+   ],
+   "source": "data/core/images/portraits/humans/peasant.webp"
+  },
+  {
+   "id": "humans-pikeman",
+   "title": "Human pikeman",
+   "tags": [
+    "pikeman",
+    "human",
+    "npc",
+    "person"
+   ],
+   "source": "data/core/images/portraits/humans/pikeman.webp"
+  },
+  {
+   "id": "humans-ranger",
+   "title": "Human ranger",
+   "tags": [
+    "ranger",
+    "human",
+    "npc",
+    "person",
+    "hunter",
+    "scout",
+    "hooded"
+   ],
+   "source": "data/core/images/portraits/humans/ranger.webp"
+  },
+  {
+   "id": "humans-royal-guard",
+   "title": "Human royal guard",
+   "tags": [
+    "royal",
+    "guard",
+    "human",
+    "npc",
+    "person",
+    "knight",
+    "soldier"
+   ],
+   "source": "data/core/images/portraits/humans/royal-guard.webp"
+  },
+  {
+   "id": "humans-royal-warrior",
+   "title": "Human royal warrior",
+   "tags": [
+    "royal",
+    "warrior",
+    "human",
+    "npc",
+    "person",
+    "guard",
+    "knight",
+    "champion"
+   ],
+   "source": "data/core/images/portraits/humans/royal-warrior.webp"
+  },
+  {
+   "id": "humans-ruffian",
+   "title": "Human ruffian",
+   "tags": [
+    "ruffian",
+    "human",
+    "npc",
+    "person",
+    "thug",
+    "commoner",
+    "brawler",
+    "tavern"
+   ],
+   "source": "data/core/images/portraits/humans/ruffian.webp"
+  },
+  {
+   "id": "humans-sergeant",
+   "title": "Human sergeant",
+   "tags": [
+    "sergeant",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "guard",
+    "captain",
+    "officer",
+    "veteran"
+   ],
+   "source": "data/core/images/portraits/humans/sergeant.webp"
+  },
+  {
+   "id": "humans-spearman-2",
+   "title": "Human spearman",
+   "tags": [
+    "spearman",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "guard",
+    "watch"
+   ],
+   "source": "data/core/images/portraits/humans/spearman-2.webp"
+  },
+  {
+   "id": "humans-spearman",
+   "title": "Human spearman",
+   "tags": [
+    "spearman",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "guard",
+    "watch"
+   ],
+   "source": "data/core/images/portraits/humans/spearman.webp"
+  },
+  {
+   "id": "humans-swordsman-2",
+   "title": "Human swordsman",
+   "tags": [
+    "swordsman",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "fighter",
+    "guard"
+   ],
+   "source": "data/core/images/portraits/humans/swordsman-2.webp"
+  },
+  {
+   "id": "humans-swordsman-3",
+   "title": "Human swordsman",
+   "tags": [
+    "swordsman",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "fighter",
+    "guard"
+   ],
+   "source": "data/core/images/portraits/humans/swordsman-3.webp"
+  },
+  {
+   "id": "humans-swordsman",
+   "title": "Human swordsman",
+   "tags": [
+    "swordsman",
+    "human",
+    "npc",
+    "person",
+    "soldier",
+    "fighter",
+    "guard"
+   ],
+   "source": "data/core/images/portraits/humans/swordsman.webp"
+  },
+  {
+   "id": "humans-thief-female",
+   "title": "Human thief (woman)",
+   "tags": [
+    "thief",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "pickpocket",
+    "burglar",
+    "woman",
+    "female"
+   ],
+   "source": "data/core/images/portraits/humans/thief+female.webp"
+  },
+  {
+   "id": "humans-thief",
+   "title": "Human thief",
+   "tags": [
+    "thief",
+    "human",
+    "npc",
+    "person",
+    "rogue",
+    "pickpocket",
+    "burglar"
+   ],
+   "source": "data/core/images/portraits/humans/thief.webp"
+  },
+  {
+   "id": "humans-thug",
+   "title": "Human thug",
+   "tags": [
+    "thug",
+    "human",
+    "npc",
+    "person",
+    "bandit",
+    "brawler",
+    "commoner",
+    "tavern"
+   ],
+   "source": "data/core/images/portraits/humans/thug.webp"
+  },
+  {
+   "id": "humans-trapper",
+   "title": "Human trapper",
+   "tags": [
+    "trapper",
+    "human",
+    "npc",
+    "person",
+    "hunter",
+    "ranger",
+    "woodsman"
+   ],
+   "source": "data/core/images/portraits/humans/trapper.webp"
+  },
+  {
+   "id": "humans-woodsman",
+   "title": "Human woodsman",
+   "tags": [
+    "woodsman",
+    "human",
+    "npc",
+    "person",
+    "hunter",
+    "commoner",
+    "villager",
+    "farmer"
+   ],
+   "source": "data/core/images/portraits/humans/woodsman.webp"
+  },
+  {
+   "id": "merfolk-brawler",
+   "title": "Merfolk brawler",
+   "tags": [
+    "brawler",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/brawler.webp"
+  },
+  {
+   "id": "merfolk-enchantress",
+   "title": "Merfolk enchantress",
+   "tags": [
+    "enchantress",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic",
+    "mage",
+    "sorcerer",
+    "witch"
+   ],
+   "source": "data/core/images/portraits/merfolk/enchantress.webp"
+  },
+  {
+   "id": "merfolk-fighter",
+   "title": "Merfolk fighter",
+   "tags": [
+    "fighter",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/fighter.webp"
+  },
+  {
+   "id": "merfolk-hoplite",
+   "title": "Merfolk hoplite",
+   "tags": [
+    "hoplite",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/hoplite.webp"
+  },
+  {
+   "id": "merfolk-hunter",
+   "title": "Merfolk hunter",
+   "tags": [
+    "hunter",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/hunter.webp"
+  },
+  {
+   "id": "merfolk-initiate-2",
+   "title": "Merfolk initiate",
+   "tags": [
+    "initiate",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic",
+    "mage",
+    "apprentice"
+   ],
+   "source": "data/core/images/portraits/merfolk/initiate-2.webp"
+  },
+  {
+   "id": "merfolk-initiate",
+   "title": "Merfolk initiate",
+   "tags": [
+    "initiate",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic",
+    "mage",
+    "apprentice"
+   ],
+   "source": "data/core/images/portraits/merfolk/initiate.webp"
+  },
+  {
+   "id": "merfolk-netcaster",
+   "title": "Merfolk netcaster",
+   "tags": [
+    "netcaster",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/netcaster.webp"
+  },
+  {
+   "id": "merfolk-priestess",
+   "title": "Merfolk priestess",
+   "tags": [
+    "priestess",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic",
+    "cleric",
+    "priest",
+    "healer"
+   ],
+   "source": "data/core/images/portraits/merfolk/priestess.webp"
+  },
+  {
+   "id": "merfolk-spearman",
+   "title": "Merfolk spearman",
+   "tags": [
+    "spearman",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "triton",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/spearman.webp"
+  },
+  {
+   "id": "merfolk-triton",
+   "title": "Merfolk triton",
+   "tags": [
+    "triton",
+    "merfolk",
+    "mermaid",
+    "merman",
+    "sea",
+    "water",
+    "aquatic"
+   ],
+   "source": "data/core/images/portraits/merfolk/triton.webp"
+  },
+  {
+   "id": "monsters-ant-fire-queen",
+   "title": "Fire ant queen",
+   "tags": [
+    "ant",
+    "fire",
+    "queen",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-fire-queen.webp"
+  },
+  {
+   "id": "monsters-ant-fire",
+   "title": "Fire ant",
+   "tags": [
+    "ant",
+    "fire",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-fire.webp"
+  },
+  {
+   "id": "monsters-ant-firebane",
+   "title": "Firebane ant",
+   "tags": [
+    "ant",
+    "firebane",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-firebane.webp"
+  },
+  {
+   "id": "monsters-ant-firebomb",
+   "title": "Firebomb ant",
+   "tags": [
+    "ant",
+    "firebomb",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-firebomb.webp"
+  },
+  {
+   "id": "monsters-ant-giant",
+   "title": "Giant ant",
+   "tags": [
+    "ant",
+    "giant",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-giant.webp"
+  },
+  {
+   "id": "monsters-ant-queen",
+   "title": "Ant queen",
+   "tags": [
+    "ant",
+    "queen",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-queen.webp"
+  },
+  {
+   "id": "monsters-ant-soldier",
+   "title": "Soldier ant",
+   "tags": [
+    "ant",
+    "soldier",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/ant-soldier.webp"
+  },
+  {
+   "id": "monsters-bat-dread",
+   "title": "Dread bat",
+   "tags": [
+    "bat",
+    "dread",
+    "monster",
+    "beast",
+    "creature",
+    "vampire",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/monsters/bat-dread.webp"
+  },
+  {
+   "id": "monsters-bat-red",
+   "title": "Blood bat",
+   "tags": [
+    "bat",
+    "red",
+    "monster",
+    "beast",
+    "creature",
+    "vampire"
+   ],
+   "source": "data/core/images/portraits/monsters/bat-red.webp"
+  },
+  {
+   "id": "monsters-bat",
+   "title": "Bat",
+   "tags": [
+    "bat",
+    "monster",
+    "beast",
+    "creature",
+    "animal",
+    "swarm"
+   ],
+   "source": "data/core/images/portraits/monsters/bat.webp"
+  },
+  {
+   "id": "monsters-bear-alt",
+   "title": "Bear",
+   "tags": [
+    "bear",
+    "alt",
+    "monster",
+    "beast",
+    "creature",
+    "animal",
+    "grizzly",
+    "owlbear",
+    "dire"
+   ],
+   "source": "data/core/images/portraits/monsters/bear-alt.webp"
+  },
+  {
+   "id": "monsters-bear",
+   "title": "Bear",
+   "tags": [
+    "bear",
+    "monster",
+    "beast",
+    "creature",
+    "animal",
+    "brown",
+    "grizzly",
+    "owlbear"
+   ],
+   "source": "data/core/images/portraits/monsters/bear.webp"
+  },
+  {
+   "id": "monsters-big-icemonax",
+   "title": "Great icemonax",
+   "tags": [
+    "big",
+    "icemonax",
+    "monster",
+    "beast",
+    "creature",
+    "ice",
+    "frost",
+    "armadillo"
+   ],
+   "source": "data/core/images/portraits/monsters/big-icemonax.webp"
+  },
+  {
+   "id": "monsters-black-stallion",
+   "title": "Black stallion",
+   "tags": [
+    "black",
+    "stallion",
+    "monster",
+    "beast",
+    "creature",
+    "horse",
+    "mount",
+    "steed",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/black-stallion.webp"
+  },
+  {
+   "id": "monsters-caribe-hunter",
+   "title": "Caribe hunter",
+   "tags": [
+    "caribe",
+    "hunter",
+    "monster",
+    "beast",
+    "creature",
+    "fish",
+    "piranha",
+    "sahuagin",
+    "sea"
+   ],
+   "source": "data/core/images/portraits/monsters/caribe-hunter.webp"
+  },
+  {
+   "id": "monsters-caribe",
+   "title": "Caribe",
+   "tags": [
+    "caribe",
+    "monster",
+    "beast",
+    "creature",
+    "fish",
+    "piranha",
+    "sahuagin",
+    "sea"
+   ],
+   "source": "data/core/images/portraits/monsters/caribe.webp"
+  },
+  {
+   "id": "monsters-crocodile",
+   "title": "Crocodile",
+   "tags": [
+    "crocodile",
+    "monster",
+    "beast",
+    "creature",
+    "alligator",
+    "animal",
+    "swamp",
+    "reptile"
+   ],
+   "source": "data/core/images/portraits/monsters/crocodile.webp"
+  },
+  {
+   "id": "monsters-cuttlefish",
+   "title": "Cuttlefish",
+   "tags": [
+    "cuttlefish",
+    "monster",
+    "beast",
+    "creature",
+    "octopus",
+    "squid",
+    "sea",
+    "tentacle"
+   ],
+   "source": "data/core/images/portraits/monsters/cuttlefish.webp"
+  },
+  {
+   "id": "monsters-dark-horse",
+   "title": "Dark horse",
+   "tags": [
+    "dark",
+    "horse",
+    "monster",
+    "beast",
+    "creature",
+    "mount",
+    "steed",
+    "animal",
+    "nightmare"
+   ],
+   "source": "data/core/images/portraits/monsters/dark-horse.webp"
+  },
+  {
+   "id": "monsters-deep-tentacle",
+   "title": "Deep tentacle",
+   "tags": [
+    "deep",
+    "tentacle",
+    "monster",
+    "beast",
+    "creature",
+    "aberration",
+    "sea",
+    "kraken",
+    "lurker"
+   ],
+   "source": "data/core/images/portraits/monsters/deep-tentacle.webp"
+  },
+  {
+   "id": "monsters-dragonfly",
+   "title": "Dragonfly",
+   "tags": [
+    "dragonfly",
+    "monster",
+    "beast",
+    "creature",
+    "insect",
+    "giant",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/dragonfly.webp"
+  },
+  {
+   "id": "monsters-falcon-elder",
+   "title": "Elder falcon",
+   "tags": [
+    "falcon",
+    "elder",
+    "monster",
+    "beast",
+    "creature",
+    "hawk",
+    "bird",
+    "eagle",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/monsters/falcon-elder.webp"
+  },
+  {
+   "id": "monsters-falcon",
+   "title": "Falcon",
+   "tags": [
+    "falcon",
+    "monster",
+    "beast",
+    "creature",
+    "hawk",
+    "bird",
+    "eagle",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/falcon.webp"
+  },
+  {
+   "id": "monsters-fire-dragon",
+   "title": "Fire dragon",
+   "tags": [
+    "fire",
+    "dragon",
+    "monster",
+    "beast",
+    "creature",
+    "red",
+    "wyrm"
+   ],
+   "source": "data/core/images/portraits/monsters/fire-dragon.webp"
+  },
+  {
+   "id": "monsters-fire-guardian",
+   "title": "Fire guardian",
+   "tags": [
+    "fire",
+    "guardian",
+    "monster",
+    "beast",
+    "creature",
+    "elemental",
+    "spirit"
+   ],
+   "source": "data/core/images/portraits/monsters/fire_guardian.webp"
+  },
+  {
+   "id": "monsters-fire-wraith-a",
+   "title": "Fire wraith",
+   "tags": [
+    "fire",
+    "wraith",
+    "monster",
+    "beast",
+    "creature",
+    "elemental",
+    "spirit",
+    "demon"
+   ],
+   "source": "data/core/images/portraits/monsters/fire_wraith_A.webp"
+  },
+  {
+   "id": "monsters-giant-mudcrawler",
+   "title": "Giant mudcrawler",
+   "tags": [
+    "giant",
+    "mudcrawler",
+    "monster",
+    "beast",
+    "creature",
+    "elemental",
+    "earth",
+    "mud",
+    "golem",
+    "ooze"
+   ],
+   "source": "data/core/images/portraits/monsters/giant-mudcrawler.webp"
+  },
+  {
+   "id": "monsters-giant-rat",
+   "title": "Giant rat",
+   "tags": [
+    "giant",
+    "rat",
+    "monster",
+    "beast",
+    "creature",
+    "vermin",
+    "animal",
+    "sewer"
+   ],
+   "source": "data/core/images/portraits/monsters/giant-rat.webp"
+  },
+  {
+   "id": "monsters-giant-spider",
+   "title": "Giant spider",
+   "tags": [
+    "giant",
+    "spider",
+    "monster",
+    "beast",
+    "creature",
+    "drider",
+    "arachnid"
+   ],
+   "source": "data/core/images/portraits/monsters/giant-spider.webp"
+  },
+  {
+   "id": "monsters-great-horse",
+   "title": "Great horse",
+   "tags": [
+    "great",
+    "horse",
+    "monster",
+    "beast",
+    "creature",
+    "mount",
+    "steed",
+    "warhorse",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/great-horse.webp"
+  },
+  {
+   "id": "monsters-gryphon",
+   "title": "Gryphon",
+   "tags": [
+    "gryphon",
+    "monster",
+    "beast",
+    "creature",
+    "griffon",
+    "griffin",
+    "flying",
+    "mount"
+   ],
+   "source": "data/core/images/portraits/monsters/gryphon.webp"
+  },
+  {
+   "id": "monsters-herald",
+   "title": "Herald",
+   "tags": [
+    "herald",
+    "monster",
+    "beast",
+    "creature",
+    "bird",
+    "crow",
+    "raven",
+    "phoenix",
+    "magic"
+   ],
+   "source": "data/core/images/portraits/monsters/herald.webp"
+  },
+  {
+   "id": "monsters-horse",
+   "title": "Horse",
+   "tags": [
+    "horse",
+    "monster",
+    "beast",
+    "creature",
+    "mount",
+    "steed",
+    "pony",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/horse.webp"
+  },
+  {
+   "id": "monsters-jinn",
+   "title": "Jinn",
+   "tags": [
+    "jinn",
+    "monster",
+    "beast",
+    "creature",
+    "djinni",
+    "genie",
+    "efreeti",
+    "elemental",
+    "air"
+   ],
+   "source": "data/core/images/portraits/monsters/jinn.webp"
+  },
+  {
+   "id": "monsters-jumpcat",
+   "title": "Jumpcat",
+   "tags": [
+    "jumpcat",
+    "monster",
+    "beast",
+    "creature",
+    "cat",
+    "panther",
+    "displacer"
+   ],
+   "source": "data/core/images/portraits/monsters/jumpcat.webp"
+  },
+  {
+   "id": "monsters-jumping-spider",
+   "title": "Jumping spider",
+   "tags": [
+    "jumping",
+    "spider",
+    "monster",
+    "beast",
+    "creature",
+    "arachnid",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/monsters/jumping-spider.webp"
+  },
+  {
+   "id": "monsters-kraken",
+   "title": "Kraken",
+   "tags": [
+    "kraken",
+    "monster",
+    "beast",
+    "creature",
+    "octopus",
+    "squid",
+    "sea",
+    "tentacle"
+   ],
+   "source": "data/core/images/portraits/monsters/kraken.webp"
+  },
+  {
+   "id": "monsters-mudcrawler",
+   "title": "Mudcrawler",
+   "tags": [
+    "mudcrawler",
+    "monster",
+    "beast",
+    "creature",
+    "elemental",
+    "earth",
+    "mud",
+    "ooze",
+    "slime"
+   ],
+   "source": "data/core/images/portraits/monsters/mudcrawler.webp"
+  },
+  {
+   "id": "monsters-naiad",
+   "title": "Naiad",
+   "tags": [
+    "naiad",
+    "monster",
+    "beast",
+    "creature",
+    "water",
+    "elemental",
+    "spirit",
+    "fey",
+    "nymph"
+   ],
+   "source": "data/core/images/portraits/monsters/naiad.webp"
+  },
+  {
+   "id": "monsters-nibbler",
+   "title": "Nibbler",
+   "tags": [
+    "nibbler",
+    "monster",
+    "beast",
+    "creature",
+    "fish",
+    "shark",
+    "sea"
+   ],
+   "source": "data/core/images/portraits/monsters/nibbler.webp"
+  },
+  {
+   "id": "monsters-nightmare",
+   "title": "Nightmare",
+   "tags": [
+    "nightmare",
+    "monster",
+    "beast",
+    "creature",
+    "horse",
+    "fiend",
+    "demon",
+    "steed"
+   ],
+   "source": "data/core/images/portraits/monsters/nightmare.webp"
+  },
+  {
+   "id": "monsters-ogre",
+   "title": "Ogre",
+   "tags": [
+    "ogre",
+    "monster",
+    "beast",
+    "creature",
+    "giant",
+    "brute",
+    "oni",
+    "hill"
+   ],
+   "source": "data/core/images/portraits/monsters/ogre.webp"
+  },
+  {
+   "id": "monsters-raven",
+   "title": "Raven",
+   "tags": [
+    "raven",
+    "monster",
+    "beast",
+    "creature",
+    "crow",
+    "bird",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/raven.webp"
+  },
+  {
+   "id": "monsters-redtail-cat",
+   "title": "Redtail cat",
+   "tags": [
+    "redtail",
+    "cat",
+    "monster",
+    "beast",
+    "creature",
+    "panther"
+   ],
+   "source": "data/core/images/portraits/monsters/redtail-cat.webp"
+  },
+  {
+   "id": "monsters-roc",
+   "title": "Roc",
+   "tags": [
+    "roc",
+    "monster",
+    "beast",
+    "creature",
+    "bird",
+    "eagle",
+    "giant",
+    "flying"
+   ],
+   "source": "data/core/images/portraits/monsters/roc.webp"
+  },
+  {
+   "id": "monsters-scamperer",
+   "title": "Scamperer",
+   "tags": [
+    "scamperer",
+    "monster",
+    "beast",
+    "creature",
+    "lizard",
+    "reptile"
+   ],
+   "source": "data/core/images/portraits/monsters/scamperer.webp"
+  },
+  {
+   "id": "monsters-scarab",
+   "title": "Scarab",
+   "tags": [
+    "scarab",
+    "monster",
+    "beast",
+    "creature",
+    "beetle",
+    "insect",
+    "bug"
+   ],
+   "source": "data/core/images/portraits/monsters/scarab.webp"
+  },
+  {
+   "id": "monsters-scorpion-elder",
+   "title": "Elder scorpion",
+   "tags": [
+    "scorpion",
+    "elder",
+    "monster",
+    "beast",
+    "creature",
+    "giant",
+    "arachnid"
+   ],
+   "source": "data/core/images/portraits/monsters/scorpion-elder.webp"
+  },
+  {
+   "id": "monsters-scorpion-rock",
+   "title": "Rock scorpion",
+   "tags": [
+    "scorpion",
+    "rock",
+    "monster",
+    "beast",
+    "creature",
+    "giant",
+    "arachnid"
+   ],
+   "source": "data/core/images/portraits/monsters/scorpion-rock.webp"
+  },
+  {
+   "id": "monsters-scorpion",
+   "title": "Scorpion",
+   "tags": [
+    "scorpion",
+    "monster",
+    "beast",
+    "creature",
+    "giant",
+    "arachnid"
+   ],
+   "source": "data/core/images/portraits/monsters/scorpion.webp"
+  },
+  {
+   "id": "monsters-scuttler",
+   "title": "Scuttler",
+   "tags": [
+    "scuttler",
+    "monster",
+    "beast",
+    "creature",
+    "crab"
+   ],
+   "source": "data/core/images/portraits/monsters/scuttler.webp"
+  },
+  {
+   "id": "monsters-sea-serpent",
+   "title": "Sea serpent",
+   "tags": [
+    "sea",
+    "serpent",
+    "monster",
+    "beast",
+    "creature",
+    "dragon",
+    "snake",
+    "leviathan"
+   ],
+   "source": "data/core/images/portraits/monsters/sea-serpent.webp"
+  },
+  {
+   "id": "monsters-seahorse",
+   "title": "Seahorse",
+   "tags": [
+    "seahorse",
+    "monster",
+    "beast",
+    "creature",
+    "sea",
+    "horse",
+    "mount"
+   ],
+   "source": "data/core/images/portraits/monsters/seahorse.webp"
+  },
+  {
+   "id": "monsters-small-icemonax",
+   "title": "Icemonax",
+   "tags": [
+    "small",
+    "icemonax",
+    "monster",
+    "beast",
+    "creature",
+    "ice",
+    "frost",
+    "armadillo"
+   ],
+   "source": "data/core/images/portraits/monsters/small-icemonax.webp"
+  },
+  {
+   "id": "monsters-stoat",
+   "title": "Stoat",
+   "tags": [
+    "stoat",
+    "monster",
+    "beast",
+    "creature",
+    "weasel",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/stoat.webp"
+  },
+  {
+   "id": "monsters-tritail-cat",
+   "title": "Tritail cat",
+   "tags": [
+    "tritail",
+    "cat",
+    "monster",
+    "beast",
+    "creature",
+    "panther",
+    "displacer"
+   ],
+   "source": "data/core/images/portraits/monsters/tritail-cat.webp"
+  },
+  {
+   "id": "monsters-war-harbinger",
+   "title": "War harbinger",
+   "tags": [
+    "war",
+    "harbinger",
+    "monster",
+    "beast",
+    "creature",
+    "bird",
+    "raven",
+    "crow",
+    "omen"
+   ],
+   "source": "data/core/images/portraits/monsters/war-harbinger.webp"
+  },
+  {
+   "id": "monsters-water-serpent",
+   "title": "Water serpent",
+   "tags": [
+    "water",
+    "serpent",
+    "monster",
+    "beast",
+    "creature",
+    "sea",
+    "snake",
+    "hydra"
+   ],
+   "source": "data/core/images/portraits/monsters/water-serpent.webp"
+  },
+  {
+   "id": "monsters-white-horse",
+   "title": "White horse",
+   "tags": [
+    "white",
+    "horse",
+    "monster",
+    "beast",
+    "creature",
+    "mount",
+    "steed",
+    "unicorn",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/white-horse.webp"
+  },
+  {
+   "id": "monsters-woodland-boar",
+   "title": "Woodland boar",
+   "tags": [
+    "woodland",
+    "boar",
+    "monster",
+    "beast",
+    "creature",
+    "pig",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/monsters/woodland_boar.webp"
+  },
+  {
+   "id": "monsters-wyvern",
+   "title": "Wyvern",
+   "tags": [
+    "wyvern",
+    "monster",
+    "beast",
+    "creature",
+    "dragon",
+    "drake",
+    "flying",
+    "green"
+   ],
+   "source": "data/core/images/portraits/monsters/wyvern.webp"
+  },
+  {
+   "id": "monsters-yeti",
+   "title": "Yeti",
+   "tags": [
+    "yeti",
+    "monster",
+    "beast",
+    "creature",
+    "ape",
+    "snow",
+    "ice",
+    "sasquatch"
+   ],
+   "source": "data/core/images/portraits/monsters/yeti.webp"
+  },
+  {
+   "id": "monsters-young-ogre",
+   "title": "Young ogre",
+   "tags": [
+    "young",
+    "ogre",
+    "monster",
+    "beast",
+    "creature",
+    "giant",
+    "brute",
+    "ogrillon"
+   ],
+   "source": "data/core/images/portraits/monsters/young-ogre.webp"
+  },
+  {
+   "id": "nagas-dirkfang",
+   "title": "Naga dirkfang",
+   "tags": [
+    "dirkfang",
+    "naga",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/dirkfang.webp"
+  },
+  {
+   "id": "nagas-fighter",
+   "title": "Naga fighter",
+   "tags": [
+    "fighter",
+    "naga",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/fighter.webp"
+  },
+  {
+   "id": "nagas-myrmidon",
+   "title": "Naga myrmidon",
+   "tags": [
+    "myrmidon",
+    "naga",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/myrmidon.webp"
+  },
+  {
+   "id": "nagas-naga-mace-warrior1",
+   "title": "Naga mace warrior",
+   "tags": [
+    "naga",
+    "mace",
+    "warrior",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/naga-mace_warrior1.webp"
+  },
+  {
+   "id": "nagas-naga-mace-warrior2",
+   "title": "Naga mace warrior",
+   "tags": [
+    "naga",
+    "mace",
+    "warrior",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/naga-mace_warrior2.webp"
+  },
+  {
+   "id": "nagas-naga-mace-warrior3",
+   "title": "Naga mace warrior",
+   "tags": [
+    "naga",
+    "mace",
+    "warrior",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/naga-mace_warrior3.webp"
+  },
+  {
+   "id": "nagas-naga-ophidian",
+   "title": "Naga ophidian",
+   "tags": [
+    "naga",
+    "ophidian",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake"
+   ],
+   "source": "data/core/images/portraits/nagas/naga-ophidian.webp"
+  },
+  {
+   "id": "nagas-naga-ringcaster",
+   "title": "Naga ringcaster",
+   "tags": [
+    "naga",
+    "ringcaster",
+    "yuan",
+    "ti",
+    "serpent",
+    "snake",
+    "mage",
+    "sorcerer"
+   ],
+   "source": "data/core/images/portraits/nagas/naga-ringcaster.webp"
+  },
+  {
+   "id": "orcs-archer",
+   "title": "Orc archer",
+   "tags": [
+    "archer",
+    "orc",
+    "orcish",
+    "half",
+    "bow"
+   ],
+   "source": "data/core/images/portraits/orcs/archer.webp"
+  },
+  {
+   "id": "orcs-assassin",
+   "title": "Orc assassin",
+   "tags": [
+    "assassin",
+    "orc",
+    "orcish",
+    "half",
+    "rogue",
+    "poison"
+   ],
+   "source": "data/core/images/portraits/orcs/assassin.webp"
+  },
+  {
+   "id": "orcs-crossbowman",
+   "title": "Orc crossbowman",
+   "tags": [
+    "crossbowman",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/crossbowman.webp"
+  },
+  {
+   "id": "orcs-grunt-2",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt-2.webp"
+  },
+  {
+   "id": "orcs-grunt-3",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt-3.webp"
+  },
+  {
+   "id": "orcs-grunt-4",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt-4.webp"
+  },
+  {
+   "id": "orcs-grunt-5",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt-5.webp"
+  },
+  {
+   "id": "orcs-grunt-6",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt-6.webp"
+  },
+  {
+   "id": "orcs-grunt",
+   "title": "Orc grunt",
+   "tags": [
+    "grunt",
+    "orc",
+    "orcish",
+    "half",
+    "warrior",
+    "brute",
+    "soldier"
+   ],
+   "source": "data/core/images/portraits/orcs/grunt.webp"
+  },
+  {
+   "id": "orcs-ruler-2",
+   "title": "Orc ruler",
+   "tags": [
+    "ruler",
+    "orc",
+    "orcish",
+    "half",
+    "chief",
+    "warlord",
+    "king",
+    "boss"
+   ],
+   "source": "data/core/images/portraits/orcs/ruler-2.webp"
+  },
+  {
+   "id": "orcs-ruler",
+   "title": "Orc ruler",
+   "tags": [
+    "ruler",
+    "orc",
+    "orcish",
+    "half",
+    "chief",
+    "warlord",
+    "king",
+    "boss"
+   ],
+   "source": "data/core/images/portraits/orcs/ruler.webp"
+  },
+  {
+   "id": "orcs-slayer",
+   "title": "Orc slayer",
+   "tags": [
+    "slayer",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/slayer.webp"
+  },
+  {
+   "id": "orcs-slurbow",
+   "title": "Orc slurbow",
+   "tags": [
+    "slurbow",
+    "orc",
+    "orcish",
+    "half",
+    "crossbow",
+    "archer"
+   ],
+   "source": "data/core/images/portraits/orcs/slurbow.webp"
+  },
+  {
+   "id": "orcs-sovereign",
+   "title": "Orc sovereign",
+   "tags": [
+    "sovereign",
+    "orc",
+    "orcish",
+    "half",
+    "chief",
+    "warlord",
+    "king",
+    "boss"
+   ],
+   "source": "data/core/images/portraits/orcs/sovereign.webp"
+  },
+  {
+   "id": "orcs-warlord",
+   "title": "Orc warlord",
+   "tags": [
+    "warlord",
+    "orc",
+    "orcish",
+    "half",
+    "chief",
+    "boss",
+    "leader"
+   ],
+   "source": "data/core/images/portraits/orcs/warlord.webp"
+  },
+  {
+   "id": "orcs-warrior",
+   "title": "Orc warrior",
+   "tags": [
+    "warrior",
+    "orc",
+    "orcish",
+    "half"
+   ],
+   "source": "data/core/images/portraits/orcs/warrior.webp"
+  },
+  {
+   "id": "saurians-augur",
+   "title": "Saurian augur",
+   "tags": [
+    "augur",
+    "lizardfolk",
+    "lizard",
+    "kobold",
+    "saurian",
+    "reptile",
+    "shaman",
+    "mage",
+    "cleric"
+   ],
+   "source": "data/core/images/portraits/saurians/augur.webp"
+  },
+  {
+   "id": "saurians-skirmisher",
+   "title": "Saurian skirmisher",
+   "tags": [
+    "skirmisher",
+    "lizardfolk",
+    "lizard",
+    "kobold",
+    "saurian",
+    "reptile",
+    "spear",
+    "warrior"
+   ],
+   "source": "data/core/images/portraits/saurians/skirmisher.webp"
+  },
+  {
+   "id": "trolls-troll-hero-alt",
+   "title": "Troll hero alt",
+   "tags": [
+    "troll",
+    "hero",
+    "alt",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/trolls/troll-hero-alt.webp"
+  },
+  {
+   "id": "trolls-troll-hero",
+   "title": "Troll hero",
+   "tags": [
+    "troll",
+    "hero",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/trolls/troll-hero.webp"
+  },
+  {
+   "id": "trolls-troll-rocklobber",
+   "title": "Troll rocklobber",
+   "tags": [
+    "troll",
+    "rocklobber",
+    "giant",
+    "stone",
+    "rock",
+    "hill"
+   ],
+   "source": "data/core/images/portraits/trolls/troll-rocklobber.webp"
+  },
+  {
+   "id": "trolls-troll-shaman",
+   "title": "Troll shaman",
+   "tags": [
+    "troll",
+    "shaman",
+    "giant",
+    "mage"
+   ],
+   "source": "data/core/images/portraits/trolls/troll-shaman.webp"
+  },
+  {
+   "id": "trolls-troll-warrior",
+   "title": "Troll warrior",
+   "tags": [
+    "troll",
+    "warrior",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/trolls/troll-warrior.webp"
+  },
+  {
+   "id": "trolls-troll",
+   "title": "Troll",
+   "tags": [
+    "troll",
+    "giant"
+   ],
+   "source": "data/core/images/portraits/trolls/troll.png"
+  },
+  {
+   "id": "trolls-whelp",
+   "title": "Troll whelp",
+   "tags": [
+    "whelp",
+    "troll",
+    "giant",
+    "young"
+   ],
+   "source": "data/core/images/portraits/trolls/whelp.webp"
+  },
+  {
+   "id": "undead-ancient-lich",
+   "title": "Ancient lich",
+   "tags": [
+    "ancient",
+    "lich",
+    "undead",
+    "skeleton",
+    "necromancer",
+    "demilich"
+   ],
+   "source": "data/core/images/portraits/undead/ancient-lich.webp"
+  },
+  {
+   "id": "undead-archer",
+   "title": "Skeleton archer",
+   "tags": [
+    "archer",
+    "undead",
+    "skeleton",
+    "bow"
+   ],
+   "source": "data/core/images/portraits/undead/archer.webp"
+  },
+  {
+   "id": "undead-banebow",
+   "title": "Banebow",
+   "tags": [
+    "banebow",
+    "undead",
+    "skeleton",
+    "archer",
+    "bow"
+   ],
+   "source": "data/core/images/portraits/undead/banebow.webp"
+  },
+  {
+   "id": "undead-bone-shooter",
+   "title": "Bone shooter",
+   "tags": [
+    "bone",
+    "shooter",
+    "undead",
+    "skeleton",
+    "archer",
+    "bow"
+   ],
+   "source": "data/core/images/portraits/undead/bone-shooter.webp"
+  },
+  {
+   "id": "undead-brown-lich",
+   "title": "Lich",
+   "tags": [
+    "brown",
+    "lich",
+    "undead",
+    "skeleton",
+    "necromancer"
+   ],
+   "source": "data/core/images/portraits/undead/brown-lich.webp"
+  },
+  {
+   "id": "undead-death-knight",
+   "title": "Death knight",
+   "tags": [
+    "death",
+    "knight",
+    "undead",
+    "skeleton",
+    "blackguard"
+   ],
+   "source": "data/core/images/portraits/undead/death-knight.webp"
+  },
+  {
+   "id": "undead-deathblade",
+   "title": "Deathblade",
+   "tags": [
+    "deathblade",
+    "undead",
+    "skeleton",
+    "warrior"
+   ],
+   "source": "data/core/images/portraits/undead/deathblade.webp"
+  },
+  {
+   "id": "undead-draug-2",
+   "title": "Draug",
+   "tags": [
+    "draug",
+    "undead",
+    "wight",
+    "barrow",
+    "zombie",
+    "draugr"
+   ],
+   "source": "data/core/images/portraits/undead/draug-2.webp"
+  },
+  {
+   "id": "undead-draug",
+   "title": "Draug",
+   "tags": [
+    "draug",
+    "undead",
+    "wight",
+    "barrow",
+    "zombie",
+    "draugr"
+   ],
+   "source": "data/core/images/portraits/undead/draug.webp"
+  },
+  {
+   "id": "undead-ghost",
+   "title": "Ghost",
+   "tags": [
+    "ghost",
+    "undead",
+    "spirit",
+    "specter",
+    "haunt",
+    "poltergeist"
+   ],
+   "source": "data/core/images/portraits/undead/ghost.webp"
+  },
+  {
+   "id": "undead-ghoul",
+   "title": "Ghoul",
+   "tags": [
+    "ghoul",
+    "undead",
+    "ghast",
+    "zombie",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/ghoul.webp"
+  },
+  {
+   "id": "undead-lich",
+   "title": "Lich",
+   "tags": [
+    "lich",
+    "undead",
+    "skeleton",
+    "necromancer"
+   ],
+   "source": "data/core/images/portraits/undead/lich.webp"
+  },
+  {
+   "id": "undead-nightgaunt",
+   "title": "Nightgaunt",
+   "tags": [
+    "nightgaunt",
+    "undead",
+    "shadow",
+    "spirit",
+    "wraith",
+    "demon"
+   ],
+   "source": "data/core/images/portraits/undead/nightgaunt.webp"
+  },
+  {
+   "id": "undead-revenant",
+   "title": "Revenant",
+   "tags": [
+    "revenant",
+    "undead",
+    "skeleton",
+    "warrior",
+    "knight"
+   ],
+   "source": "data/core/images/portraits/undead/revenant.webp"
+  },
+  {
+   "id": "undead-shadow",
+   "title": "Shadow",
+   "tags": [
+    "shadow",
+    "undead",
+    "spirit",
+    "wraith",
+    "specter"
+   ],
+   "source": "data/core/images/portraits/undead/shadow.webp"
+  },
+  {
+   "id": "undead-skeletal-rider",
+   "title": "Skeletal rider",
+   "tags": [
+    "skeletal",
+    "rider",
+    "undead",
+    "skeleton",
+    "horse",
+    "knight"
+   ],
+   "source": "data/core/images/portraits/undead/skeletal_rider.webp"
+  },
+  {
+   "id": "undead-skeleton",
+   "title": "Skeleton",
+   "tags": [
+    "skeleton",
+    "undead",
+    "warrior",
+    "bones"
+   ],
+   "source": "data/core/images/portraits/undead/skeleton.webp"
+  },
+  {
+   "id": "undead-soulless",
+   "title": "Soulless",
+   "tags": [
+    "soulless",
+    "undead",
+    "zombie",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/soulless.webp"
+  },
+  {
+   "id": "undead-spectre",
+   "title": "Specter",
+   "tags": [
+    "spectre",
+    "undead",
+    "spirit",
+    "ghost",
+    "wraith"
+   ],
+   "source": "data/core/images/portraits/undead/spectre.webp"
+  },
+  {
+   "id": "undead-walking-corpse",
+   "title": "Walking corpse",
+   "tags": [
+    "walking",
+    "corpse",
+    "undead",
+    "zombie"
+   ],
+   "source": "data/core/images/portraits/undead/walking-corpse.webp"
+  },
+  {
+   "id": "undead-wraith",
+   "title": "Wraith",
+   "tags": [
+    "wraith",
+    "undead",
+    "spirit",
+    "ghost",
+    "specter"
+   ],
+   "source": "data/core/images/portraits/undead/wraith.webp"
+  },
+  {
+   "id": "undead-zombie-drake",
+   "title": "Zombie drake",
+   "tags": [
+    "zombie",
+    "drake",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-drake.webp"
+  },
+  {
+   "id": "undead-zombie-dwarf",
+   "title": "Zombie dwarf",
+   "tags": [
+    "zombie",
+    "dwarf",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-dwarf.webp"
+  },
+  {
+   "id": "undead-zombie-goblin",
+   "title": "Zombie goblin",
+   "tags": [
+    "zombie",
+    "goblin",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-goblin.webp"
+  },
+  {
+   "id": "undead-zombie-rider",
+   "title": "Zombie rider",
+   "tags": [
+    "zombie",
+    "rider",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-rider.webp"
+  },
+  {
+   "id": "undead-zombie-troll",
+   "title": "Zombie troll",
+   "tags": [
+    "zombie",
+    "troll",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-troll.webp"
+  },
+  {
+   "id": "undead-zombie-wose",
+   "title": "Zombie wose",
+   "tags": [
+    "zombie",
+    "wose",
+    "undead",
+    "corpse"
+   ],
+   "source": "data/core/images/portraits/undead/zombie-wose.webp"
+  },
+  {
+   "id": "wolves-wolf-chewing",
+   "title": "Wolf",
+   "tags": [
+    "wolf",
+    "chewing",
+    "worg",
+    "beast",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/wolves/wolf-chewing.webp"
+  },
+  {
+   "id": "wolves-wolf-dark",
+   "title": "Dark wolf",
+   "tags": [
+    "wolf",
+    "dark",
+    "worg",
+    "beast",
+    "animal",
+    "dire",
+    "shadow"
+   ],
+   "source": "data/core/images/portraits/wolves/wolf-dark.webp"
+  },
+  {
+   "id": "wolves-wolf-great",
+   "title": "Great wolf",
+   "tags": [
+    "wolf",
+    "great",
+    "worg",
+    "beast",
+    "animal",
+    "dire",
+    "winter"
+   ],
+   "source": "data/core/images/portraits/wolves/wolf-great.webp"
+  },
+  {
+   "id": "wolves-wolf-red",
+   "title": "Red wolf",
+   "tags": [
+    "wolf",
+    "red",
+    "worg",
+    "beast",
+    "animal"
+   ],
+   "source": "data/core/images/portraits/wolves/wolf-red.webp"
+  },
+  {
+   "id": "woses-ancient-wose",
+   "title": "Ancient wose",
+   "tags": [
+    "ancient",
+    "wose",
+    "treant",
+    "tree",
+    "plant",
+    "druid",
+    "forest",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/woses/ancient-wose.png"
+  },
+  {
+   "id": "woses-wose",
+   "title": "Wose",
+   "tags": [
+    "wose",
+    "treant",
+    "tree",
+    "plant",
+    "druid",
+    "forest",
+    "fey"
+   ],
+   "source": "data/core/images/portraits/woses/wose.webp"
+  }
+ ]
+}

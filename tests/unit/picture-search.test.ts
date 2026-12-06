@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import icons from "@iconify-json/game-icons/icons.json";
-import { ALSO, findIcons, titleOf } from "@/features/compendium/picture-search";
+import { existsSync } from "node:fs";
+import catalog from "@/features/compendium/art-catalog.json";
+import { ALSO, findArt, findIcons, titleOf } from "@/features/compendium/picture-search";
 
 const names = Object.keys((icons as { icons: Record<string, unknown> }).icons);
 
@@ -25,5 +27,28 @@ describe("picture library search", () => {
   });
   it("titles icon names for buttons", () => {
     expect(titleOf("mimic-chest")).toBe("Mimic chest");
+  });
+});
+
+describe("portrait art search", () => {
+  const art = catalog.pictures;
+  const ids = (q: string, n = 6) => findArt(art, q, n).map((e) => e.id);
+  it("finds painted art for common monsters and NPCs", () => {
+    expect(ids("Ogre")[0]).toBe("monsters-ogre");
+    expect(ids("Ogre")).toContain("monsters-young-ogre");
+    expect(ids("Goblin Mudrunner")[0]).toMatch(/^goblins-/);
+    expect(ids("Lich")).toContain("undead-lich");
+    expect(ids("Owlbear")[0]).toMatch(/^monsters-bear/);
+    expect(ids("Tavern thug")).toContain("humans-thug");
+    expect(ids("Young red dragon")).toContain("monsters-fire-dragon");
+  });
+  it("returns no art for things it has none of, so icons fill in", () => {
+    expect(ids("Potion of Healing")).toEqual([]);
+    expect(ids("longsword")).toEqual([]);
+    expect(ids("zzqx")).toEqual([]);
+  });
+  it("has a file for every catalog entry and unique ids", () => {
+    expect(new Set(art.map((e) => e.id)).size).toBe(art.length);
+    expect(art.filter((e) => !existsSync(`public/art/portraits/${e.id}.webp`))).toEqual([]);
   });
 });

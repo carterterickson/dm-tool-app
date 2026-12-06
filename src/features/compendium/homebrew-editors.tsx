@@ -37,7 +37,7 @@ import {
 import { entryToCopy } from "./homebrew-actions";
 import { homebrewIdeas } from "./homebrew-ai";
 import { randomFrom, randomName } from "./homebrew-random";
-import { searchPictures, type LibraryPicture } from "./picture-library";
+import { searchPictures, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
 
@@ -124,67 +124,115 @@ function iconSvg(p: LibraryPicture): Blob {
   return new Blob([svg], { type: "image/svg+xml" });
 }
 
-/** Built-in fantasy icons matching the search (the entry's name until you type), ready to pick. */
+/** A painted portrait on a soft verdigris backdrop, as a 512px PNG ready to shrink into the entry. */
+async function artImage(p: LibraryArt): Promise<Blob> {
+  const res = await fetch(p.src);
+  if (!res.ok) throw new Error("missing");
+  const img = await loadImage(await res.blob());
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  const glow = ctx.createRadialGradient(256, 200, 40, 256, 256, 380);
+  glow.addColorStop(0, ART_GLOW);
+  glow.addColorStop(1, ICON_BG);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.drawImage(img, 0, 0, 512, 512);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("canvas"))), "image/png"));
+}
+
+const ART_GLOW = "#3d7f72";
+const TILE = "grid aspect-square w-full place-items-center overflow-hidden rounded-md border border-border hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent";
+
+/** Built-in painted portraits, then fantasy icons, matching the search (the entry's name until you type), ready to pick. */
 function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: string) => void }) {
   const [typed, setTyped] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  const [found, setFound] = useState<{ q: string; list: LibraryPicture[] }>({ q: "", list: [] });
+  const [found, setFound] = useState<{ q: string; list: LibraryPicture[]; art: LibraryArt[] }>({ q: "", list: [], art: [] });
   const [msg, setMsg] = useState("");
   const term = (typed ?? name).trim();
   const limit = more ? 48 : 12;
+  const artLimit = more ? 24 : 6;
   useEffect(() => {
     if (term.length < 2) return;
     let live = true;
     const t = setTimeout(async () => {
-      const r = await searchPictures(term, limit);
-      if (live) setFound({ q: `${term}|${limit}`, list: r.pictures });
+      const r = await searchPictures(term, limit, artLimit);
+      if (live) setFound({ q: `${term}|${limit}`, list: r.pictures, art: r.art });
     }, 150);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [term, limit]);
+  }, [term, limit, artLimit]);
   const ready = found.q === `${term}|${limit}`;
   const list = term.length >= 2 ? found.list : [];
-  const pick = async (p: LibraryPicture) => {
+  const artList = term.length >= 2 ? found.art : [];
+  const use = async (make: () => Promise<Blob> | Blob) => {
     try {
-      onPick(await shrinkImage(iconSvg(p)));
+      onPick(await shrinkImage(await make()));
       setMsg("");
     } catch {
       setMsg("Couldn't use that picture. Pick another.");
     }
   };
+  const grid = `grid grid-cols-4 gap-2 sm:grid-cols-6 ${ready ? "" : "opacity-60"}`;
   return (
     <div className="flex flex-col gap-3">
       <label className={label}>
         Search pictures
         <input type="search" value={typed ?? name} onChange={(e) => setTyped(e.target.value)} placeholder="ogre, dragon, sword, potion…" className={input} />
       </label>
+      {artList.length > 0 && (
+        <section aria-label="Artwork" className="flex flex-col gap-2">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Artwork</h4>
+          <ul aria-label="Artwork to pick from" className={grid}>
+            {artList.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => use(() => artImage(p))} aria-label={`Use picture: ${p.title}`} title={p.title} className={TILE} style={{ background: `radial-gradient(circle at 50% 40%, ${ART_GLOW}, ${ICON_BG} 75%)` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a small bundled WebP; next/image adds nothing here */}
+                  <img src={p.src} alt="" loading="lazy" className="size-full object-cover" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {list.length > 0 && (
-        <ul aria-label="Pictures to pick from" className={`grid grid-cols-4 gap-2 sm:grid-cols-6 ${ready ? "" : "opacity-60"}`}>
-          {list.map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => pick(p)} aria-label={`Use picture: ${p.title}`} title={p.title} className="grid aspect-square w-full place-items-center rounded-md border border-border p-2 hover:ring-2 hover:ring-accent focus-visible:ring-2 focus-visible:ring-accent" style={{ background: ICON_BG, color: ICON_FG }}>
-                <svg viewBox={`0 0 ${p.size} ${p.size}`} aria-hidden="true" className="size-full" dangerouslySetInnerHTML={{ __html: p.body }} />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <section aria-label="Icons" className="flex flex-col gap-2">
+          {artList.length > 0 && <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Icons</h4>}
+          <ul aria-label="Pictures to pick from" className={grid}>
+            {list.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => use(() => iconSvg(p))} aria-label={`Use picture: ${p.title}`} title={p.title} className={`${TILE} p-2`} style={{ background: ICON_BG, color: ICON_FG }}>
+                  <svg viewBox={`0 0 ${p.size} ${p.size}`} aria-hidden="true" className="size-full" dangerouslySetInnerHTML={{ __html: p.body }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {term.length < 2 && <p className="text-sm text-muted">Type a word, like ogre or sword, to see pictures.</p>}
-      {term.length >= 2 && ready && list.length === 0 && <p className="text-sm text-muted">No pictures for &ldquo;{term}&rdquo;. Try a simpler word, like dragon, sword or potion.</p>}
-      {ready && list.length >= limit && !more && (
+      {term.length >= 2 && ready && list.length === 0 && artList.length === 0 && <p className="text-sm text-muted">No pictures for &ldquo;{term}&rdquo;. Try a simpler word, like dragon, sword or potion.</p>}
+      {ready && (list.length >= limit || artList.length >= artLimit) && !more && (
         <button type="button" onClick={() => setMore(true)} className={`${buttonQuiet} self-center`}>
           Show more pictures
         </button>
       )}
       {msg && <p role="alert" className="text-sm text-bad">{msg}</p>}
       <p className="text-xs text-muted">
-        Icons by Lorc, Delapouite and others from{" "}
+        Artwork from{" "}
+        <a href="https://www.wesnoth.org" target="_blank" rel="noreferrer" className="underline">
+          Battle for Wesnoth
+        </a>{" "}
+        (GPL v2+ or CC BY-SA 4.0). Icons by Lorc, Delapouite and others from{" "}
         <a href="https://game-icons.net" target="_blank" rel="noreferrer" className="underline">
           game-icons.net
         </a>{" "}
-        (CC BY 3.0).
+        (CC BY 3.0).{" "}
+        <Link href="/credits" className="underline">
+          Credits
+        </Link>
       </p>
     </div>
   );

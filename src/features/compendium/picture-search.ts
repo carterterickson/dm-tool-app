@@ -88,3 +88,28 @@ export function findIcons(names: readonly string[], q: string, limit = 24): stri
 }
 
 export const titleOf = (name: string) => name.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
+/** A painted portrait in the bundled art set (public/art/portraits). */
+export type ArtEntry = { id: string; title: string; tags: readonly string[] };
+
+/** Portraits for a search, best first: a word in the title beats a search word, and more matched words rank higher. */
+export function findArt(entries: readonly ArtEntry[], q: string, limit = 12): ArtEntry[] {
+  const qw = words(q).map(singular);
+  if (qw.length === 0) return [];
+  const phrase = qw.join(" ");
+  const scored: [ArtEntry, number][] = [];
+  for (const e of entries) {
+    const tw = words(e.title).map(singular);
+    const tags = e.tags.map(singular);
+    let score = 0;
+    let hits = 0;
+    if (tw.join(" ") === phrase) score += 100;
+    for (const w of qw) {
+      const add = tw.includes(w) ? 30 : tags.includes(w) ? 15 : w.length >= 4 && [...tw, ...tags].some((p) => p.startsWith(w)) ? 6 : 0;
+      score += add;
+      if (add > 0) hits++;
+    }
+    if (hits > 0) scored.push([e, score + hits * 10 - tw.length * 0.5]);
+  }
+  return scored.sort((a, b) => b[1] - a[1] || a[0].title.localeCompare(b[0].title) || a[0].id.localeCompare(b[0].id)).slice(0, limit).map(([e]) => e);
+}

@@ -56,6 +56,26 @@ export default function CreditsPage() {
           </a>
           .
         </li>
+        <li data-testid="portrait-credit">
+          Homebrew artwork: painted portraits from{" "}
+          <a href="https://www.wesnoth.org" target="_blank" rel="noreferrer" className={ext}>
+            Battle for Wesnoth
+          </a>{" "}
+          by the{" "}
+          <a href="https://www.wesnoth.org/#credits" target="_blank" rel="noreferrer" className={ext}>
+            Wesnoth artists
+          </a>
+          , under the{" "}
+          <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noreferrer" className={ext}>
+            GNU GPL v2 or later
+          </a>{" "}
+          or{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className={ext}>
+            CC BY-SA 4.0
+          </a>
+          . Resized for DM Tool; the files and their sources are listed in{" "}
+          <code className="font-mono">public/art/portraits/CREDITS.md</code>.
+        </li>
         <li>Figtree, Literata and IBM Plex Mono fonts, under the SIL Open Font License 1.1.</li>
         <li>Text reading from scans by Tesseract.js and PDF.js (Apache 2.0).</li>
       </ul>

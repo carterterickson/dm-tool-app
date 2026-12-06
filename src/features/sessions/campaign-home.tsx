@@ -10,12 +10,21 @@ import type { ThreadView } from "./prep";
 
 export type HomeSession = { id: string; number: number; title: string; status: string; play_date: string | null; recap?: string | null };
 
+// Each session state has its own color (design audit pick 4), so the list scans by state.
 const badge: Record<string, string> = {
-  planned: "bg-surface-2 text-muted",
-  prepped: "bg-accent-soft text-text",
+  planned: "bg-[var(--type-place-soft)] text-[var(--type-place)]",
+  prepped: "bg-accent-soft text-accent",
   live: "bg-lifeline text-lifeline-text",
-  played: "bg-surface-2 text-muted",
+  played: "bg-[var(--type-story-soft)] text-[var(--type-story)]",
 };
+
+/** "Wed, Dec 9" from YYYY-MM-DD; the year is added when it differs from the newest session's (no clock read, so the page can prerender). */
+function shortDate(d: string, newestYear?: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const dt = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)));
+  const sameYear = !newestYear || d.slice(0, 4) === newestYear;
+  return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: sameYear ? undefined : "numeric", timeZone: "UTC" });
+}
 
 /** First sentence-ish of a recap for the session list. */
 function gist(recap?: string | null, max = 140) {
@@ -60,10 +69,12 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm t
 
 function Meter({ filled, segments, label }: { filled: number; segments: number; label: string }) {
   if (!segments) return null;
+  // Heat: gold while far off, ember past a third, oxblood past two thirds.
+  const heat = filled / segments < 0.34 ? "heat-1" : filled / segments < 0.67 ? "heat-2" : "heat-3";
   return (
     <span className="flex shrink-0 gap-0.5" role="img" aria-label={`${label}: ${filled} of ${segments}`}>
       {Array.from({ length: Math.min(segments, 12) }, (_, i) => (
-        <span key={i} className={`h-2 w-2.5 rounded-sm ${i < filled ? "bg-warn" : "bg-surface-2 ring-1 ring-border ring-inset"}`} />
+        <span key={i} className={`h-2.5 w-3.5 rounded-sm ${i < filled ? heat : "bg-surface-2 ring-1 ring-border ring-inset"}`} />
       ))}
     </span>
   );
@@ -85,6 +96,7 @@ export function CampaignHome({
   world,
   worldTurnReady,
   waiting,
+  cover,
 }: {
   worldId: string;
   worldName: string;
@@ -99,6 +111,7 @@ export function CampaignHome({
   /** The next session's world turn step is ticked off. */
   worldTurnReady: boolean;
   waiting: number;
+  cover?: { src: string; mapId: string; name: string } | null;
 }) {
   const base = `/w/${worldId}/c/${campaign.id}`;
   const next = [...sessions].reverse().find((s) => s.status !== "played");
@@ -107,25 +120,42 @@ export function CampaignHome({
     .filter((t) => !["resolved", "dropped"].includes(t.status))
     .sort((a, b) => Number(b.status === "hot") - Number(a.status === "hot") || Number(b.stale) - Number(a.stale) || (b.lastSession ?? 0) - (a.lastSession ?? 0))
     .slice(0, 3);
+  const newestYear = sessions.map((s) => s.play_date?.slice(0, 4)).filter(Boolean).sort().at(-1);
   const targets = sessionTargets(sessions);
   const items = navItems(worldId, campaign.id, targets).filter((i) => i.key !== "home");
   const groups = (Object.keys(GROUP_LABELS) as AreaGroup[]).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 lg:max-w-6xl lg:gap-6 lg:px-8 lg:py-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header
+        className={`flex flex-wrap items-end justify-between gap-3 ${cover ? "cover-banner relative isolate overflow-hidden rounded-xl px-5 pt-28 pb-5 sm:px-6 sm:pt-32" : ""}`}
+      >
+        {cover && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL, sized by the banner */}
+            <img src={cover.src} alt="" width={1600} height={900} className="absolute inset-0 -z-20 size-full object-cover object-[center_40%]" />
+            <span aria-hidden="true" className="cover-scrim absolute inset-0 -z-10" />
+          </>
+        )}
         <div className="flex min-w-0 flex-col gap-1">
           <Link href={`/w/${worldId}`} className="eyebrow self-start hover:text-text">
             {worldName}
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight">{campaign.name}</h1>
-          {campaign.summary && <p className="max-w-prose text-muted">{campaign.summary}</p>}
+          {campaign.summary && <p className="story max-w-prose text-muted">{campaign.summary}</p>}
         </div>
-        {waiting > 0 && (
-          <Link href={`${base}/approvals`} className={button}>
-            Approvals {waiting}
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {cover && (
+            <Link href={`/w/${worldId}/maps/${cover.mapId}`} className="rounded-md px-2 py-1 text-xs text-muted hover:text-text hover:underline" title="The picture is your world's main map">
+              {cover.name}
+            </Link>
+          )}
+          {waiting > 0 && (
+            <Link href={`${base}/approvals`} className={button}>
+              Approvals {waiting}
+            </Link>
+          )}
+        </div>
       </header>
 
       <NextStep
@@ -156,7 +186,7 @@ export function CampaignHome({
                     Session {last.number}
                     {last.title && ` · ${last.title}`}
                   </p>
-                  {gist(last.recap, 280) ? <p className="line-clamp-4 text-sm text-muted">{gist(last.recap, 280)}</p> : <Empty>No recap yet. Write one from the debrief.</Empty>}
+                  {gist(last.recap, 280) ? <p className="story line-clamp-4 text-[0.95rem] text-muted">{gist(last.recap, 280)}</p> : <Empty>No recap yet. Write one from the debrief.</Empty>}
                   <p className="flex flex-wrap gap-x-4 pt-1">
                     <Link href={`${base}/s/${last.id}/log`} className={more}>
                       Table log
@@ -204,10 +234,10 @@ export function CampaignHome({
                   <ul className="flex flex-col">
                     {open.map((t) => (
                       <li key={t.id}>
-                        <Link href={`/w/${worldId}/lore/${t.id}`} className="flex items-center gap-2 py-1 text-sm hover:underline">
+                        <Link href={`/w/${worldId}/lore/${t.id}`} className={`flex items-center gap-2 rounded-md py-1 text-sm hover:underline ${t.status === "hot" ? "row-hot -mx-1.5 px-1.5" : ""}`}>
                           <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${t.status === "hot" ? "bg-bad" : t.stale ? "bg-warn" : "bg-border"}`} />
                           <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                          {t.status === "hot" && <span className="text-xs text-bad">hot</span>}
+                          {t.status === "hot" && <span className="text-xs font-bold text-bad">hot</span>}
                           {t.stale && <span className="text-xs text-warn">quiet</span>}
                         </Link>
                       </li>
@@ -322,7 +352,7 @@ export function CampaignHome({
                     <span className="truncate font-medium">{s.title || <span className="text-muted">Untitled</span>}</span>
                     {gist(s.recap) && <span className="truncate text-sm text-muted">{gist(s.recap)}</span>}
                   </span>
-                  {s.play_date && <span className="hidden text-sm text-muted sm:inline">{s.play_date}</span>}
+                  {s.play_date && <span className="hidden shrink-0 text-sm text-muted sm:inline">{shortDate(s.play_date, newestYear)}</span>}
                   <span className={`rounded-full px-2 py-0.5 text-xs ${badge[s.status] ?? badge.planned}`}>{s.status}</span>
                 </Link>
               </li>

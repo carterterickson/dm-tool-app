@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { worldCover } from "@/features/assets/data";
 import { pendingCount } from "@/features/proposals/data";
 import { campaignStory, getSession, listSessions, sessionEvents } from "@/features/sessions/data";
 import { CampaignHome } from "@/features/sessions/campaign-home";
@@ -29,11 +30,12 @@ async function Campaign({ params }: Pick<Props, "params">) {
   const world = await getWorld(worldId);
   const campaign = world?.campaigns.find((c) => c.id === campaignId);
   if (!world || !campaign) notFound();
-  const [sessions, waiting, story, living] = await Promise.all([
+  const [sessions, waiting, story, living, cover] = await Promise.all([
     listSessions(campaignId),
     pendingCount(campaignId).catch(() => 0),
     campaignStory(campaignId).catch(() => []),
     livingStory(worldId, campaignId).catch(() => null),
+    worldCover(worldId).catch(() => null),
   ]);
   const next = [...sessions].reverse().find((s) => s.status !== "played");
   // Seeded exactly like the session's prep page (last session's notes included),
@@ -66,6 +68,7 @@ async function Campaign({ params }: Pick<Props, "params">) {
       world={worldToMove(rows)}
       worldTurnReady={visible.some((s) => s.key === "world_turn" && ready(s))}
       waiting={waiting}
+      cover={cover}
     />
   );
 }

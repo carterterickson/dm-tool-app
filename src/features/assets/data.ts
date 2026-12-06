@@ -75,6 +75,22 @@ export async function listMaps(worldId: string): Promise<MapCard[]> {
   });
 }
 
+/**
+ * The picture behind the campaign home title: the world's main map (a world or region map that sits
+ * inside no other map), newest first. Null when the world has no map picture yet.
+ */
+export async function worldCover(worldId: string): Promise<{ src: string; mapId: string; name: string } | null> {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("maps").select("id, name, kind, asset_id, parent_id, updated_at").eq("world_id", worldId).not("asset_id", "is", null).order("updated_at", { ascending: false });
+  const rank = (m: { kind: string; parent_id: string | null }) => (m.kind === "world" ? 0 : m.kind === "region" ? 1 : 2) + (m.parent_id ? 3 : 0);
+  const pick = [...(data ?? [])].sort((a, b) => rank(a) - rank(b))[0];
+  if (!pick?.asset_id || rank(pick) > 1) return null;
+  const { data: a } = await supabase.from("assets").select("path").eq("id", pick.asset_id).maybeSingle();
+  if (!a) return null;
+  const { data: s } = await supabase.storage.from("assets").createSignedUrl(a.path, 12 * HOUR);
+  return s?.signedUrl ? { src: s.signedUrl, mapId: pick.id, name: pick.name } : null;
+}
+
 /** The Run cockpit for a session, so a map opened mid-session leads back to it. */
 export async function runHref(sessionId: string): Promise<string | null> {
   const { supabase } = await requireUser();

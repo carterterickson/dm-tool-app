@@ -174,7 +174,7 @@ export function CommandPalette({
             }}
             placeholder={mode === "new" ? "Search, type a name, or describe it: “a smuggler who owes Brann money”" : "Find an NPC, place, secret…"}
             aria-label={mode === "new" ? "Search or name" : "Search"}
-            className="min-h-12 border-b border-border bg-transparent px-4 text-base outline-none"
+            className="min-h-12 border-b border-border bg-transparent px-4 text-base outline-none focus-visible:shadow-[inset_0_-2px_0_var(--accent)]"
           />
           {mode === "new" && (
             <div className="max-h-[84vh] overflow-auto">

@@ -112,7 +112,7 @@ export function ChoiceSelect({
               placeholder={allowCustom ? "Search or type your own" : `Search ${options.length}`}
               aria-label={`Search ${label}`}
               aria-controls={listId}
-              className="min-h-10 w-full border-b border-border bg-transparent px-3 text-sm outline-none"
+              className="min-h-10 w-full border-b border-border bg-transparent px-3 text-sm outline-none focus-visible:shadow-[inset_0_-2px_0_var(--accent)]"
             />
           )}
           <ul id={listId} role="listbox" aria-label={label} aria-multiselectable={multi || undefined} className="max-h-64 overflow-y-auto p-1">

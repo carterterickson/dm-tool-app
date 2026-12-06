@@ -468,7 +468,7 @@ function Faces({ assets, onPick }: { assets: AssetRow[]; onPick: (id: string) =>
         <li key={f.name}>
           <button type="button" onClick={() => onPick(f.asset.id)} className="flex w-full flex-col items-center gap-1 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs */}
-            <img src={(f.token ?? f.asset).thumbUrl ?? ""} alt="" className="aspect-square w-full rounded-full border border-border object-cover" />
+            <img loading="lazy" decoding="async" src={(f.token ?? f.asset).thumbUrl ?? ""} alt="" className="aspect-square w-full rounded-full border border-border object-cover" />
             <span className="w-full truncate text-xs font-medium">{f.name}</span>
           </button>
         </li>

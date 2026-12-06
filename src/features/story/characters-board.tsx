@@ -1,3 +1,4 @@
+import { plainText } from "@/lib/markdown";
 import Link from "next/link";
 import { TypeBadge } from "@/features/lore/mention-textarea";
 import type { StoryRow } from "@/features/sessions/prep";
@@ -91,7 +92,7 @@ export function CharactersBoard({
                     v ? (
                       <div key={k} className="contents">
                         <dt className="text-muted">{k}</dt>
-                        <dd>{v}</dd>
+                        <dd>{plainText(v)}</dd>
                       </div>
                     ) : null,
                   )}

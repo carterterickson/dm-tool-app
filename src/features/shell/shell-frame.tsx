@@ -12,7 +12,7 @@ import { HistoryBack } from "./history-back";
 import { AreaNavScroll } from "./area-nav-scroll";
 import { CalmToggle } from "./calm-toggle";
 import { RailToggle } from "./rail-toggle";
-import { CALM_RESTORE, RAIL_RESTORE } from "./restore-scripts";
+import { CALM_RESTORE, INK_ONCE, RAIL_RESTORE } from "./restore-scripts";
 import { NavIcon } from "./nav-icons";
 import { currentSub, GROUP_LABELS, navItems, subNav, type AreaKey, sessionTargets } from "./nav";
 import { PhoneTabBar } from "./phone-tab-bar";
@@ -65,7 +65,7 @@ export function ShellFrame({
     <div className={`flex min-h-full flex-1 flex-col ${world ? "pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0 [html[data-framed]_&]:pb-0" : ""}`}>
       {/* Inside the Run viewer's frame the page shows alone (no top bar, nav or back link).
           Set before first paint so the chrome never flashes. */}
-      <script dangerouslySetInnerHTML={{ __html: "if(window.self!==window.top)document.documentElement.dataset.framed='1';" + CALM_RESTORE + RAIL_RESTORE }} />
+      <script dangerouslySetInnerHTML={{ __html: "if(window.self!==window.top)document.documentElement.dataset.framed='1';" + CALM_RESTORE + RAIL_RESTORE + INK_ONCE }} />
       <UpdateBanner />
       <header className="sticky top-0 z-10 flex print:hidden [html[data-framed]_&]:hidden items-center gap-3 border-b border-border bg-surface px-3 py-2 sm:gap-4 sm:px-4">
         {/* Back (the previous screen, browser style) and Up (one level up the path) sit side by
@@ -159,7 +159,7 @@ export function ShellFrame({
                       href={item.href!}
                       aria-current={item.key === area ? (sub ? "true" : "page") : undefined}
                       title={item.needsCampaign ? "Pick a campaign first" : item.label}
-                      className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "bg-accent-soft font-semibold text-text sm:shadow-[inset_3px_0_0_var(--accent)]" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
+                      className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "bg-accent-soft font-semibold text-text" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
                     >
                       <NavIcon area={item.key} className={`size-[18px] ${item.key === area ? "text-accent" : ""}`} />
                       <span className="[html[data-rail=icons]_&]:sm:sr-only">{item.label}</span>

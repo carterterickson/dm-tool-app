@@ -7,7 +7,7 @@ import { StatBlock } from "@/features/compendium/stat-block";
 import { CompendiumEntryView } from "@/features/compendium/entry-cards";
 import { EMBED_KIND, KIND_LABEL, type ShownEntry } from "@/features/compendium/entry";
 import { buttonQuiet } from "@/components/ui/styles";
-import { Markdown, MentionLink, type EmbedKind, type Resolver } from "@/lib/markdown";
+import { Markdown, MentionLink, plainText, renderInline, type EmbedKind, type Resolver } from "@/lib/markdown";
 import { TypeBadge } from "./mention-textarea";
 import { EntityTile, ToneGlyph, toneArtStyle, typeTone } from "./type-tone";
 import { parseClock, typeDef } from "./registry";
@@ -156,7 +156,8 @@ export function EntityView({
         return c ? <ProgressClock {...c} /> : <span>{v}</span>;
       }
       default:
-        return <span>{v}</span>;
+        // Short text can hold @-mentions and *emphasis* too; show them as links and styling, never as raw markup.
+        return <span>{renderInline(v, { resolve, resolveLib })}</span>;
     }
   };
   const openFields = def.fields.filter((f) => !f.dm && entity.fields[f.key]);
@@ -236,7 +237,7 @@ export function EntityView({
         </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{entity.name}</h1>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end">
             {banner && !portrait && addImage}
             <FavoriteButton worldId={worldId} item={{ id: entity.id, name: entity.name, type: entity.type }} />
             {/* The creature's stat block lives in the Library; its button sits up here (note on #234). */}
@@ -435,7 +436,7 @@ export function EntityView({
                   <Link href={href(b.id)} className="font-medium hover:underline">
                     {b.name}
                   </Link>
-                  {b.context && <p className={`text-sm ${b.dm_only ? "text-dm-only" : "text-muted"}`}>{b.dm_only && "DM: "}{b.context}</p>}
+                  {b.context && <p className={`text-sm ${b.dm_only ? "text-dm-only" : "text-muted"}`}>{b.dm_only && "DM: "}{plainText(b.context)}</p>}
                 </li>
               ))}
             </ul>
@@ -460,7 +461,7 @@ export function ProgressClock({ filled, total }: { filled: number; total: number
     <span className="inline-flex items-center gap-2">
       <svg viewBox="0 0 32 32" className="size-8" role="img" aria-label={`${filled} of ${total} segments filled`}>
         {Array.from({ length: total }, (_, i) => (
-          <path key={i} d={seg(i)} fill={i < filled ? "var(--accent)" : "var(--surface-2)"} stroke="var(--border)" strokeWidth="1" />
+          <path key={i} d={seg(i)} fill={i < filled ? `var(--heat-${filled / total < 0.34 ? 1 : filled / total < 0.67 ? 2 : 3})` : "var(--surface-2)"} stroke="var(--border)" strokeWidth="1" />
         ))}
       </svg>
       <span className="font-mono text-sm">

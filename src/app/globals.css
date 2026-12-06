@@ -23,12 +23,12 @@
 :root {
   /* Surfaces and text */
   /* Codex look (Carter, Dec 3): warmer vellum surfaces, gold ink for titles. */
-  --bg: #f6f1e6; /* page background, vellum */
-  --surface: #fffdf7; /* cards, panes, inputs */
+  --bg: #f1eadb; /* page background, vellum (a step deeper so cards lift, Dec 6) */
+  --surface: #fffef9; /* cards, panes, inputs */
   --surface-2: #efe8d9; /* sunken areas: search field, HP bar track */
   --text: #241a12;
   --text-muted: #66563f;
-  --border: #e4d7bf;
+  --border: #e0d2b8;
   --gold: #a87412; /* ink rule under page titles, empty-state ring; decoration only */
 
   /* Brand */
@@ -44,7 +44,7 @@
   --dm-only-line: #e6cf9c;
   --pc: #2f5e8a; /* party tokens */
   --foe: #a12d22; /* enemy tokens */
-  --good: #3a7d44; /* HP over half */
+  --good: #2f6f3a; /* HP over half (4.5:1+ on the page) */
   --warn: #875409; /* HP a quarter to half, conditions (5:1 on the page, AA) */
   --bad: #b3332a; /* HP under a quarter */
 
@@ -66,6 +66,13 @@
   --tv-foe: #e3907f;
 
   /* Shape */
+  /* Cards lift off the page a little (offset + soft blur, never a halo). */
+  --shadow-card: 0 1px 2px rgb(60 40 10 / 0.07), 0 6px 16px -6px rgb(60 40 10 / 0.12);
+  /* Heat: clocks go gold, ember, oxblood as they fill. */
+  --heat-1: #b98a1c;
+  --heat-2: #c8641e;
+  --heat-3: #8e2f24;
+
   --radius: 6px;
   --radius-lg: 8px;
   --radius-pill: 999px;
@@ -73,12 +80,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #17130e;
-    --surface: #211b14;
+    --bg: #15110c;
+    --surface: #221c15;
     --surface-2: #2a231a;
     --text: #f0e6d2;
     --text-muted: #b5a58b;
-    --border: #3a3023;
+    --border: #3d3225;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 18px -8px rgb(0 0 0 / 0.55);
+    --heat-1: #e0b05a;
+    --heat-2: #e8894a;
+    --heat-3: #e2604f;
     --gold: #e6bd5c;
     --accent: #7cc1a9;
     --accent-text: #0e1f19;
@@ -93,13 +104,6 @@
     --good: #86c98f;
     --warn: #e0b05a;
     --bad: #ef8a7a;
-  --type-people: #c9a5ea; --type-people-soft: #2c2236;
-  --type-place: #8fc3e0; --type-place-soft: #1a2a33;
-  --type-group: #e7b07a; --type-group-soft: #33261a;
-  --type-thing: #ddc773; --type-thing-soft: #2e2915;
-  --type-monster: #ef9a8b; --type-monster-soft: #361d19;
-  --type-divine: #8fd1c8; --type-divine-soft: #17302d;
-  --type-story: #ab9f8c; --type-story-soft: #2a241d;
     --type-people: #c9a5ea; --type-people-soft: #2c2236;
     --type-place: #8fc3e0; --type-place-soft: #1a2a33;
     --type-group: #e7b07a; --type-group-soft: #33261a;
@@ -112,12 +116,23 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #17130e;
-  --surface: #211b14;
+  --bg: #15110c;
+  --surface: #221c15;
   --surface-2: #2a231a;
   --text: #f0e6d2;
   --text-muted: #b5a58b;
-  --border: #3a3023;
+  --border: #3d3225;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 18px -8px rgb(0 0 0 / 0.55);
+  --heat-1: #e0b05a;
+  --heat-2: #e8894a;
+  --heat-3: #e2604f;
+  --type-people: #c9a5ea; --type-people-soft: #2c2236;
+  --type-place: #8fc3e0; --type-place-soft: #1a2a33;
+  --type-group: #e7b07a; --type-group-soft: #33261a;
+  --type-thing: #ddc773; --type-thing-soft: #2e2915;
+  --type-monster: #ef9a8b; --type-monster-soft: #361d19;
+  --type-divine: #8fd1c8; --type-divine-soft: #17302d;
+  --type-story: #ab9f8c; --type-story-soft: #2a241d;
   --gold: #e6bd5c;
   --accent: #7cc1a9;
   --accent-text: #0e1f19;
@@ -431,6 +446,9 @@ h3 {
   background-position: left bottom;
   background-size: 2.75rem 2px;
   padding-bottom: 0.4rem;
+}
+/* The rule draws itself once per visit (html[data-ink] is set by layout.tsx on the first page only). */
+html[data-ink] #main-content h1 {
   animation: ink-draw 700ms 120ms cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 @keyframes ink-draw {
@@ -485,7 +503,7 @@ html[data-calm] *::after {
 
 /* Lore hero banner: the portrait fades into the page under the name card. */
 .hero-fade {
-  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), transparent 22%);
 }
 
 /* TV living scenes (personality pass #55): slow pan and weather over pictures and title cards. */
@@ -580,3 +598,86 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   background-repeat: no-repeat;
   padding-right: 2rem;
 }
+
+/* ---------- Design audit picks (Carter, Dec 6): frame, lift, serif voice, heat ---------- */
+
+/* 1. The frame: the laptop sidebar is a verdigris rail. It re-points the shared tokens for itself,
+   so every utility inside it (bg-surface, text-muted, border-border, bg-accent-soft) follows. */
+.rail {
+  --surface: #1f4d42;
+  --surface-2: #2a5e51;
+  --text: #f4efe2;
+  --text-muted: #b9d0c6;
+  --border: #346a5c;
+  --accent: #ecc96f;
+  --accent-soft: #2f6a5b;
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rail {
+    --surface: #12302a;
+    --surface-2: #1b4037;
+    --text: #efe6d2;
+    --text-muted: #a3bdb2;
+    --border: #234b41;
+    --accent: #e6bd5c;
+    --accent-soft: #1f4a40;
+  }
+}
+:root[data-theme="dark"] .rail {
+  --surface: #12302a;
+  --surface-2: #1b4037;
+  --text: #efe6d2;
+  --text-muted: #a3bdb2;
+  --border: #234b41;
+  --accent: #e6bd5c;
+  --accent-soft: #1f4a40;
+}
+
+/* 5. Lift: page-level panels and cards get the card shadow. Inputs and buttons (rounded-md) do not. */
+#main-content [class~="rounded-xl"][class~="bg-surface"],
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+@media print {
+  #main-content [class~="rounded-xl"][class~="bg-surface"], .shadow-card { box-shadow: none; }
+}
+
+/* 3. The book serif: bigger page titles, serif card titles, serif story text. Controls stay sans. */
+#main-content h1:where(.text-2xl, .text-3xl) {
+  font-size: 2rem;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+@media (min-width: 64rem) {
+  #main-content h1:where(.text-2xl, .text-3xl) { font-size: 2.6rem; }
+}
+@layer components {
+  #main-content h3:where(:not(.eyebrow)) {
+    font-family: var(--font-literata), Georgia, "Times New Roman", serif;
+    letter-spacing: -0.005em;
+  }
+  #main-content h3:where(:not(.eyebrow):not([class*="text-"])) { font-size: 1.125rem; }
+  .story,
+  .prose-lite,
+  #main-content blockquote {
+    font-family: var(--font-literata), Georgia, "Times New Roman", serif;
+    line-height: 1.6;
+  }
+}
+
+.prose-lite h5 { font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif; }
+
+/* 6. Campaign banner: the title sits on the world's main map, under a dark scrim, in both themes. */
+.cover-banner { --text: #fffaf0; --text-muted: #eadfca; --gold: #e6bd5c; color: var(--text); }
+.cover-scrim { background: linear-gradient(to top, rgb(20 14 8 / 0.86), rgb(20 14 8 / 0.5) 45%, rgb(20 14 8 / 0.12) 80%); }
+
+/* 4. Heat. */
+.heat-1 { background: var(--heat-1); }
+.heat-2 { background: var(--heat-2); }
+.heat-3 { background: var(--heat-3); }
+.row-hot { background: linear-gradient(90deg, color-mix(in srgb, var(--bad) 10%, transparent), transparent 70%); }
+
+/* Browser surfaces follow the palette. */
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+:root { caret-color: var(--accent); }

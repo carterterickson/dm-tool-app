@@ -71,7 +71,7 @@ export function HandoutsView({ handouts }: { handouts: HandoutView[] }) {
             {h.kind === "image" && h.thumbUrl ? (
               <a href={h.url ?? h.thumbUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md bg-surface-2">
                 {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs */}
-                <img src={h.thumbUrl} alt={h.name} className="aspect-[4/3] w-full object-cover" />
+                <img loading="lazy" decoding="async" src={h.thumbUrl} alt={h.name} className="aspect-[4/3] w-full object-cover" />
               </a>
             ) : (
               h.url && (

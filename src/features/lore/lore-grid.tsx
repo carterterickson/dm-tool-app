@@ -60,6 +60,9 @@ function useView(): [View, (v: View) => void] {
   return [view, set];
 }
 
+/** A band in the entry's type color across the top of its card, so a shelf scans by type. */
+const edge = (type: string) => ({ borderTopWidth: 3, borderTopColor: toneStyle(type).color });
+
 /** The lore cards or table, with a Select mode for bulk tag, visibility and archive (T-01.01.07). */
 /** Card or gallery art: the entry's portrait if it has one, else its type pattern. Morphs into the page banner on open. */
 function Art({ id, type, name, src, gallery }: { id: string; type: string; name: string; src?: string; gallery?: boolean }) {
@@ -74,7 +77,7 @@ function Art({ id, type, name, src, gallery }: { id: string; type: string; name:
           <EntityTile type={type} name={name} size="lg" className="rounded-none" />
         </span>
       ) : (
-        <EntityTile type={type} name={name} size="card" />
+        <EntityTile type={type} name={name} size="card" className="sm:!h-14" />
       )}
     </span>
   );
@@ -190,7 +193,12 @@ export function LoreGrid({ worldId, rows: initial, preview = false, portraits = 
                   )}
                   <td className="w-full max-w-0 px-3 py-2 sm:w-auto sm:max-w-none">
                     <span className="flex min-w-0 items-center gap-3">
-                      <EntityTile type={r.type} name={r.name} size="sm" />
+                      {portraits[r.id] ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- signed storage URL
+                        <img src={portraits[r.id]} alt="" loading="lazy" width={32} height={32} className="size-8 shrink-0 rounded-md object-cover object-[center_25%]" />
+                      ) : (
+                        <EntityTile type={r.type} name={r.name} size="sm" />
+                      )}
                       <span className="flex min-w-0 flex-col">
                         {selecting ? (
                           <span className="truncate font-semibold">{r.name}</span>
@@ -272,7 +280,7 @@ export function LoreGrid({ worldId, rows: initial, preview = false, portraits = 
                     {r.status && !["alive", "intact", "active", "open"].includes(r.status) && <span className="text-xs text-muted">· {r.status}</span>}
                   </span>
                   <span className="font-semibold">{r.name}</span>
-                  {r.summary && <span className="line-clamp-2 text-sm text-muted">{r.summary}</span>}
+                  {r.summary && <span className="story line-clamp-2 text-sm text-muted">{r.summary}</span>}
                   {r.tags.length > 0 && (
                     <span className="flex flex-wrap gap-1">
                       {r.tags.slice(0, 4).map((t) => (
@@ -289,9 +297,9 @@ export function LoreGrid({ worldId, rows: initial, preview = false, portraits = 
             return (
               <li key={r.id}>
                 {selecting ? (
-                  <label className={`${card} cursor-pointer`}>{body}</label>
+                  <label className={`${card} cursor-pointer`} style={edge(r.type)}>{body}</label>
                 ) : (
-                  <Link href={`${base}/${r.id}`} className={card}>
+                  <Link href={`${base}/${r.id}`} className={card} style={edge(r.type)}>
                     {body}
                   </Link>
                 )}

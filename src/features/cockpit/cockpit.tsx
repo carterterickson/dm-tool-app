@@ -199,7 +199,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   );
   const quickNote = <QuickNote api={api} sessionId={session.id} worldId={worldId} index={index} onEvent={addEvent} />;
   // Sidebar cards: the note box first, then everything about time in one place.
-  const railCard = "flex flex-col gap-3 rounded-xl border border-border border-l-4 border-l-accent bg-surface-2 p-4 shadow-sm";
+  const railCard = "flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4";
   // When the sidebar is tucked away the same card shrinks to the timer and its pause button,
   // so the timer keeps its state (note #248).
   const time = (

@@ -197,7 +197,7 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
               {pics.map((src, i) => (
                 <span key={i} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
-                  <img src={src} alt={`Attached screenshot ${i + 1}`} className="h-14 rounded border border-border" />
+                  <img loading="lazy" decoding="async" src={src} alt={`Attached screenshot ${i + 1}`} className="h-14 rounded border border-border" />
                   <button
                     type="button"
                     aria-label={`Remove screenshot ${i + 1}`}

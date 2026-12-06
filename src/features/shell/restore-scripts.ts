@@ -13,3 +13,6 @@ export const RAIL_KEY = "dmtool:rail";
 
 /** Pre-paint script: restores the collapsed rail so the layout doesn't jump. */
 export const RAIL_RESTORE = `try{if(localStorage.getItem("${RAIL_KEY}")==="icons")document.documentElement.dataset.rail="icons"}catch(e){}`;
+
+/** Pre-paint script: the gold rule under the page title draws itself once per visit, on the first page only. */
+export const INK_ONCE = `try{if(!sessionStorage.getItem("dmtool:ink")){sessionStorage.setItem("dmtool:ink","1");document.documentElement.dataset.ink="1";setTimeout(function(){delete document.documentElement.dataset.ink},2500)}}catch(e){}`;

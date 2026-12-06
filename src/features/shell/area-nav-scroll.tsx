@@ -19,7 +19,7 @@ export function AreaNavScroll({ area, children }: { area?: string; children: Rea
     <nav
       ref={ref}
       aria-label="Areas"
-      className="hidden gap-1 overflow-x-auto sm:flex print:hidden border-b border-border bg-surface py-1.5 pr-8 pl-2 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] sm:w-48 sm:shrink-0 [html[data-rail=icons]_&]:sm:w-14 [html[data-rail=icons]_&]:sm:px-1.5 sm:flex-col sm:gap-0.5 sm:border-r sm:border-b-0 sm:px-2 sm:py-3 sm:[mask-image:none]"
+      className="rail hidden gap-1 overflow-x-auto sm:flex print:hidden border-b border-border bg-surface py-1.5 pr-8 pl-2 [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] [scrollbar-width:none] sm:w-48 sm:shrink-0 [html[data-rail=icons]_&]:sm:w-14 [html[data-rail=icons]_&]:sm:px-1.5 sm:flex-col sm:gap-0.5 sm:border-r sm:border-b-0 sm:px-2 sm:py-3 sm:[mask-image:none]"
     >
       {children}
     </nav>

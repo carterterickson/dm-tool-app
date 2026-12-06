@@ -10,12 +10,15 @@ import { clockSlices, clockView } from "./living";
 type Ctx = { worldId: string; campaignId: string };
 
 /** Progress clock as an SVG pie (T-07.02.02). Reusable anywhere. */
+/** Clock heat (design audit pick 4): gold while far off, ember past a third, oxblood past two thirds. */
+export const heatVar = (filled: number, segments: number) => `var(--heat-${!segments || filled / segments < 0.34 ? 1 : filled / segments < 0.67 ? 2 : 3})`;
+
 export function ClockPie({ segments, filled, size = 40, label }: { segments: number; filled: number; size?: number; label: string }) {
   const r = 20;
   return (
     <svg viewBox={`-1 -1 ${2 * r + 2} ${2 * r + 2}`} width={size} height={size} role="img" aria-label={`${label}: ${filled} of ${segments}`} className="shrink-0">
       {clockSlices(segments, r).map((d, i) => (
-        <path key={i} d={d} className={i < filled ? "fill-accent stroke-surface" : "fill-surface-2 stroke-border"} strokeWidth={1} />
+        <path key={i} d={d} className={i < filled ? "stroke-surface" : "fill-surface-2 stroke-border"} style={i < filled ? { fill: heatVar(filled, segments) } : undefined} strokeWidth={1} />
       ))}
     </svg>
   );

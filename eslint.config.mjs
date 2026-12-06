@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Copied OCR engine files (scripts/copy-ocr-assets.mjs).
     "public/ocr/**",
+    // Third-party design skill (github.com/pbakaus/impeccable).
+    ".claude/**",
   ]),
 ]);
 

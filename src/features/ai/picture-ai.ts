@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { requireUser } from "@/features/worlds/data";
+import { defaultWorldId, requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
-import { budgetState, dayStart, PICTURE_COST_USD, PICTURE_SHAPES, pictureBody, pictureFromReply, PICTURES_PER_DAY, type PictureShape } from "./config";
+import { aiPictureName, budgetState, dayStart, jpegSize, PICTURE_COST_USD, PICTURE_SHAPES, pictureBody, pictureFromReply, PICTURES_PER_DAY, type PictureShape } from "./config";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
 // Cloudflare Workers AI, FLUX.1 schnell, inside Cloudflare's free daily allowance). Server only: the
@@ -46,10 +46,17 @@ export async function pictureAiReady(): Promise<Ready> {
 
 const subject = z.string().trim().min(2).max(300);
 
-/** One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), framed as `shape`, as a JPEG data URL. */
-export async function makePicture(raw: string, shape: PictureShape = "portrait"): Promise<{ ok: true; dataUrl: string; left: number } | { ok: false; error: string }> {
+type Made = { ok: true; dataUrl: string; left: number; assetId: string | null; savedTo: string | null } | { ok: false; error: string };
+
+/**
+ * One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), framed as `shape`.
+ * It is saved to Assets on the server before the reply (Carter, Dec 6: a refresh must never waste one
+ * of the 25 a day): in `worldId` when given, else the world opened last, else the first world you run.
+ */
+export async function makePicture(raw: string, shape: PictureShape = "portrait", worldId?: string): Promise<Made> {
   const s = subject.safeParse(raw);
   if (!s.success) return { ok: false, error: "Describe the picture in a few words first." };
+  const kind: PictureShape = typeof shape === "string" && Object.hasOwn(PICTURE_SHAPES, shape) ? shape : "portrait";
   const ready = await pictureAiReady();
   if (!ready.ready) return { ok: false, error: ready.why };
   const cf = cloudflare()!;
@@ -58,7 +65,7 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait")
     const res = await fetch(cf.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(pictureBody(s.data, typeof shape === "string" && Object.hasOwn(PICTURE_SHAPES, shape) ? shape : "portrait")),
+      body: JSON.stringify(pictureBody(s.data, kind)),
       signal: AbortSignal.timeout(60_000),
     });
     body = await res.json().catch(() => null);
@@ -75,5 +82,78 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait")
   if (!img) return { ok: false, error: "Couldn't make a picture. Try different words." };
   const { supabase } = await requireUser();
   await supabase.from("ai_usage").insert({ feature: "picture", model: MODEL.slice(0, 80), input_tokens: 0, output_tokens: 0, cost_usd: PICTURE_COST_USD });
-  return { ok: true, dataUrl: `data:image/jpeg;base64,${img}`, left: ready.left - 1 };
+  const saved = await saveToAssets(img, s.data, kind, worldId).catch((e) => {
+    console.error("[picture-ai] save", e instanceof Error ? e.message : e);
+    return null;
+  });
+  return { ok: true, dataUrl: `data:image/jpeg;base64,${img}`, left: ready.left - 1, assetId: saved?.id ?? null, savedTo: saved?.world ?? null };
+}
+
+const worldUuid = z.uuid();
+
+/** The world an AI picture goes to: the one asked for, the one opened last, or the first one you run. Only worlds you DM (Assets is DM-only). */
+async function targetWorld(worldId?: string): Promise<{ id: string; name: string } | null> {
+  const { supabase, user } = await requireUser();
+  const [{ data: owned }, { data: codm }] = await Promise.all([
+    supabase.from("worlds").select("id, name, archived_at, created_at").eq("owner_id", user.id).order("created_at"),
+    supabase.from("campaign_members").select("campaigns(world_id)").eq("user_id", user.id).in("role", ["owner", "co_dm"]),
+  ]);
+  const ids = new Set((owned ?? []).map((w) => w.id));
+  const extra = [...new Set((codm ?? []).flatMap((m) => (m.campaigns?.world_id ? [m.campaigns.world_id] : [])))].filter((id) => !ids.has(id));
+  const { data: shared } = extra.length ? await supabase.from("worlds").select("id, name, archived_at, created_at").in("id", extra).order("created_at") : { data: [] };
+  const mine = [...(owned ?? []), ...(shared ?? [])];
+  const wanted = worldUuid.safeParse(worldId).success ? worldId! : await defaultWorldId();
+  const pick = mine.find((w) => w.id === wanted) ?? mine.find((w) => !w.archived_at) ?? null;
+  return pick ? { id: pick.id, name: pick.name } : null;
+}
+
+/** Puts the JPEG in the world's Assets (Storage + row), tagged "ai" and its shape. Storage RLS: DMs only. */
+async function saveToAssets(base64: string, words: string, shape: PictureShape, worldId?: string): Promise<{ id: string; world: string } | null> {
+  const world = await targetWorld(worldId);
+  if (!world) return null;
+  const { supabase } = await requireUser();
+  const bytes = Buffer.from(base64, "base64");
+  const size = jpegSize(bytes);
+  const id = crypto.randomUUID();
+  const path = `${world.id}/${id}.jpg`;
+  const up = await supabase.storage.from("assets").upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+  if (up.error) throw new Error(up.error.message);
+  const { error } = await supabase.from("assets").insert({
+    id,
+    world_id: world.id,
+    kind: "image",
+    name: aiPictureName(words),
+    path,
+    thumb_path: null,
+    mime: "image/jpeg",
+    bytes: bytes.length,
+    width: size?.width ?? null,
+    height: size?.height ?? null,
+    tags: ["ai", shape === "body" ? "full body" : shape === "scene" ? "scene" : "portrait"],
+    source: `AI picture (Cloudflare FLUX): ${words}`.slice(0, 500),
+  });
+  if (error) {
+    await supabase.storage.from("assets").remove([path]);
+    throw new Error(error.message);
+  }
+  return { id, world: world.name };
+}
+
+/** The last AI pictures you made (newest first), in `worldId` or in every world you run, with short-lived links. */
+export async function recentAiPictures(worldId?: string, limit = 8): Promise<{ id: string; name: string; url: string; shape: PictureShape }[]> {
+  try {
+    const { supabase } = await requireUser();
+    let q = supabase.from("assets").select("id, name, path, tags").contains("tags", ["ai"]).order("created_at", { ascending: false }).limit(Math.min(limit, 24));
+    if (worldUuid.safeParse(worldId).success) q = q.eq("world_id", worldId!);
+    const { data } = await q;
+    if (!data?.length) return [];
+    const signed = await supabase.storage.from("assets").createSignedUrls(data.map((a) => a.path), 3600);
+    return data.flatMap((a, i) => {
+      const url = signed.data?.[i]?.signedUrl;
+      const shape: PictureShape = a.tags.includes("scene") ? "scene" : a.tags.includes("full body") ? "body" : "portrait";
+      return url ? [{ id: a.id, name: a.name, url, shape }] : [];
+    });
+  } catch {
+    return [];
+  }
 }

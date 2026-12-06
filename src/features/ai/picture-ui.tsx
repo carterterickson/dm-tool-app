@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { button, buttonQuiet, input, label } from "@/components/ui/styles";
-import { setPortrait } from "@/features/assets/actions";
+import { deleteAsset, setPortrait, updateAsset } from "@/features/assets/actions";
 import { liveAssetsApi } from "@/features/assets/live-api";
 import { PICTURE_SHAPES, type PictureShape } from "./config";
-import { makePicture } from "./picture-ai";
+import { makePicture, recentAiPictures } from "./picture-ai";
 
 const chip = buttonQuiet.replace("px-4", "px-3");
 
@@ -38,23 +38,60 @@ async function toFile(dataUrl: string, shape: PictureShape, name: string): Promi
   return new File([out], `${name}.jpg`, { type: "image/jpeg" });
 }
 
-/** "Make a picture" on a lore page: describe it, pick a shape, see it, then use it as the page's banner. */
-export function LoreAiPicture({ worldId, entityId, name, defaultSubject, defaultShape, hasPicture }: { worldId: string; entityId: string; name: string; defaultSubject: string; defaultShape: PictureShape; hasPicture: boolean }) {
+export type Earlier = { id: string; name: string; url: string; shape: PictureShape };
+
+/** "Made earlier": your last AI pictures (saved to Assets as soon as they're made), one click to use again. */
+export function EarlierPictures({ list, onPick, selected }: { list: Earlier[]; onPick: (p: Earlier) => void; selected?: string | null }) {
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-medium text-muted">Made earlier (saved in Assets)</span>
+      <ul aria-label="AI pictures made earlier" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+        {list.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => onPick(p)} aria-pressed={selected === p.id} title={p.name} aria-label={`Use ${p.name}`} className={`block w-full overflow-hidden rounded-md border hover:border-accent ${selected === p.id ? "border-accent ring-2 ring-accent" : "border-border"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a signed Storage link or a fresh data URL */}
+              <img src={p.url} alt="" className="aspect-square w-full object-cover" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * "Make a picture" on a lore page: describe it, pick a shape, see it, then use it as the page's banner.
+ * When no new picture can be made (`canMake` false: daily limit, AI off), it still offers the saved ones.
+ */
+export function LoreAiPicture({ worldId, entityId, name, defaultSubject, defaultShape, hasPicture, canMake = true, why = "" }: { worldId: string; entityId: string; name: string; defaultSubject: string; defaultShape: PictureShape; hasPicture: boolean; canMake?: boolean; why?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [subject, setSubject] = useState(defaultSubject);
   const [shape, setShape] = useState<PictureShape>(defaultShape);
-  const [made, setMade] = useState<{ url: string; shape: PictureShape } | null>(null);
+  const [made, setMade] = useState<{ url: string; shape: PictureShape; assetId: string | null; fresh: boolean } | null>(null);
+  const [earlier, setEarlier] = useState<Earlier[]>([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    recentAiPictures(worldId, 6).then((l) => live && setEarlier(l));
+    return () => {
+      live = false;
+    };
+  }, [open, worldId]);
   const [left, setLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState<"" | "make" | "save">("");
   const [msg, setMsg] = useState("");
   const make = async () => {
     setBusy("make");
     setMsg("");
-    const r = await makePicture(subject, shape);
+    const r = await makePicture(subject, shape, worldId);
     if (r.ok) {
-      setMade({ url: r.dataUrl, shape });
+      setMade({ url: r.dataUrl, shape, assetId: r.assetId, fresh: true });
       setLeft(r.left);
+      if (r.assetId) setEarlier((l) => [{ id: r.assetId!, name: subject, url: r.dataUrl, shape }, ...l].slice(0, 6));
+      else setMsg("Made, but it couldn't be saved to Assets. Use it now or it's lost on refresh.");
     } else setMsg(r.error);
     setBusy("");
   };
@@ -63,9 +100,17 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
     setBusy("save");
     setMsg("");
     try {
-      const file = await toFile(made.url, made.shape, `${name} (AI)`.replace(/[^\w ()-]+/g, "").slice(0, 80));
-      const row = await liveAssetsApi.upload({ worldId, file, asMap: false });
-      await setPortrait({ assetId: row.id, entityId });
+      let assetId = made.assetId;
+      // A wide scene becomes its middle 16:9 band (what the preview shows), so the banner frames it the same way.
+      if (!assetId || made.shape === "scene") {
+        const file = await toFile(made.url, made.shape, `${name} (AI)`.replace(/[^\w ()-]+/g, "").slice(0, 80));
+        const original = made.fresh ? made.assetId : null;
+        assetId = (await liveAssetsApi.upload({ worldId, file, asMap: false })).id;
+        await updateAsset(assetId, { name: `${name} (AI)`.slice(0, 200), tags: ["ai", made.shape === "scene" ? "scene" : made.shape === "body" ? "full body" : "portrait"] });
+        // The uncropped copy saved a moment ago is replaced by the cropped one; older saved pictures stay.
+        if (original) await deleteAsset(original).catch(() => undefined);
+      }
+      await setPortrait({ assetId, entityId });
       dialog.current?.close();
       setMade(null);
       router.refresh();
@@ -76,24 +121,34 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
   };
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={`${buttonQuiet} min-h-9 gap-1.5 shadow-sm`}>
-        <span aria-hidden="true">✦</span> {hasPicture ? "New AI picture" : "Make a picture"}
+      <button type="button" onClick={() => {
+          setOpen(true);
+          dialog.current?.showModal();
+        }} className={`${buttonQuiet} min-h-9 gap-1.5 shadow-sm`}>
+        <span aria-hidden="true">✦</span> {!canMake ? "AI pictures" : hasPicture ? "New AI picture" : "Make a picture"}
       </button>
-      <dialog ref={dialog} aria-labelledby={`ai-pic-${entityId}`} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/50">
+      <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={`ai-pic-${entityId}`} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/50">
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           <h2 id={`ai-pic-${entityId}`} className="text-lg font-semibold">
-            Make a picture of {name}
+            {canMake ? `Make a picture of ${name}` : `AI pictures for ${name}`}
           </h2>
-          <label className={label}>
-            Describe it
-            <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={300} className={input} />
-          </label>
-          <div className="flex flex-col gap-1 text-sm font-medium">
-            Shape
-            <ShapePicker value={shape} onChange={setShape} />
-          </div>
+          {canMake ? (
+            <>
+              <label className={label}>
+                Describe it
+                <input type="text" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={300} className={input} />
+              </label>
+              <div className="flex flex-col gap-1 text-sm font-medium">
+                Shape
+                <ShapePicker value={shape} onChange={setShape} />
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted">{why} You can still use a picture you made before.</p>
+          )}
+          <EarlierPictures list={earlier} selected={made?.assetId} onPick={(p) => setMade({ url: p.url, shape: p.shape, assetId: p.id, fresh: false })} />
           {made && (
-            // eslint-disable-next-line @next/next/no-img-element -- a fresh data URL from the picture model
+            // eslint-disable-next-line @next/next/no-img-element -- a fresh data URL or a signed Storage link
             <img src={made.url} alt={`AI picture of ${name}`} className={`w-full rounded-lg border border-border object-cover ${made.shape === "scene" ? "aspect-video" : "aspect-square"}`} />
           )}
           {msg && <p role="alert" className="text-sm text-bad">{msg}</p>}
@@ -103,21 +158,25 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
                 <button type="button" onClick={use} disabled={!!busy} className={button}>
                   {busy === "save" ? "Saving…" : "Use as banner"}
                 </button>
-                <button type="button" onClick={make} disabled={!!busy || subject.trim().length < 2} className={buttonQuiet}>
-                  {busy === "make" ? "Painting…" : "Try again"}
-                </button>
+                {canMake && (
+                  <button type="button" onClick={make} disabled={!!busy || subject.trim().length < 2} className={buttonQuiet}>
+                    {busy === "make" ? "Painting…" : "Make another"}
+                  </button>
+                )}
               </>
             ) : (
+              canMake && (
               <button type="button" onClick={make} disabled={!!busy || subject.trim().length < 2} className={button}>
                 {busy === "make" ? "Painting… about 10 seconds" : "Make a picture"}
               </button>
+              )
             )}
             <button type="button" onClick={() => dialog.current?.close()} className={buttonQuiet}>
               Cancel
             </button>
             {left !== null && <span className="text-xs text-muted">{left} left today · free</span>}
           </div>
-          <p className="text-xs text-muted">Made by Cloudflare&apos;s FLUX model. Only the words above are sent. It is saved to Assets and linked to this page.</p>
+          {canMake && <p className="text-xs text-muted">Made by Cloudflare&apos;s FLUX model. Only the words above are sent. Every picture is saved to Assets the moment it&apos;s made, so a refresh never loses one.</p>}
         </div>
       </dialog>
     </>

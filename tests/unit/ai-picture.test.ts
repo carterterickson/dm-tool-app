@@ -40,3 +40,22 @@ describe("AI pictures", () => {
     expect(dayStart(new Date("2026-12-06T21:30:00Z"))).toBe("2026-12-06T00:00:00.000Z");
   });
 });
+
+describe("auto-saved AI pictures", () => {
+  it("reads a JPEG's size from its frame header", async () => {
+    const { jpegSize } = await import("@/features/ai/config");
+    // SOI, APP0 (len 16), SOF0 with height 768, width 1024.
+    const app0 = [0xff, 0xe0, 0x00, 0x10, ...new Array(14).fill(0)];
+    const sof = [0xff, 0xc0, 0x00, 0x11, 0x08, 0x03, 0x00, 0x04, 0x00, 0x03];
+    expect(jpegSize(new Uint8Array([0xff, 0xd8, ...app0, ...sof, 0, 0, 0, 0]))).toEqual({ width: 1024, height: 768 });
+    expect(jpegSize(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBeNull();
+  });
+
+  it("names the asset after the words asked for", async () => {
+    const { aiPictureName } = await import("@/features/ai/config");
+    expect(aiPictureName("swamp hag")).toBe("Swamp hag (AI)");
+    const long = aiPictureName("an old dwarf blacksmith with a burned beard standing in a smoky forge at night with sparks");
+    expect(long.endsWith("… (AI)")).toBe(true);
+    expect(long.length).toBeLessThan(70);
+  });
+});

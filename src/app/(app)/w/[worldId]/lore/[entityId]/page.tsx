@@ -1,6 +1,6 @@
 import { BackLink } from "@/components/ui/back-link";
 import { defaultShape } from "@/features/ai/config";
-import { pictureAiReady } from "@/features/ai/picture-ai";
+import { pictureAiReady, recentAiPictures } from "@/features/ai/picture-ai";
 import { LoreAiPicture } from "@/features/ai/picture-ui";
 import { typeDef } from "@/features/lore/registry";
 import type { Metadata } from "next";
@@ -43,6 +43,8 @@ async function Entity({ params }: Props) {
   const { worldId, entityId } = await params;
   const [data, index, tl, portrait, ai, pictures] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm"), pictureAiReady()]);
   if (!data || data.entity.world_id !== worldId) notFound();
+  // Saved AI pictures stay usable when no new ones can be made (daily limit, AI off).
+  const savedPictures = !pictures.ready && (await recentAiPictures(worldId, 1)).length > 0;
   const fields = (data.entity.fields ?? {}) as Record<string, string>;
   // Library entries this page embeds or mentions (T-12.10). Every field's text counts too.
   const texts = [data.open.md ?? "", data.dm.md ?? "", ...Object.values(fields), ...Object.values(data.dm.fields ?? {})];
@@ -62,7 +64,7 @@ async function Entity({ params }: Props) {
           worldId={worldId}
           portrait={portrait}
           aiPicture={
-            pictures.ready ? (
+            pictures.ready || savedPictures ? (
               <LoreAiPicture
                 worldId={worldId}
                 entityId={entityId}
@@ -70,6 +72,8 @@ async function Entity({ params }: Props) {
                 defaultSubject={`${data.entity.name}, ${data.entity.summary?.trim() || typeDef(data.entity.type).label.toLowerCase()}`.slice(0, 300)}
                 defaultShape={defaultShape(data.entity.type)}
                 hasPicture={!!portrait}
+                canMake={pictures.ready}
+                why={pictures.ready ? "" : pictures.why}
               />
             ) : undefined
           }

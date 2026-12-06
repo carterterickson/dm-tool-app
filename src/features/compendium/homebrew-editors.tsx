@@ -38,8 +38,8 @@ import { entryToCopy } from "./homebrew-actions";
 import { homebrewIdeas } from "./homebrew-ai";
 import { randomFrom, randomName } from "./homebrew-random";
 import type { PictureShape } from "@/features/ai/config";
-import { makePicture, pictureAiReady } from "@/features/ai/picture-ai";
-import { ShapePicker } from "@/features/ai/picture-ui";
+import { makePicture, pictureAiReady, recentAiPictures } from "@/features/ai/picture-ai";
+import { EarlierPictures, ShapePicker, type Earlier } from "@/features/ai/picture-ui";
 import { searchPictures, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
@@ -249,14 +249,24 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
   const [busy, setBusy] = useState(false);
   const [shape, setShape] = useState<PictureShape>("portrait");
   const [msg, setMsg] = useState("");
+  const [earlier, setEarlier] = useState<Earlier[]>([]);
   useEffect(() => {
     let live = true;
     pictureAiReady().then((r) => live && setState(r.ready ? { ready: true, left: r.left } : { ready: false, left: 0 }));
+    recentAiPictures(undefined, 6).then((l) => live && setEarlier(l));
     return () => {
       live = false;
     };
   }, []);
-  if (!state?.ready) return null;
+  if (!state) return null;
+  // Saved pictures stay pickable even when no new ones can be made (daily limit, AI off).
+  if (!state.ready)
+    return earlier.length ? (
+      <section aria-label="Your AI pictures" className="flex flex-col gap-2 rounded-md border border-dashed border-border p-3">
+        <EarlierPictures list={earlier} onPick={(p) => onPick(p.url).then(() => setMsg(`Using ${p.name}.`))} />
+        {msg && <p role="status" className="text-sm">{msg}</p>}
+      </section>
+    ) : null;
   const words = (typed ?? subject).trim();
   const make = async () => {
     setBusy(true);
@@ -265,7 +275,8 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
     if (r.ok) {
       await onPick(r.dataUrl);
       setState({ ready: true, left: r.left });
-      setMsg(`Made with AI and put on it. ${r.left} left today.`);
+      if (r.assetId) setEarlier((l) => [{ id: r.assetId!, name: words, url: r.dataUrl, shape }, ...l].slice(0, 6));
+      setMsg(r.savedTo ? `Made with AI, put on it, and saved to Assets in ${r.savedTo}. ${r.left} left today.` : `Made with AI and put on it. ${r.left} left today.`);
     } else setMsg(r.error);
     setBusy(false);
   };
@@ -284,6 +295,7 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
         <span className="text-xs text-muted">{state.left} left today · free</span>
       </div>
       {msg && <p role="status" className="text-sm">{msg}</p>}
+      <EarlierPictures list={earlier} onPick={(p) => onPick(p.url).then(() => setMsg(`Using ${p.name}.`))} />
     </section>
   );
 }

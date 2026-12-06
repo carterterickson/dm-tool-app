@@ -120,3 +120,29 @@ export function pictureFromReply(body: unknown): string | null {
 export function dayStart(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }
+
+/** Width and height from a JPEG's frame header, or null if it isn't a JPEG we can read. */
+export function jpegSize(b: Uint8Array): { width: number; height: number } | null {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    const len = (b[i + 2] << 8) | b[i + 3];
+    // SOF0..SOF15 carry the size, except DHT (c4), JPG (c8) and DAC (cc).
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      const height = (b[i + 5] << 8) | b[i + 6];
+      const width = (b[i + 7] << 8) | b[i + 8];
+      return width && height ? { width, height } : null;
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+/** The Assets name of an AI picture: the first words of what was asked for, plus "(AI)". */
+export function aiPictureName(subject: string): string {
+  const s = subject.replace(/\s+/g, " ").trim();
+  const short = s.length > 60 ? `${s.slice(0, 60).replace(/[ ,.;:]+\S*$/, "")}…` : s;
+  return `${short.charAt(0).toUpperCase()}${short.slice(1)} (AI)`;
+}

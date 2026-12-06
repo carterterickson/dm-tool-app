@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
-import { budgetState, dayStart, PICTURE_COST_USD, pictureBody, pictureFromReply, PICTURES_PER_DAY } from "./config";
+import { budgetState, dayStart, PICTURE_COST_USD, PICTURE_SHAPES, pictureBody, pictureFromReply, PICTURES_PER_DAY, type PictureShape } from "./config";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
 // Cloudflare Workers AI, FLUX.1 schnell, inside Cloudflare's free daily allowance). Server only: the
@@ -46,8 +46,8 @@ export async function pictureAiReady(): Promise<Ready> {
 
 const subject = z.string().trim().min(2).max(300);
 
-/** One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), as a JPEG data URL. */
-export async function makePicture(raw: string): Promise<{ ok: true; dataUrl: string; left: number } | { ok: false; error: string }> {
+/** One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), framed as `shape`, as a JPEG data URL. */
+export async function makePicture(raw: string, shape: PictureShape = "portrait"): Promise<{ ok: true; dataUrl: string; left: number } | { ok: false; error: string }> {
   const s = subject.safeParse(raw);
   if (!s.success) return { ok: false, error: "Describe the picture in a few words first." };
   const ready = await pictureAiReady();
@@ -58,7 +58,7 @@ export async function makePicture(raw: string): Promise<{ ok: true; dataUrl: str
     const res = await fetch(cf.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(pictureBody(s.data)),
+      body: JSON.stringify(pictureBody(s.data, typeof shape === "string" && Object.hasOwn(PICTURE_SHAPES, shape) ? shape : "portrait")),
       signal: AbortSignal.timeout(60_000),
     });
     body = await res.json().catch(() => null);

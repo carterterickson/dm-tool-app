@@ -1,4 +1,7 @@
 import { BackLink } from "@/components/ui/back-link";
+import { defaultShape } from "@/features/ai/config";
+import { pictureAiReady } from "@/features/ai/picture-ai";
+import { LoreAiPicture } from "@/features/ai/picture-ui";
 import { typeDef } from "@/features/lore/registry";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -38,7 +41,7 @@ export default function EntityPage(props: Props) {
 
 async function Entity({ params }: Props) {
   const { worldId, entityId } = await params;
-  const [data, index, tl, portrait, ai] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm")]);
+  const [data, index, tl, portrait, ai, pictures] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm"), pictureAiReady()]);
   if (!data || data.entity.world_id !== worldId) notFound();
   const fields = (data.entity.fields ?? {}) as Record<string, string>;
   // Library entries this page embeds or mentions (T-12.10). Every field's text counts too.
@@ -58,6 +61,18 @@ async function Entity({ params }: Props) {
         <EntityView
           worldId={worldId}
           portrait={portrait}
+          aiPicture={
+            pictures.ready ? (
+              <LoreAiPicture
+                worldId={worldId}
+                entityId={entityId}
+                name={data.entity.name}
+                defaultSubject={`${data.entity.name}, ${data.entity.summary?.trim() || typeDef(data.entity.type).label.toLowerCase()}`.slice(0, 300)}
+                defaultShape={defaultShape(data.entity.type)}
+                hasPicture={!!portrait}
+              />
+            ) : undefined
+          }
           resolve={makeResolver(worldId, index)}
           entries={entries}
           resolveLib={libResolver([...mentioned.values()])}

@@ -80,15 +80,33 @@ export const PICTURES_PER_DAY = 25;
 /** What one 1024px FLUX schnell picture costs on Cloudflare Workers AI (4 tiles + 4 steps), in dollars. */
 export const PICTURE_COST_USD = 0.00064;
 
-/** The words sent to the picture model: the DM's subject in a painted fantasy-portrait style. */
-export function picturePrompt(subject: string): string {
+/** How the picture is framed: a head-and-shoulders portrait, a full-body figure, or a wide scene for banners. */
+export const PICTURE_SHAPES = { portrait: "Portrait", body: "Full body", scene: "Wide scene" } as const;
+export type PictureShape = keyof typeof PICTURE_SHAPES;
+
+const FRAMING: Record<PictureShape, string> = {
+  portrait: "close-up portrait (head and shoulders for a person or creature, the whole object for an item), plain dark teal background",
+  body: "full-body figure standing, whole body visible from head to feet, simple atmospheric background",
+  scene: "wide establishing shot of the whole scene, environment art, panoramic composition with the main subject in the middle band, no close-up faces",
+};
+
+/** The words sent to the picture model: the DM's subject in a painted fantasy style, framed as asked. */
+export function picturePrompt(subject: string, shape: PictureShape = "portrait"): string {
   const s = subject.replace(/\s+/g, " ").trim().slice(0, 300);
-  return `Painted fantasy illustration of ${s}, tabletop roleplaying game character art, detailed digital painting, dramatic lighting, head and shoulders portrait, plain dark teal background, no text, no border`;
+  const kind = shape === "scene" ? "tabletop roleplaying game environment art" : "tabletop roleplaying game character art";
+  return `Painted fantasy illustration of ${s}, ${kind}, detailed digital painting, dramatic lighting, ${FRAMING[shape]}, no text, no border`;
 }
 
 /** The request body for FLUX schnell. Cloudflare rejects fields it doesn't list (a "seed" got a 400 on Dec 6), so only these. */
-export function pictureBody(subject: string): { prompt: string; steps: number } {
-  return { prompt: picturePrompt(subject), steps: 4 };
+export function pictureBody(subject: string, shape: PictureShape = "portrait"): { prompt: string; steps: number } {
+  return { prompt: picturePrompt(subject, shape), steps: 4 };
+}
+
+/** The shape a lore page's banner starts with: places get a wide scene, people a portrait. */
+export function defaultShape(type: string): PictureShape {
+  if (["npc", "pc", "character", "deity"].includes(type)) return "portrait";
+  if (["creature", "monster"].includes(type)) return "body";
+  return "scene";
 }
 
 /** The base64 picture from a Cloudflare Workers AI answer, or null. */

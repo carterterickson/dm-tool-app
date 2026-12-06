@@ -526,6 +526,16 @@ const files = {
     fs.rmSync(f + ".type", { force: true });
   },
 };
+/** The file in an upload body. supabase-js sends a Blob or File as multipart form data (the file in an
+ * unnamed part), and other bodies raw, so unwrap the form before storing. */
+async function uploaded(req, raw) {
+  const type = String(req.headers["content-type"] ?? "");
+  if (!type.startsWith("multipart/form-data")) return { data: raw, type };
+  const form = await new Response(raw, { headers: { "content-type": type } }).formData();
+  for (const v of form.values()) if (typeof v !== "string") return { data: Buffer.from(await v.arrayBuffer()), type: v.type || "application/octet-stream" };
+  return { data: raw, type };
+}
+
 async function storage(req, res, url, raw) {
   const p = url.pathname.slice("/storage/v1/".length);
   const send = (code, data, type = "application/json") => { res.writeHead(code, { "content-type": type }); res.end(type === "application/json" ? JSON.stringify(data) : data); };
@@ -541,10 +551,10 @@ async function storage(req, res, url, raw) {
   }
   if ((m = /^object\/upload\/sign\/([^/]+)\/(.+)$/.exec(p))) {
     if (req.method === "POST") return send(200, { url: `/object/upload/sign/${m[1]}/${m[2]}?token=t`, token: "t" });
-    files.set(`${m[1]}/${decodeURIComponent(m[2])}`, { data: raw, type: req.headers["content-type"] }); return send(200, { Key: `${m[1]}/${m[2]}` });
+    files.set(`${m[1]}/${decodeURIComponent(m[2])}`, await uploaded(req, raw)); return send(200, { Key: `${m[1]}/${m[2]}` });
   }
   if ((m = /^object\/([^/]+)\/(.+)$/.exec(p)) && (req.method === "POST" || req.method === "PUT")) {
-    files.set(`${m[1]}/${decodeURIComponent(m[2])}`, { data: raw, type: req.headers["content-type"] });
+    files.set(`${m[1]}/${decodeURIComponent(m[2])}`, await uploaded(req, raw));
     return send(200, { Key: `${m[1]}/${m[2]}`, Id: randomUUID() });
   }
   if ((m = /^object\/([^/]+)$/.exec(p)) && req.method === "DELETE") {

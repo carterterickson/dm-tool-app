@@ -55,9 +55,12 @@ export function EntityView({
   entries = {},
   resolveLib,
   portrait,
+  aiPicture,
 }: {
   /** Signed URL of the linked portrait. Undefined hides the slot; null shows the placeholder. */
   portrait?: string | null;
+  /** "Make a picture" with AI, beside Add image, when AI pictures are set up. */
+  aiPicture?: ReactNode;
   worldId: string;
   data: EntityViewData;
   resolve: Resolver;
@@ -239,6 +242,7 @@ export function EntityView({
           <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{entity.name}</h1>
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 sm:justify-end">
             {banner && !portrait && addImage}
+            {banner && aiPicture}
             <FavoriteButton worldId={worldId} item={{ id: entity.id, name: entity.name, type: entity.type }} />
             {/* The creature's stat block lives in the Library; its button sits up here (note on #234). */}
             {libraryName && (

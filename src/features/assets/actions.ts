@@ -173,3 +173,16 @@ export async function linkMapToPlace(input: { mapId: string; placeId: string | n
   const { error } = await supabase.from("maps").update({ location_id: placeId }).eq("id", uuid.parse(input.mapId));
   if (error) throw new Error(error.message);
 }
+
+/** Makes `assetId` the entity's only portrait (its page banner), unlinking any earlier one. The files stay in Assets. */
+export async function setPortrait(input: { assetId: string; entityId: string }) {
+  const { supabase } = await requireUser();
+  const assetId = uuid.parse(input.assetId);
+  const entityId = uuid.parse(input.entityId);
+  const { data: a } = await supabase.from("assets").select("world_id").eq("id", assetId).single();
+  if (!a) throw new Error("Asset not found");
+  const { error: del } = await supabase.from("asset_links").delete().eq("entity_id", entityId).eq("role", "portrait");
+  if (del) throw new Error(del.message);
+  const { error } = await supabase.from("asset_links").upsert({ asset_id: assetId, entity_id: entityId, world_id: a.world_id, role: "portrait" });
+  if (error) throw new Error(error.message);
+}

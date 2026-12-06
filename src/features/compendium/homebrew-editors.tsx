@@ -37,7 +37,9 @@ import {
 import { entryToCopy } from "./homebrew-actions";
 import { homebrewIdeas } from "./homebrew-ai";
 import { randomFrom, randomName } from "./homebrew-random";
+import type { PictureShape } from "@/features/ai/config";
 import { makePicture, pictureAiReady } from "@/features/ai/picture-ai";
+import { ShapePicker } from "@/features/ai/picture-ui";
 import { searchPictures, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
@@ -245,6 +247,7 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
   const [state, setState] = useState<{ ready: boolean; left: number } | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shape, setShape] = useState<PictureShape>("portrait");
   const [msg, setMsg] = useState("");
   useEffect(() => {
     let live = true;
@@ -258,7 +261,7 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
   const make = async () => {
     setBusy(true);
     setMsg("");
-    const r = await makePicture(words);
+    const r = await makePicture(words, shape);
     if (r.ok) {
       await onPick(r.dataUrl);
       setState({ ready: true, left: r.left });
@@ -273,6 +276,7 @@ function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: str
         Describe the picture
         <input type="text" value={typed ?? subject} onChange={(e) => setTyped(e.target.value)} placeholder="an old dwarf blacksmith with a burned beard" maxLength={300} className={input} />
       </label>
+      <ShapePicker value={shape} onChange={setShape} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={make} disabled={busy || words.length < 2} className={button}>
           {busy ? "Painting… about 10 seconds" : "Make a picture"}

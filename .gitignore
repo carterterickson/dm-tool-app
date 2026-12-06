@@ -49,3 +49,8 @@ next-env.d.ts
 # pnpm local: build output and the local database/pictures
 /.next-local/
 /.dm-tool-data/
+
+# desktop app: assembled server and installers
+/desktop/node_modules/
+/desktop/app/
+/desktop/dist/

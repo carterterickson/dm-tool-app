@@ -1,0 +1,114 @@
+name: Desktop app
+# Builds the DM Tool desktop app for Mac (Apple chip + Intel) and Windows, opens each one on a
+# fresh machine and loads the sample world (smoke test), then, if asked, publishes a GitHub Release.
+# Runs in the public repo, where GitHub's Mac and Windows machines are free.
+# Run it from Actions > Desktop app > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 0.1.0"
+        required: true
+        default: "0.1.0"
+      release:
+        description: "Publish a GitHub Release with the downloads"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'carterterickson/dm-tool-app'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac-apple-chip, os: macos-latest, args: "--mac --arm64" }
+          - { name: mac-intel, os: macos-15-intel, args: "--mac --x64" }
+          - { name: windows, os: windows-latest, args: "--win --x64" }
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the app and gather its files
+        run: node scripts/desktop/assemble.mjs
+      - name: Package
+        shell: bash
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npx electron-builder ${{ matrix.args }} --publish never
+      - name: Smoke test (Mac)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          dmg=$(ls desktop/dist/*.dmg)
+          hdiutil attach "$dmg" -mountpoint /tmp/dmg -nobrowse
+          cp -R "/tmp/dmg/DM Tool.app" /tmp/
+          hdiutil detach /tmp/dmg
+          codesign --verify --deep --verbose=2 "/tmp/DM Tool.app"
+          DM_TOOL_DATA="$RUNNER_TEMP/data" DM_TOOL_SMOKE=1 DM_TOOL_SMOKE_SHOT="$RUNNER_TEMP/smoke-${{ matrix.name }}.png" \
+            "/tmp/DM Tool.app/Contents/MacOS/DM Tool"
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop/dist/*-setup.exe | Select-Object -First 1
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Programs/DM Tool/DM Tool.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $env:DM_TOOL_DATA = Join-Path $env:RUNNER_TEMP "data"
+          $env:DM_TOOL_SMOKE = "1"
+          $env:DM_TOOL_SMOKE_SHOT = Join-Path $env:RUNNER_TEMP "smoke-${{ matrix.name }}.png"
+          $p = Start-Process -FilePath $exe -PassThru -Wait
+          Get-Content (Join-Path $env:APPDATA "DM Tool/logs/dm-tool.log") -ErrorAction SilentlyContinue | Select-Object -Last 40
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed (exit $($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.name }}
+          path: ${{ runner.temp }}/smoke-*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dm-tool-${{ matrix.name }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*-setup.exe
+          if-no-files-found: error
+  release:
+    if: inputs.release && github.repository == 'carterterickson/dm-tool-app'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dm-tool-*
+          merge-multiple: true
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          cat > notes.md <<'NOTES'
+          Download the file for your computer, then follow "Opening it the first time" in the README:
+          https://github.com/carterterickson/dm-tool-app#download-the-desktop-app
+
+          - **Mac with an Apple chip (M1 or newer):** `…-mac-arm64.dmg`
+          - **Mac with an Intel chip:** `…-mac-x64.dmg`
+          - **Windows:** `…-windows-setup.exe`
+
+          These downloads aren't signed by Apple or Microsoft (that costs money every year), so your computer warns you the first time. The README shows how to open it anyway.
+          NOTES
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DM Tool $VERSION" --notes-file notes.md

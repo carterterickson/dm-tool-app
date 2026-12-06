@@ -11,6 +11,11 @@ const eslintConfig = defineConfig([
     ".next/**",
     ".next-local/**",
     ".dm-tool-data/**",
+    "desktop/node_modules/**",
+    "desktop/app/**",
+    "desktop/dist/**",
+    // Electron's main process is plain CommonJS.
+    "desktop/main.cjs",
     "out/**",
     "build/**",
     "next-env.d.ts",

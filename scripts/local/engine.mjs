@@ -11,7 +11,8 @@ import { PGlite, types } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// DM_TOOL_ROOT: where supabase/ lives (the desktop app ships it next to the engine).
+const ROOT = path.resolve(process.env.DM_TOOL_ROOT ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."));
 const PORT = Number(process.env.LOCAL_DB_PORT ?? 54399);
 const APP_ORIGINS = (process.env.LOCAL_APP_ORIGINS ?? "http://localhost:3000,http://127.0.0.1:3000").split(",");
 const DATA = path.resolve(process.env.DM_TOOL_DATA ?? path.join(ROOT, ".dm-tool-data"));

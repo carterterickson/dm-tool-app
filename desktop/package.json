@@ -1,0 +1,76 @@
+{
+  "name": "dm-tool-desktop",
+  "productName": "DM Tool",
+  "version": "0.1.0",
+  "description": "DM Tool for your computer: no sign-in, your campaigns saved on this computer.",
+  "author": "DM Tool contributors",
+  "license": "AGPL-3.0-only",
+  "repository": "github:carterterickson/dm-tool-app",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.carterterickson.dmtool",
+    "productName": "DM Tool",
+    "artifactName": "DM-Tool-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "app",
+        "to": "app"
+      }
+    ],
+    "asar": true,
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "dmg": {
+      "title": "DM Tool"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "DM Tool",
+      "artifactName": "DM-Tool-${version}-windows-setup.${ext}",
+      "runAfterFinish": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "carterterickson",
+        "repo": "dm-tool-app"
+      }
+    ]
+  }
+}

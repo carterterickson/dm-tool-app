@@ -101,6 +101,10 @@ async function Ai() {
           Only what a request needs: your question plus the matching notes from this campaign, or the entry you are brainstorming on.
           Nothing from your rulebooks. Anthropic doesn&apos;t train its models on API data by default, and keeps it only for a limited time for safety checks.
         </p>
+        <p>
+          AI pictures are different: only the words you type to describe the picture go to Cloudflare, which paints it with the
+          FLUX model. Nothing else from your campaign is sent.
+        </p>
         <Link href="/privacy#ai" className="text-accent underline">Privacy details</Link>
       </section>
     </main>

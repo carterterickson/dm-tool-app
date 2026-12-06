@@ -40,6 +40,10 @@ export default function PrivacyPage() {
         API data by default and keeps it only for a limited time for safety
         checks. AI drafts never change the campaign until the DM approves them.
       </p>
+      <p>
+        AI pictures for homebrew entries go to Cloudflare Workers AI instead: only the words the DM types to describe the
+        picture are sent, nothing else from the campaign.
+      </p>
       <h2 id="local" className="text-xl font-semibold">The app on your own computer</h2>
       <p>
         If you run DM Tool on your own computer, everything you write stays in its data folder on that computer. There is

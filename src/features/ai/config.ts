@@ -9,6 +9,7 @@ export const AI_FEATURES = {
   recap: "Recap from a transcript",
   prep: "Prep step suggestions",
   zero: "Session zero help",
+  picture: "Pictures (made by Cloudflare, not Claude)",
 } as const;
 export type AiFeature = keyof typeof AI_FEATURES;
 
@@ -72,4 +73,27 @@ export function budgetState(spent: number, limit: number): "ok" | "warn" | "stop
 /** First day of this month in UTC, for the meter. */
 export function monthStart(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+}
+
+/** Pictures a DM can make per day. One costs about $0.0006; Cloudflare's free allowance covers ~150 a day. */
+export const PICTURES_PER_DAY = 25;
+/** What one 1024px FLUX schnell picture costs on Cloudflare Workers AI (4 tiles + 4 steps), in dollars. */
+export const PICTURE_COST_USD = 0.00064;
+
+/** The words sent to the picture model: the DM's subject in a painted fantasy-portrait style. */
+export function picturePrompt(subject: string): string {
+  const s = subject.replace(/\s+/g, " ").trim().slice(0, 300);
+  return `Painted fantasy illustration of ${s}, tabletop roleplaying game character art, detailed digital painting, dramatic lighting, head and shoulders portrait, plain dark teal background, no text, no border`;
+}
+
+/** The base64 picture from a Cloudflare Workers AI answer, or null. */
+export function pictureFromReply(body: unknown): string | null {
+  const b = body as { result?: { image?: unknown }; image?: unknown } | null;
+  const img = b?.result?.image ?? b?.image;
+  return typeof img === "string" && /^[A-Za-z0-9+/=]{100,}$/.test(img) ? img : null;
+}
+
+/** Start of today in UTC, for the daily picture limit. */
+export function dayStart(now = new Date()) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }

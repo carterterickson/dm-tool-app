@@ -37,6 +37,7 @@ import {
 import { entryToCopy } from "./homebrew-actions";
 import { homebrewIdeas } from "./homebrew-ai";
 import { randomFrom, randomName } from "./homebrew-random";
+import { makePicture, pictureAiReady } from "@/features/ai/picture-ai";
 import { searchPictures, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
@@ -220,6 +221,7 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
         </button>
       )}
       {msg && <p role="alert" className="text-sm text-bad">{msg}</p>}
+      <AiPicture subject={term} onPick={(url) => use(() => fetch(url).then((r) => r.blob()))} />
       <p className="text-xs text-muted">
         Artwork from{" "}
         <a href="https://www.wesnoth.org" target="_blank" rel="noreferrer" className="underline">
@@ -235,6 +237,50 @@ function PictureLibrary({ name, onPick }: { name: string; onPick: (dataUrl: stri
         </Link>
       </p>
     </div>
+  );
+}
+
+/** "Make one with AI" under the library, when AI pictures are set up: a painted picture of what the DM describes. */
+function AiPicture({ subject, onPick }: { subject: string; onPick: (dataUrl: string) => Promise<void> }) {
+  const [state, setState] = useState<{ ready: boolean; left: number } | null>(null);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    let live = true;
+    pictureAiReady().then((r) => live && setState(r.ready ? { ready: true, left: r.left } : { ready: false, left: 0 }));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!state?.ready) return null;
+  const words = (typed ?? subject).trim();
+  const make = async () => {
+    setBusy(true);
+    setMsg("");
+    const r = await makePicture(words);
+    if (r.ok) {
+      await onPick(r.dataUrl);
+      setState({ ready: true, left: r.left });
+      setMsg(`Made with AI and put on it. ${r.left} left today.`);
+    } else setMsg(r.error);
+    setBusy(false);
+  };
+  return (
+    <section aria-label="Make a picture with AI" className="flex flex-col gap-2 rounded-md border border-dashed border-border p-3">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Not finding it? Make one with AI</h4>
+      <label className={label}>
+        Describe the picture
+        <input type="text" value={typed ?? subject} onChange={(e) => setTyped(e.target.value)} placeholder="an old dwarf blacksmith with a burned beard" maxLength={300} className={input} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={make} disabled={busy || words.length < 2} className={button}>
+          {busy ? "Painting… about 10 seconds" : "Make a picture"}
+        </button>
+        <span className="text-xs text-muted">{state.left} left today · free</span>
+      </div>
+      {msg && <p role="status" className="text-sm">{msg}</p>}
+    </section>
   );
 }
 

@@ -46,6 +46,19 @@ copy(path.join(ROOT, "node_modules", "@electric-sql", "pglite"), path.join(OUT, 
 
 for (const p of ["supabase/local/bootstrap.sql", "supabase/migrations", "supabase/seed/srd_2024.sql"]) copy(path.join(ROOT, p), path.join(OUT, p));
 
+// A Mac app bundle can't be signed with symlinks pointing around inside it, and Windows can't
+// always make them. Build with a flat node_modules: pnpm install --config.node-linker=hoisted.
+const links = [];
+const findLinks = (p) => {
+  for (const e of fs.readdirSync(p, { withFileTypes: true })) {
+    const full = path.join(p, e.name);
+    if (e.isSymbolicLink()) links.push(path.relative(OUT, full));
+    else if (e.isDirectory()) findLinks(full);
+  }
+};
+findLinks(OUT);
+if (links.length) throw new Error(`Symlinks left in desktop/app (install with --config.node-linker=hoisted): ${links.slice(0, 5).join(", ")}`);
+
 const version = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 fs.writeFileSync(path.join(OUT, "build.json"), JSON.stringify({ version, dbPort: DB_PORT, builtAt: new Date().toISOString() }, null, 2));
 const bytes = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).reduce((n, f) => n + bytes(path.join(p, f)), 0) : fs.statSync(p).size);

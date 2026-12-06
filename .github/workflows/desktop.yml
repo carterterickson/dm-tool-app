@@ -36,7 +36,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # Flat node_modules: the app bundle can't carry pnpm's symlinks.
+      - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
       - name: Build the app and gather its files
         run: node scripts/desktop/assemble.mjs
       - name: Package
@@ -63,8 +64,11 @@ jobs:
         run: |
           $setup = Get-ChildItem desktop/dist/*-setup.exe | Select-Object -First 1
           Start-Process -FilePath $setup.FullName -ArgumentList "/S" -Wait
-          $exe = Join-Path $env:LOCALAPPDATA "Programs/DM Tool/DM Tool.exe"
-          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $found = Get-ChildItem (Join-Path $env:LOCALAPPDATA "Programs") -Recurse -Filter "DM Tool.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $found) { throw "DM Tool.exe not found under $env:LOCALAPPDATA\Programs" }
+          $exe = $found.FullName
+          Write-Host "Installed at $exe"
+          Get-Process "DM Tool" -ErrorAction SilentlyContinue | Stop-Process -Force
           $env:DM_TOOL_DATA = Join-Path $env:RUNNER_TEMP "data"
           $env:DM_TOOL_SMOKE = "1"
           $env:DM_TOOL_SMOKE_SHOT = Join-Path $env:RUNNER_TEMP "smoke-${{ matrix.name }}.png"

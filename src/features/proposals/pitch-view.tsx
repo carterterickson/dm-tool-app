@@ -102,101 +102,104 @@ export function PitchView({
         <h1 className="text-2xl font-semibold tracking-tight">Pitch lore</h1>
         <p className="text-sm text-muted">Suggest a person, place, legend or detail. Your DM decides what becomes true.</p>
       </div>
-      <section className={`${card} flex flex-col gap-3`} aria-label="New pitch">
-        <div role="radiogroup" aria-label="What kind of pitch" className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["new", "Something new"],
-              ["addition", "Add to a page"],
-            ] as const
-          ).map(([k, l]) => (
-            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={kind === k ? `${button} border border-accent` : buttonQuiet}>
-              {l}
-            </button>
-          ))}
-        </div>
-        {kind === "new" ? (
-          <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+      {/* Same frame as Journal: the form on the left, your pitches beside it on a laptop. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+        <section className={`${card} flex flex-col gap-3 lg:sticky lg:top-28`} aria-label="New pitch">
+          <div role="radiogroup" aria-label="What kind of pitch" className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["new", "Something new"],
+                ["addition", "Add to a page"],
+              ] as const
+            ).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={kind === k ? `${button} border border-accent` : buttonQuiet}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {kind === "new" ? (
+            <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+              <label className={label}>
+                Kind
+                <select className={select} value={type} onChange={(e) => setType(e.target.value)}>
+                  {PITCH_TYPES.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={label}>
+                Name
+                <input className={input} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="The Drowned Bell" />
+              </label>
+            </div>
+          ) : (
             <label className={label}>
-              Kind
-              <select className={select} value={type} onChange={(e) => setType(e.target.value)}>
-                {PITCH_TYPES.map((t) => (
-                  <option key={t.key} value={t.key}>
-                    {t.label}
+              Page
+              <select className={select} value={targetId} onChange={(e) => setTargetId(e.target.value)}>
+                <option value="">Choose a page…</option>
+                {pages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
                   </option>
                 ))}
               </select>
             </label>
-            <label className={label}>
-              Name
-              <input className={input} value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="The Drowned Bell" />
-            </label>
-          </div>
-        ) : (
-          <label className={label}>
-            Page
-            <select className={select} value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-              <option value="">Choose a page…</option>
-              {pages.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className={label}>
-          Your idea
-          <textarea
-            className={textarea}
-            rows={5}
-            maxLength={20000}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            placeholder={kind === "new" ? "Fishers say the bell rings under the bay before a storm…" : "My character grew up near here and remembers…"}
-          />
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className={button} disabled={!ready || pending} onClick={send}>
-            Send to DM
-          </button>
-          {msg && (
-            <p role="status" className="text-sm text-muted">
-              {msg}
-            </p>
           )}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3" aria-label="Your pitches">
-        <h2 className="text-lg font-semibold">Your pitches</h2>
-        {pitches.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
-        <ul className="flex flex-col gap-3">
-          {pitches.map((p) => (
-            <PitchCard
-              key={p.id}
-              p={p}
-              title={p.kind === "new" ? p.name : `Add to ${pageName(p.target_id)}`}
-              onRevise={async (text) => {
-                if (!preview) await actions.revise({ campaignId, id: p.id, body: text });
-                setPitches((all) => all.map((x) => (x.id === p.id ? { ...x, body: text, status: "pending" } : x)));
-              }}
-              onWithdraw={async () => {
-                if (!preview) await actions.withdraw({ campaignId, id: p.id });
-                setPitches((all) => all.filter((x) => x.id !== p.id));
-              }}
-              onComment={async (text) => {
-                if (!preview) await actions.comment({ campaignId, id: p.id, body: text });
-                const now = new Date().toISOString();
-                setPitches((all) =>
-                  all.map((x) => (x.id === p.id ? { ...x, comments: [...x.comments, { id: `c-${now}`, proposal_id: p.id, campaign_id: campaignId, author_id: me, author_name: "You", body: text, created_at: now }] } : x)),
-                );
-              }}
-              me={me}
+          <label className={label}>
+            Your idea
+            <textarea
+              className={textarea}
+              rows={5}
+              maxLength={20000}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={kind === "new" ? "Fishers say the bell rings under the bay before a storm…" : "My character grew up near here and remembers…"}
             />
-          ))}
-        </ul>
-      </section>
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={button} disabled={!ready || pending} onClick={send}>
+              Send to DM
+            </button>
+            {msg && (
+              <p role="status" className="text-sm text-muted">
+                {msg}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="flex min-w-0 flex-col gap-3" aria-label="Your pitches">
+          <h2 className="text-lg font-semibold">Your pitches</h2>
+          {pitches.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
+          <ul className="flex flex-col gap-3">
+            {pitches.map((p) => (
+              <PitchCard
+                key={p.id}
+                p={p}
+                title={p.kind === "new" ? p.name : `Add to ${pageName(p.target_id)}`}
+                onRevise={async (text) => {
+                  if (!preview) await actions.revise({ campaignId, id: p.id, body: text });
+                  setPitches((all) => all.map((x) => (x.id === p.id ? { ...x, body: text, status: "pending" } : x)));
+                }}
+                onWithdraw={async () => {
+                  if (!preview) await actions.withdraw({ campaignId, id: p.id });
+                  setPitches((all) => all.filter((x) => x.id !== p.id));
+                }}
+                onComment={async (text) => {
+                  if (!preview) await actions.comment({ campaignId, id: p.id, body: text });
+                  const now = new Date().toISOString();
+                  setPitches((all) =>
+                    all.map((x) => (x.id === p.id ? { ...x, comments: [...x.comments, { id: `c-${now}`, proposal_id: p.id, campaign_id: campaignId, author_id: me, author_name: "You", body: text, created_at: now }] } : x)),
+                  );
+                }}
+                me={me}
+              />
+            ))}
+          </ul>
+        </section>
+      </div>
     </>
   );
 }

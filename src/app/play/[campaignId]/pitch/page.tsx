@@ -26,10 +26,11 @@ async function Pitch({ params, searchParams }: Props) {
   const { to, type } = await searchParams;
   const { campaign, rows } = await loadPlay(campaignId);
   const pitches = await myPitches(campaignId).catch(() => []);
-  const pages = rows.filter((r) => r.tier === "full").map((r) => ({ id: r.id, name: r.name, type: r.type }));
+  // Players can add to any page they know more than the name of; the server checks the target is in their wiki.
+  const pages = rows.filter((r) => r.tier === "full" || r.tier === "partial").map((r) => ({ id: r.id, name: r.name, type: r.type }));
   const target = typeof to === "string" && pages.some((p) => p.id === to) ? to : "";
   return (
-    <PlayerShell campaign={campaign} tab="pitch" wide={false}>
+    <PlayerShell campaign={campaign} tab="pitch">
       <PitchView
         campaignId={campaignId}
         me={campaign.userId}

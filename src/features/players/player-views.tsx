@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { button, buttonQuiet, card, input } from "@/components/ui/styles";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { TypeBadge } from "@/features/lore/mention-textarea";
 import { typeDef } from "@/features/lore/registry";
 import { Markdown } from "@/lib/markdown";
@@ -13,6 +14,7 @@ import {
   type TurnOption,
 } from "./aids";
 import type { SheetView } from "./data";
+import { JournalList } from "./journal-list";
 import { WikiSearch } from "./wiki-search";
 import {
   bodyText,
@@ -190,29 +192,45 @@ export function PlayerHome({
 export function WikiIndex({
   campaignId,
   rows,
+  only = "",
 }: {
   campaignId: string;
   rows: WikiRow[];
+  /** "pc" for the party, a lore type, or "" for everything. */
+  only?: string;
 }) {
-  const groups = groupByType(rows);
+  const allGroups = groupByType(rows);
   const pcs = rows.filter((r) => r.type === "pc");
+  const known = only === "pc" ? pcs.length > 0 : allGroups.some(([t]) => t === only);
+  const pick = known ? only : "";
+  const groups = pick ? allGroups.filter(([t]) => t === pick) : allGroups;
+  const showPcs = pcs.length > 0 && (!pick || pick === "pc");
+  const base = playHref(campaignId, "/wiki");
+  const options = [
+    { value: "", label: "Everything", count: pcs.length + allGroups.reduce((n, [, l]) => n + l.length, 0), href: base },
+    ...(pcs.length ? [{ value: "pc", label: "The party", count: pcs.length, href: `${base}?type=pc` }] : []),
+    ...allGroups.map(([t, list]) => ({ value: t, label: typeDef(t).plural, count: list.length, href: `${base}?type=${encodeURIComponent(t)}` })),
+  ];
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">World wiki</h1>
-      <WikiSearch
-        campaignId={campaignId}
-        rows={rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          type: r.type,
-          summary: r.summary,
-          aliases: r.aliases,
-        }))}
-      />
-      {groups.length === 0 && pcs.length === 0 && (
+      <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <WikiSearch
+          campaignId={campaignId}
+          rows={rows.map((r) => ({
+            id: r.id,
+            name: r.name,
+            type: r.type,
+            summary: r.summary,
+            aliases: r.aliases,
+          }))}
+        />
+        {rows.length > 0 && <FilterSelect label="Show" hideLabel groups={[{ options }]} value={pick} />}
+      </div>
+      {allGroups.length === 0 && pcs.length === 0 && (
         <p className={small}>Your DM hasn&apos;t shared any lore yet.</p>
       )}
-      {pcs.length > 0 && (
+      {showPcs && (
         <WikiGroup campaignId={campaignId} title="The party" rows={pcs} />
       )}
       {groups.map(([type, list]) => (
@@ -672,12 +690,14 @@ export function AidsView({
           </p>
           <TurnGroup title="One action" items={t.action} />
           <TurnGroup
-            title="One bonus action (if you have one)"
+            title="One bonus action"
+            note="if you have one"
             items={t.bonus}
             empty="Nothing yet. Some spells and class features give you one."
           />
           <TurnGroup
-            title="One reaction (any time, until your next turn)"
+            title="One reaction"
+            note="any time, until your next turn"
             items={t.reaction}
           />
           <TurnGroup title="Free" items={t.free} />
@@ -775,16 +795,24 @@ export function AidsView({
 
 function TurnGroup({
   title,
+  note,
   items,
   empty,
 }: {
   title: string;
+  /** Small print after the title, e.g. "if you have one". */
+  note?: string;
   items: TurnOption[];
   empty?: string;
 }) {
+  // The three budgets (action, bonus action, reaction) are what a player scans for mid-turn,
+  // so their titles sit a size up from the options under them (player feedback, Dec 6).
   return (
-    <div className="flex flex-col gap-1">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="flex flex-col gap-1 border-t border-border pt-3">
+      <h3 className="text-lg leading-snug font-semibold">
+        {title}
+        {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
+      </h3>
       {items.length === 0 ? (
         <p className={small}>{empty}</p>
       ) : (
@@ -812,6 +840,13 @@ const PRIVACY: Record<JournalPrivacy, string> = {
   private: "Only me",
   dm: "Me and the DM",
   party: "The whole party",
+};
+
+/** One colour per audience, so who can read an entry shows at a glance (player feedback, Dec 6). */
+const PRIVACY_TONE: Record<JournalPrivacy, string> = {
+  private: "border-border bg-surface-2 text-muted",
+  dm: "border-dm-only-line bg-dm-only-soft text-dm-only",
+  party: "border-pc/40 bg-pc/10 text-pc",
 };
 
 export function JournalView({
@@ -878,11 +913,14 @@ export function JournalView({
             <button className={`${button} ml-auto`}>Save entry</button>
           </div>
         </form>
-        <div className="flex min-w-0 flex-col gap-3">
-          {entries.length === 0 && <p className={small}>No entries yet.</p>}
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {entries.map((e) => (
-              <li key={e.id} className={`${card} flex flex-col gap-2`}>
+        <JournalList
+          items={entries.map((e) => ({
+            id: e.id,
+            privacy: e.privacy,
+            text: [e.title, e.body, e.user_id === me ? "" : names[e.user_id] ?? ""].join(" "),
+            at: e.created_at,
+            node: (
+              <article className={`${card} flex w-full flex-col gap-2`}>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span>
                     {new Date(e.created_at).toLocaleDateString("en-US", {
@@ -893,7 +931,7 @@ export function JournalView({
                   {e.user_id !== me && (
                     <span>· {names[e.user_id] ?? "A player"}</span>
                   )}
-                  <span className="rounded-full border border-border px-2 py-0.5">
+                  <span className={`rounded-full border px-2 py-0.5 font-medium ${PRIVACY_TONE[e.privacy]}`}>
                     {PRIVACY[e.privacy]}
                   </span>
                 </div>
@@ -908,10 +946,10 @@ export function JournalView({
                     </button>
                   </form>
                 )}
-              </li>
-            ))}
-          </ul>
-        </div>
+              </article>
+            ),
+          }))}
+        />
       </div>
     </>
   );

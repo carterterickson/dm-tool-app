@@ -18,12 +18,13 @@ export default function Page(props: Props) {
   );
 }
 
-async function Wiki({ params }: Props) {
+async function Wiki({ params, searchParams }: Props) {
   const { campaignId } = await params;
+  const { type } = await searchParams;
   const { campaign, rows } = await loadPlay(campaignId);
   return (
     <PlayerShell campaign={campaign} tab="wiki">
-      <WikiIndex campaignId={campaignId} rows={rows} />
+      <WikiIndex campaignId={campaignId} rows={rows} only={typeof type === "string" ? type : ""} />
     </PlayerShell>
   );
 }

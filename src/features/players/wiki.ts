@@ -6,6 +6,8 @@ import type { WikiRow } from "@/lib/supabase/types-players";
 export type { WikiRow };
 
 export const playHref = (campaignId: string, path = "") => `/play/${campaignId}${path}`;
+/** The key the browser keeps this campaign's recently viewed and favorites under (never a DM world's). */
+export const playSeenKey = (campaignId: string) => `play-${campaignId}`;
 export const wikiHref = (campaignId: string, id: string) => playHref(campaignId, `/wiki/${id}`);
 
 /** Links to pages the player can see; everything else renders as plain text, never a hint. */

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { entityIndex, readBody } from "@/features/lore/data";
 import { Inbox } from "@/features/lore/inbox";
+import { FromPlayers, type PlayerEntry } from "@/features/inbox/from-players";
 import { makeResolver } from "@/features/lore/resolver";
 import { getWorld, requireUser } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
@@ -40,6 +41,25 @@ async function InboxLoader({ params }: Props) {
       .limit(20),
     featureReady("inbox"),
   ]);
+  // Players' wiki entries waiting on the DM, newest first (RLS shows only campaigns this DM runs).
+  const { data: pitches } = campaigns.length
+    ? await supabase.from("proposals").select("id, campaign_id, author_name, kind, entity_type, name, body, target_id, status").in("campaign_id", campaigns.map((c) => c.id)).eq("source", "player").in("status", ["pending", "changes"]).order("created_at", { ascending: false }).limit(30)
+    : { data: [] };
+  const targetIds = [...new Set((pitches ?? []).map((p) => p.target_id).filter((x): x is string => !!x))];
+  const { data: targetRows } = targetIds.length ? await supabase.from("entities").select("id, name").in("id", targetIds) : { data: [] as { id: string; name: string }[] };
+  const targetName = new Map((targetRows ?? []).map((t) => [t.id, t.name]));
+  const fromPlayers: PlayerEntry[] = (pitches ?? []).map((p) => ({
+    id: p.id,
+    campaignId: p.campaign_id,
+    campaignName: campaignName.get(p.campaign_id) ?? "Campaign",
+    author: p.author_name,
+    kind: p.kind,
+    type: p.entity_type,
+    name: p.name,
+    target: p.target_id ? targetName.get(p.target_id) : undefined,
+    body: p.body,
+    changes: p.status === "changes",
+  }));
   const targets = index.filter((e) => e.type !== "inbox").map((e) => ({ id: e.id, name: e.name, type: e.type }));
   const sessions = (upcoming ?? []).map((x) => ({
     id: x.id,
@@ -61,7 +81,7 @@ async function InboxLoader({ params }: Props) {
   return (
     <>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
-        <Inbox worldId={worldId} ideas={ideas} resolve={makeResolver(worldId, index)} targets={targets} sessions={sessions} aiPhoto={aiPhoto} />
+        <Inbox fromPlayers={<FromPlayers worldId={worldId} entries={fromPlayers} />} worldId={worldId} ideas={ideas} resolve={makeResolver(worldId, index)} targets={targets} sessions={sessions} aiPhoto={aiPhoto} />
       </main>
     </>
   );

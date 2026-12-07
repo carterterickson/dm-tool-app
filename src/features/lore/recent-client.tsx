@@ -64,7 +64,7 @@ export function FavoriteButton({ worldId, item }: { worldId: string; item: Seen 
 }
 
 /** Favorites and recently viewed, above the lore list. Hidden until there is something to show. */
-export function QuickLore({ worldId, known }: { worldId: string; known: Seen[] }) {
+export function QuickLore({ worldId, known, linkBase }: { worldId: string; known: Seen[]; /** Where chips link (default the DM's Lore pages). */ linkBase?: string }) {
   const map = new Map(known.map((k) => [k.id, { name: k.name, type: k.type }]));
   const favs = liveOnly(useSeen(favKey(worldId)), map);
   const recent = liveOnly(useSeen(recentKey(worldId)), map).filter((r) => !favs.some((f) => f.id === r.id)).slice(0, RECENT_MAX);
@@ -77,7 +77,7 @@ export function QuickLore({ worldId, known }: { worldId: string; known: Seen[] }
         <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
           {list.map((s) => (
             <li key={s.id} className="max-w-[16rem] shrink-0">
-              <Link href={`/w/${worldId}/lore/${s.id}`} className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-sm hover:border-accent">
+              <Link href={`${linkBase ?? `/w/${worldId}/lore`}/${s.id}`} className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-sm hover:border-accent">
                 <TypeBadge type={s.type} />
                 <span className="truncate">{s.name}</span>
               </Link>

@@ -70,6 +70,8 @@ const RULES: Rule[] = [
   [/^\/play\/?$/, root],
   [rx(`/play/([^/]+)/wiki/[^/]+`), (m) => ({ href: `/play/${m[1]}/wiki`, label: "Wiki" })],
   [rx(`/play/([^/]+)/models/.+`), (m) => ({ href: `/play/${m[1]}/models`, label: "3D models" })],
+  [rx(`/play/([^/]+)/rules/.+`), (m) => ({ href: `/play/${m[1]}/rules`, label: "Books and rules" })],
+  [rx(`/play/([^/]+)/rules`), (m) => ({ href: `/play/${m[1]}/wiki`, label: "Wiki" })],
   [rx(`/play/[^/]+(/(live|wiki|maps|character|aids|handouts|recaps|journal|party|pitch|models|more))?`), root],
   [rx(`/play/([^/]+)/guide`), (m) => ({ href: `/play/${m[1]}/more`, label: "More" })],
 ];

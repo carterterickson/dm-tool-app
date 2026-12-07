@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { Markdown, type Resolver } from "@/lib/markdown";
 import { convertIdea, developIdea, discardIdea, fileIdea, mergeIdea } from "./actions";
@@ -24,9 +25,12 @@ export function Inbox({
   sessions = [],
   aiPhoto = { ready: false },
   preview = false,
+  fromPlayers,
 }: {
   worldId: string;
   ideas: Idea[];
+  /** "From your players" (their wiki entries), between the capture box and your own ideas. */
+  fromPlayers?: ReactNode;
   resolve: Resolver;
   targets?: MergeTarget[];
   sessions?: AttachSession[];
@@ -42,6 +46,7 @@ export function Inbox({
   return (
     <div className="flex flex-col gap-6">
       <CaptureBox worldId={worldId} preview={preview} />
+      {fromPlayers}
 
       <section className="flex flex-col gap-2" aria-labelledby="inbox-h">
         <h2 id="inbox-h" className="eyebrow">

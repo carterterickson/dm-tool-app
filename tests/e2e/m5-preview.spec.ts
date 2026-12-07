@@ -17,7 +17,9 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await page.goto("/dev/m5/wiki");
   await page.getByLabel("Search the wiki").fill("grey lady");
   await expect(page.getByRole("list", { name: "Search results" })).toContainText("Ysolde Varn");
-  await expect(page.getByRole("region", { name: "NPCs" })).toContainText("You only know the name.");
+  // Same Cards / Gallery / Table views as the DM's wiki (Carter, Dec 7); a name-only entry says so.
+  await expect(page.getByRole("group", { name: "View" })).toBeVisible();
+  await expect(page.locator("tr, li").filter({ hasText: "The hooded stranger" }).first()).toContainText("You only know the name.");
 
   await page.goto("/dev/m5/entity");
   await expect(page.getByRole("heading", { name: "Ysolde Varn" })).toBeVisible();

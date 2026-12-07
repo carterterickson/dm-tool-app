@@ -190,7 +190,7 @@ function ProposalCard({
   };
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3" aria-label={title}>
+    <li id={`p-${p.id}`} className="flex scroll-mt-20 flex-col gap-3 rounded-lg border border-border bg-surface p-3" aria-label={title}>
       <div className="flex items-start gap-3">
         <input type="checkbox" className="mt-1 size-5 shrink-0" aria-label={`Select ${title}`} checked={picked} onChange={(e) => onPick(e.target.checked)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">

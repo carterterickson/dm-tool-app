@@ -65,7 +65,7 @@ async function Lore({ params, searchParams }: Props) {
     const shown = searchRows(
       (rows ?? []).filter((r) => r.type !== "pc"),
       q,
-    ).map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, tier: r.tier }));
+    ).map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, tier: r.tier, tags: r.tags }));
     return (
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 xl:max-w-6xl">
         <h1 className="text-2xl font-semibold tracking-tight">Wiki</h1>

@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { TypeBadge } from "@/features/lore/mention-textarea";
+import { FavoriteButton, QuickLore, TrackView } from "@/features/lore/recent-client";
+import { LoreGrid } from "@/features/lore/lore-grid";
+import { LORE_SHELVES } from "@/features/lore/shelves";
+import { tagClass } from "@/features/lore/tags";
+import { tagGroups } from "@/components/ui/filter-groups";
 import { typeDef } from "@/features/lore/registry";
 import { Markdown } from "@/lib/markdown";
 import { readNudge } from "@/features/cockpit/run-blocks";
@@ -25,6 +30,7 @@ import {
   hideUnknownMentions,
   playHref,
   playerResolver,
+  playSeenKey,
   questLog,
   recentlyLearned,
   wikiHref,
@@ -205,95 +211,103 @@ export function WikiIndex({
   campaignId,
   rows,
   only = "",
+  tag = "",
 }: {
   campaignId: string;
   rows: WikiRow[];
   /** "pc" for the party, a lore type, or "" for everything. */
   only?: string;
+  /** A tag to narrow by, or "". */
+  tag?: string;
 }) {
-  const allGroups = groupByType(rows);
-  const pcs = rows.filter((r) => r.type === "pc");
-  const known = only === "pc" ? pcs.length > 0 : allGroups.some(([t]) => t === only);
-  const pick = known ? only : "";
-  const groups = pick ? allGroups.filter(([t]) => t === pick) : allGroups;
-  const showPcs = pcs.length > 0 && (!pick || pick === "pc");
+  // The same shelf as the DM's wiki, minus story notes (threads, secrets, clues stay on Home).
+  const listed = rows.filter((r) => r.type === "pc" || groupByType([r]).length > 0);
+  const counts = new Map<string, number>();
+  for (const r of listed) counts.set(r.type, (counts.get(r.type) ?? 0) + 1);
+  const pick = counts.has(only) ? only : "";
+  const tagCounts = new Map<string, number>();
+  for (const r of listed) if (!pick || r.type === pick) for (const t of r.tags) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  const tags = [...tagCounts].sort((x, y) => x[0].localeCompare(y[0]));
+  const pickTag = tagCounts.has(tag) ? tag : "";
   const base = playHref(campaignId, "/wiki");
-  const options = [
-    { value: "", label: "Everything", count: pcs.length + allGroups.reduce((n, [, l]) => n + l.length, 0), href: base },
-    ...(pcs.length ? [{ value: "pc", label: "The party", count: pcs.length, href: `${base}?type=pc` }] : []),
-    ...allGroups.map(([t, list]) => ({ value: t, label: typeDef(t).plural, count: list.length, href: `${base}?type=${encodeURIComponent(t)}` })),
-  ];
+  const href = (t?: string, g?: string) => {
+    const p = new URLSearchParams();
+    if (t) p.set("type", t);
+    if (g) p.set("tag", g);
+    const q = p.toString();
+    return q ? `${base}?${q}` : base;
+  };
+  // Newest learned first, like the DM's newest edits.
+  const shown = listed
+    .filter((r) => (!pick || r.type === pick) && (!pickTag || r.tags.includes(pickTag)))
+    .sort((x, y) => (y.revealed_at ?? y.updated_at).localeCompare(x.revealed_at ?? x.updated_at));
+  const shelves = LORE_SHELVES.map((g) => ({ label: g.label, types: g.types.filter((t) => counts.has(t)) })).filter((g) => g.types.length);
+  const loose = [...counts.keys()].filter((t) => t !== "pc" && !LORE_SHELVES.some((g) => g.types.includes(t)));
   return (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight">World wiki</h1>
-      <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <WikiSearch
-          campaignId={campaignId}
-          rows={rows.map((r) => ({
-            id: r.id,
-            name: r.name,
-            type: r.type,
-            summary: r.summary,
-            aliases: r.aliases,
-          }))}
-        />
-        {rows.length > 0 && <FilterSelect label="Show" hideLabel groups={[{ options }]} value={pick} />}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
+          {pick === "pc" ? "The party" : pick ? typeDef(pick).plural : "Wiki"}
+          {pickTag && <span className={`${tagClass(pickTag)} rounded-full px-2.5 py-0.5 text-base font-medium`}>#{pickTag}</span>}
+        </h1>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href={playHref(campaignId, "/rules")} className={buttonQuiet}>
+            Books and rules
+          </Link>
+          <Link href={playHref(campaignId, "/wiki/new")} className={button}>
+            New entry
+          </Link>
+        </div>
       </div>
-      {allGroups.length === 0 && pcs.length === 0 && (
-        <p className={small}>Your DM hasn&apos;t shared any lore yet.</p>
-      )}
-      {showPcs && (
-        <WikiGroup campaignId={campaignId} title="The party" rows={pcs} />
-      )}
-      {groups.map(([type, list]) => (
-        <WikiGroup
-          key={type}
-          campaignId={campaignId}
-          title={typeDef(type).plural}
-          rows={list}
-        />
-      ))}
-    </>
-  );
-}
-
-function WikiGroup({
-  campaignId,
-  title,
-  rows,
-}: {
-  campaignId: string;
-  title: string;
-  rows: WikiRow[];
-}) {
-  return (
-    <section className="flex flex-col gap-2" aria-label={title}>
-      <h2 className={h2}>
-        {title} <span className="font-normal text-muted">({rows.length})</span>
-      </h2>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={wikiHref(campaignId, r.id)}
-              className={`${card} flex h-full flex-col gap-1 py-3 hover:border-accent`}
-            >
-              <span className="flex items-center gap-2 font-medium">
-                <TypeBadge type={r.type} />
-                {r.name}
-              </span>
-              {r.summary ? (
-                <span className={small}>{r.summary}</span>
-              ) : (
-                r.tier === "name" && (
-                  <span className={small}>You only know the name.</span>
-                )
-              )}
+      <WikiSearch campaignId={campaignId} rows={listed.map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, aliases: r.aliases }))} />
+      {!pick && !pickTag && <QuickLore worldId={playSeenKey(campaignId)} linkBase={base} known={listed.map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
+      {listed.length > 0 && (
+        <div role="search" aria-label="Filter the wiki" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+          <FilterSelect
+            label="Type"
+            className={tags.length ? "sm:w-64" : "col-span-2 sm:w-64"}
+            value={pick}
+            groups={[
+              {
+                options: [
+                  { value: "", label: "All types", count: listed.length, href: href(undefined, pickTag) },
+                  ...(counts.has("pc") ? [{ value: "pc", label: "The party", count: counts.get("pc"), href: href("pc", pickTag) }] : []),
+                ],
+              },
+              ...shelves.map((g) => ({ label: g.label, options: g.types.map((t) => ({ value: t, label: typeDef(t).plural, count: counts.get(t), href: href(t, pickTag) })) })),
+              ...(loose.length ? [{ label: "Other", options: loose.map((t) => ({ value: t, label: typeDef(t).plural, count: counts.get(t), href: href(t, pickTag) })) }] : []),
+            ]}
+          />
+          {tags.length > 0 && (
+            <FilterSelect
+              label="Tag"
+              className="sm:w-56"
+              value={pickTag}
+              groups={[
+                { options: [{ value: "", label: "Any tag", href: href(pick) }] },
+                ...tagGroups(tags).map((g) => ({ label: g.label, options: g.tags.map(([t, n]) => ({ value: t, label: `#${t}`, count: n, href: href(pick, t) })) })),
+              ]}
+            />
+          )}
+          {(pick || pickTag) && (
+            <Link href={base} className="col-span-2 self-center text-sm text-muted underline-offset-2 hover:underline sm:col-span-1 sm:self-end sm:pb-2">
+              Clear filters
             </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+          )}
+        </div>
+      )}
+      {listed.length === 0 ? (
+        <p className={small}>Your DM hasn&apos;t shared any lore yet. Know something they should add? Press New entry.</p>
+      ) : (
+        <LoreGrid
+          key={shown.map((r) => r.id).join()}
+          worldId={playSeenKey(campaignId)}
+          linkBase={base}
+          readOnly
+          rows={shown.map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary || (r.tier === "name" ? "You only know the name." : ""), tags: r.tags, status: r.type === "pc" ? "" : r.status }))}
+        />
+      )}
+    </div>
   );
 }
 
@@ -359,7 +373,12 @@ export function WikiEntity({
             </span>
           )}
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">{row.name}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">{row.name}</h1>
+          {/* Favorites and recently viewed live on this device, per campaign, like the DM's wiki. */}
+          <FavoriteButton worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
+        </div>
+        <TrackView worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
         {row.aliases.length > 0 && (
           <p className={small}>Also called {row.aliases.join(", ")}</p>
         )}

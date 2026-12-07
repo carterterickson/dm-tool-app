@@ -83,9 +83,25 @@ function Art({ id, type, name, src, gallery }: { id: string; type: string; name:
   );
 }
 
-export function LoreGrid({ worldId, rows: initial, preview = false, portraits = {} }: { worldId: string; rows: ListRow[]; preview?: boolean; portraits?: Record<string, string> }) {
+export function LoreGrid({
+  worldId,
+  rows: initial,
+  preview = false,
+  portraits = {},
+  linkBase,
+  readOnly = false,
+}: {
+  worldId: string;
+  rows: ListRow[];
+  preview?: boolean;
+  portraits?: Record<string, string>;
+  /** Where each entry links (default the DM's Lore pages). The players' wiki passes its own. */
+  linkBase?: string;
+  /** The players' wiki: the same views, without Select and its bulk actions. */
+  readOnly?: boolean;
+}) {
   const router = useRouter();
-  const base = `/w/${worldId}/lore`;
+  const base = linkBase ?? `/w/${worldId}/lore`;
   // Preview keeps its own copy; the real page shows the rows each refresh brings.
   const [local, setRows] = useState(initial);
   const rows = preview ? local : initial;
@@ -142,9 +158,11 @@ export function LoreGrid({ worldId, rows: initial, preview = false, portraits = 
               {picked.size === rows.length ? "Select none" : "Select all"}
             </button>
           )}
-          <button type="button" aria-pressed={selecting} className={`${buttonQuiet} min-h-9`} onClick={() => { setSelecting(!selecting); setPicked(new Set()); setMsg(null); }}>
-            {selecting ? "Done" : "Select"}
-          </button>
+          {!readOnly && (
+            <button type="button" aria-pressed={selecting} className={`${buttonQuiet} min-h-9`} onClick={() => { setSelecting(!selecting); setPicked(new Set()); setMsg(null); }}>
+              {selecting ? "Done" : "Select"}
+            </button>
+          )}
         </div>
       </div>
       {selecting && picked.size > 0 && (

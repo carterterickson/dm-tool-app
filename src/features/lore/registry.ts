@@ -23,6 +23,12 @@ export type FieldDef = {
   hint?: string;
   dm?: boolean;
   options?: string[];
+  /** Select fields: show the options under headings (a grouped dropdown). */
+  groups?: { label: string; options: string[] }[];
+  /** Select fields: offer "Something else…" and keep any short text the DM writes. */
+  other?: boolean;
+  /** Select fields: picking an option fills this other field, if it is still empty. */
+  fills?: { field: string; values: Record<string, string> };
   /** For link fields: which entity types it can point to. */
   linkTypes?: string[];
   /** Blocks only: the field belongs to these types or "type/variant" pairs (see features/blocks/catalog.ts). */
@@ -360,7 +366,7 @@ export function splitFields(type: string, values: Record<string, string>) {
 }
 
 /** Clean one submitted value for its field type. Invalid values become "" (not saved). */
-export function normalizeField(f: Pick<FieldDef, "kind" | "options">, raw: string): string {
+export function normalizeField(f: Pick<FieldDef, "kind" | "options" | "other">, raw: string): string {
   const v = raw.trim();
   if (!v) return "";
   switch (f.kind) {
@@ -383,6 +389,7 @@ export function normalizeField(f: Pick<FieldDef, "kind" | "options">, raw: strin
       return `${Math.min(Number(m[1]), total)}/${total}`;
     }
     case "select":
+      if (f.other) return v.slice(0, 60);
       return !f.options || f.options.includes(v) ? v : "";
     default:
       return v;

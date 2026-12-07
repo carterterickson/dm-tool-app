@@ -1,15 +1,10 @@
 // M3 "Living story" entity types (WS-03, WS-07). They reuse the generic entities table:
 // player-safe fields in entities.fields, `dm: true` fields in entity_secrets. No new tables.
 import type { TypeDef } from "@/features/lore/registry";
+import { FRONT_KINDS, LEGACY_KINDS, frontKindGroups } from "./front-kinds";
 
-export const DANGER_TYPES = [
-  "ambitious organization",
-  "planar force",
-  "arcane enemy",
-  "horde",
-  "cursed place",
-  "misguided good",
-];
+/** Kinds of front (#308): every listed kind plus the old group names saved fronts still carry. */
+export const DANGER_TYPES = [...FRONT_KINDS.map((k) => k.name), ...LEGACY_KINDS];
 
 export const M3_TYPES: TypeDef[] = [
   {
@@ -112,7 +107,15 @@ export const M3_TYPES: TypeDef[] = [
     statuses: ["active", "dormant", "defeated", "doom"],
     summaryHint: "The threat in one line",
     fields: [
-      { key: "danger", label: "Danger type", kind: "select", options: DANGER_TYPES },
+      {
+        key: "danger",
+        label: "Kind of front",
+        kind: "select",
+        options: DANGER_TYPES,
+        groups: frontKindGroups(),
+        other: true,
+        fills: { field: "impulse", values: Object.fromEntries(FRONT_KINDS.map((k) => [k.name, k.impulse])) },
+      },
       { key: "impulse", label: "Impulse", kind: "text", hint: "What it hungers for" },
       { key: "portents", label: "Grim portents, in order", kind: "long", dm: true, hint: "One per line" },
       { key: "portents_done", label: "Portents that happened", kind: "number", dm: true },

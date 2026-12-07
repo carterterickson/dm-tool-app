@@ -12,6 +12,7 @@ import { campaignClock } from "./data";
 import { STARTER_PUZZLES } from "./puzzles";
 import { ARC_STAGES, ARC_TYPES } from "./arcs";
 import { approvedEvents } from "./world-turn-schema";
+import { frontImpulse } from "./front-kinds";
 
 const uuid = z.uuid();
 const M3_QUICK = ["arc", "beat", "moment", "conclusion", "foreshadow", "situation", "front", "clock", "event", "rumor", "clue", "thread"] as const;
@@ -110,6 +111,8 @@ export async function quickAdd(form: FormData) {
   const name = z.string().trim().min(1).max(200).parse(form.get("name"));
   const fields: Record<string, string> = {};
   for (const [k, v] of form.entries()) if (k.startsWith("f_") && String(v)) fields[k.slice(2)] = String(v);
+  // A new front starts with its kind's impulse (#308); the DM edits it from there.
+  if (type === "front" && fields.danger && !fields.impulse) fields.impulse = frontImpulse(fields.danger);
   await create({ worldId, campaignId, type, name, fields });
   done(worldId);
 }

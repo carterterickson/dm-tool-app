@@ -1,5 +1,6 @@
 import { plainText } from "@/lib/markdown";
 import Link from "next/link";
+import { Card, CardBody, CardHeader, CardPart } from "@/components/ui/card-parts";
 import { TypeBadge } from "@/features/lore/mention-textarea";
 import type { StoryRow } from "@/features/sessions/prep";
 import { setHook } from "./actions";
@@ -72,22 +73,20 @@ export function CharactersBoard({
             const world = pcLinked(pc.id);
             const s = spot.find((x) => x.pc.id === pc.id);
             return (
-              <article key={pc.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3" aria-label={pc.name}>
-                <header className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <Link href={lore(ctx, pc.id)} className="text-base font-semibold hover:underline">
-                      {pc.name}
-                    </Link>
-                    <span className="text-xs text-muted">
-                      {[pc.summary, pc.fields.player && `played by ${pc.fields.player}`].filter(Boolean).join(" · ")}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {s?.needsMoment && <Badge tone="warn">needs a moment</Badge>}
-                    <Status row={pc} />
-                  </div>
-                </header>
-                <dl className="grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-sm">
+              <Card key={pc.id} label={pc.name}>
+                <CardHeader
+                  title={<Link href={lore(ctx, pc.id)} className="hover:underline">{pc.name}</Link>}
+                  type={<Badge>PC</Badge>}
+                  sub={[pc.summary, pc.fields.player && `played by ${pc.fields.player}`].filter(Boolean).join(" · ") || undefined}
+                  right={
+                    <>
+                      {s?.needsMoment && <Badge tone="warn">needs a moment</Badge>}
+                      <Status row={pc} />
+                    </>
+                  }
+                />
+                <CardBody>
+                <dl className="grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-sm empty:hidden">
                   {[["Goals", pc.fields.goals], ["Flaw", pc.fields.fears], ["Ties", pc.fields.ties]].map(([k, v]) =>
                     v ? (
                       <div key={k} className="contents">
@@ -113,6 +112,7 @@ export function CharactersBoard({
                   )}
                 </div>
                 {hooks.length > 0 && (
+                  <CardPart label="Backstory hooks">
                   <ul className="flex flex-col gap-1 text-sm" aria-label={`${pc.name} backstory hooks`}>
                     {hooks.map((h, i) => (
                       <li key={i} className="flex items-center justify-between gap-2">
@@ -125,15 +125,17 @@ export function CharactersBoard({
                       </li>
                     ))}
                   </ul>
+                  </CardPart>
                 )}
                 {(pc.fields.enjoys || pc.fields.include) && (
-                  <p className="text-xs text-muted">
-                    {pc.fields.enjoys && <>Enjoys {pc.fields.enjoys}. </>}
-                    {pc.fields.include}
-                  </p>
+                  <CardPart label="At the table">
+                    <p className="text-xs text-muted">
+                      {pc.fields.enjoys && <>Enjoys {pc.fields.enjoys}. </>}
+                      {pc.fields.include}
+                    </p>
+                  </CardPart>
                 )}
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-semibold text-muted uppercase">Big moments</span>
+                <CardPart label="Big moments">
                   {mine.map((m) => (
                     <div key={m.id} className="flex items-center justify-between gap-2 text-sm">
                       <Link href={lore(ctx, m.id)} className="hover:underline">
@@ -143,8 +145,9 @@ export function CharactersBoard({
                     </div>
                   ))}
                   <AddForm ctx={ctx} type="moment" placeholder="A big emotional moment for this PC" small fields={{ pc: pc.id }} />
-                </div>
+                </CardPart>
                 {world.length > 0 && (
+                  <CardPart label="In the world">
                   <div className="flex flex-wrap gap-1">
                     {world.map((w) => (
                       <Link key={w.id} href={lore(ctx, w.id)} className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs hover:bg-surface-2">
@@ -152,8 +155,10 @@ export function CharactersBoard({
                       </Link>
                     ))}
                   </div>
+                  </CardPart>
                 )}
-              </article>
+                </CardBody>
+              </Card>
             );
           })}
         </div>

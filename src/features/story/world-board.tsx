@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { StoryRow } from "@/features/sessions/prep";
-import { DANGER_TYPES } from "./types";
+import { frontKindGroups, ownKinds } from "./front-kinds";
+import { GroupedSelect } from "@/components/ui/grouped-select";
 import { stepPortent } from "./actions";
 import { clockView, factionGoalClock, frontView, type FrontView } from "./living";
 import { ARCHETYPE_HINT, factionGoals, plainMentions, trackerWarnings } from "./arcs";
@@ -9,6 +10,7 @@ import { AddForm, Badge, ClockCard, ClockPie, Empty, lore, Section, Status, type
 import { RenownBoard } from "@/features/renown/renown-board";
 import { WorldTurn } from "./world-turn";
 import { FactionClockPicker } from "./faction-clock";
+import { Card, CardBody, CardFooter, CardHeader, CardPart } from "@/components/ui/card-parts";
 
 const pick = "min-h-11 sm:min-h-9 max-w-[45%] shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text";
 const ATT: Record<string, "bad" | "warn" | "muted" | "good" | "accent"> = { hostile: "bad", wary: "warn", neutral: "muted", friendly: "good", allied: "accent" };
@@ -77,48 +79,45 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
         <>
       <Section id="fronts" title="Fronts" hint="Threats with grim portents. Mark a portent when it happens." dm>
         <AddForm ctx={ctx} type="front" placeholder="A threat, e.g. The Drowned King">
-          <label className="sr-only" htmlFor="front-danger">Danger type</label>
-          <select id="front-danger" name="f_danger" className={pick} defaultValue={DANGER_TYPES[0]}>
-            {DANGER_TYPES.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
+          <GroupedSelect id="front-danger" name="f_danger" label="Kind of front" groups={frontKindGroups(ownKinds(fronts.map((f) => f.fields.danger)))} empty="Kind of front…" other className="max-w-[45%] shrink-0" />
         </AddForm>
         {fronts.length === 0 && <Empty>No fronts yet.</Empty>}
         <div className="grid gap-3 md:grid-cols-2">
           {fronts.map((f) => {
             const clock = byId.get(f.fields.clock ?? "");
             return (
-              <article key={f.id} className="flex flex-col gap-2 rounded-lg border border-dm-only-line bg-dm-only-soft p-3" aria-label={f.name}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={lore(ctx, f.id)} className="font-semibold hover:underline">
-                    {f.name}
-                  </Link>
-                  <span className="flex items-center gap-1">
-                    {f.fields.danger && <Badge tone="dm">{f.fields.danger}</Badge>}
-                    <Status row={f} />
-                  </span>
-                </div>
-                {f.fields.impulse && <p className="text-sm">Impulse: {f.fields.impulse}</p>}
-                {f.portents.length > 0 ? (
-                  <ol className="flex flex-col gap-1 text-sm">
-                    {f.portents.map((p, i) => (
-                      <li key={i} className={`flex gap-2 ${i < f.done ? "text-muted line-through" : i === f.done ? "font-medium" : ""}`}>
-                        <span className="w-5 shrink-0 text-right font-mono text-xs">{i < f.done ? "✓" : i + 1}</span>
-                        {p}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-sm text-muted">Edit the front to list its grim portents, one per line.</p>
+              <Card key={f.id} tone="dm" label={f.name}>
+                <CardHeader
+                  tone="dm"
+                  title={<Link href={lore(ctx, f.id)} className="hover:underline">{f.name}</Link>}
+                  type={f.fields.danger && <Badge tone="dm">{f.fields.danger}</Badge>}
+                  right={<Status row={f} />}
+                />
+                <CardBody>
+                  {f.fields.impulse && <CardPart label="Impulse"><p>{f.fields.impulse}</p></CardPart>}
+                  <CardPart label="Grim portents">
+                    {f.portents.length > 0 ? (
+                      <ol className="flex flex-col gap-1">
+                        {f.portents.map((p, i) => (
+                          <li key={i} className={`flex gap-2 ${i < f.done ? "text-muted line-through" : i === f.done ? "font-medium" : ""}`}>
+                            <span className="w-5 shrink-0 text-right font-mono text-xs">{i < f.done ? "✓" : i + 1}</span>
+                            {p}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="text-muted">Edit the front to list its grim portents, one per line.</p>
+                    )}
+                  </CardPart>
+                  {f.fields.doom && <CardPart label="Doom"><p>{f.fields.doom}</p></CardPart>}
+                </CardBody>
+                {(f.next || f.done > 0 || clock) && (
+                  <CardFooter meta={clock && `Clock: ${clock.name}`}>
+                    {f.next && <PortentButton id={f.id} by={1} label={`Portent happened: ${f.next}`} text="Next portent happened" />}
+                    {f.done > 0 && <PortentButton id={f.id} by={-1} label={`Undo last portent of ${f.name}`} text="Undo" />}
+                  </CardFooter>
                 )}
-                {f.fields.doom && <p className="text-xs"><span className="font-semibold">Doom:</span> {f.fields.doom}</p>}
-                <div className="flex flex-wrap items-center gap-2">
-                  {f.next && <PortentButton id={f.id} by={1} label={`Portent happened: ${f.next}`} text="Next portent happened" />}
-                  {f.done > 0 && <PortentButton id={f.id} by={-1} label={`Undo last portent of ${f.name}`} text="Undo" />}
-                  {clock && <span className="text-xs text-muted">Clock: {clock.name}</span>}
-                </div>
-              </article>
+              </Card>
             );
           })}
         </div>
@@ -160,51 +159,63 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
               ["Short", g.short[1]],
             ];
             return (
-              <article key={f.id} aria-label={f.name} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-col">
-                    <Link href={lore(ctx, f.id)} className="text-base font-semibold hover:underline">
-                      {f.name}
-                    </Link>
-                    {f.summary && <span className="text-xs text-muted">{f.summary}</span>}
-                  </div>
-                  <Link href={`${lore(ctx, f.id)}/edit`} aria-label={`Edit faction ${f.name}`} className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs font-semibold text-text hover:bg-surface-2">
+              <Card key={f.id} label={f.name}>
+                <CardHeader
+                  title={<Link href={lore(ctx, f.id)} className="hover:underline">{f.name}</Link>}
+                  type={f.fields.archetype && <Badge>{f.fields.archetype}</Badge>}
+                  badges={
+                    <>
+                      {f.fields.role && <Badge tone={f.fields.role === "antagonist" ? "bad" : f.fields.role === "ally" ? "good" : "muted"}>{f.fields.role}</Badge>}
+                      {f.fields.attitude && <Badge tone={ATT[f.fields.attitude] ?? "muted"}>{f.fields.attitude}</Badge>}
+                    </>
+                  }
+                />
+                <CardBody>
+                  {(f.summary || f.fields.ideology) && (
+                    <CardPart label="Who they are">
+                      {f.summary && <p>{f.summary}</p>}
+                      {f.fields.ideology && <p className="text-xs text-muted">{plainMentions(f.fields.ideology)}</p>}
+                    </CardPart>
+                  )}
+                  <CardPart label="Goals">
+                    <ol aria-label={`${f.name} goals`} className="flex flex-col gap-0.5">
+                      {ladder.map(([k, v], i) => (
+                        <li key={i} className="flex gap-2">
+                          <span className="w-11 shrink-0 text-xs font-semibold text-muted uppercase">{k}</span>
+                          {v ? <span>{plainMentions(v)}</span> : <span className="text-muted">Not set</span>}
+                        </li>
+                      ))}
+                    </ol>
+                    {f.fields.archetype && ARCHETYPE_HINT[f.fields.archetype] && !g.long && <p className="text-xs text-muted">Tip: {ARCHETYPE_HINT[f.fields.archetype]}</p>}
+                  </CardPart>
+                  {(f.fields.area || f.fields.expand) && (
+                    <CardPart label="Where">
+                      <p className="text-xs">
+                        <span className="text-muted">Active in</span> {plainMentions(f.fields.area || "?")}
+                        {f.fields.expand && (
+                          <>
+                            <span className="text-muted">, expanding into</span> {plainMentions(f.fields.expand)}
+                          </>
+                        )}
+                      </p>
+                    </CardPart>
+                  )}
+                  <CardPart label="Strength">
+                    <span className="font-mono text-xs text-muted" title="Power, wealth, cunning, reach">
+                      Pow {f.fields.power || "–"} · Wlth {f.fields.wealth || "–"} · Cun {f.fields.cunning || "–"} · Rch {f.fields.reach || "–"}
+                    </span>
+                  </CardPart>
+                  <CardPart label="Goal clock">
+                    {goal ? <ClockCard ctx={ctx} clock={goal} /> : <p className="text-xs text-muted">No goal clock yet. A clock shows how close they are to their goal.</p>}
+                  </CardPart>
+                </CardBody>
+                <CardFooter>
+                  <FactionClockPicker factionId={f.id} factionName={f.name} campaignId={ctx.campaignId} current={goal?.id} clocks={clocks.map((c) => ({ id: c.id, name: c.name }))} />
+                  <Link href={`${lore(ctx, f.id)}/edit`} aria-label={`Edit faction ${f.name}`} className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-xs font-semibold text-text hover:bg-surface-2">
                     Edit faction
                   </Link>
-                  <span className="flex flex-wrap items-center gap-1">
-                    {f.fields.archetype && <Badge>{f.fields.archetype}</Badge>}
-                    {f.fields.role && <Badge tone={f.fields.role === "antagonist" ? "bad" : f.fields.role === "ally" ? "good" : "muted"}>{f.fields.role}</Badge>}
-                    {f.fields.attitude && <Badge tone={ATT[f.fields.attitude] ?? "muted"}>{f.fields.attitude}</Badge>}
-                  </span>
-                </div>
-                <ol aria-label={`${f.name} goals`} className="flex flex-col gap-0.5">
-                  {ladder.map(([k, v], i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="w-11 shrink-0 text-xs font-semibold text-muted uppercase">{k}</span>
-                      {v ? <span>{plainMentions(v)}</span> : <span className="text-muted">Not set</span>}
-                    </li>
-                  ))}
-                </ol>
-                {(f.fields.area || f.fields.expand) && (
-                  <p className="text-xs">
-                    <span className="text-muted">Active in</span> {plainMentions(f.fields.area || "?")}
-                    {f.fields.expand && (
-                      <>
-                        <span className="text-muted">, expanding into</span> {plainMentions(f.fields.expand)}
-                      </>
-                    )}
-                  </p>
-                )}
-                {f.fields.ideology && <p className="text-xs text-muted">{plainMentions(f.fields.ideology)}</p>}
-                {f.fields.archetype && ARCHETYPE_HINT[f.fields.archetype] && !g.long && <p className="text-xs text-muted">Tip: {ARCHETYPE_HINT[f.fields.archetype]}</p>}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                  <span className="font-mono" title="Power, wealth, cunning, reach">
-                    Pow {f.fields.power || "–"} · Wlth {f.fields.wealth || "–"} · Cun {f.fields.cunning || "–"} · Rch {f.fields.reach || "–"}
-                  </span>
-                </div>
-                {goal ? <ClockCard ctx={ctx} clock={goal} /> : <p className="text-xs text-muted">No goal clock yet. A clock shows how close they are to their goal.</p>}
-                <FactionClockPicker factionId={f.id} factionName={f.name} campaignId={ctx.campaignId} current={goal?.id} clocks={clocks.map((c) => ({ id: c.id, name: c.name }))} />
-              </article>
+                </CardFooter>
+              </Card>
             );
           })}
         </div>
@@ -217,19 +228,24 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
             const where = byId.get(n.fields.whereabouts ?? "");
             const moves = (n.fields.next_moves ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
             return (
-              <li key={n.id} className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-sm">
-                <div className="flex items-baseline justify-between gap-2">
-                  <Link href={lore(ctx, n.id)} className="font-medium hover:underline">
-                    {n.name}
-                  </Link>
-                  {n.fields.mood && <Badge tone={n.fields.mood === "afraid" ? "muted" : n.fields.mood === "calm" ? "good" : "warn"}>{n.fields.mood}</Badge>}
-                </div>
-                {n.fields.want && <p><span className="text-muted">Wants:</span> {n.fields.want}</p>}
-                <p><span className="text-muted">Now at:</span> {where ? where.name : "unknown"}</p>
-                <p>
-                  <span className="text-muted">Next:</span> {moves[0] ? moves[0].replace(/@\[([^\]\n]{1,200})\]\([0-9a-f-]{36}\)/g, "$1") : <span className="text-warn">no moves left</span>}
-                  {moves.length > 1 && <span className="text-muted"> (+{moves.length - 1} more)</span>}
-                </p>
+              <li key={n.id} className="flex">
+                <Card label={n.name} className="w-full">
+                  <CardHeader
+                    title={<Link href={lore(ctx, n.id)} className="hover:underline">{n.name}</Link>}
+                    type={<Badge>NPC</Badge>}
+                    right={n.fields.mood && <Badge tone={n.fields.mood === "afraid" ? "muted" : n.fields.mood === "calm" ? "good" : "warn"}>{n.fields.mood}</Badge>}
+                  />
+                  <CardBody>
+                    {n.fields.want && <CardPart label="Wants"><p>{n.fields.want}</p></CardPart>}
+                    <CardPart label="Now at"><p>{where ? where.name : "unknown"}</p></CardPart>
+                    <CardPart label="Next move">
+                      <p>
+                        {moves[0] ? moves[0].replace(/@\[([^\]\n]{1,200})\]\([0-9a-f-]{36}\)/g, "$1") : <span className="text-warn">no moves left</span>}
+                        {moves.length > 1 && <span className="text-muted"> (+{moves.length - 1} more)</span>}
+                      </p>
+                    </CardPart>
+                  </CardBody>
+                </Card>
               </li>
             );
           })}
@@ -256,21 +272,22 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
             const moves = (s.fields.moves ?? "").split("\n").filter(Boolean);
             const clock = byId.get(s.fields.clock ?? "");
             return (
-              <article key={s.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3" aria-label={s.name}>
-                <div className="flex items-center justify-between gap-2">
-                  <Link href={lore(ctx, s.id)} className="font-semibold hover:underline">{s.name}</Link>
-                  <Status row={s} />
-                </div>
-                {actors.length > 0 && (
-                  <ul className="flex flex-col gap-0.5 text-sm">
-                    {actors.map((a, i) => <li key={i}>{a}</li>)}
-                  </ul>
-                )}
-                {moves[0] && <p className="text-sm"><span className="font-semibold">Next move:</span> {moves[0]}</p>}
-                {s.fields.nothing && <p className="text-xs text-dm-only">If nobody acts: {s.fields.nothing}</p>}
-                {clock && <ClockCard ctx={ctx} clock={clock} />}
-                {!actors.length && !moves.length && <p className="text-xs text-muted">Edit to add actors (one per line: name: goal / method / resources) and next moves.</p>}
-              </article>
+              <Card key={s.id} label={s.name}>
+                <CardHeader title={<Link href={lore(ctx, s.id)} className="hover:underline">{s.name}</Link>} type={<Badge>situation</Badge>} right={<Status row={s} />} />
+                <CardBody>
+                  {actors.length > 0 && (
+                    <CardPart label="Who wants what">
+                      <ul className="flex flex-col gap-0.5">
+                        {actors.map((a, i) => <li key={i}>{a}</li>)}
+                      </ul>
+                    </CardPart>
+                  )}
+                  {moves[0] && <CardPart label="Next move"><p>{moves[0]}</p></CardPart>}
+                  {s.fields.nothing && <CardPart label="If nobody acts"><p className="text-dm-only">{s.fields.nothing}</p></CardPart>}
+                  {clock && <CardPart label="Clock"><ClockCard ctx={ctx} clock={clock} /></CardPart>}
+                  {!actors.length && !moves.length && <p className="text-xs text-muted">Edit to add actors (one per line: name: goal / method / resources) and next moves.</p>}
+                </CardBody>
+              </Card>
             );
           })}
         </div>

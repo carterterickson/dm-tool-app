@@ -79,8 +79,10 @@ test("world: NPC agendas list flagged NPCs and the preview world turn includes t
   await page.goto("/dev/m3/world");
   const agendas = page.getByRole("region", { name: "NPC agendas" });
   await expect(agendas).toContainText("Harbormaster Quell");
-  await expect(agendas).toContainText("Now at: Duskport");
-  await expect(agendas).toContainText("Next: Quietly raises the berth fees (+2 more)");
+  // Card parts sit under their own labels (card header pick A, #294).
+  const quell = agendas.getByRole("article", { name: "Harbormaster Quell" });
+  await expect(quell).toContainText(/Now at\s*Duskport/);
+  await expect(quell).toContainText(/Next move\s*Quietly raises the berth fees \(\+2 more\)/);
   await expect(page.getByRole("list", { name: "Proposed events" })).toContainText(/Harbormaster Quell/);
 });
 

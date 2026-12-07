@@ -1,5 +1,6 @@
 "use client";
 
+import { GroupedSelect } from "@/components/ui/grouped-select";
 import { arcStage } from "@/features/story/arcs";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -222,6 +223,13 @@ function TemplateField({ f, type, value, index, worldId }: { f: FieldDef; type: 
       <div className={`flex flex-col gap-1 text-sm font-medium sm:col-span-2 ${cls}`}>
         {title}
         <MentionTextarea name={name} defaultValue={value} index={index} worldId={worldId} label={f.label} rows={2} placeholder={f.hint} />
+      </div>
+    );
+  if (f.kind === "select" && f.groups)
+    return (
+      <div className={`${label} ${cls}`}>
+        {title}
+        <GroupedSelect name={name} label={f.label} groups={f.groups} defaultValue={value} other={f.other} empty="—" fill={f.fills && { field: `f_${f.fills.field}`, values: f.fills.values }} />
       </div>
     );
   if (f.kind === "select")

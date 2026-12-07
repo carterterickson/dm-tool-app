@@ -128,10 +128,14 @@ export function RenownBoard({
           const log = (t.fields.log ?? "").split("\n").filter(Boolean);
           return (
             <li key={t.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm">
-              <div className="flex items-baseline justify-between gap-2">
-                <Link href={`/w/${worldId}/lore/${t.fields.toward}`} className="font-medium hover:underline">
-                  {name(t.fields.toward)}
-                </Link>
+              {/* Card header (pick A, #294): title + label left, standing right, a line under it. */}
+              <div className="-mx-3 flex items-center justify-between gap-3 border-b border-border px-3 pb-2.5">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link href={`/w/${worldId}/lore/${t.fields.toward}`} className="text-base font-semibold hover:underline">
+                    {name(t.fields.toward)}
+                  </Link>
+                  <span className="inline-flex items-center rounded border border-border px-1.5 py-0.5 text-xs font-medium text-muted">renown</span>
+                </span>
                 <span className={`font-medium ${TONE[tier.tone]}`} data-testid="renown-tier">
                   {tier.label} <span className="font-mono">{score > 0 ? `+${score}` : score}</span>
                 </span>

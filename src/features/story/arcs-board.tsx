@@ -27,20 +27,24 @@ export function ArcsBoard({ ctx, rows, preview }: { ctx: Ctx; rows: StoryRow[]; 
 function Lane({ ctx, lane, names, preview }: { ctx: Ctx; lane: ArcLane; names: Map<string, string>; preview?: boolean }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          {lane.id ? (
-            <Link href={lore(ctx, lane.id)} className="font-semibold hover:underline">
-              {lane.name}
-            </Link>
-          ) : (
-            <span className="font-semibold text-muted">{lane.name}</span>
-          )}
+      {/* Card header (pick A, #294): title + labels together, status on the right, a line under it. */}
+      <div className="-mx-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-3 pb-2.5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {lane.id ? (
+              <Link href={lore(ctx, lane.id)} className="text-base font-semibold hover:underline">
+                {lane.name}
+              </Link>
+            ) : (
+              <span className="text-base font-semibold text-muted">{lane.name}</span>
+            )}
+            {lane.id && <Badge>arc</Badge>}
+            {lane.id && lane.fields.villain && names.get(lane.fields.villain) && <Badge tone="dm">vs {names.get(lane.fields.villain)}</Badge>}
+          </div>
           {lane.fields.question && <span className="text-sm text-muted">{lane.fields.question}</span>}
         </div>
         {lane.id && (
           <div className="flex items-center gap-2 text-xs text-muted">
-            {lane.fields.villain && names.get(lane.fields.villain) && <Badge tone="dm">vs {names.get(lane.fields.villain)}</Badge>}
             <span>
               {lane.progress.done}/{lane.progress.total} beats
             </span>

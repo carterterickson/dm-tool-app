@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card, CardBody, CardHeader, CardPart } from "@/components/ui/card-parts";
 import type { StoryRow } from "@/features/sessions/prep";
 import { addStarterPuzzle, reinforceHint } from "./actions";
 import { ClueMap } from "./clue-map";
@@ -29,24 +30,26 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
         {conclusions.length === 0 && <Empty>No conclusions yet.</Empty>}
         <ul className="flex flex-col gap-2">
           {conclusions.map((c) => (
-            <li key={c.id} className={`flex flex-col gap-2 rounded-lg border bg-surface p-3 ${c.warn ? "border-warn" : "border-border"}`}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link href={lore(ctx, c.id)} className="font-medium hover:underline">
-                  {c.name}
-                </Link>
-                <span className="flex items-center gap-2">
+            <li key={c.id}>
+              <Card label={c.name} warn={c.warn}>
+              <CardHeader
+                title={<Link href={lore(ctx, c.id)} className="hover:underline">{c.name}</Link>}
+                type={<Badge>conclusion</Badge>}
+                badges={
                   <Badge tone={c.status === "reached" ? "good" : c.warn ? "warn" : "accent"}>
                     {c.reachable} reachable · {c.found} found
                   </Badge>
-                  <Status row={c} />
-                </span>
-              </div>
+                }
+                right={<Status row={c} />}
+              />
+              <CardBody>
               {c.warn && (
                 <p className="text-xs text-warn">
                   Add {3 - c.reachable} more clue{3 - c.reachable === 1 ? "" : "s"}, or have a villain act and drop one (proactive clue).
                 </p>
               )}
-              <ul className="flex flex-col gap-1 pl-3 text-sm">
+              <CardPart label="Clues">
+              <ul className="flex flex-col gap-1 text-sm">
                 {clues
                   .filter((k) => k.fields.conclusion === c.id)
                   .map((k) => (
@@ -60,6 +63,9 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
                   ))}
               </ul>
               <AddForm ctx={ctx} type="clue" placeholder="A clue that points here" small fields={{ conclusion: c.id }} />
+              </CardPart>
+              </CardBody>
+              </Card>
             </li>
           ))}
         </ul>
@@ -105,18 +111,16 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
         {puzzles.length === 0 && <Empty>No puzzles yet. Add one from the starter library below.</Empty>}
         <ul className="grid gap-3 md:grid-cols-2">
           {puzzles.map((p) => (
-            <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
-              <div className="flex items-center justify-between gap-2">
-                <Link href={lore(ctx, p.id)} className="font-medium hover:underline">
-                  {p.name}
-                </Link>
-                <span className="flex items-center gap-1">
-                  {p.fields.kind && <Badge>{p.fields.kind}</Badge>}
-                  <Status row={p} />
-                </span>
-              </div>
-              {p.fields.setup && <p className="text-sm">{p.fields.setup}</p>}
-              <HintLadder name={p.name} hints={hintLadder(p)} solution={p.fields.solution} failForward={p.fields.fail_forward} />
+            <li key={p.id} className="flex">
+              <Card label={p.name} className="w-full">
+                <CardHeader title={<Link href={lore(ctx, p.id)} className="hover:underline">{p.name}</Link>} type={p.fields.kind && <Badge>{p.fields.kind}</Badge>} right={<Status row={p} />} />
+                <CardBody>
+                  {p.fields.setup && <CardPart label="Setup"><p>{p.fields.setup}</p></CardPart>}
+                  <CardPart label="Hints">
+                    <HintLadder name={p.name} hints={hintLadder(p)} solution={p.fields.solution} failForward={p.fields.fail_forward} />
+                  </CardPart>
+                </CardBody>
+              </Card>
             </li>
           ))}
         </ul>

@@ -8,6 +8,9 @@ import { useDisplaySender } from "./sender";
 import { tvInitiative } from "./protocol";
 import { TvControls } from "./tv-controls";
 
+/** Same name as block-run's TV_SHOW_EVENT; kept here so the TV corner doesn't import Run. */
+const TV_SHOW_EVENT = "dmtool:tv-show";
+
 /**
  * The cockpit's TV corner (F-05.09): push blackout, a title card or initiative, open maps for
  * this session, and share the live fight with open map tabs (HP rings and turn glow).
@@ -29,6 +32,19 @@ export function CockpitTv({ combat, title, worldId, sessionId }: { combat: Comba
   }, []);
 
   const showing = useRef(false);
+  // "Set the scene" on a block puts its picture on the TV (Stage 4).
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent<{ src?: string; caption?: string }>).detail;
+      if (!d?.src) return;
+      // The picture stays up: stop following initiative until the DM shows it again.
+      showing.current = false;
+      tv.show({ mode: "image", src: d.src, caption: d.caption });
+    };
+    window.addEventListener(TV_SHOW_EVENT, on);
+    return () => window.removeEventListener(TV_SHOW_EVENT, on);
+  }, [tv]);
+
   useEffect(() => {
     ch.current?.postMessage({ combat });
     // Keep initiative on the TV current once Carter has put it there.

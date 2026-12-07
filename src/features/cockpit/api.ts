@@ -27,6 +27,8 @@ export type CockpitApi = {
   /** M2 consequence ledger quick-add (T-03.06.02). Optional so older callers keep working. */
   quickConsequence?: (input: { sessionId: string; text: string }) => Promise<{ consequence: { id: string; name: string }; event: EventRow | null }>;
   setAttitude?: (input: { entityId: string; attitude: string }) => Promise<string>;
+  /** Run around blocks (Stage 4). Optional so older callers keep working. */
+  blocks?: import("./block-run").BlockApi;
   createStub: (input: { worldId: string; name: string; type: string; campaignId?: string; tags?: string[]; summary?: string; fields?: Record<string, string> }) => Promise<{ id: string; name: string; type: string }>;
 };
 
@@ -52,4 +54,8 @@ export type CockpitProps = {
   currentPlaceId?: string | null;
   /** The campaign's prepared scenes, for the Now card and the Scene pane. */
   scenes?: import("@/features/scenes/scene").SceneRow[];
+  /** Tonight's blocks from Prep, taps and reskins (Stage 4). Without blocks Run shows scenes. */
+  run?: import("./block-run").RunData;
+  /** Which block card layout to use (picks artifact; default "a"). */
+  blockLook?: import("./block-run").BlockLook;
 };

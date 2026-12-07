@@ -273,6 +273,8 @@ export async function discardSessionRun(form: FormData) {
   if (ev.error || cb.error) throw new Error((ev.error ?? cb.error)!.message);
   const { error: up } = await supabase.from("sessions").update({ status: "planned", started_at: null }).eq("id", id);
   if (up) throw new Error(up.message);
+  // Outcome taps are run history (Run around blocks): they go with the log; the prep itself stays.
+  await patchPrep(id, {}, ["taps"]);
   const worldId = await campaignWorld(s.campaign_id);
   revalidatePath(`/w/${worldId}/c/${s.campaign_id}`, "layout");
   redirect(`/w/${worldId}/c/${s.campaign_id}/s/${id}`);

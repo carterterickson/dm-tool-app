@@ -29,6 +29,18 @@ import { SearchPins, type Pin } from "./side-panel";
 import { NowScene } from "./now-scene";
 import { castFor } from "./cast";
 import { SceneList } from "@/features/scenes/scene-cards";
+import { BlockFocus, LoreMoments, OffScriptPanel, TonightList, TonightPicker, useBlockRun, WikiPop, type BlockApi } from "./block-run";
+
+const NO_BLOCK_API: BlockApi = {
+  saveTap: async () => Promise.reject(new Error("Not available here")),
+  noteTap: async () => [],
+  swapSpare: async () => Promise.reject(new Error("Not available here")),
+  saveReskin: async () => ({}),
+  revealToPlayers: async () => Promise.reject(new Error("Not available here")),
+  offScriptIdeas: async () => ({ ok: false, error: "Not available here" }),
+  twistIdeas: async () => ({ ok: false, error: "Not available here" }),
+  reskinSpare: async () => ({ ok: false, error: "Not available here" }),
+};
 
 type Tab = "scene" | "agenda" | "combat" | "notes" | "lore" | "tools";
 
@@ -134,6 +146,9 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   }, [pins, rules, api]);
 
   const addEvent = useCallback((e: EventRow) => setEvents((all) => [...all, e]), []);
+  // Run around blocks (Stage 4): when Prep picked blocks for tonight, the block in play is the centre.
+  const runBlocks = useBlockRun(p.run, { worldId, campaignId: p.campaignId, sessionId: session.id, api: api.blocks ?? NO_BLOCK_API, onEvent: addEvent, onSecretRevealed: (id) => setStory((all) => all.map((x) => (x.id === id ? { ...x, status: "revealed" } : x))), log: async (text) => addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text })), openView: viewer.open, preview: p.preview });
+  const blockMode = runBlocks.enabled;
   const endCombat = async () => {
     const defeated = combat.combatants.filter((c) => c.side === "foe" && (c.hp <= 0 || c.dead)).map((c) => c.name);
     const id = await api.saveCombat({ sessionId: session.id, combatId, state: combat, active: false });
@@ -177,7 +192,8 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   const lifeline = (
     <PaneBoundary name="Off-script">
       <Lifeline
-        open={offScript}
+        bare={blockMode}
+        open={offScript || blockMode}
         onOpenChange={setOffScript}
         index={index}
         partyLevel={p.partyLevel}
@@ -197,6 +213,28 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
       />
     </PaneBoundary>
   );
+  // In block mode the lifeline is the "Instant details" tab of one Off script! panel.
+  const offScriptPanel = blockMode ? (
+    <section aria-label="Off script" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <h2 className="eyebrow text-lifeline">Off script!</h2>
+        <button type="button" onClick={() => setOffScript(false)} className="min-h-9 rounded-md px-2 text-xs text-muted hover:bg-surface-2">
+          Close
+        </button>
+      </div>
+      <OffScriptPanel s={runBlocks} details={lifeline} onLog={async (text) => addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text }))} />
+    </section>
+  ) : (
+    lifeline
+  );
+  const toldPlanned = async (r: import("./run-blocks").PlannedReveal) => {
+    if (r.secretId) {
+      addEvent(await api.revealSecret({ sessionId: session.id, secretId: r.secretId, to: "the party" }));
+      setStory((all) => all.map((x) => (x.id === r.secretId ? { ...x, status: "revealed" } : x)));
+    } else addEvent(await api.logEvent({ sessionId: session.id, kind: "reveal", text: `Planned reveal: ${r.text}` }));
+  };
+  const loreMoments = blockMode ? <LoreMoments s={runBlocks} index={index} events={events} onSecretTold={toldPlanned} /> : null;
+  const wikiPop = blockMode ? <WikiPop s={runBlocks} index={index} /> : null;
   const quickNote = <QuickNote api={api} sessionId={session.id} worldId={worldId} index={index} onEvent={addEvent} />;
   // Sidebar cards: the note box first, then everything about time in one place.
   const railCard = "flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-4";
@@ -309,10 +347,30 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
 
       <div className="flex-1">
         <div
-          className="mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_var(--rail)] lg:items-start lg:gap-6"
+          className={`mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 lg:items-start lg:gap-6 ${blockMode ? "lg:grid-cols-[14rem_minmax(0,1fr)_var(--rail)]" : "lg:grid-cols-[minmax(0,1fr)_var(--rail)]"}`}
           style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px` } as React.CSSProperties}
         >
+          {blockMode && wide && (
+            <div className="sticky top-[77px] max-h-[calc(100dvh-93px)] overflow-y-auto">
+              <TonightList s={runBlocks} />
+            </div>
+          )}
           <div className="flex min-w-0 flex-col gap-4">
+            {blockMode ? (
+              <PaneBoundary name="The block">
+                {!wide && <TonightPicker s={runBlocks} />}
+                <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} />
+                {!wide && (
+                  <details className="rounded-xl border border-border bg-surface p-4">
+                    <summary className="cursor-pointer text-sm font-semibold">Lore moments and wiki</summary>
+                    <div className="flex flex-col gap-4 pt-3">
+                      {loreMoments}
+                      {wikiPop}
+                    </div>
+                  </details>
+                )}
+              </PaneBoundary>
+            ) : (
             <PaneBoundary name="The scene">
               <NowScene
                 scenes={p.scenes ?? NO_SCENES}
@@ -326,7 +384,8 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                 onOpen={() => setTab("scene")}
               />
             </PaneBoundary>
-            {!wide && lifeline}
+            )}
+            {!wide && (blockMode ? offScript && <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-4">{offScriptPanel}</div> : lifeline)}
 
             <nav aria-label="Cockpit panes" className="sticky top-[61px] z-[4] -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5">
               {TABS.map(([k, label], i) => (
@@ -423,7 +482,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                       set={p.preview ? async () => {} : undefined}
                     />
                   </Panel>
-                  {!!p.extras?.sounds.length && (
+                  {!!p.extras?.sounds.length && !(blockMode && wide) && (
                     <Panel>
                       <CockpitSound extras={p.extras} />
                     </Panel>
@@ -454,7 +513,14 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                 </svg>
                 {!tucked && "Hide"}
               </button>
-              <div className={offScript && !tucked ? railCard : "hidden"}>{lifeline}</div>
+              <div className={offScript && !tucked ? railCard : "hidden"}>{offScriptPanel}</div>
+              {blockMode && <div className={tucked ? "hidden" : railCard}>{wikiPop}</div>}
+              {blockMode && <div className={tucked ? "hidden" : railCard}>{loreMoments}</div>}
+              {blockMode && !!p.extras?.sounds.length && (
+                <div className={tucked ? "hidden" : railCard}>
+                  <CockpitSound extras={p.extras} />
+                </div>
+              )}
               <div className={tucked ? "hidden" : railCard}>{quickNote}</div>
               {time}
               <div className={tucked ? "hidden" : "contents"}>{npcs}</div>

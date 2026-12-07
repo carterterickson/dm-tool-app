@@ -3,6 +3,7 @@
 // Pure data and helpers; the block is stored as a world entity of type "block".
 
 import type { FieldDef } from "@/features/lore/registry";
+import { MOODS } from "@/features/worldbuilding/types";
 
 export type BlockQuestion = { key: string; label: string; hint: string };
 export type BlockVariant = { key: string; label: string; blurb: string; questions: BlockQuestion[] };
@@ -413,7 +414,14 @@ export const SHARED_FIELDS: FieldDef[] = [
   { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, hint: "A note, map, riddle or prop to hand the players" },
   { key: "reward", label: "Reward", kind: "text", hint: "Treasure, a clue, an ally, a favor" },
   { key: "foes", label: "Monsters", kind: "long", dm: true, hint: "One group per line: 4 × Goblin Warrior — tactics", onlyFor: ["fight", "chase", "heist or sneak"] },
+  // Scene kit (Stage 4): what one "Set the scene" tap in Run applies. Never automatic.
+  { key: "scene_music", label: "Music mood", kind: "select", dm: true, options: MOODS, hint: "Plays your sounds saved under this mood" },
+  { key: "scene_sound", label: "Ambient sound", kind: "text", dm: true, hint: "A link: YouTube, Tabletop Audio or an audio file" },
+  { key: "scene_picture", label: "TV picture or map", kind: "text", dm: true, hint: "A picture link for the TV, or a map page link from this app" },
 ];
+
+/** The scene kit's field keys, in the order Run shows them. */
+export const SCENE_KIT_KEYS = ["scene_music", "scene_sound", "scene_picture"] as const;
 
 /** The block entity's fields: type, variant and job, every variant's questions, then the shared template. */
 export function blockFields(): FieldDef[] {

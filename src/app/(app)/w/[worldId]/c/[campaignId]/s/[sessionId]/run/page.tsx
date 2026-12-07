@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import type { CombatState } from "@/features/combat/combat";
 import { AskBox } from "@/features/ai/ask-box";
 import { featureReady } from "@/features/ai/client";
-import { npcsForRoleplay } from "@/features/cockpit/data";
+import { npcsForRoleplay, runBlocks } from "@/features/cockpit/data";
+import { readRunPlan, readTaps } from "@/features/cockpit/run-blocks";
 import { LiveCockpit } from "@/features/cockpit/live-cockpit";
 import { buildRoleplay } from "@/features/cockpit/roleplay";
 import { campaignEncounters, monstersFor } from "@/features/encounters/data";
@@ -54,8 +55,12 @@ function partyLevel(pcs: { summary: string }[]) {
 
 async function RunSession({ params }: Props) {
   const { worldId, campaignId, sessionId } = await params;
-  const [session, story, index, events, combat, world, living, prepared, npcs, clock, places, scenes, ask] = await Promise.all([
-    getSession(sessionId),
+  const [{ session, blocks }, story, index, events, combat, world, living, prepared, npcs, clock, places, scenes, ask, table] = await Promise.all([
+    // Tonight's blocks load as soon as the session row arrives (no waterfall).
+    getSession(sessionId).then(async (row) => {
+      const p = readRunPlan(row?.prep);
+      return { session: row, blocks: row ? await runBlocks(worldId, [...p.order, ...p.spares]) : [] };
+    }),
     campaignStory(campaignId),
     entityIndex(worldId),
     sessionEvents(sessionId),
@@ -72,9 +77,19 @@ async function RunSession({ params }: Props) {
     campaignPlaces(worldId),
     campaignScenes(campaignId),
     featureReady("ask"),
+    featureReady("brainstorm"),
   ]);
   const { list: preparedList, monsters } = prepared;
   if (!session || session.campaign_id !== campaignId) notFound();
+  // Run around blocks (Stage 4): tonight's blocks and spares from Prep's plan.
+  const plan = readRunPlan(session.prep);
+  const rawReskins = (session.prep && typeof session.prep === "object" ? (session.prep as Record<string, unknown>).reskins : null) ?? {};
+  const reskins = Object.fromEntries(
+    Object.entries(rawReskins as Record<string, unknown>).filter((e): e is [string, { name: string; read_aloud: string; npc_lines: string }] => {
+      const v = e[1] as Record<string, unknown> | null;
+      return !!v && typeof v.name === "string" && typeof v.read_aloud === "string" && typeof v.npc_lines === "string";
+    }),
+  );
   return (
     <>
       <LiveCockpit
@@ -90,6 +105,7 @@ async function RunSession({ params }: Props) {
         encounters={{ list: preparedList.map((e) => ({ id: e.id, name: e.name, groups: e.groups })), monsters }}
         extras={{ ...cockpitExtras(world), roleplay: buildRoleplay(npcs, story) }}
         scenes={scenes}
+        run={{ blocks, plan, taps: readTaps(session.prep), reskins, aiReady: table.ready }}
         currentPlaceId={places.find((c) => c.id === campaignId)?.placeId ?? null}
         storyTools={
           <>

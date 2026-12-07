@@ -5,6 +5,7 @@ import { FilterSelect } from "@/components/ui/filter-select";
 import { TypeBadge } from "@/features/lore/mention-textarea";
 import { typeDef } from "@/features/lore/registry";
 import { Markdown } from "@/lib/markdown";
+import { readNudge } from "@/features/cockpit/run-blocks";
 import type { JournalPrivacy, RosterRow } from "@/lib/supabase/types-players";
 import {
   GLOSSARY,
@@ -75,11 +76,22 @@ export function PlayerHome({
         >
           <h2 className={`${h2} text-dm-only`}>Just for you</h2>
           <ul className="flex flex-col gap-2">
-            {unseen.map((n) => (
-              <li key={n.id} className="text-base">
-                {n.text}
-              </li>
-            ))}
+            {unseen.map((n) => {
+              const shown = readNudge(n.text);
+              return (
+                <li key={n.id} className="text-base">
+                  {shown.text}
+                  {shown.entityId && (
+                    <>
+                      {" "}
+                      <Link href={`/play/${campaignId}/wiki/${shown.entityId}`} className="font-semibold underline">
+                        Read it
+                      </Link>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           {markSeen && (
             <form action={markSeen}>

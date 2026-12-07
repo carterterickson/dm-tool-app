@@ -7,6 +7,7 @@ import { CopyButton } from "./copy-button";
 import { RevealList } from "./reveal-list";
 import { inviteState, TIER_LABEL } from "./wiki";
 import { EmptyState } from "@/components/ui/empty-state";
+import { readNudge } from "@/features/cockpit/run-blocks";
 
 type Action = (form: FormData) => void | Promise<void>;
 
@@ -107,7 +108,7 @@ export function PlayersAdmin({
           </form>
           {last && (
             <p className="text-xs text-muted">
-              Last nudge: “{last.text}” {last.seen_at ? "· seen" : "· not seen yet"}
+              Last nudge: “{readNudge(last.text).text}” {last.seen_at ? "· seen" : "· not seen yet"}
             </p>
           )}
           <form action={actions.saveDmNote} className="flex flex-col gap-2">

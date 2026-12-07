@@ -5,6 +5,7 @@ import type { CockpitExtras } from "@/features/cockpit/extras";
 import { readPrep } from "@/features/sessions/prep";
 import { encounters, monsters } from "../encounter-sample";
 import { fakeApi } from "../fake-api";
+import { fakeBlockApi, sampleRun } from "./blocks-sample";
 import { C, id, index, prepText, S, sampleCombat, story, W } from "../sample";
 
 const now = Date.parse("2026-12-05T20:23:00Z");
@@ -44,10 +45,12 @@ const morePcs = ["Oskar", "Wren", "Brigid", "Teodor"].map((name, i) => ({
   id: id(60 + i), name, type: "pc", status: "active", summary: "Level 3", fields: { ac: String(12 + i), passive: String(10 + i), hp_max: "24" },
 }));
 
-export function CockpitPreview({ empty, extra, scenes, bigParty, status = "live" }: { empty?: boolean; extra?: React.ReactNode; scenes?: import("@/features/scenes/scene").SceneRow[]; bigParty?: boolean; status?: string }) {
+export function CockpitPreview({ empty, extra, scenes, bigParty, status = "live", withBlocks, look }: { empty?: boolean; extra?: React.ReactNode; scenes?: import("@/features/scenes/scene").SceneRow[]; bigParty?: boolean; status?: string; withBlocks?: boolean; look?: import("@/features/cockpit/block-run").BlockLook }) {
   return (
     <Cockpit
-      api={fakeApi}
+      api={withBlocks ? { ...fakeApi, blocks: fakeBlockApi } : fakeApi}
+      run={withBlocks ? sampleRun : undefined}
+      blockLook={look}
       worldId={W}
       campaignId={C}
       session={{ id: S, number: 5, title: "Smoke over the mill", status, started_at: status === "live" ? new Date(now - 83 * 60000).toISOString() : null, in_world_date: "3rd of Frostfall" }}

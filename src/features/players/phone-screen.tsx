@@ -7,6 +7,25 @@ import { HandoutView } from "@/features/handouts/handout-view";
 import { DrawingShape } from "@/features/maps/battle-map";
 import { FeatureShapes } from "@/features/maps/world-map";
 import { playHref } from "./wiki";
+import { readNudge } from "@/features/cockpit/run-blocks";
+
+/** A nudge; a Reveal from Run links straight to the entry in the player wiki (Stage 4). */
+function NudgeText({ campaignId, text }: { campaignId: string; text: string }) {
+  const n = readNudge(text);
+  return (
+    <p className="text-base">
+      {n.text}
+      {n.entityId && (
+        <>
+          {" "}
+          <Link href={`/play/${campaignId}/wiki/${n.entityId}`} className="font-semibold underline">
+            Read it
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
 
 type Tab = "map" | "order";
 
@@ -56,7 +75,7 @@ export function PhoneScreen({
       {nudge && (
         <div role="alert" className="rounded-lg border border-dm-only-line bg-dm-only-soft p-3 text-dm-only">
           <p className="text-xs font-semibold uppercase tracking-wide">Just for you</p>
-          <p className="text-base">{nudge.text}</p>
+          <NudgeText campaignId={campaignId} text={nudge.text} />
         </div>
       )}
 

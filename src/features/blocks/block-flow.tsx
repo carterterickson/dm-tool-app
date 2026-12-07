@@ -271,6 +271,15 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
                     {f.label}
                     {f.kind === "long" ? (
                       <textarea rows={3} value={fields[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} placeholder={f.hint} className={textarea} />
+                    ) : f.kind === "select" ? (
+                      <select value={fields[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} className={input}>
+                        <option value="">None</option>
+                        {f.options?.map((o) => (
+                          <option key={o} value={o}>
+                            {o.charAt(0).toUpperCase() + o.slice(1)}
+                          </option>
+                        ))}
+                      </select>
                     ) : (
                       <input value={fields[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} placeholder={f.hint} className={input} />
                     )}

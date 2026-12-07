@@ -34,7 +34,10 @@ export function Lifeline({
   onPin,
   open: openProp,
   onOpenChange,
+  bare,
 }: {
+  /** Inside the Off script! panel: no heading or close button of its own. */
+  bare?: boolean;
   /** When given, the parent owns the toggle (the cockpit puts it in its top bar). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -91,7 +94,7 @@ export function Lifeline({
 
   return (
     <section aria-label="Off-script lifeline" className="flex flex-col gap-2">
-      {controlled ? (
+      {bare ? null : controlled ? (
         open && (
           <div className="flex items-center justify-between">
             <h2 className="eyebrow text-lifeline">Off-script</h2>

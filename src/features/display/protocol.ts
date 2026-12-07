@@ -26,6 +26,8 @@ export type DisplayScene =
   /** `pan`: drift slowly across the picture (a living scene) instead of holding still. */
   | { mode: "image"; src: string; caption?: string; pan?: boolean; weather?: Weather }
   | { mode: "handout"; handout: HandoutContent }
+  /** A finished 3D model turning slowly (3D model requests, Dec 7 2026). `src` is a signed .glb URL. */
+  | { mode: "model"; src: string; caption?: string; poster?: string }
   | { mode: "initiative"; round: number; rows: InitiativeRow[] }
   | {
       mode: "map";

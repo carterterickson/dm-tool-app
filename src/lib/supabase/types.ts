@@ -11,6 +11,7 @@ import type { MapFunctions, MapTables, PlayerFunctions, PlayerTables } from "./t
 import type { HistoryFunctions, HistoryTables } from "./types-history";
 import type { ProposalTables } from "./types-proposals";
 import type { AiTables } from "./types-ai";
+import type { ModelFunctions, ModelTables } from "./types-models";
 
 type MemberRole = "owner" | "co_dm" | "player" | "viewer";
 type Visibility = "dm" | "party" | "players" | "public";
@@ -42,7 +43,7 @@ type ContentSourceKind = "srd" | "homebrew" | "private";
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
-    Tables: AiTables & PlayerTables & ProposalTables & HistoryTables & MapTables & {
+    Tables: AiTables & PlayerTables & ProposalTables & HistoryTables & MapTables & ModelTables & {
       import_queue: {
         Row: {
           created_at: string;
@@ -1005,7 +1006,7 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: PlayerFunctions & HistoryFunctions & MapFunctions & {
+    Functions: PlayerFunctions & HistoryFunctions & MapFunctions & ModelFunctions & {
       keepalive: { Args: never; Returns: number };
       asset_usage: { Args: never; Returns: { bytes: number; files: number }[] };
       save_entry: {

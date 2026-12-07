@@ -1,0 +1,54 @@
+// 3D model requests (migration 20261207050000_model_requests.sql).
+// Kept in its own file and merged into Database in types.ts to keep parallel lanes apart.
+import type { Json } from "./types";
+
+export type ModelKind = "character" | "creature" | "building" | "place" | "artifact";
+export type ModelStatus = "waiting" | "changes" | "approved" | "building" | "done" | "declined";
+
+type T<Row, Required extends keyof Row> = {
+  Row: Row;
+  Insert: Pick<Row, Required> & Partial<Omit<Row, Required>>;
+  Update: Partial<Row>;
+  Relationships: [];
+};
+
+export type ModelRequestRow = {
+  id: string;
+  world_id: string;
+  campaign_id: string | null;
+  entity_id: string | null;
+  name: string;
+  kind: ModelKind;
+  answers: Json;
+  status: ModelStatus;
+  dm_note: string;
+  build_order: number | null;
+  author_id: string | null;
+  author_name: string;
+  model_asset_id: string | null;
+  render_asset_id: string | null;
+  decided_at: string | null;
+  done_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ModelRequestSecretRow = {
+  request_id: string;
+  world_id: string;
+  hidden: string;
+  brief: string;
+  updated_at: string;
+};
+
+export type ModelTables = {
+  model_requests: T<ModelRequestRow, "world_id" | "name" | "kind">;
+  model_request_secrets: T<ModelRequestSecretRow, "request_id">;
+};
+
+export type ModelFunctions = {
+  player_models: {
+    Args: { p_campaign: string };
+    Returns: { entity_id: string; name: string; model_path: string; render_path: string | null; done_at: string | null }[];
+  };
+};

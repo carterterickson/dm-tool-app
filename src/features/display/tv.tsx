@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HandoutView } from "@/features/handouts/handout-view";
+import { ModelStage } from "@/features/models3d/model-stage";
 import { DrawingShape } from "@/features/maps/battle-map";
 import { FeatureShapes } from "@/features/maps/world-map";
 import { CHANNEL, type DisplayMessage, type DisplayScene } from "./protocol";
@@ -142,6 +143,13 @@ export function Tv() {
             <img src={scene.src} alt={scene.caption ?? "Handout"} className="max-h-[88vh] max-w-full object-contain" />
           )}
           {scene.caption && <figcaption className={`relative z-[1] text-2xl text-white/80 ${scene.pan ? "mt-auto rounded-lg bg-black/50 px-4 py-2" : ""}`}>{scene.caption}</figcaption>}
+        </figure>
+      )}
+
+      {scene.mode === "model" && (
+        <figure className="flex size-full flex-col items-center justify-center gap-4 p-6">
+          <ModelStage key={scene.src} src={scene.src} poster={scene.poster} alt={scene.caption ?? "3D model"} turntable className="h-[86vh] w-full" />
+          {scene.caption && <figcaption className="text-2xl text-white/80">{scene.caption}</figcaption>}
         </figure>
       )}
 

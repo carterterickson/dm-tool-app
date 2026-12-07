@@ -157,6 +157,7 @@ const AREAS: Area[] = [
     app: [/^\/library\/(import|queue)(\/|$)/],
     subs: ({ w }) => [
       { label: "All assets", href: `${w}/assets` },
+      { label: "3D models", href: `${w}/assets/models` },
       { label: "Handouts", href: `${w}/handouts` },
       { label: "Import a PDF", href: "/library/import" },
       { label: "Import queue", href: "/library/queue" },

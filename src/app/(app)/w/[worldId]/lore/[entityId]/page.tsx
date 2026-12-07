@@ -29,6 +29,7 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getWorld } from "@/features/worlds/data";
 import { playersKnow } from "@/features/wiki/data";
 import { PlayersKnow } from "@/features/wiki/players-know";
+import { EntityModel } from "@/features/models3d/entity-model";
 
 export const metadata: Metadata = { title: pageTitle("Lore") };
 
@@ -98,6 +99,9 @@ async function Entity({ params, searchParams }: Props) {
           resolveLib={libResolver([...mentioned.values()])}
           data={{ ...data, entity: { ...data.entity, fields: (data.entity.fields ?? {}) as Record<string, string> } }}
         />
+        <Suspense fallback={null}>
+          <EntityModel worldId={worldId} entityId={entityId} type={data.entity.type} name={data.entity.name} />
+        </Suspense>
         {(data.entity.type === "location" || data.entity.type === "site") && (
           <Suspense fallback={null}>
             <PlaceParty worldId={worldId} placeId={entityId} />

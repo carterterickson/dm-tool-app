@@ -10,7 +10,7 @@ import { PlayerMenu } from "./player-menu";
 import { PreviewBar } from "./preview-bar";
 import { playHref } from "./wiki";
 
-export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "more";
+export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "models" | "more";
 
 type TabDef = { key: PlayerTab; label: string; path: string };
 
@@ -27,6 +27,7 @@ const TABS: TabDef[] = [
   { key: "journal", label: "Journal", path: "/journal" },
   { key: "party", label: "Party", path: "/party" },
   { key: "pitch", label: "Pitch lore", path: "/pitch" },
+  { key: "models", label: "3D models", path: "/models" },
 ];
 
 /** Phone: five thumb-sized tabs; the rest sit under More. */
@@ -37,7 +38,7 @@ const PHONE_TABS: TabDef[] = [
   { key: "aids", label: "My turn", path: "/aids" },
   { key: "more", label: "More", path: "/more" },
 ];
-const UNDER_MORE: PlayerTab[] = ["maps", "character", "handouts", "recaps", "journal", "party", "pitch", "more"];
+const UNDER_MORE: PlayerTab[] = ["maps", "character", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
 
 /**
  * Player portal frame (T-10.02.06): phone-first. Tabs sit at the bottom on phones (thumb reach)

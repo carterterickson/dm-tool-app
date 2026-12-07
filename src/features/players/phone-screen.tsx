@@ -169,6 +169,9 @@ function SceneView({ scene, frameUrl }: { scene: DisplayScene | null; frameUrl: 
     );
   }
   if (scene.mode === "initiative") return <div className="p-3 text-white"><Order scene={scene} /></div>;
+  if (scene.mode === "model") {
+    return <div className="flex size-full min-h-[60vh] items-center justify-center p-6 text-center text-white/80">{scene.caption || "Look at the TV"}</div>;
+  }
   const vb = scene.view ? `${scene.view.x} ${scene.view.y} ${scene.view.w} ${scene.view.h}` : `0 0 ${scene.width} ${scene.height}`;
   return (
     <svg aria-label={scene.features?.length ? "World map" : "Battle map"} viewBox={vb} className="size-full min-h-[60vh]" preserveAspectRatio="xMidYMid meet">

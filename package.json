@@ -22,6 +22,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@electric-sql/pglite": "0.6.1",
+    "@google/model-viewer": "4.4.0",
     "@huggingface/transformers": "4.3.2",
     "@iconify-json/game-icons": "1.2.4",
     "@supabase/ssr": "0.12.7",
@@ -36,6 +37,7 @@
     "server-only": "0.0.1",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
+    "three": "0.183.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -62,12 +62,15 @@ const RULES: Rule[] = [
   [rx(`${W}/sites/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],
   [rx(`${W}/maps/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],
   [rx(`${W}/handouts`), (m) => ({ href: `/w/${m[1]}/assets`, label: "Assets" })],
+  [rx(`${W}/assets/models`), (m) => ({ href: `/w/${m[1]}/assets`, label: "Assets" })],
+  [rx(`${W}/assets/models/.+`), page],
   [rx(`${W}/print`), (m) => ({ href: `/w/${m[1]}`, label: "World overview" })],
 
   // Player portal: every tab is a root; the wiki's entries go back to the wiki.
   [/^\/play\/?$/, root],
   [rx(`/play/([^/]+)/wiki/[^/]+`), (m) => ({ href: `/play/${m[1]}/wiki`, label: "Wiki" })],
-  [rx(`/play/[^/]+(/(live|wiki|maps|character|aids|handouts|recaps|journal|party|pitch|more))?`), root],
+  [rx(`/play/([^/]+)/models/.+`), (m) => ({ href: `/play/${m[1]}/models`, label: "3D models" })],
+  [rx(`/play/[^/]+(/(live|wiki|maps|character|aids|handouts|recaps|journal|party|pitch|models|more))?`), root],
   [rx(`/play/([^/]+)/guide`), (m) => ({ href: `/play/${m[1]}/more`, label: "More" })],
 ];
 

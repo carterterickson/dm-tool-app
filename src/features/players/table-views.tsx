@@ -101,6 +101,7 @@ const MORE = [
   { path: "/journal", label: "Journal", hint: "Your notes" },
   { path: "/party", label: "Party", hint: "Who's at the table, shared loot and notes" },
   { path: "/pitch", label: "Pitch lore", hint: "Suggest a place, person or legend to your DM" },
+  { path: "/models", label: "3D models", hint: "Ask your DM for a 3D model of your character or anything you know" },
 ];
 
 /** Phone overflow menu: the sections that don't fit the bottom bar. */

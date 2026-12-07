@@ -20,6 +20,12 @@ const local = (src: string) => src.startsWith("blob:") || src.startsWith("file:"
 
 /** A TV scene made safe to leave the DM's browser. Local-only images become a title card. */
 export function toPhoneScene(scene: DisplayScene): PhoneScene {
+  if (scene.mode === "model") {
+    // Phones get the still render; the turning model stays on the big screen.
+    return scene.poster && !local(scene.poster)
+      ? { mode: "image", src: scene.poster, caption: scene.caption }
+      : { mode: "title", title: scene.caption || "Look at the TV", subtitle: "Your DM is showing a 3D model on the big screen." };
+  }
   if (scene.mode === "image" && local(scene.src)) {
     return { mode: "title", title: scene.caption || "Look at the TV", subtitle: "Your DM is showing something on the big screen." };
   }

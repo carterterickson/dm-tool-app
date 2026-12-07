@@ -164,6 +164,8 @@ function describe(scene: PhoneScene) {
       return scene.caption ? `Picture "${scene.caption}"` : "A picture";
     case "handout":
       return `Handout "${scene.handout.title}"`;
+    case "model":
+      return scene.caption ? `3D model "${scene.caption}"` : "A 3D model";
     case "initiative":
       return `Turn order, round ${scene.round || 1}`;
     case "map":

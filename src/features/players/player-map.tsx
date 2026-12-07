@@ -75,7 +75,7 @@ export function PlayerMap({
         aria-label={`Map of ${map.name}`}
         viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
         preserveAspectRatio="xMidYMid meet"
-        className="h-[60vh] w-full touch-none rounded-lg border border-border bg-black"
+        className="h-[60vh] w-full touch-none rounded-lg border border-border bg-surface-2"
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -97,7 +97,7 @@ export function PlayerMap({
               <span className="font-medium">{picked.kind === "party" ? "Your party" : picked.label}</span>
             )
           ) : (
-            <span className="text-muted">Tap a pin to see its name.</span>
+            <span className="text-muted">Click or tap a pin to see its name.</span>
           )}
         </p>
         <button type="button" aria-label="Zoom out" onClick={() => zoom(1 / 1.5)} className={`${buttonQuiet} min-w-11 px-0 text-lg`}>

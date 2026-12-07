@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { card } from "@/components/ui/styles";
 import { myTables } from "@/features/players/data";
+import { requireUser } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 
 export const metadata: Metadata = { title: pageTitle("Your tables") };
@@ -14,9 +15,9 @@ export default function PlayPage() {
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Tables />
       </Suspense>
-      <Link href="/worlds" className="text-sm text-muted underline">
-        Your own worlds (as DM)
-      </Link>
+      <Suspense>
+        <OwnWorlds />
+      </Suspense>
     </main>
   );
 }
@@ -35,5 +36,17 @@ async function Tables() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Only people who DM a world of their own get the way back to it; players see just their tables. */
+async function OwnWorlds() {
+  const { supabase, user } = await requireUser();
+  const { data } = await supabase.from("worlds").select("id").eq("owner_id", user.id).limit(1);
+  if (!data?.length) return null;
+  return (
+    <Link href="/worlds" className="text-sm text-muted underline">
+      Your own worlds (as DM)
+    </Link>
   );
 }

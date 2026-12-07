@@ -42,7 +42,19 @@ const speechCtor = (): RecognitionCtor | null => {
 export function CaptureBox({ worldId, preview = false }: { worldId: string; preview?: boolean }) {
   const [mode, setMode] = useState<Mode>("type");
   const [text, setText] = useState("");
+  const [failed, setFailed] = useState("");
   const guess = text.trim().length > 8 ? guessKind(text) : null;
+  // Clear the box only once the idea is saved, and only if nothing new was typed meanwhile.
+  const save = async (form: FormData) => {
+    const sent = String(form.get("text") ?? "");
+    setFailed("");
+    try {
+      await captureIdea(form);
+      setText((cur) => (cur === sent ? "" : cur));
+    } catch {
+      setFailed("Couldn't save that idea. It's still in the box; try again.");
+    }
+  };
   return (
     <section className="flex flex-col gap-3" aria-labelledby="capture-h">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -68,7 +80,7 @@ export function CaptureBox({ worldId, preview = false }: { worldId: string; prev
       {mode === "photo" ? (
         <PhotoCapture worldId={worldId} preview={preview} />
       ) : (
-        <form action={preview ? undefined : captureIdea} onSubmit={preview ? (e) => e.preventDefault() : () => setTimeout(() => setText(""), 0)} className="flex flex-col gap-2">
+        <form action={preview ? undefined : save} onSubmit={preview ? (e) => e.preventDefault() : undefined} className="flex flex-col gap-2">
           <input type="hidden" name="worldId" value={worldId} />
           {mode === "voice" && <Dictation onText={(t) => setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${t}` : t))} />}
           <label htmlFor="capture" className="sr-only">
@@ -86,7 +98,7 @@ export function CaptureBox({ worldId, preview = false }: { worldId: string; prev
             className={textarea}
           />
           <p className="min-h-5 text-xs text-muted" aria-live="polite" data-testid="capture-guess">
-            {guess ? `Looks like ${kindPhrase(guess.label)}. You can file it in one tap from the list.` : ""}
+            {failed || (guess ? `Looks like ${kindPhrase(guess.label)}. You can file it in one tap from the list.` : "")}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <label className="sr-only" htmlFor="capture-source">

@@ -15,18 +15,20 @@ export function Housekeeping({
   worldId,
   worlds,
   systems,
-  system,
+  systemOf,
   action,
 }: {
   worldId: string;
   worlds: Option[];
   systems: Option[];
-  /** The world's current system, preselected. */
-  system: string;
+  /** Each world's current system by world id, preselected for the world picked. */
+  systemOf: Record<string, string>;
   action?: (form: FormData) => Promise<void>;
 }) {
   const [world, setWorld] = useState(worldId);
   const [path, setPath] = useState<StartPath>("table");
+  // A new world starts from this world's system; an existing world shows its own.
+  const system = systemOf[world] ?? systemOf[worldId] ?? systems[0]?.id ?? "";
   return (
     <form action={action} onSubmit={action ? undefined : (e) => e.preventDefault()} className="flex flex-col gap-6">
       <input type="hidden" name="worldId" value={worldId} />
@@ -56,7 +58,7 @@ export function Housekeeping({
           ) : (
             <label className={label}>
               Game system
-              <select name="system" defaultValue={system} className={select}>
+              <select key={world} name="system" defaultValue={system} className={select}>
                 {systems.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -70,7 +72,7 @@ export function Housekeeping({
         {world === "new" && (
           <label className={label}>
             Game system
-            <select name="system" defaultValue={system} className={select}>
+            <select key={world} name="system" defaultValue={system} className={select}>
               {systems.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}

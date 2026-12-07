@@ -1,7 +1,8 @@
 import "server-only";
 import { requireUser } from "@/features/worlds/data";
 import { readFeatures } from "@/features/maps/world";
-import { readStats } from "./aids";
+import { readStats, sheetDefaults, withDefaults } from "./aids";
+import { fieldsOf } from "./wiki";
 
 /** Campaigns I play in (not DM), with world names. */
 export async function myTables() {
@@ -81,7 +82,7 @@ export async function mySheets(campaignId: string, asUser?: string): Promise<She
   if (!ids.length) return [];
   const [{ data: sheets }, { data: pcs }] = await Promise.all([
     supabase.from("pc_sheets").select("*").in("entity_id", ids),
-    supabase.from("entities").select("id, name, summary").in("id", ids),
+    supabase.from("entities").select("id, name, summary, fields").in("id", ids),
   ]);
   const wikiRows = pcs?.length ? pcs : (await wiki(campaignId, asUser)).filter((r) => ids.includes(r.id));
   return ids.map((id) => {
@@ -94,7 +95,7 @@ export async function mySheets(campaignId: string, asUser?: string): Promise<She
       portrait_url: s?.portrait_url ?? "",
       ddb_url: s?.ddb_url ?? "",
       backstory: s?.backstory ?? "",
-      stats: readStats(s?.stats),
+      stats: withDefaults(readStats(s?.stats), sheetDefaults(fieldsOf(e?.fields ?? null), e?.summary ?? "")),
       want: s?.want ?? "",
       fear: s?.fear ?? "",
       voice: s?.voice ?? "",

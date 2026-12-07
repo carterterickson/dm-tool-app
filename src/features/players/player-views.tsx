@@ -153,10 +153,10 @@ export function PlayerHome({
                       >
                         {q.name}
                       </Link>
-                      {q.summary && <p className={small}>{q.summary}</p>}
+                      {q.summary && !sameText(q.summary, q.name) && <p className={small}>{q.summary}</p>}
                     </div>
                     <span className="text-xs text-muted">
-                      {q.status || "open"}
+                      {QUEST_STATUS[q.status] ?? (q.status || "Open")}
                     </span>
                   </li>
                 ))}
@@ -285,6 +285,11 @@ function WikiGroup({
   );
 }
 
+const QUEST_STATUS: Record<string, string> = { open: "Open", hot: "Urgent", cooling: "Cooling off", resolved: "Done", dropped: "Dropped" };
+const sameText = (a: string, b: string) => a.trim().replace(/[.?!]+$/, "").toLowerCase() === b.trim().replace(/[.?!]+$/, "").toLowerCase();
+
+const MENTION = /@\[[^\]\n]+\]\([0-9a-f-]{36}\)/;
+
 export function WikiEntity({
   campaignId,
   row,
@@ -298,7 +303,9 @@ export function WikiEntity({
   const known = new Set(rows.map((r) => r.id));
   const resolve = playerResolver(campaignId, rows);
   const fields = fieldsOf(row.fields);
-  const shown = def.fields.filter((f) => !f.dm && fields[f.key]);
+  // The DM's own bookkeeping on party pages (their label for the player, attendance) isn't for players.
+  const isPc = row.type === "pc";
+  const shown = def.fields.filter((f) => !f.dm && fields[f.key] && !(isPc && f.key === "player"));
   const md = hideUnknownMentions(bodyText(row.body), known);
   const parent = row.parent_id
     ? rows.find((r) => r.id === row.parent_id)
@@ -324,7 +331,7 @@ export function WikiEntity({
               in {parent.name}
             </Link>
           )}
-          {row.status && (
+          {row.status && !isPc && (
             <span className="rounded-full border border-border px-2 py-0.5 text-xs">
               {row.status}
             </span>
@@ -371,6 +378,12 @@ export function WikiEntity({
                     <span className="text-muted">Unknown</span>
                   )
                 ) : f.kind === "long" ? (
+                  <Markdown
+                    text={hideUnknownMentions(fields[f.key], known)}
+                    resolve={resolve}
+                  />
+                ) : MENTION.test(fields[f.key]) ? (
+                  // Short fields can hold @-links too ("@[Brinehold](id), where his father fished").
                   <Markdown
                     text={hideUnknownMentions(fields[f.key], known)}
                     resolve={resolve}

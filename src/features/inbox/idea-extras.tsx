@@ -8,7 +8,7 @@ import { fileIdea } from "@/features/lore/actions";
 import { readPhotoIdea, typePhotoIdea } from "./actions";
 import { guessKinds, isLoreKind, kindPhrase } from "./guess";
 
-type IdeaLike = { id: string; name: string; md: string; fields?: Record<string, string>; photoUrl?: string | null };
+type IdeaLike = { id: string; name: string; md: string; fields?: Record<string, string>; photoUrl?: string | null; photoFull?: string | null };
 
 /**
  * "Looks like an NPC": the app's guess, with one tap to file it (Stage 9). A hook becomes a block
@@ -68,16 +68,16 @@ export function PhotoIdea({
     <div className="flex flex-col gap-2">
       {!idea.md && <p className="font-medium">{idea.name}</p>}
       {idea.photoUrl ? (
-        <a href={idea.photoUrl} target="_blank" rel="noreferrer" className="self-start">
+        <a href={idea.photoFull || idea.photoUrl} target="_blank" rel="noreferrer" className="self-start">
           {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URL */}
           <img src={idea.photoUrl} alt={`Photo: ${idea.name}`} className="max-h-56 rounded-md border border-border object-contain" />
         </a>
       ) : (
         <p className="text-sm text-muted">The photo is in Assets under Inbox photos.</p>
       )}
-      {idea.md ? (
-        children
-      ) : (
+      {idea.md && children}
+      {/* A caption is not a transcription: the controls stay until the photo has been read. */}
+      {idea.fields?.read !== "1" && (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" disabled={!ai.ready || pending} onClick={read} className={`${buttonQuiet} min-h-9 disabled:cursor-not-allowed disabled:opacity-50`} title={ai.ready ? undefined : ai.why}>

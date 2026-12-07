@@ -47,7 +47,7 @@ export function RecapsView({ campaignId, recaps, rows }: { campaignId: string; r
       <ol className="grid gap-3 lg:grid-cols-2 lg:items-start">
         {recaps.map((r) => (
           <li key={r.number} id={`s${r.number}`} className={`${card} flex scroll-mt-28 flex-col gap-2`}>
-            <h2 className={h2}>
+            <h2 className={`${h2} text-balance`}>
               Session {r.number}
               {r.title ? `: ${r.title}` : ""}
             </h2>

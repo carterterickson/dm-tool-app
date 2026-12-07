@@ -47,6 +47,41 @@ export function readStats(json: unknown): SheetStats {
   return s;
 }
 
+const CLASSES = /\b(artificer|barbarian|bard|cleric|druid|fighter|monk|paladin|ranger|rogue|sorcerer|warlock|wizard)\b/i;
+
+/**
+ * Stats the DM already wrote on the PC's wiki page (fields, and a summary like "Elf cleric of Velura 3"),
+ * used to fill any blanks on the player's own sheet. The player's own values always win.
+ */
+export function sheetDefaults(fields: Record<string, string>, summary: string): SheetStats {
+  const s: SheetStats = {};
+  for (const k of ["ac", "hp_max", "speed", "init", "passive", "saves"] as const) {
+    const v = fields[k]?.trim();
+    if (v) s[k] = v.slice(0, 80);
+  }
+  const m = CLASSES.exec(summary);
+  if (m) {
+    const species = summary.slice(0, m.index).trim();
+    const rest = summary.slice(m.index).trim();
+    const lvl = /\s(\d{1,2})\s*$/.exec(rest);
+    const cls = (lvl ? rest.slice(0, lvl.index) : rest).trim();
+    if (species && species.length <= 40) s.species = species;
+    s.class = cls;
+    if (lvl) s.level = lvl[1];
+  }
+  return s;
+}
+
+/** The player's sheet stats with blanks filled from sheetDefaults(). */
+export function withDefaults(stats: SheetStats, defaults: SheetStats): SheetStats {
+  const out: SheetStats = { ...stats };
+  for (const [k, v] of Object.entries(defaults) as [keyof SheetStats, string][]) {
+    if (k === "slots" || k === "art_url") continue;
+    if (!out[k]) (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
+
 /** "3 slots of level 1, 2 of level 2" from a slots map. */
 export function slotLine(slots: Record<string, string> | undefined): string {
   if (!slots) return "";

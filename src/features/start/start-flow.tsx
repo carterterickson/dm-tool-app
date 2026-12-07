@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { button, buttonQuiet, textarea } from "@/components/ui/styles";
 import { CopyButton } from "@/features/players/copy-button";
 import { PITCH_EXAMPLES } from "@/features/setup/wizard";
-import { MEETING, PATHS, scheduleLine, type StartPath } from "./start";
+import { isMeetingTitle, MEETING, PATHS, scheduleLine, type StartPath } from "./start";
 
 type Actions = {
   setStartPath?: (f: FormData) => Promise<void>;
@@ -40,8 +40,8 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
   );
   const other = PATHS.find((p) => p.key !== path)!;
   const when = scheduleLine(data.guide);
-  const meeting = data.sessions.filter((s) => s.title === "Session zero" || s.title.startsWith("Session −1"));
-  const first = data.sessions.find((s) => s.title !== "Session zero" && !s.title.startsWith("Session −1"));
+  const meeting = data.sessions.filter((s) => isMeetingTitle(s.title));
+  const first = data.sessions.find((s) => !isMeetingTitle(s.title));
   const steps: { key: string; title: string; done: boolean; body: ReactNode }[] = [
     {
       key: "invite",
@@ -78,10 +78,10 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
             body: (
               <form action={actions.saveStartPitch} className="flex flex-col gap-2">
                 {hidden}
-                <label htmlFor="start-pitch" className="sr-only">
+                <label htmlFor="start-pitch-text" className="sr-only">
                   Pitch
                 </label>
-                <textarea id="start-pitch" name="pitch" rows={2} maxLength={300} defaultValue={data.pitch} placeholder={PITCH_EXAMPLES[0]} className={textarea} />
+                <textarea id="start-pitch-text" name="pitch" rows={2} maxLength={300} defaultValue={data.pitch} placeholder={PITCH_EXAMPLES[0]} className={textarea} />
                 <p className="text-xs text-muted">Like: {PITCH_EXAMPLES.slice(1).join(" · ")}</p>
                 <button className={`${buttonQuiet} self-start`}>Save pitch</button>
               </form>

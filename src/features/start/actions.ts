@@ -8,21 +8,21 @@ import { newId, readPrep } from "@/features/sessions/prep";
 import { PACKS } from "@/features/systems";
 import { requireUser } from "@/features/worlds/data";
 import { GUIDE_TYPE } from "@/features/zero/zero";
-import { CADENCES, DAYS, firstSessionPrep, meetingPlan, readPath } from "./start";
+import { CADENCES, DAYS, firstSessionPrep, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "./start";
 
 const uuid = z.uuid();
 const str = (n: number) => z.string().trim().max(n).catch("");
 
 /** Merge fields into the campaign guide, making it on first use (same entry session zero writes). */
-async function patchGuide(worldId: string, campaignId: string, patch: Record<string, string>) {
+async function patchGuide(worldId: string, campaignId: string, patch: Record<string, string>, extra: { summary?: string } = {}) {
   const { supabase } = await requireUser();
   const { data: cur } = await supabase.from("entities").select("id, fields").eq("campaign_id", campaignId).eq("type", GUIDE_TYPE).is("archived_at", null).order("created_at").limit(1).maybeSingle();
   const merged = { ...((cur?.fields ?? {}) as Record<string, string>) };
   for (const [k, v] of Object.entries(patch)) if (v) merged[k] = v;
   else delete merged[k];
   const { error } = cur
-    ? await supabase.from("entities").update({ fields: merged }).eq("id", cur.id)
-    : await supabase.from("entities").insert({ world_id: worldId, campaign_id: campaignId, type: GUIDE_TYPE, name: "Campaign guide", fields: merged, status: "shared", visibility: "party" });
+    ? await supabase.from("entities").update({ fields: merged, ...extra }).eq("id", cur.id)
+    : await supabase.from("entities").insert({ world_id: worldId, campaign_id: campaignId, type: GUIDE_TYPE, name: "Campaign guide", fields: merged, status: "shared", visibility: "party", ...extra });
   if (error) throw new Error(error.message);
 }
 
@@ -64,13 +64,16 @@ export async function startCampaign(form: FormData) {
   const day = String(form.get("play_day") ?? "");
   const cadence = String(form.get("cadence") ?? "");
   const time = String(form.get("play_time") ?? "");
-  await patchGuide(worldId, campaign.id, {
+  const when = {
     play_day: DAYS.find((d) => d === day) ?? "",
     play_time: /^\d{2}:\d{2}$/.test(time) ? time : "",
     cadence: CADENCES.find((c) => c.key === cadence)?.key ?? "",
-    start_path: path,
-  });
-  revalidatePath("/", "layout");
+  };
+  // "schedule" is the line the player guide and the session-zero guide form show.
+  await patchGuide(worldId, campaign.id, { ...when, schedule: scheduleLine(when), start_path: path });
+  // Only this world's pages and the worlds list: the switcher lives in the world layout.
+  revalidatePath(`/w/${worldId}`, "layout");
+  revalidatePath("/worlds");
   redirect(`/w/${worldId}/c/${campaign.id}/start`);
 }
 
@@ -92,6 +95,8 @@ export async function saveStartPitch(form: FormData) {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("campaigns").update({ summary: pitch }).eq("id", campaignId).eq("world_id", worldId);
   if (error) throw new Error(error.message);
+  // The player guide reads its pitch from the guide entry, so it gets the pitch too.
+  await patchGuide(worldId, campaignId, {}, { summary: pitch });
   revalidatePath(`/w/${worldId}`, "layout");
 }
 
@@ -104,8 +109,9 @@ export async function prepFirstSession(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
   const start = str(4000).parse(form.get("start"));
   const { supabase } = await requireUser();
-  const { data: have } = await supabase.from("sessions").select("id, number, status").eq("campaign_id", campaignId).order("number");
-  const open = (have ?? []).find((s) => s.status !== "played");
+  const { data: have } = await supabase.from("sessions").select("id, number, status, title").eq("campaign_id", campaignId).order("number");
+  // Reuse an open play session, never a setup meeting left over from "With my players".
+  const open = (have ?? []).find((s) => s.status !== "played" && !isMeetingTitle(s.title));
   let id = open?.id;
   if (!id) {
     const { data, error } = await supabase

@@ -45,17 +45,18 @@ async function InboxLoader({ params }: Props) {
     id: x.id,
     label: `${campaignName.get(x.campaign_id) ?? "Campaign"} · Session ${x.number}${x.title ? `: ${x.title}` : ""}`,
   }));
-  // Photos of notes: one signed thumbnail per photo, for an hour.
+  // Photos of notes: a signed thumbnail to show and the full-size file to open, for an hour.
   const photoIds = [...new Set((data ?? []).map((r) => String((r.fields as Record<string, unknown> | null)?.photo ?? "")).filter(Boolean))];
   const { data: photoRows } = photoIds.length ? await supabase.from("assets").select("id, path, thumb_path").in("id", photoIds) : { data: [] };
-  const paths = (photoRows ?? []).map((a) => a.thumb_path || a.path);
+  const paths = [...new Set((photoRows ?? []).flatMap((a) => [a.thumb_path || a.path, a.path]))];
   const { data: signed } = paths.length ? await supabase.storage.from("assets").createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl] as const] : [])));
   const photoUrl = new Map((photoRows ?? []).map((a) => [a.id, urlByPath.get(a.thumb_path || a.path) ?? null]));
+  const photoFull = new Map((photoRows ?? []).map((a) => [a.id, urlByPath.get(a.path) ?? null]));
   const ideas = (data ?? []).map((r) => {
     const guesses = String((r.fields as Record<string, unknown> | null)?.guesses ?? "");
     const fields = Object.fromEntries(Object.entries((r.fields ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"));
-    return { id: r.id, name: r.name, created_at: r.created_at, md: readBody(r.body).md ?? "", guesses: guesses ? guesses.split(",") : undefined, fields, photoUrl: fields.photo ? (photoUrl.get(fields.photo) ?? null) : undefined };
+    return { id: r.id, name: r.name, created_at: r.created_at, md: readBody(r.body).md ?? "", guesses: guesses ? guesses.split(",") : undefined, fields, photoUrl: fields.photo ? (photoUrl.get(fields.photo) ?? null) : undefined, photoFull: fields.photo ? (photoFull.get(fields.photo) ?? null) : undefined };
   });
   return (
     <>

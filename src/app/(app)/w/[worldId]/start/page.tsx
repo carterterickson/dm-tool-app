@@ -25,8 +25,12 @@ async function Start({ params }: Props) {
   const { worldId } = await params;
   const [world, worlds, { supabase }] = await Promise.all([getWorld(worldId), listWorlds(), requireUser()]);
   if (!world) notFound();
-  const { data: setting } = await supabase.from("entities").select("fields").eq("world_id", worldId).eq("type", "setting").is("archived_at", null).order("created_at").limit(1).maybeSingle();
-  const system = getPack(((setting?.fields ?? {}) as Record<string, string>).system).id;
+  const live = worlds.filter((w) => !w.archived_at);
+  // Each world's own system, so picking another world shows (and keeps) that world's system.
+  const { data: settings } = await supabase.from("entities").select("world_id, fields, created_at").in("world_id", live.map((w) => w.id)).eq("type", "setting").is("archived_at", null).order("created_at");
+  const systemOf: Record<string, string> = {};
+  for (const w of live) systemOf[w.id] = getPack(undefined).id;
+  for (const s of [...(settings ?? [])].reverse()) systemOf[s.world_id] = getPack(((s.fields ?? {}) as Record<string, string>).system).id;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
       <BackLink href={`/w/${worldId}`} label={world.name} className="-mb-2" />
@@ -36,9 +40,9 @@ async function Start({ params }: Props) {
       </div>
       <Housekeeping
         worldId={worldId}
-        worlds={worlds.filter((w) => !w.archived_at).map((w) => ({ id: w.id, name: w.name }))}
+        worlds={live.map((w) => ({ id: w.id, name: w.name }))}
         systems={PACKS.map((p) => ({ id: p.id, name: p.name }))}
-        system={system}
+        systemOf={systemOf}
         action={startCampaign}
       />
     </main>

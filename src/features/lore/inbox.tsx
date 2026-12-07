@@ -8,7 +8,7 @@ import { IdeaGuess, PhotoIdea } from "@/features/inbox/idea-extras";
 import { LORE_TYPES, typeDef } from "./registry";
 import { EmptyState } from "@/components/ui/empty-state";
 
-export type Idea = { id: string; name: string; md: string; created_at: string; guesses?: string[]; fields?: Record<string, string>; photoUrl?: string | null };
+export type Idea = { id: string; name: string; md: string; created_at: string; guesses?: string[]; fields?: Record<string, string>; photoUrl?: string | null; photoFull?: string | null };
 
 export type MergeTarget = { id: string; name: string; type: string };
 export type AttachSession = { id: string; label: string };

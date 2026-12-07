@@ -67,6 +67,12 @@ const sections = (parts: (typeof MEETING)[keyof typeof MEETING][]): Prep => ({
 });
 
 /** One meeting in two parts, or two meetings. The one-meeting title matches the setup wizard's, so neither makes a second. */
+/** A setup meeting (session −1 or session zero), not a play session. */
+export function isMeetingTitle(title: string | null | undefined): boolean {
+  const t = (title ?? "").trim();
+  return t === "Session zero" || t.startsWith("Session −1");
+}
+
 export function meetingPlan(split: boolean): Planned[] {
   if (!split) return [{ title: "Session zero", prep: sections([MEETING.before, MEETING.build]) }];
   return [

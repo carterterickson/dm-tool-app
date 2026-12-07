@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstSessionPrep, meetingPlan, readPath, scheduleLine } from "@/features/start/start";
+import { firstSessionPrep, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "@/features/start/start";
 
 describe("start a campaign", () => {
   it("reads the path", () => {
@@ -28,5 +28,13 @@ describe("start a campaign", () => {
     const prep = firstSessionPrep("  The ferry sinks.  ");
     expect(prep.sections.find((s) => s.key === "strong_start")?.items.map((i) => i.text)).toEqual(["The ferry sinks."]);
     expect(firstSessionPrep("").sections.every((s) => s.items.length === 0)).toBe(true);
+  });
+});
+
+describe("isMeetingTitle", () => {
+  it("knows the setup meetings from play sessions", () => {
+    for (const p of [...meetingPlan(false), ...meetingPlan(true)]) expect(isMeetingTitle(p.title)).toBe(true);
+    expect(isMeetingTitle("Session 1")).toBe(false);
+    expect(isMeetingTitle(null)).toBe(false);
   });
 });

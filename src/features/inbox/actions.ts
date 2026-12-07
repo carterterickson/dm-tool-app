@@ -82,7 +82,7 @@ export async function readPhotoIdea(input: { worldId: string; id: string }): Pro
       type: "inbox",
       name: n.title || n.text.split("\n")[0].slice(0, 120),
       body: { md: n.text },
-      fields: { photo, via: "photo" },
+      fields: { photo, via: "photo", read: "1" },
     })),
   );
   if (error) return { ok: false, error: error.message };
@@ -97,9 +97,11 @@ export async function typePhotoIdea(form: FormData) {
   const id = uuid.parse(form.get("id"));
   const text = z.string().trim().min(1).max(4000).parse(form.get("text"));
   const { supabase } = await requireUser();
+  const { data: cur } = await supabase.from("entities").select("fields").eq("id", id).eq("world_id", worldId).maybeSingle();
+  const fields = { ...((cur?.fields ?? {}) as Record<string, unknown>), read: "1" };
   const { error } = await supabase
     .from("entities")
-    .update({ name: text.split("\n")[0].slice(0, 120), body: { md: text } })
+    .update({ name: text.split("\n")[0].slice(0, 120), body: { md: text }, fields })
     .eq("id", id)
     .eq("world_id", worldId)
     .eq("type", "inbox");

@@ -19,6 +19,10 @@ export type AssetRow = {
   url: string | null;
   thumbUrl: string | null;
   links: { entityId: string; name: string; role: LinkRole }[];
+  /** Where it's used: linked lore, maps drawn on it, handouts showing it. */
+  usedIn?: { label: string; href: string }[];
+  /** Library assets from another world: that world's name. */
+  world?: string;
 };
 
 export type UploadStage = "converting" | "uploading" | "saving" | "done" | "error";

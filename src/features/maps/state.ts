@@ -39,11 +39,16 @@ export type Drawing =
   | { id: string; kind: "rect" | "circle"; a: Pt; b: Pt; color: string; dmOnly?: boolean }
   | { id: string; kind: "text"; at: Pt; text: string; color: string; size: number; dmOnly?: boolean };
 
+/** A built map's grid: cell size in pixels and cell shape. */
+export type Layout = { px: number; shape: "hex" | "square" };
+
 export type MapState = {
   tokens: Token[];
   fog: { enabled: boolean; ops: FogOp[] };
   areas: FogArea[];
   drawings: Drawing[];
+  /** Built maps only: the grid these positions are laid out for, so a redrawn picture moves them exactly once. */
+  layout?: Layout;
 };
 
 export const emptyMapState = (): MapState => ({ tokens: [], fog: { enabled: true, ops: [] }, areas: [], drawings: [] });
@@ -58,6 +63,7 @@ export function readMapState(raw: unknown): MapState {
     },
     areas: Array.isArray(s.areas) ? s.areas.filter((a) => a && Array.isArray(a.points) && a.points.length >= 3) : [],
     drawings: Array.isArray(s.drawings) ? s.drawings.filter((d) => d && typeof d.id === "string" && typeof d.kind === "string") : [],
+    ...(s.layout && typeof s.layout.px === "number" && s.layout.px > 0 && (s.layout.shape === "hex" || s.layout.shape === "square") ? { layout: { px: s.layout.px, shape: s.layout.shape } } : {}),
   };
 }
 
@@ -180,4 +186,52 @@ export function tokensFromCombat(state: MapState, combat: CombatState, grid: Gri
 export function hpBand(hp: number, max: number): "healthy" | "bloodied" | "down" {
   if (hp <= 0) return "down";
   return hp <= max / 2 ? "bloodied" : "healthy";
+}
+
+/**
+ * The same state on a redrawn picture: every position goes through `move`, brush radii and text
+ * sizes are times k, so tokens, fog and drawings stay on their cells.
+ */
+export function remapMapState(s: MapState, move: (p: Pt) => Pt, k: number): MapState {
+  return {
+    ...s,
+    tokens: s.tokens.map((t) => ({ ...t, ...move({ x: t.x, y: t.y }) })),
+    fog: { ...s.fog, ops: s.fog.ops.map((o) => (o.kind === "brush" ? { ...o, points: o.points.map(move), radius: o.radius * k } : { ...o, points: o.points.map(move) })) },
+    areas: s.areas.map((a) => ({ ...a, points: a.points.map(move) })),
+    drawings: s.drawings.map((d) => ("at" in d ? { ...d, at: move(d.at), size: d.size * k } : "a" in d ? { ...d, a: move(d.a), b: move(d.b) } : { ...d, points: d.points.map(move) })),
+  };
+}
+
+/** The same state on a picture drawn at a different scale (same grid shape). */
+export function scaleMapState(s: MapState, k: number): MapState {
+  if (k === 1 || !Number.isFinite(k) || k <= 0) return s;
+  return remapMapState(s, (q) => ({ x: q.x * k, y: q.y * k }), k);
+}
+
+/**
+ * Builder rooms are redrawn on every save, so a link the DM made (a fog area tied to a dungeon room)
+ * moves to the new room that covers the most of the old one. A room that is gone drops its link.
+ */
+export function carryAreaLinks(old: FogArea[], fresh: FogArea[]): FogArea[] {
+  const out = fresh.map((a) => ({ ...a }));
+  for (const o of old) {
+    if (!o.entityId || o.points.length < 3) continue;
+    const xs = o.points.map((p) => p.x);
+    const ys = o.points.map((p) => p.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const samples: Pt[] = [];
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+      const p: Pt = { x: x0 + ((i + 0.5) / 9) * (x1 - x0), y: y0 + ((j + 0.5) / 9) * (y1 - y0) };
+      if (pointInPolygon(p, o.points)) samples.push(p);
+    }
+    let best: FogArea | undefined;
+    let bestHits = 0;
+    for (const n of out) {
+      if (n.entityId) continue;
+      const hits = samples.filter((p) => pointInPolygon(p, n.points)).length;
+      if (hits > bestHits || (hits === bestHits && hits > 0 && n.id === o.id)) [best, bestHits] = [n, hits];
+    }
+    if (best) best.entityId = o.entityId;
+  }
+  return out;
 }

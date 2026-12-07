@@ -93,7 +93,10 @@ export function MapWorkspace({
   backLabel = "Maps",
   art = [],
   maps,
+  editHref,
 }: {
+  /** Maps built in the map maker: where to change the design. */
+  editHref?: string;
   /** Other maps in the world, for "Sits inside". */
   maps?: { id: string; name: string }[];
   /** Token and portrait images, signed for the session; tokens store only the asset id. */
@@ -368,6 +371,11 @@ export function MapWorkspace({
           <h1 className="mr-2 shrink-0 truncate text-sm font-semibold">
             {map.name}
           </h1>
+          {editHref && (
+            <Link href={editHref} className={`${small} mr-1`}>
+              Edit design
+            </Link>
+          )}
           {TOOLS.map((t) => (
             <button
               key={t.key}

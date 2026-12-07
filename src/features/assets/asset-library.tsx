@@ -1,13 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import { useDisplaySender } from "@/features/display/sender";
 import { matchEntities, type SearchEntry } from "@/features/lore/search";
-import type { AssetRow, AssetsApi, LinkRole, UploadStage } from "./api";
+import type { AssetRow, AssetsApi, LinkRole } from "./api";
 import { formatBytes, FREE_STORAGE_BYTES, matchesQuery } from "./files";
 import { TokenMaker } from "./token-maker";
+import { AddAssets, type AddExtras } from "./add-assets";
+import type { UseAs } from "./folder";
+import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { tagGroups } from "@/components/ui/filter-groups";
@@ -15,9 +18,6 @@ import { tagGroups } from "@/components/ui/filter-groups";
 const small = buttonQuiet.replace("px-4", "px-3");
 const inputAuto = input.replace("w-full", "w-auto");
 const ROLES: LinkRole[] = ["portrait", "token", "map", "handout", "ambience", "other"];
-const STAGE: Record<UploadStage, string> = { converting: "Shrinking", uploading: "Uploading", saving: "Saving", done: "Done", error: "Failed" };
-
-type Job = { key: string; name: string; stage: UploadStage; error?: string };
 
 /**
  * Asset library (F-09.01): drop files, they shrink to WebP and get tags from their names;
@@ -31,7 +31,21 @@ export function AssetLibrary({
   index,
   mapHref,
   handoutsHref = "#",
+  library = [],
+  extras,
+  addOpen = false,
+  preset,
+  initialTag,
+  copyToWorld,
 }: {
+  /** Library shelf: assets from your other worlds tagged "library". */
+  library?: AssetRow[];
+  extras?: AddExtras;
+  /** Open the Add panel on arrival (?add=1, or ?add=map from Maps' Import). */
+  addOpen?: boolean;
+  preset?: UseAs;
+  initialTag?: string;
+  copyToWorld?: (assetId: string) => Promise<{ id: string }>;
   handoutsHref?: string;
   api: AssetsApi;
   worldId: string;
@@ -43,50 +57,31 @@ export function AssetLibrary({
   const router = useRouter();
   const tv = useDisplaySender();
   const [assets, setAssets] = useState(initial);
-  const [jobs, setJobs] = useState<Job[]>([]);
+  // After a refresh (link import, AI picture, Library copy) the server sends new rows: add them.
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (lastInitial !== initial) {
+    setLastInitial(initial);
+    setAssets((all) => [...initial.filter((i) => !all.some((a) => a.id === i.id)), ...all]);
+  }
   const [q, setQ] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
+  const [tag, setTag] = useState<string | null>(initialTag ?? null);
   const [kind, setKind] = useState<string>("all");
-  const [asMap, setAsMap] = useState(false);
+  const [shelf, setShelf] = useState<"world" | "library">("world");
+  const [adding, setAdding] = useState(addOpen);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drag, setDrag] = useState(false);
   const [error, setError] = useState("");
   const [view, setView] = useState<"files" | "faces">("files");
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const used = usage.bytes + assets.filter((a) => !initial.some((i) => i.id === a.id)).reduce((n, a) => n + a.bytes, 0) - initial.filter((i) => !assets.some((a) => a.id === i.id)).reduce((n, a) => n + a.bytes, 0);
   const pct = Math.min(100, (used / FREE_STORAGE_BYTES) * 100);
   const tags = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const a of assets) for (const t of a.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+    for (const a of shelf === "library" ? library : assets) for (const t of a.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
     return [...counts];
-  }, [assets]);
-  const shown = assets.filter((a) => (kind === "all" || a.kind === kind) && (!tag || a.tags.includes(tag)) && (!q || matchesQuery(a, q)));
-  const selected = assets.find((a) => a.id === selectedId) ?? null;
-
-  async function uploadAll(files: FileList | File[]) {
-    setError("");
-    const list = [...files];
-    const queued = list.map((f, i) => ({ key: `${Date.now()}-${i}`, name: f.name, stage: "converting" as UploadStage }));
-    setJobs((j) => [...queued, ...j].slice(0, 30));
-    // Two at a time: fast, and gentle on a phone's memory.
-    let next = 0;
-    const worker = async () => {
-      while (next < list.length) {
-        const i = next++;
-        const key = queued[i].key;
-        const set = (stage: UploadStage, err?: string) => setJobs((all) => all.map((j) => (j.key === key ? { ...j, stage, error: err } : j)));
-        try {
-          const row = await api.upload({ worldId, file: list[i], asMap, onStage: (s) => set(s) });
-          setAssets((all) => [row, ...all]);
-        } catch (e) {
-          set("error", e instanceof Error ? e.message : "Upload failed");
-        }
-      }
-    };
-    await Promise.all([worker(), worker()]);
-    router.refresh();
-  }
+  }, [assets, library, shelf]);
+  const pool = shelf === "library" ? library : assets;
+  const shown = pool.filter((a) => (kind === "all" || a.kind === kind) && (!tag || a.tags.includes(tag)) && (!q || matchesQuery(a, q)));
+  const selected = pool.find((a) => a.id === selectedId) ?? null;
 
   function patch(id: string, p: Partial<AssetRow>) {
     setAssets((all) => all.map((a) => (a.id === id ? { ...a, ...p } : a)));
@@ -104,6 +99,9 @@ export function AssetLibrary({
             </a>
           </p>
         </div>
+        <button type="button" className={button} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+          Add
+        </button>
         <div className="w-full max-w-xs" aria-label="Storage used">
           <div className="flex justify-between text-xs text-muted">
             <span>
@@ -117,54 +115,19 @@ export function AssetLibrary({
         </div>
       </header>
 
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDrag(true);
-        }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDrag(false);
-          if (e.dataTransfer.files.length) uploadAll(e.dataTransfer.files);
-        }}
-        className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center ${drag ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-      >
-        <p className="text-sm">Drop images, PDFs or audio here</p>
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button type="button" className={button} onClick={() => fileInput.current?.click()}>
-            Choose files
-          </button>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={asMap} onChange={(e) => setAsMap(e.target.checked)} />
-            These are battle maps (keep them large)
-          </label>
-        </div>
-        <p className="text-xs text-muted">Images become WebP (up to 2,400 px, maps 6,000 px). Tags come from file names, like “forest_ambush_30x20”.</p>
-        <input
-          ref={fileInput}
-          type="file"
-          multiple
-          hidden
-          aria-label="Upload files"
-          accept="image/*,application/pdf,audio/*"
-          onChange={(e) => {
-            if (e.target.files?.length) uploadAll(e.target.files);
-            e.target.value = "";
+      {adding && (
+        <AddAssets
+          api={api}
+          extras={extras}
+          worldId={worldId}
+          usedBytes={used}
+          preset={preset}
+          onClose={() => setAdding(false)}
+          onImported={(rows) => {
+            setAssets((all) => [...rows, ...all.filter((a) => !rows.some((r) => r.id === a.id))]);
+            router.refresh();
           }}
         />
-      </div>
-
-      {jobs.length > 0 && (
-        <ul aria-label="Uploads" className="flex flex-col gap-1 text-sm">
-          {jobs.map((j) => (
-            <li key={j.key} className="flex items-center gap-2">
-              <span className={`w-20 shrink-0 text-xs ${j.stage === "error" ? "text-bad" : j.stage === "done" ? "text-accent" : "text-muted"}`}>{STAGE[j.stage]}</span>
-              <span className="truncate">{j.name}</span>
-              {j.error && <span className="truncate text-xs text-bad">{j.error}</span>}
-            </li>
-          ))}
-        </ul>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -176,6 +139,10 @@ export function AssetLibrary({
             Faces
           </button>
         </div>
+        <select aria-label="Shelf" className={inputAuto} value={shelf} onChange={(e) => (setShelf(e.target.value as "world" | "library"), setSelectedId(null))}>
+          <option value="world">This world</option>
+          <option value="library">Library ({library.length})</option>
+        </select>
         <input className={input.replace("w-full", "w-full max-w-xs")} type="search" aria-label="Search assets" placeholder="Search by name, tag or folder" value={q} onChange={(e) => setQ(e.target.value)} />
         <select aria-label="Kind" className={inputAuto} value={kind} onChange={(e) => setKind(e.target.value)}>
           <option value="all">All kinds</option>
@@ -228,16 +195,45 @@ export function AssetLibrary({
                 </div>
                 <span className="truncate px-2 pt-1.5 text-sm font-medium">{a.name}</span>
                 <span className="truncate px-2 pb-2 text-xs text-muted">
-                  {formatBytes(a.bytes)}
-                  {a.tags.length ? ` · ${a.tags.slice(0, 3).join(", ")}` : ""}
+                  {a.world ? `${a.world} · ` : ""}
+                  {a.usedIn?.length ? `Used in ${a.usedIn.length} · ` : ""}
+                  {a.tags.length ? a.tags.slice(0, 3).join(", ") : formatBytes(a.bytes)}
                 </span>
               </button>
             </li>
           ))}
-          {!shown.length && <li className="col-span-full">{assets.length ? <p className="text-sm text-muted">Nothing matches.</p> : <EmptyState icon="image" title="No assets yet" hint="Drop a battle map or a portrait above." />}</li>}
+          {!shown.length && <li className="col-span-full">{pool.length ? <p className="text-sm text-muted">Nothing matches.</p> : shelf === "library" ? <EmptyState icon="image" title="Library is empty" hint="When you add assets, pick the shelf “Library” and they show in every world." /> : <EmptyState icon="image" title="No assets yet" hint="Press Add to bring in files or a whole folder." />}</li>}
         </ul>
 
-        {selected && (
+        {selected && selected.world && (
+          <aside aria-label={`Library asset ${selected.name}`} className={`${card} flex w-full flex-col gap-3 lg:sticky lg:top-16 lg:w-96`}>
+            {selected.kind === "image" && selected.url && (
+              // eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs
+              <img src={selected.url} alt={selected.name} className="max-h-64 w-full rounded-md bg-surface-2 object-contain" />
+            )}
+            <p className="font-semibold">{selected.name}</p>
+            <p className="text-sm text-muted">In your Library, from {selected.world}. Copy it here to link it to this world&apos;s lore, maps and blocks.</p>
+            {copyToWorld && (
+              <button
+                type="button"
+                className={button}
+                onClick={async () => {
+                  try {
+                    await copyToWorld(selected.id);
+                    setShelf("world");
+                    setSelectedId(null);
+                    router.refresh();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Couldn't copy");
+                  }
+                }}
+              >
+                Copy to this world
+              </button>
+            )}
+          </aside>
+        )}
+        {selected && !selected.world && (
           <AssetDetail
             key={selected.id}
             asset={selected}
@@ -353,6 +349,23 @@ function AssetDetail({
           <input className={input} value={source} onChange={(e) => setSource(e.target.value)} onBlur={save} placeholder="Artist, site or link" />
         </label>
       </form>
+
+      <section aria-label="Used in" className="flex flex-col gap-1">
+        <h3 className="text-sm font-semibold">Used in</h3>
+        {a.usedIn?.length ? (
+          <ul className="flex flex-col gap-0.5 text-sm">
+            {a.usedIn.map((u) => (
+              <li key={u.href + u.label}>
+                <Link className="underline" href={u.href}>
+                  {u.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted">Not used yet. Link it to lore below, or make a map from it.</p>
+        )}
+      </section>
 
       <section aria-label="Linked lore" className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">Linked to</h3>

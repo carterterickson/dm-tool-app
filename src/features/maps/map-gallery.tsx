@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { button, input } from "@/components/ui/styles";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { tagGroups } from "@/components/ui/filter-groups";
@@ -37,7 +37,10 @@ export function MapGallery({
   focus,
   session,
   assetsHref,
+  action,
 }: {
+  /** Replaces the "Upload a map" link (the app passes the New map button). */
+  action?: ReactNode;
   maps: MapCardRow[];
   /** Map pages live at basePath/<id>. */
   basePath: string;
@@ -90,9 +93,11 @@ export function MapGallery({
               : "Start at the world and open your way down to a single room."}
           </p>
         </div>
-        <Link href={assetsHref} className={button}>
-          Upload a map
-        </Link>
+        {action ?? (
+          <Link href={assetsHref} className={button}>
+            Upload a map
+          </Link>
+        )}
       </header>
       {maps.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +132,7 @@ export function MapGallery({
         <EmptyState
           icon="map"
           title="No maps yet"
-          hint="Upload an image in Assets, then press “Make battle map”."
+          hint={action ? "Press “New map” to import one, build one here, or paint one with AI." : "Upload an image in Assets, then press “Make battle map”."}
         />
       )}
 

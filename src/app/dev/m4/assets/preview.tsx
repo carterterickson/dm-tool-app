@@ -6,8 +6,15 @@ import { autoTags, kindFromMime, niceName } from "@/features/assets/files";
 import { index, W } from "../../m1/sample";
 import { sampleAssets } from "../sample";
 
+const failedOnce = new Set<string>();
+
 const fakeApi: AssetsApi = {
   upload: async ({ file, onStage, asMap }) => {
+    // "Flaky" files fail their first upload, so the retry path can be tested.
+    if (file.name.includes("Flaky") && !failedOnce.has(file.name)) {
+      failedOnce.add(file.name);
+      throw new Error("Network hiccup");
+    }
     onStage?.("converting");
     await new Promise((r) => setTimeout(r, 150));
     onStage?.("uploading");

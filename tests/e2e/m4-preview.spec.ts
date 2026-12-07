@@ -85,8 +85,11 @@ test("assets: upload, auto-tags from the file name, search, link to lore", async
   await page.goto("/dev/m4/assets");
   await expect(page.getByLabel("Storage used")).toContainText("of 1.00 GB");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.getByLabel("Upload files").setInputFiles({ name: "Forest_Ambush_30x20.png", mimeType: "image/png", buffer: png });
-  await expect(page.getByLabel("Uploads")).toContainText("Done");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Choose files").setInputFiles({ name: "Forest_Ambush_30x20.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByLabel("Tags for Forest Ambush 30x20")).toHaveValue("forest, ambush, 30x20");
+  await page.getByRole("button", { name: "Import 1" }).click();
+  await expect(page.getByLabel("Add assets")).toContainText("Imported");
   await page.getByLabel("Search assets").fill("ambush");
   const list = page.getByLabel("Asset list");
   await expect(list.getByRole("button")).toHaveCount(1);
@@ -97,6 +100,38 @@ test("assets: upload, auto-tags from the file name, search, link to lore", async
   await page.getByLabel("Find lore to link").fill("brann");
   await page.getByRole("button", { name: /^Brann Kettle npc/ }).click();
   await expect(page.getByLabel("Linked lore")).toContainText("Brann Kettle · portrait");
+});
+
+test("assets: changing 'skip extra copies' after an import never re-imports a file", async ({ page }) => {
+  await page.goto("/dev/m4/assets");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Choose files").setInputFiles([
+    { name: "Keep_Gridless.png", mimeType: "image/png", buffer: png },
+    { name: "Keep_Gridded.png", mimeType: "image/png", buffer: png },
+  ]);
+  await page.getByRole("button", { name: "Import 1" }).click();
+  await expect(page.getByLabel("Add assets")).toContainText("Imported");
+  await page.getByLabel("Skip extra copies of the same map").uncheck();
+  await expect(page.getByRole("button", { name: "Import 1" })).toBeVisible();
+  await expect(page.getByLabel("Import Keep Gridless")).toBeDisabled();
+});
+
+test("assets: a failed import row can be fixed and retried", async ({ page }) => {
+  await page.goto("/dev/m4/assets");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Choose files").setInputFiles([
+    { name: "Flaky_Bridge.png", mimeType: "image/png", buffer: png },
+    { name: "Calm_Lake.png", mimeType: "image/png", buffer: png },
+  ]);
+  await page.getByRole("button", { name: "Import 2" }).click();
+  await expect(page.getByLabel("Add assets")).toContainText("Network hiccup");
+  await expect(page.getByLabel("Name of Flaky_Bridge.png")).toBeEnabled();
+  await page.getByLabel("Name of Flaky_Bridge.png").fill("Old Bridge");
+  await page.getByRole("button", { name: "Import 1" }).click();
+  await expect(page.getByLabel("Add assets")).toContainText("Imported 1 of 1.");
+  await expect(page.getByLabel("Import Old Bridge")).toBeDisabled();
 });
 
 test("pushing initiative from the map page replaces the live map on the TV", async ({ context, page }) => {

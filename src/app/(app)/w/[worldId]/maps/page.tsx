@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { listMaps } from "@/features/assets/data";
 import { MapGallery } from "@/features/maps/map-gallery";
+import { NewMapButton } from "@/features/maps/new-map";
 import { getWorld } from "@/features/worlds/data";
 import { ShareMaps } from "@/features/players/sharing";
 import { pageTitle } from "@/lib/site";
@@ -29,7 +30,9 @@ async function Maps({ params, searchParams }: Props) {
   const maps = await listMaps(worldId);
   return (
     <>
-      <MapGallery maps={maps} focus={typeof sp.in === "string" ? sp.in : undefined} basePath={`/w/${worldId}/maps`} session={session} assetsHref={`/w/${worldId}/assets`} />
+      <MapGallery maps={maps} focus={typeof sp.in === "string" ? sp.in : undefined} basePath={`/w/${worldId}/maps`} session={session} assetsHref={`/w/${worldId}/assets`}
+        action={<NewMapButton worldId={worldId} importHref={`/w/${worldId}/assets?add=map`} buildHref={`/w/${worldId}/maps/build`} open={sp.new === "1"} />}
+      />
       <Suspense fallback={null}>
         <ShareMaps world={world} query={sp.campaign} />
       </Suspense>

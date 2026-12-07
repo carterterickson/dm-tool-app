@@ -6,7 +6,7 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const ID_AFTER = new Set(["w", "c", "s", "maps", "sites", "encounters", "view", "e", "wiki", "lore"]);
 /** Fixed page names that sit where an id usually goes, like /lore/duplicates. A unit test checks this against src/app. */
-export const NOT_AN_ID = new Set(["new", "duplicates", "graph", "merge"]);
+export const NOT_AN_ID = new Set(["new", "duplicates", "graph", "merge", "build"]);
 
 export function badIdInPath(pathname: string): boolean {
   const parts = pathname.split("/").filter(Boolean);

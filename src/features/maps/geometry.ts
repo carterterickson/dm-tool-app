@@ -14,6 +14,8 @@ export type Grid = {
   milesPer100px?: number;
   /** How big an area the map shows (world, region, settlement, building, room). Sorts the gallery. */
   scale?: string;
+  /** Grid line look: faint (default), etched into the floor, or corners only. */
+  lines?: "faint" | "etched" | "corners";
 };
 
 export const defaultGrid = (): Grid => ({ type: "square", size: 70, offsetX: 0, offsetY: 0, feet: 5 });
@@ -32,6 +34,7 @@ export function readGrid(raw: unknown): Grid {
     feet: num(g.feet, 5, 1, 5280),
     ...(typeof g.milesPer100px === "number" && g.milesPer100px > 0 ? { milesPer100px: Math.min(100000, g.milesPer100px) } : {}),
     ...(typeof g.scale === "string" && g.scale ? { scale: g.scale } : {}),
+    ...(g.lines === "etched" || g.lines === "corners" ? { lines: g.lines } : {}),
   };
 }
 

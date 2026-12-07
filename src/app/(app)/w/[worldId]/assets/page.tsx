@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { assetUsage, listAssets } from "@/features/assets/data";
+import { assetUsage, listAssets, listLibrary } from "@/features/assets/data";
 import { LiveAssetLibrary } from "@/features/assets/live-library";
 import { entityIndex } from "@/features/lore/data";
 import { getWorld } from "@/features/worlds/data";
@@ -20,14 +20,21 @@ export default function AssetsPage(props: Props) {
   );
 }
 
-async function Assets({ params }: Props) {
+/** ?add=1 opens Add; ?add=map comes from Maps' Import (new files default to battle maps); ?tag= filters. */
+async function Assets({ params, searchParams }: Props) {
   const { worldId } = await params;
+  const sp = await searchParams;
   const world = await getWorld(worldId);
   if (!world) notFound();
-  const [assets, usage, index] = await Promise.all([listAssets(worldId), assetUsage(), entityIndex(worldId)]);
+  const [assets, usage, index, library] = await Promise.all([listAssets(worldId), assetUsage(), entityIndex(worldId), listLibrary(worldId)]);
   return (
     <>
-      <LiveAssetLibrary worldId={worldId} initial={assets} usage={usage} index={index} mapBase={`/w/${worldId}/maps`} handoutsHref={`/w/${worldId}/handouts`} />
+      <LiveAssetLibrary worldId={worldId} initial={assets} usage={usage} index={index} mapBase={`/w/${worldId}/maps`} handoutsHref={`/w/${worldId}/handouts`}
+        library={library}
+        addOpen={!!sp.add}
+        preset={sp.add === "map" ? "map" : undefined}
+        initialTag={typeof sp.tag === "string" ? sp.tag : undefined}
+      />
     </>
   );
 }

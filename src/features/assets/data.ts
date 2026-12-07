@@ -28,7 +28,17 @@ export async function listAssets(worldId: string): Promise<AssetRow[]> {
   const { data: ents } = ids.length ? await supabase.from("entities").select("id, name").in("id", ids) : { data: [] };
   const names = new Map((ents ?? []).map((e) => [e.id, e.name]));
   const urls = await sign(supabase, rows.flatMap((r) => [r.path, r.thumb_path ?? ""]));
+  const [{ data: onMaps }, { data: onHandouts }] = await Promise.all([
+    supabase.from("maps").select("id, name, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
+    supabase.from("handouts").select("id, title, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
+  ]);
+  const usedIn = (id: string) => [
+    ...(links ?? []).filter((l) => l.asset_id === id).map((l) => ({ label: `${names.get(l.entity_id) ?? "Lore"} · ${l.role}`, href: `/w/${worldId}/lore/${l.entity_id}` })),
+    ...(onMaps ?? []).filter((m) => m.asset_id === id).map((m) => ({ label: `Map · ${m.name}`, href: `/w/${worldId}/maps/${m.id}` })),
+    ...(onHandouts ?? []).filter((h) => h.asset_id === id).map((h) => ({ label: `Handout · ${h.title || "Untitled"}`, href: `/w/${worldId}/handouts` })),
+  ];
   return rows.map((r) => ({
+    usedIn: usedIn(r.id),
     id: r.id,
     kind: r.kind,
     name: r.name,
@@ -46,6 +56,35 @@ export async function listAssets(worldId: string): Promise<AssetRow[]> {
     links: (links ?? [])
       .filter((l) => l.asset_id === r.id)
       .map((l) => ({ entityId: l.entity_id, name: names.get(l.entity_id) ?? "Unknown", role: l.role as LinkRole })),
+  }));
+}
+
+/** Library shelf: assets tagged "library" in your other worlds (RLS keeps it to worlds you run). */
+export async function listLibrary(worldId: string): Promise<AssetRow[]> {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("assets").select("*").contains("tags", ["library"]).neq("world_id", worldId).order("created_at", { ascending: false }).limit(300);
+  const rows = data ?? [];
+  if (!rows.length) return [];
+  const { data: worlds } = await supabase.from("worlds").select("id, name").in("id", [...new Set(rows.map((r) => r.world_id))]);
+  const wname = new Map((worlds ?? []).map((w) => [w.id, w.name]));
+  const urls = await sign(supabase, rows.flatMap((r) => [r.path, r.thumb_path ?? ""]));
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    name: r.name,
+    mime: r.mime,
+    bytes: r.bytes,
+    width: r.width,
+    height: r.height,
+    folder: r.folder,
+    tags: r.tags,
+    license: r.license,
+    source: r.source,
+    created_at: r.created_at,
+    url: urls.get(r.path) ?? null,
+    thumbUrl: (r.thumb_path && urls.get(r.thumb_path)) || urls.get(r.path) || null,
+    links: [],
+    world: wname.get(r.world_id) ?? "Another world",
   }));
 }
 

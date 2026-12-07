@@ -116,7 +116,8 @@ export async function createMapFromAsset(input: { worldId: string; assetId: stri
       kind: input.kind === "world" ? "world" : "battle",
       asset_id: assetId,
       grid: g as unknown as NonNullable<Json>,
-      tags: a.tags.filter((t) => t !== "map"),
+      // "built" marks a map the map maker can reopen; a copy made from its picture has no design of its own.
+      tags: a.tags.filter((t) => t !== "map" && t !== "built"),
     })
     .select("id")
     .single();

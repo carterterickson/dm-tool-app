@@ -6,6 +6,7 @@ import { DrawingShape } from "@/features/maps/battle-map";
 import { FeatureShapes } from "@/features/maps/world-map";
 import { CHANNEL, type DisplayMessage, type DisplayScene } from "./protocol";
 import { frameAssembler, newPairCode, openWire, showCode, wireKind } from "./remote";
+import { Calibrate, trueSizeView, useTrueSize } from "./true-size";
 
 const OWN_CODE = "dm-tool-tv-own-code";
 
@@ -37,6 +38,8 @@ export function Tv() {
   const [full, setFull] = useState(false);
   const code = useSyncExternalStore(noSubscribe, ownCode, () => "");
   const [linked, setLinked] = useState(false);
+  const [measuring, setMeasuring] = useState(false);
+  const truth = useTrueSize();
   const sceneAt = useRef(0);
   const frames = useRef(new Map<string, string>());
 
@@ -168,7 +171,12 @@ export function Tv() {
       {scene.mode === "map" && (
         <svg
           aria-label="Battle map"
-          viewBox={scene.view ? `${scene.view.x} ${scene.view.y} ${scene.view.w} ${scene.view.h}` : `0 0 ${scene.width} ${scene.height}`}
+          viewBox={(() => {
+            const v = scene.view ?? { x: 0, y: 0, w: scene.width, h: scene.height };
+            // True size: one grid cell = one inch on this screen, centred where the DM is looking.
+            const t = truth.on && scene.grid.type !== "none" && truth.screen.w ? trueSizeView(v, scene.grid, truth.screen, truth.ppi) : v;
+            return `${t.x} ${t.y} ${t.w} ${t.h}`;
+          })()}
           className="size-full"
           preserveAspectRatio="xMidYMid meet"
         >
@@ -220,6 +228,29 @@ export function Tv() {
           TV on another device? On the DM&apos;s screen, enter{" "}
           <span className={`font-mono font-semibold tracking-widest text-white ${linked ? "text-lg" : "text-[1.8em]"}`}>{showCode(code)}</span>
         </p>
+      )}
+
+      {measuring && (
+        <Calibrate
+          ppi={truth.ppi}
+          onClose={() => setMeasuring(false)}
+          onSave={(v) => {
+            truth.setPpi(v);
+            truth.setOn(true);
+            setMeasuring(false);
+          }}
+        />
+      )}
+
+      {!idle && !measuring && scene.mode === "map" && (
+        <div className="absolute bottom-4 left-4 flex gap-2">
+          <button type="button" aria-pressed={truth.on} onClick={() => (truth.ppi ? truth.setOn(!truth.on) : setMeasuring(true))} className={`rounded-md border px-4 py-2 text-sm ${truth.on ? "border-amber-300 bg-amber-300/20 text-amber-100" : "border-white/30 bg-black/60 text-white/80"}`}>
+            1 cell = 1 inch
+          </button>
+          <button type="button" onClick={() => setMeasuring(true)} className="rounded-md border border-white/30 bg-black/60 px-4 py-2 text-sm text-white/80">
+            Measure screen
+          </button>
+        </div>
       )}
 
       {!full && !idle && (

@@ -65,6 +65,7 @@ async function MapView({ params, searchParams }: Props) {
         backHref={backHref}
           backLabel={backLabel}
         maps={allMaps.filter((m) => m.id !== mapId).map((m) => ({ id: m.id, name: m.name }))}
+        editHref={found.map.tags.includes("built") && !sessionId ? `/w/${worldId}/maps/build?map=${mapId}` : undefined}
       />
     </>
   );

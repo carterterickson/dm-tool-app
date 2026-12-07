@@ -4,7 +4,8 @@
 // receives unrevealed map pixels (ADR 0008).
 
 import { fitWithin } from "@/features/assets/files";
-import { hexGridPath, type Grid } from "./geometry";
+import type { Grid } from "./geometry";
+import { strokeGrid } from "./grid-lines";
 import type { FogOp, MapState } from "./state";
 
 /** TVs top out at 4K; 3000 px keeps fog updates fast. */
@@ -31,29 +32,7 @@ function tracePath(ctx: CanvasRenderingContext2D, op: FogOp) {
 }
 
 export function drawGrid(ctx: CanvasRenderingContext2D, g: Grid, width: number, height: number) {
-  if (g.type === "hex") {
-    ctx.save();
-    ctx.strokeStyle = "rgba(0,0,0,0.35)";
-    ctx.lineWidth = Math.max(1, g.size / 50);
-    ctx.stroke(new Path2D(hexGridPath(g, width, height)));
-    ctx.restore();
-    return;
-  }
-  if (g.type !== "square") return;
-  ctx.save();
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = Math.max(1, g.size / 50);
-  ctx.beginPath();
-  for (let x = g.offsetX % g.size; x <= width; x += g.size) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-  }
-  for (let y = g.offsetY % g.size; y <= height; y += g.size) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-  }
-  ctx.stroke();
-  ctx.restore();
+  strokeGrid(ctx, g, width, height, g.lines ?? "faint");
 }
 
 export async function renderFogFrame(

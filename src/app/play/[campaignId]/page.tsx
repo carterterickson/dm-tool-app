@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { markNudgesSeen, saveJournal } from "@/features/players/actions";
 import { journals, mySheets, myNudges, playerMaps, sharedRecaps } from "@/features/players/data";
 import { lastPlayed, loadPlay } from "@/features/players/load";
+import { DmPickPlayer } from "@/features/players/dm-pick";
 import { PlayerShell } from "@/features/players/player-shell";
 import { PlayerHome } from "@/features/players/player-views";
 import { PortalHome } from "@/features/players/portal-home";
@@ -51,6 +52,7 @@ async function Home({ params }: Props) {
         nudges={home("nudges")}
         sections={home("rest")}
         cover={map?.url ? { src: map.url, name: map.name } : null}
+        dmPick={campaign.isDm && !campaign.preview ? <DmPickPlayer campaignId={campaignId} what="character" /> : undefined}
       />
     </PlayerShell>
   );

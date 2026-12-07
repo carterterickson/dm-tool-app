@@ -20,7 +20,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/play/[campai
   }
   const people = await roster(campaignId).catch(() => []);
   if (!people.some((p) => p.user_id === as && (p.role === "player" || p.role === "viewer"))) return NextResponse.redirect(new URL(`/w/${campaign.worldId}/c/${campaignId}/players`, url.origin));
-  const go = NextResponse.redirect(new URL(path, url.origin));
+  // Land on the page the DM came from (e.g. Character), never outside this campaign's portal.
+  const to = url.searchParams.get("to") ?? "";
+  const land = /^\/[a-z]+$/.test(to) ? path + to : path;
+  const go = NextResponse.redirect(new URL(land, url.origin));
   go.cookies.set(PREVIEW_COOKIE, as, { path, httpOnly: true, sameSite: "lax", secure: url.protocol === "https:", maxAge: 60 * 60 * 8 });
   return go;
 }

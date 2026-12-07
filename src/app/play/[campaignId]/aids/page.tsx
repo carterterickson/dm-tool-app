@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { mySheets, spellLines } from "@/features/players/data";
+import { DmPickPlayer } from "@/features/players/dm-pick";
 import { lastPlayed, loadPlay } from "@/features/players/load";
 import { PlayerShell } from "@/features/players/player-shell";
 import { AidsView } from "@/features/players/player-views";
@@ -26,7 +27,12 @@ async function Aids({ params }: Props) {
   const withSpells = await Promise.all(sheets.map(async (s) => ({ s, spells: await spellLines(s.spells) })));
   return (
     <PlayerShell campaign={campaign} tab="aids">
-      {sheets.length === 0 && <p className="text-muted">Once your DM links your character, your turn card shows here.</p>}
+      {sheets.length === 0 &&
+        (campaign.isDm && !campaign.preview ? (
+          <DmPickPlayer campaignId={campaignId} what="turn card" page="/aids" />
+        ) : (
+          <p className="text-muted">Once your DM links your character, your turn card shows here.</p>
+        ))}
       {withSpells.map(({ s, spells }) => (
         <AidsView key={s.entityId} sheet={s} spells={spells} seed={`session-${last?.number ?? 0}`} />
       ))}

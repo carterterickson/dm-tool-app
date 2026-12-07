@@ -44,12 +44,16 @@ function CharacterCard({
   campaignId,
   sheet,
   cover,
+  dmPick,
 }: {
+  /** The DM (not previewing) has no character: offer each player's view instead. */
+  dmPick?: ReactNode;
   campaignId: string;
   sheet: SheetView | null;
   /** A map the DM shared, shown across the top until the player adds their own picture (Carter's pick B, Dec 7). */
   cover?: { src: string; name: string } | null;
 }) {
+  if (!sheet && dmPick) return <>{dmPick}</>;
   if (!sheet)
     return (
       <section aria-label="Your character" className={box}>
@@ -175,6 +179,7 @@ export function PortalHome({
   nudges,
   sections,
   cover,
+  dmPick,
 }: {
   campaignId: string;
   me: string;
@@ -191,6 +196,8 @@ export function PortalHome({
   saveNote: Action;
   /** A shared map to fill the picture box until the player adds one. */
   cover?: { src: string; name: string } | null;
+  /** For the DM outside a preview: shown in place of the character card. */
+  dmPick?: ReactNode;
   /** "Just for you" messages from the DM, shown first. */
   nudges?: ReactNode;
   /** Learned since, quest log and discoveries. */
@@ -206,7 +213,7 @@ export function PortalHome({
       <h1 className="sr-only">Home</h1>
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1">
         {nudges}
-        <CharacterCard campaignId={campaignId} sheet={sheet} cover={cover} />
+        <CharacterCard campaignId={campaignId} sheet={sheet} cover={cover} dmPick={dmPick} />
 
         <section aria-labelledby="search-h" className="flex flex-col gap-2">
           <h2 id="search-h" className="eyebrow">

@@ -44,7 +44,7 @@ export default function Page() {
           top={<ClueWarnings ctx={{ worldId: W, campaignId: C }} rows={m3} />}
           reference={{
             characters: { title: "From your Character Arcs sheet", href: "/dev/m3/characters", lines: arcLines(m3.filter((r) => r.type === "pc"), new Set([id(50)])) },
-            idea_shelf: {
+            blocks: {
               title: "On your idea shelf (3)",
               href: "/dev/m1/inbox",
               lines: shelfLines([

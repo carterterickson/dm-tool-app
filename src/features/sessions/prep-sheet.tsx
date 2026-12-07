@@ -5,7 +5,10 @@ import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
 import { Markdown } from "@/lib/markdown";
 import { makeResolver } from "@/features/lore/resolver";
-import { savePrep, setPrepMeta } from "./actions";
+import { savePrep, setPrepBlocks, setPrepMeta } from "./actions";
+import { saveBlockField } from "@/features/blocks/actions";
+import type { PrepBlock } from "@/features/blocks/catalog";
+import { DeepenBlocks, SparePicker, TonightPicker, type SaveBlockField } from "./prep-blocks";
 import { PrepTimer } from "./clocks";
 import Link from "next/link";
 import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
@@ -13,10 +16,30 @@ import { npcCardAi } from "@/features/ai/npc-card";
 import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
 import type { NpcOption } from "./npc-cards";
 import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-kinds";
-import { newId, pace, prepScore, PREP_GOAL_MINUTES, STEP_GUIDE, stepMinutes, stepScore, type Prep, type PrepMeta, type PrepSection } from "./prep";
+import {
+  DEEPEN_FIELDS,
+  isLegacy,
+  newId,
+  pace,
+  passMinutes,
+  passOf,
+  PASSES,
+  prepScore,
+  PREP_GOAL_MINUTES,
+  sectionReady,
+  shownSections,
+  STEP_GUIDE,
+  stepMinutes,
+  stepScore,
+  type BlockFieldMap,
+  type Prep,
+  type PrepBlocks,
+  type PrepMeta,
+} from "./prep";
 
 /**
- * The prep checklist (F-04.03): 12 guided steps with a time budget each (Carter, Dec 4), each item a line of Markdown with @-links,
+ * The prep checklist (F-04.03): three passes (Ready to play, Deepen, Lock in; Stage 3, Carter Dec 6) built
+ * around tonight's blocks, with a time budget per step. Each checklist item is a line of Markdown with @-links,
  * a "ready" checkbox, reorder and remove. Autosaves a second after the last change.
  * The prep page shows it as steps (Verdigris prep A + B, Carter Dec 2): a list of the steps with
  * what's in each, one step open to edit with Back and Next, and a progress rail.
@@ -39,6 +62,10 @@ export function PrepSheet({
   reference,
   npcs,
   npcAi,
+  blocks,
+  blockLinks,
+  onBlocks = setPrepBlocks,
+  onBlockField = saveBlockField,
 }: {
   sessionId: string;
   worldId: string;
@@ -64,8 +91,16 @@ export function PrepSheet({
   npcs?: NpcOption[];
   /** Dev previews: a stand-in for the NPC card's AI. */
   npcAi?: NpcCardAiCall;
+  /** Prep page: the world's blocks, with their fields, for picking and deepening. */
+  blocks?: PrepBlock[];
+  /** Prep page: where "New block" and "Starter library" go. */
+  blockLinks?: { newHref: string; shelfHref: string };
+  onBlocks?: (id: string, blocks: PrepBlocks) => Promise<unknown>;
+  onBlockField?: SaveBlockField;
 }) {
   const [own, setOwn] = useState(initial);
+  const [fields, setFields] = useState<BlockFieldMap>(() => Object.fromEntries((blocks ?? []).map((b) => [b.id, b.fields])));
+  const savedBlocks = useRef(JSON.stringify(initial.blocks ?? null));
   const runSuggest: Suggest | undefined =
     suggest ?? (ai?.ready ? (req) => suggestPrep({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
   const aiWhy = ai && !ai.ready ? (ai.why ?? "AI is unavailable.") : undefined;
@@ -87,7 +122,9 @@ export function PrepSheet({
       start(async () => {
         setStatus("saving");
         try {
-          await onSave(sessionId, prep);
+          const b = JSON.stringify(prep.blocks ?? null);
+          await Promise.all([onSave(sessionId, prep), b !== savedBlocks.current && prep.blocks ? onBlocks(sessionId, prep.blocks) : null]);
+          savedBlocks.current = b;
           setStatus("saved");
         } catch {
           setStatus("error");
@@ -95,7 +132,7 @@ export function PrepSheet({
       });
     }, 800);
     return () => clearTimeout(t);
-  }, [prep, sessionId, onSave]);
+  }, [prep, sessionId, onSave, onBlocks]);
 
   const update = (fn: (p: Prep) => void) => {
     const next = structuredClone(prep);
@@ -104,6 +141,18 @@ export function PrepSheet({
     setPrep(next);
   };
   const score = prepScore(prep);
+  const writeField = (blockId: string, key: string, text: string) => {
+    setFields((f) => ({ ...f, [blockId]: { ...(f[blockId] ?? {}), [key]: text } }));
+    start(async () => {
+      setStatus("saving");
+      try {
+        await onBlockField({ blockId, key, value: text });
+        setStatus("saved");
+      } catch {
+        setStatus("error");
+      }
+    });
+  };
   const saveText = status === "saving" ? "Saving…" : status === "dirty" ? "Unsaved" : status === "error" ? "Couldn't save. Retrying on next change." : "Saved";
 
   if (!compact)
@@ -125,6 +174,10 @@ export function PrepSheet({
         reference={reference}
         npcs={npcs}
         npcAi={runNpcAi}
+        blocks={blocks}
+        blockLinks={blockLinks ?? { newHref: `/w/${worldId}/blocks/new`, shelfHref: `/w/${worldId}/blocks` }}
+        fields={fields}
+        writeField={writeField}
       />
     );
 
@@ -198,6 +251,16 @@ export function PrepSheet({
   );
 }
 
+/** Steps whose editor is a block picker, not a free checklist. */
+const BLOCK_STEPS = new Set(["blocks", "deepen"]);
+
+function deepenSummary(prep: Prep, fields: BlockFieldMap) {
+  const order = prep.blocks?.order ?? [];
+  if (!order.length) return "Pick blocks first";
+  const deep = order.filter((id) => sectionReady({ key: "deepen", title: "", hint: "", items: [] }, { blocks: { ...prep.blocks!, order: [id] } }, fields)).length;
+  return `${deep} of ${order.length} blocks deep`;
+}
+
 const plain = (t: string) => t.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#>]/g, "");
 const panel = "rounded-xl border border-border bg-surface";
 
@@ -219,6 +282,10 @@ function StepsView({
   reference,
   npcs,
   npcAi,
+  blocks,
+  blockLinks,
+  fields,
+  writeField,
 }: {
   prep: Prep;
   update: (fn: (p: Prep) => void) => void;
@@ -237,17 +304,22 @@ function StepsView({
   reference?: Record<string, PrepReference>;
   npcs?: NpcOption[];
   npcAi?: NpcCardAiCall;
+  blocks?: PrepBlock[];
+  blockLinks: { newHref: string; shelfHref: string };
+  fields: BlockFieldMap;
+  writeField: (blockId: string, key: string, text: string) => void;
 }) {
   const sections = prep.sections;
-  const ready = (s: PrepSection) => !s.hidden && s.items.length > 0 && s.items.every((i) => i.done);
-  const [open, setOpen] = useState(() => {
-    const i = sections.findIndex((s) => !s.hidden && !ready(s));
-    return i < 0 ? 0 : i;
-  });
-  const si = Math.min(open, sections.length - 1);
+  // Steps listed: real indexes into prep.sections, empty legacy steps left out.
+  const shown = sections.map((s, i) => ({ s, i })).filter(({ s }) => shownSections([s]).length > 0);
+  const ready = (i: number) => sectionReady(sections[i], prep, fields);
+  const [open, setOpen] = useState(() => shown.find(({ s, i }) => !s.hidden && !ready(i))?.i ?? shown[0]?.i ?? 0);
+  const si = shown.some((x) => x.i === open) ? open : (shown[0]?.i ?? 0);
   const sec = sections[si];
+  const pos = shown.findIndex((x) => x.i === si);
   const editor = useRef<HTMLElement>(null);
-  const steps = stepScore(prep);
+  const steps = stepScore(prep, fields);
+  const setBlocks = (b: PrepBlocks) => update((p) => void (p.blocks = b));
   const items = prepScore(prep);
   const pct = steps.total ? Math.round((steps.done / steps.total) * 100) : 0;
 
@@ -257,11 +329,18 @@ function StepsView({
     if (scroll && !window.matchMedia("(min-width: 1024px)").matches)
       requestAnimationFrame(() => editor.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
-  const prev = si > 0 ? si - 1 : null;
-  const next = si < sections.length - 1 ? si + 1 : null;
+  const prev = pos > 0 ? shown[pos - 1].i : null;
+  const next = pos < shown.length - 1 ? shown[pos + 1].i : null;
+  const pass = passOf(sec.key);
   const guide = STEP_GUIDE[sec.key];
   // No pace line until a minute has passed: at 0 every later step would read as "ahead".
-  const where = !spent ? null : pace(sections, si, spent);
+  const where = !spent ? null : pace(shown.map((x) => x.s), pos, spent);
+  // Nav groups: steps outside the passes (session zero, seeds) first, then each pass, then old-checklist notes.
+  const groups = [
+    { key: "top", title: "", blurb: "", minutes: 0, rows: shown.filter(({ s }) => !passOf(s.key) && !isLegacy(s.key)) },
+    ...PASSES.map((p, n) => ({ key: p.key, title: `Pass ${n + 1} · ${p.title}`, blurb: p.blurb, minutes: passMinutes(p), rows: shown.filter(({ s }) => p.steps.includes(s.key)) })),
+    { key: "legacy", title: "Other notes", blurb: "From the old checklist", minutes: 0, rows: shown.filter(({ s }) => isLegacy(s.key)) },
+  ].filter((g) => g.rows.length > 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -269,55 +348,69 @@ function StepsView({
       {timer && (
         <div className={`${panel} flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 print:hidden`}>
           <p className="text-sm">
-            <span className="font-semibold">Prep in 75 minutes.</span> <span className="text-muted">Start the timer and each step tells you if you&rsquo;re on pace.</span>
+            <span className="font-semibold">Prep in three passes.</span>{" "}
+            <span className="text-muted">Pass 1 gets you ready to play in about 20 minutes. Deepen when you have time, then lock in on game day.</span>
           </p>
           <div className="sm:ml-auto">{timer}</div>
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 print:hidden lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <nav aria-label="Prep steps" className={`${panel} p-1.5`}>
-            <ol className="flex flex-col">
-              {sections.map((s, i) => {
-                const summary = s.items.map((it) => plain(it.text)).join(" · ");
-                return (
-                  <li key={s.key}>
-                    <button
-                      type="button"
-                      onClick={() => go(i, true)}
-                      aria-label={`${s.title}${ready(s) ? ", ready" : s.hidden ? ", hidden" : ""}`}
-                      aria-describedby={`prep-sum-${s.key}`}
-                      aria-current={i === si ? "step" : undefined}
-                      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left ${i === si ? "bg-accent-soft" : "hover:bg-surface-2"} ${s.hidden ? "opacity-50" : ""}`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] text-[11px] font-bold ${ready(s) ? "border-accent bg-accent text-accent-text" : "border-muted text-muted"}`}
-                      >
-                        {ready(s) ? "✓" : ""}
-                      </span>
-                      <span className="flex min-w-0 flex-col">
-                        <span className={`text-sm ${i === si ? "font-semibold" : "font-medium"}`}>
-                          {s.title}
-                        </span>
-                        <span id={`prep-sum-${s.key}`} className="line-clamp-1 text-xs text-muted">{s.hidden ? "Hidden" : summary || "Not started"}</span>
-                      </span>
-                      {stepMinutes(s.key) > 0 && (
-                        <span className="ml-auto shrink-0 pt-0.5 font-mono text-xs text-muted tabular-nums">{stepMinutes(s.key)}m</span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
+          <nav aria-label="Prep steps" className={`${panel} flex flex-col gap-1 p-1.5`}>
+            {groups.map((g) => (
+              <div key={g.key} role="group" aria-label={g.title || "Before you start"}>
+                {g.title && (
+                  <div className="flex items-baseline justify-between gap-2 px-3 pb-1 pt-2.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">{g.title}</p>
+                    {g.minutes > 0 && <span className="font-mono text-[11px] text-muted tabular-nums">~{g.minutes}m</span>}
+                  </div>
+                )}
+                <ol className="flex flex-col">
+                  {g.rows.map(({ s, i }) => {
+                    const summary =
+                      s.key === "blocks"
+                        ? (prep.blocks?.order ?? []).map((id) => blocks?.find((b) => b.id === id)?.name).filter(Boolean).join(" · ")
+                        : s.key === "deepen"
+                          ? ""
+                          : s.items.map((it) => plain(it.text)).join(" · ");
+                    return (
+                      <li key={s.key}>
+                        <button
+                          type="button"
+                          onClick={() => go(i, true)}
+                          aria-label={`${s.title}${ready(i) ? ", ready" : s.hidden ? ", hidden" : ""}`}
+                          aria-describedby={`prep-sum-${s.key}`}
+                          aria-current={i === si ? "step" : undefined}
+                          className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left ${i === si ? "bg-accent-soft" : "hover:bg-surface-2"} ${s.hidden ? "opacity-50" : ""}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] text-[11px] font-bold ${ready(i) ? "border-accent bg-accent text-accent-text" : "border-muted text-muted"}`}
+                          >
+                            {ready(i) ? "✓" : ""}
+                          </span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className={`text-sm ${i === si ? "font-semibold" : "font-medium"}`}>{s.title}</span>
+                            <span id={`prep-sum-${s.key}`} className="line-clamp-1 text-xs text-muted">
+                              {s.hidden ? "Hidden" : summary || (s.key === "deepen" ? deepenSummary(prep, fields) : "Not started")}
+                            </span>
+                          </span>
+                          {stepMinutes(s.key) > 0 && <span className="ml-auto shrink-0 pt-0.5 font-mono text-xs text-muted tabular-nums">{stepMinutes(s.key)}m</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ))}
           </nav>
 
           <section ref={editor} aria-labelledby="prep-step-h" className={`${panel} flex scroll-mt-20 flex-col gap-3 p-4 sm:p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">
-                  Step {si + 1} of {sections.length}
-                  {guide && ` · ${guide.minutes} minutes`}
+                  {pass ? `Pass ${PASSES.indexOf(pass) + 1} · ${pass.title}` : isLegacy(sec.key) ? "Other notes" : `Step ${pos + 1} of ${shown.length}`}
+                  {guide && guide.minutes > 0 && ` · ${guide.minutes} minutes`}
                 </p>
                 <h3 id="prep-step-h" className="text-xl font-semibold tracking-tight">
                   {sec.title}
@@ -349,7 +442,7 @@ function StepsView({
                         <li key={h}>{h}</li>
                       ))}
                     </ul>
-                    {sec.key === "idea_shelf" && (
+                    {(sec.key === "idea_shelf" || sec.key === "blocks") && (
                       <Link href={`/w/${worldId}/inbox`} className="mt-1.5 inline-block text-sm font-medium text-accent underline-offset-2 hover:underline">
                         Open your Inbox
                       </Link>
@@ -357,6 +450,14 @@ function StepsView({
                   </div>
                 )}
                 {reference?.[sec.key] && <ReferenceBox r={reference[sec.key]} />}
+                {(sec.key === "blocks" || sec.key === "deepen" || sec.key === "freeze_kit") && !blocks && (
+                  <p className="text-sm text-muted">Blocks show here on the session&rsquo;s prep page.</p>
+                )}
+                {sec.key === "blocks" && blocks && <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
+                {sec.key === "deepen" && blocks && (
+                  <DeepenBlocks blocks={blocks} value={prep.blocks} onChange={setBlocks} fields={fields} onField={writeField} worldId={worldId} index={index} />
+                )}
+                {sec.key === "freeze_kit" && blocks && <SparePicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
                 {sec.items.length > 0 && (
                   <p className="text-xs font-medium text-muted">Checklist · tick each item once it&rsquo;s ready</p>
                 )}
@@ -381,6 +482,7 @@ function StepsView({
                 {sec.key === "npcs" && npcs && (
                   <NpcCardBuilder npcs={npcs} ai={npcAi} aiWhy={aiWhy} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />
                 )}
+                {!BLOCK_STEPS.has(sec.key) && (
                 <AddItem
                   key={sec.key}
                   worldId={worldId}
@@ -389,13 +491,14 @@ function StepsView({
                   template={guide?.template}
                   onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
                 />
-                {(suggest || aiWhy) && (
+                )}
+                {(suggest || aiWhy) && !BLOCK_STEPS.has(sec.key) && (
                   <SuggestPanel
                     key={`suggest-${sec.key}`}
                     suggest={suggest}
                     why={aiWhy}
                     step={{ key: sec.key, title: sec.title, items: sec.items.map((i) => i.text) }}
-                    others={sections.filter((s) => s.key !== sec.key && !s.hidden).map((s) => ({ key: s.key, title: s.title, items: s.items.map((i) => i.text) }))}
+                    others={shown.map((x) => x.s).filter((s) => s.key !== sec.key && !s.hidden).map((s) => ({ key: s.key, title: s.title, items: s.items.map((i) => i.text) }))}
                     resolve={resolve}
                     onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
                   />
@@ -443,11 +546,14 @@ function StepsView({
 
       {/* The printout: every step in full, no edit controls. */}
       <div className="hidden flex-col gap-3 print:flex">
-        {sections
+        {shown
+          .map((x) => x.s)
           .filter((s) => !s.hidden)
           .map((s) => (
             <div key={s.key} className="break-inside-avoid">
               <h3 className="text-sm font-semibold">{s.title}</h3>
+              {s.key === "blocks" && <PrintBlocks ids={prep.blocks?.order ?? []} blocks={blocks} fields={fields} resolve={resolve} />}
+              {s.key === "freeze_kit" && <PrintBlocks ids={prep.blocks?.spares ?? []} blocks={blocks} fields={fields} resolve={resolve} spare />}
               <ul className="flex flex-col gap-1">
                 {s.items.map((it) => (
                   <li key={it.id} className="flex items-start gap-2 text-sm">
@@ -460,6 +566,29 @@ function StepsView({
           ))}
       </div>
     </div>
+  );
+}
+
+/** Printout: each block in order with what Deepen filled in. */
+function PrintBlocks({ ids, blocks, fields, resolve, spare }: { ids: string[]; blocks?: PrepBlock[]; fields: BlockFieldMap; resolve: ReturnType<typeof makeResolver>; spare?: boolean }) {
+  const list = ids.map((id) => blocks?.find((b) => b.id === id)).filter((b): b is PrepBlock => !!b);
+  if (!list.length) return null;
+  return (
+    <ol className="mb-2 flex flex-col gap-2">
+      {list.map((b, i) => (
+        <li key={b.id} className="break-inside-avoid text-sm">
+          <p className="font-semibold">
+            {spare ? "Spare" : i === 0 ? "Strong start" : `Block ${i + 1}`}: {b.name}
+          </p>
+          {DEEPEN_FIELDS.filter((f) => fields[b.id]?.[f.key]?.trim()).map((f) => (
+            <div key={f.key} className="pl-3">
+              <span className="text-xs font-semibold">{f.label}: </span>
+              <Markdown text={fields[b.id][f.key]} resolve={resolve} />
+            </div>
+          ))}
+        </li>
+      ))}
+    </ol>
   );
 }
 

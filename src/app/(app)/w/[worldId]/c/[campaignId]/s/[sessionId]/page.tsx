@@ -28,6 +28,7 @@ import { shelfLines } from "@/features/lore/intake";
 import { requireUser } from "@/features/worlds/data";
 import { spotlight } from "@/features/story/living";
 import { PrepSheet } from "@/features/sessions/prep-sheet";
+import { prepBlocks } from "@/features/blocks/data";
 import { ClueWarnings } from "@/features/story/clue-warnings";
 import { CampaignClock } from "@/features/story/campaign-clock";
 import { campaignDate, describeDate } from "@/features/story/campaign-date";
@@ -60,12 +61,13 @@ async function SessionPrep({ params }: Props) {
     featureReady("brainstorm"),
   ]);
   if (!session || session.campaign_id !== campaignId) notFound();
-  const [remindAi, attitudes, prepAi, living, npcs] = await Promise.all([
+  const [remindAi, attitudes, prepAi, living, npcs, blocks] = await Promise.all([
     featureReady("reminders"),
     renownAttitudes(renown),
     featureReady("prep"),
     livingStory(worldId, campaignId),
     npcCardOptions(worldId, campaignId, session.number),
+    prepBlocks(worldId),
   ]);
   const { supabase } = await requireUser();
   const { data: inbox } = await supabase.from("entities").select("id, name, fields").eq("world_id", worldId).eq("type", "inbox").is("archived_at", null).order("created_at", { ascending: false }).limit(1000);
@@ -86,7 +88,7 @@ async function SessionPrep({ params }: Props) {
   const needsMoment = new Set(spot.filter((r) => r.needsMoment).map((r) => r.pc.id));
   const reference = {
     characters: { title: "From your Character Arcs sheet", href: `/w/${worldId}/c/${campaignId}/story/characters`, lines: arcLines(pcs, needsMoment) },
-    idea_shelf: { title: `On your idea shelf (${shelf.length})`, href: `/w/${worldId}/inbox`, lines: shelfLines(shelf) },
+    blocks: { title: `On your idea shelf (${shelf.length})`, href: `/w/${worldId}/inbox`, lines: shelfLines(shelf) },
     world_turn: { title: "From your Faction tracker", href: `/w/${worldId}/c/${campaignId}/world/trackers#factions-h`, lines: factionLines(living.rows.filter((r) => r.type === "faction")) },
   };
   const notes = partyNotes(pcs, { lastAttendance, needsMoment });
@@ -155,6 +157,7 @@ async function SessionPrep({ params }: Props) {
           ai={{ campaignId, ...prepAi }}
           reference={reference}
           npcs={npcs}
+          blocks={blocks}
           rail={
             <>
               <div className="print:hidden">

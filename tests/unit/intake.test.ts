@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SECTIONS } from "@/features/sessions/prep";
+import { DEFAULT_SECTIONS, LEGACY_SECTIONS } from "@/features/sessions/prep";
 import { freeShortGoal, home, HOMES, ideaLine, ideaNotes, shelfLines, sourceLabel, type ShelfIdea } from "@/features/lore/intake";
 
 describe("idea intake", () => {
@@ -51,7 +51,7 @@ describe("idea intake", () => {
     expect(home("arc")?.section).toBeNull();
     expect(home("nope")).toBeNull();
     expect(new Set(HOMES.map((h) => h.key)).size).toBe(HOMES.length);
-    const keys = new Set(DEFAULT_SECTIONS.map((s) => s.key));
+    const keys = new Set([...DEFAULT_SECTIONS, ...LEGACY_SECTIONS].map((s) => s.key));
     for (const h of HOMES) if (h.section) expect(keys.has(h.section)).toBe(true);
   });
 });

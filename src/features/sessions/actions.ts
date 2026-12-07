@@ -7,7 +7,7 @@ import { readBody } from "@/features/lore/data";
 import { requireUser } from "@/features/worlds/data";
 import type { Json, SessionEventKind } from "@/lib/supabase/types";
 import { patchPrep } from "./patch-prep";
-import { readAttendance, readPrep, type Attendance, type Prep, type PrepMeta } from "./prep";
+import { readAttendance, readPrep, readPrepBlocks, type Attendance, type Prep, type PrepBlocks, type PrepMeta } from "./prep";
 
 const uuid = z.uuid();
 
@@ -105,6 +105,14 @@ export async function setPrepMeta(sessionId: string, meta: PrepMeta) {
   const drop = (["plannedEnd", "pausedAt"] as const).filter((k) => parsed[k] === null);
   const saved = await patchPrep(id, set, [...drop]);
   return { clock: saved.clock, prepSeconds: saved.prepSeconds, plannedEnd: saved.plannedEnd, breakEvery: saved.breakEvery, pausedAt: saved.pausedAt, pausedMinutes: saved.pausedMinutes };
+}
+
+/** Tonight's blocks, spares and Deepen marks (Stage 3). Their own key, so checklist saves can't roll them back. */
+export async function setPrepBlocks(sessionId: string, blocks: PrepBlocks) {
+  const id = uuid.parse(sessionId);
+  const clean = readPrepBlocks(blocks) ?? { order: [], spares: [] };
+  const saved = await patchPrep(id, { blocks: clean });
+  return saved.blocks ?? { order: [], spares: [] };
 }
 
 /** Lifecycle (T-04.01.04): planned → prepped → live → played. */

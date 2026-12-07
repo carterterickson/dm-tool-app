@@ -1,6 +1,7 @@
 import "server-only";
+import { readBody } from "@/features/lore/data";
 import { requireUser } from "@/features/worlds/data";
-import { BLOCK_TYPE_KEY, typeForScene, type BlockCard } from "./catalog";
+import { BLOCK_TYPE_KEY, typeForScene, type BlockCard, type PrepBlock } from "./catalog";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -38,4 +39,22 @@ export async function worldBlocks(worldId: string, campaigns: { id: string }[]):
     };
   });
   return [...mine, ...sessions];
+}
+
+/** The world's blocks for the prep page, with every field (DM-only ones too) so Deepen can show and edit them. */
+export async function prepBlocks(worldId: string): Promise<PrepBlock[]> {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("entities").select("id, name, summary, fields").eq("world_id", worldId).eq("type", BLOCK_TYPE_KEY).is("archived_at", null).order("name").limit(500);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const { data: secrets, error: secError } = rows.length
+    ? await supabase.from("entity_secrets").select("entity_id, body").in("entity_id", rows.map((r) => r.id))
+    : { data: [], error: null };
+  if (secError) throw new Error(secError.message);
+  const dm = new Map((secrets ?? []).map((s) => [s.entity_id, readBody(s.body).fields ?? {}]));
+  return rows.map((r) => {
+    const open = Object.fromEntries(Object.entries((r.fields ?? {}) as Record<string, unknown>).filter((kv): kv is [string, string] => typeof kv[1] === "string"));
+    const fields = { ...open, ...(dm.get(r.id) ?? {}) };
+    return { id: r.id, name: r.name, summary: r.summary ?? "", type: fields.block_type ?? "", variant: fields.variant ?? "", job: fields.job ?? "", source: "world", href: `/w/${worldId}/lore/${r.id}`, fields };
+  });
 }

@@ -540,6 +540,17 @@ export const ENTITIES: SampleEntity[] = [
     },
   },
 
+  {
+    ref: "block-tide", type: "block", name: "Race the tide to Lanternrock", summary: "The causeway floods in minutes, and Fenmoor's boat is already rowing out.", status: "ready",
+    fields: {
+      block_type: "chase", variant: "race", job: "hook", location: "place-lanternrock",
+      chase_race_rival: "Fenmoor's men in a longboat, with the current behind them",
+      chase_race_shortcut: "The broken sea wall: half the distance, slick weed and a ten-foot drop",
+      chase_race_prize: "Whoever reaches the lamp room first decides if the light burns tonight",
+      goal: "Reach the lighthouse before Fenmoor's boat", tension: "The tide rises a foot every round",
+    },
+  },
+
   // ── PCs ───────────────────────────────────────────────────────────────────────────────
   {
     ref: "pc-brannoc", type: "pc", name: "Brannoc Ashby", summary: "Human fighter 3", status: "active", art: "pc-brannoc", party: true,

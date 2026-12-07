@@ -83,8 +83,8 @@ test("@-mention autocomplete links an entity in notes", async ({ page }) => {
 test("prep sheet: add an item and tick it", async ({ page }) => {
   await page.goto("/dev/m1/prep");
   await expect(page.getByText("Unrevealed secrets (3)")).toBeVisible();
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "Key locations and read-aloud" }).click();
-  const add = page.getByLabel("Add to Key locations and read-aloud");
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "World turn" }).click();
+  const add = page.getByLabel("Add to World turn");
   await add.fill("The mill at low tide, ash floating on the water");
   await add.press("Enter");
   const box = page.getByLabel("Ready: The mill at low tide, ash floating on the water");
@@ -92,22 +92,26 @@ test("prep sheet: add an item and tick it", async ({ page }) => {
   await expect(box).toBeChecked();
 });
 
-test("prep steps: 12 guided steps with time budgets; Good enough moves on and progress counts ready steps", async ({ page }) => {
+test("prep steps: three passes with time budgets; Good enough moves on and progress counts ready steps", async ({ page }) => {
   await page.goto("/dev/m1/prep");
   const steps = page.getByRole("navigation", { name: "Prep steps" });
+  // 9 pass steps, plus the 3 old-checklist steps the sample still has items in.
   await expect(steps.getByRole("button")).toHaveCount(12);
-  await expect(steps.getByRole("button", { name: "Strong start, ready" })).toBeVisible();
+  await expect(steps.getByRole("group", { name: "Pass 1 · Ready to play" })).toContainText("~20m");
+  await expect(steps.getByRole("group", { name: "Pass 2 · Deepen" }).getByRole("button")).toHaveCount(3);
+  await expect(steps.getByRole("group", { name: "Pass 3 · Lock in" }).getByRole("button")).toHaveCount(2);
+  await expect(steps.getByRole("group", { name: "Other notes" }).getByRole("button", { name: "Strong start, ready" })).toBeVisible();
   // Opens on the first step that isn't ready: Look back, seeded from last session's notes.
   const editor = page.getByRole("region", { name: "Look back" });
-  await expect(editor).toContainText("Step 1 of 12 · 5 minutes");
+  await expect(editor).toContainText("Pass 1 · Ready to play · 4 minutes");
   await expect(editor.getByRole("checkbox", { name: /Tamsin pickpocketed/ })).toBeVisible();
   await expect(steps.locator("[aria-current=step]")).toContainText("Look back");
   await expect(page.getByRole("progressbar", { name: "Steps ready" })).toHaveAttribute("aria-valuenow", "1");
   await steps.getByRole("button", { name: "Strong start, ready" }).click();
-  await expect(page.getByRole("region", { name: "Strong start" })).toContainText("Step 5 of 12 · 5 minutes");
+  await expect(page.getByRole("region", { name: "Strong start" })).toContainText("Other notes");
   await page.getByRole("button", { name: "Good enough, next: Situations" }).click();
   const scenes = page.getByRole("region", { name: "Situations" });
-  await expect(scenes).toContainText("yes or no question");
+  await expect(scenes).toContainText("can become a block");
   for (const box of await scenes.getByRole("checkbox").all()) if (!(await box.isChecked())) await box.check();
   await expect(steps.getByRole("button", { name: "Situations, ready" })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Steps ready" })).toHaveAttribute("aria-valuenow", "2");
@@ -115,16 +119,16 @@ test("prep steps: 12 guided steps with time budgets; Good enough moves on and pr
   await expect(page.getByRole("region", { name: "Strong start" })).toBeVisible();
 });
 
-test("prep steps: NPC template fills the add box; idea shelf links to the Inbox", async ({ page }) => {
+test("prep steps: NPC template fills the add box; picking blocks shows the idea shelf and links to the Inbox", async ({ page }) => {
   await page.goto("/dev/m1/prep");
   const steps = page.getByRole("navigation", { name: "Prep steps" });
-  await steps.getByRole("button", { name: "NPC cards and the big moment" }).click();
+  await steps.getByRole("button", { name: "NPC cards" }).click();
   const shape = page.getByRole("group", { name: "Fill-in shape" });
   await expect(shape).toContainText("Not sure what to write?");
   await shape.getByRole("button", { name: "Put this shape in the box" }).click();
-  await expect(page.getByLabel("Add to NPC cards and the big moment")).toHaveValue(/Wants: .*Opening line/);
+  await expect(page.getByLabel("Add to NPC cards")).toHaveValue(/Wants: .*Opening line/);
   await expect(shape).toContainText("Replace each");
-  await steps.getByRole("button", { name: "Pull from the idea shelf" }).click();
+  await steps.getByRole("button", { name: "Pick tonight's blocks" }).click();
   await expect(page.getByRole("link", { name: "Open your Inbox" })).toHaveAttribute("href", /\/inbox$/);
   const shelf = page.getByRole("region", { name: /On your idea shelf/ });
   await expect(shelf.getByRole("listitem").first()).toContainText("parked");
@@ -170,8 +174,8 @@ test("prep timer starts, counts and pauses", async ({ page }) => {
   await page.goto("/dev/m1/prep");
   const timer = page.getByRole("group", { name: "Prep timer" });
   await timer.getByRole("button", { name: "Start prep timer" }).click();
-  // Counts by the minute (#110): no seconds ticking, 75-minute goal (Dec 4 plan).
-  await expect(timer).toContainText("0 min of 75");
+  // Counts by the minute (#110): no seconds ticking, 70 minutes for all three passes.
+  await expect(timer).toContainText("0 min of 70");
   // No pace line at 0 minutes, so a jump to a later step doesn't read as "ahead".
   await expect(page.getByRole("status", { name: "Prep pace" })).toHaveCount(0);
   await expect(timer).not.toContainText(":");
@@ -531,13 +535,13 @@ test("printed prep: page edges repeat, Up link hidden, closed boxes print open (
   expect(body).toBe("clone");
 });
 
-test("prep pace: 7 minutes into Look back (5-minute budget) reads 2 min behind", async ({ page }) => {
+test("prep pace: 7 minutes into Look back (4-minute budget) reads 3 min behind", async ({ page }) => {
   await page.clock.install();
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
   await page.getByRole("group", { name: "Prep timer" }).getByRole("button", { name: "Start prep timer" }).click();
   await page.clock.runFor(7 * 60_000);
-  await expect(page.getByRole("group", { name: "Prep timer" })).toContainText("7 min of 75");
-  await expect(page.getByRole("status", { name: "Prep pace" })).toHaveText(/2 min behind/);
+  await expect(page.getByRole("group", { name: "Prep timer" })).toContainText("7 min of 70");
+  await expect(page.getByRole("status", { name: "Prep pace" })).toHaveText(/3 min behind/);
 });
 
 test("prep Suggest: three options for the open step, Add puts one in the checklist, a new batch by style", async ({ page }) => {
@@ -593,7 +597,7 @@ test("cockpit: the TV button in the header jumps to the TV controls", async ({ p
 
 test("prep NPC card: suggested NPCs, about them, drafted lines, add to the checklist", async ({ page }) => {
   await page.goto("/dev/m1/prep");
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "NPC cards and the big moment" }).click();
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "NPC cards" }).click();
   const card = page.getByRole("region", { name: "Build an NPC card" });
   await card.getByRole("button", { name: /^NPC:/ }).click();
   const list = card.getByRole("listbox", { name: "NPC" });
@@ -610,5 +614,5 @@ test("prep NPC card: suggested NPCs, about them, drafted lines, add to the check
   await card.getByRole("textbox", { name: "Opening line", exact: true }).fill('"Shut the door."');
   await card.getByRole("button", { name: "Add card to prep" }).click();
   await expect(card.getByRole("status")).toContainText("Added Ysolde Varn");
-  await expect(page.getByRole("list", { name: "NPC cards and the big moment checklist" })).toContainText('Opening line: "Shut the door."');
+  await expect(page.getByRole("list", { name: "NPC cards checklist" })).toContainText('Opening line: "Shut the door."');
 });

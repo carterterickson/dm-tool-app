@@ -410,6 +410,7 @@ export const SHARED_FIELDS: FieldDef[] = [
   { key: "npc_lines", label: "NPC lines", kind: "long", dm: true, hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", kind: "long", dm: true, hint: "What this block can reveal, and how it ties to your world" },
   { key: "outcomes", label: "Outcomes", kind: "long", dm: true, hint: "One per line: if they win, lose or skip it, where it leads next" },
+  { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, hint: "A note, map, riddle or prop to hand the players" },
   { key: "reward", label: "Reward", kind: "text", hint: "Treasure, a clue, an ally, a favor" },
   { key: "foes", label: "Monsters", kind: "long", dm: true, hint: "One group per line: 4 × Goblin Warrior — tactics", onlyFor: ["fight", "chase", "heist or sneak"] },
 ];
@@ -452,6 +453,9 @@ export type BlockCard = {
   href?: string;
   credit?: string;
 };
+
+/** A world block on the prep page: its card plus every field, DM-only ones included. */
+export type PrepBlock = BlockCard & { fields: Record<string, string> };
 
 /** Shelf filter: by type and by job. A block shows under its type and under its job. */
 export function filterBlocks<T extends Pick<BlockCard, "type" | "job" | "name" | "summary">>(list: T[], f: { type?: string; job?: string; q?: string }): T[] {

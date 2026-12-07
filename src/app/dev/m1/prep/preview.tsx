@@ -6,6 +6,7 @@ import type { Prep } from "@/features/sessions/prep";
 import type { PrepReference, Suggest } from "@/features/sessions/prep-sheet";
 import type { NpcCardAiCall } from "@/features/sessions/npc-card-builder";
 import type { NpcOption } from "@/features/sessions/npc-cards";
+import type { PrepBlock } from "@/features/blocks/catalog";
 import { id, index, S, W } from "../sample";
 
 /** Stand-in for AI Suggest: canned options per step, a different batch when refined. */
@@ -43,6 +44,22 @@ const fakeNpcAi: NpcCardAiCall = async ({ part, name }) => {
     : { ok: true, part, opening: "\"Close the door. The Guild has ears in this town.\"", replies: "If they threaten: \"I've buried braver.\"\nIf they lie: \"Try again.\"\nIf they help: \"Then we're even.\"", moment: "\"I sold the harbor to save it. Judge me after.\"" };
 };
 
+const block = (n: number, name: string, summary: string, type: string, variant: string, job: string, fields: Record<string, string> = {}): PrepBlock => ({
+  id: id(n), name, summary, type, variant, job, source: "world", href: "/dev/m1/blocks", fields: { block_type: type, variant, job, ...fields },
+});
+/** The world's blocks as the prep page loads them: fields included, some already deepened. */
+const blocks: PrepBlock[] = [
+  block(70, "Fire at the Drowned Eel", "The inn is burning as the party docks.", "fight", "rescue", "hook", {
+    read_aloud: "Bells clang across the harbor. Smoke pours from the Drowned Eel, and someone is hammering on a shuttered upstairs window.",
+    tension: "The roof goes in three rounds",
+  }),
+  block(71, "Squeeze Old Pell", "Pell saw who rowed out to the rock.", "talk", "interrogate", "reveal", { secret: "Fenmoor's men cut the lamp valve." }),
+  block(72, "Race the tide to Lanternrock", "The causeway floods in minutes.", "chase", "race", "obstacle"),
+  block(73, "Smoke over the mill", "Goblin scavengers pick through the burned mill.", "explore", "ruin", "obstacle"),
+  block(74, "Ghouls rise in the nave", "Pale hands break the water between the pews.", "fight", "ambush", "showdown"),
+  block(75, "The harbor bell rings alone", "Mira's patron speaks through the bell.", "story moment", "vision", "breather"),
+];
+
 export function PrepPreview({ prep, rail, top, reference }: { prep: Prep; rail?: React.ReactNode; top?: React.ReactNode; reference?: Record<string, PrepReference> }) {
   return (
     <PrepSheet
@@ -58,6 +75,10 @@ export function PrepPreview({ prep, rail, top, reference }: { prep: Prep; rail?:
       reference={reference}
       npcs={npcs}
       npcAi={fakeNpcAi}
+      blocks={blocks}
+      blockLinks={{ newHref: "/dev/m1/blocks/new", shelfHref: "/dev/m1/blocks" }}
+      onBlocks={async () => ({})}
+      onBlockField={async () => ({})}
     />
   );
 }

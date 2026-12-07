@@ -1,4 +1,4 @@
-// Prep "Suggest" (stage 2 of the 12-step prep): what to ask the AI for at each step. Pure, so it is unit-tested.
+// Prep "Suggest" (the three-pass prep and the older checklist steps): what to ask the AI for at each step. Pure, so it is unit-tested.
 
 import { STEP_GUIDE } from "@/features/sessions/prep";
 
@@ -7,6 +7,8 @@ export const STEP_ASK: Record<string, string> = {
   look_back: "a fallout line: something the PCs changed last time and how the world reacts to it",
   characters: "a spotlight plan for one PC: which of their goals moves this session and what stands in its way",
   world_turn: "a faction or villain move this week toward its goal, touching people, places or things tied to the PCs' goals; say whether it hits the PCs directly or happens in the background",
+  blocks: "a block for tonight: its type (fight, chase, talk, investigate, explore, travel, puzzle, trap, heist, downtime or story moment), a one-line situation, and its job (hook, obstacle, reveal, showdown or breather)",
+  deepen: "a read-aloud box of at most 4 sentences for one of tonight's blocks that ends where the players react and never says what they feel or do",
   idea_shelf: "a way to bring one parked idea or player request into this session, small enough to fit",
   strong_start: "an opening that starts in the middle of action, a choice or a strange sight, with the first line the DM says",
   scenes: "a situation written as a yes or no question, built where a PC goal collides with an NPC or faction goal, tagged (likely), (possible) or (unlikely)",

@@ -5,7 +5,8 @@ import { worldCover } from "@/features/assets/data";
 import { pendingCount } from "@/features/proposals/data";
 import { campaignStory, getSession, listSessions, sessionEvents } from "@/features/sessions/data";
 import { CampaignHome } from "@/features/sessions/campaign-home";
-import { carryForwardSecrets, readPrep, seedPrep, stepScore, threadStatus } from "@/features/sessions/prep";
+import { carryForwardSecrets, readPrep, sectionReady, seedPrep, shownSections, stepScore, threadStatus } from "@/features/sessions/prep";
+import { prepBlocks } from "@/features/blocks/data";
 import { arcsInPlay, rankPcs, worldToMove } from "@/features/home/plan";
 import { livingStory, spotlightEvents } from "@/features/story/data";
 import { spotlight } from "@/features/story/living";
@@ -42,18 +43,20 @@ async function Campaign({ params }: Pick<Props, "params">) {
   // so Home shows the same "steps ready" count and next step as that page.
   const last = next ? sessions.find((s) => s.number < next.number) : sessions[0];
   const pcRows = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
-  const [nextSession, lastSession, lastEvents, events] = await Promise.all([
+  const [nextSession, lastSession, lastEvents, events, blocks] = await Promise.all([
     next ? getSession(next.id) : null,
     last ? getSession(last.id) : null,
     next && last ? sessionEvents(last.id) : [],
     spotlightEvents(campaignId, pcRows.map((p) => p.id)).catch(() => []),
+    next ? prepBlocks(world.id).catch(() => []) : [],
   ]);
   const lastNotes = lastEvents.filter((e) => ["note", "moment"].includes(e.kind));
   const nextPrep = next ? seedPrep(readPrep(nextSession?.prep), carryForwardSecrets(story), pcRows, lastNotes) : null;
-  const visible = nextPrep?.sections.filter((s) => !s.hidden) ?? [];
-  const ready = (s: (typeof visible)[number]) => s.items.length > 0 && s.items.every((i) => i.done);
+  const visible = shownSections(nextPrep?.sections ?? []).filter((s) => !s.hidden);
+  const fields = Object.fromEntries(blocks.map((b) => [b.id, b.fields]));
+  const ready = (s: (typeof visible)[number]) => !!nextPrep && sectionReady(s, nextPrep, fields);
   const firstOpen = visible.findIndex((s) => !ready(s));
-  const score = nextPrep ? stepScore(nextPrep) : null;
+  const score = nextPrep ? stepScore(nextPrep, fields) : null;
   const rows = living?.rows ?? story;
   return (
     <CampaignHome

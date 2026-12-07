@@ -7,7 +7,7 @@ test("prep sheet prints as ink on white without app chrome or edit controls (T-0
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await expect(page.getByRole("button", { name: "Print prep" })).toBeHidden();
   await expect(page.locator("header").first()).toBeHidden();
-  await expect(page.getByLabel("Add to Key locations and read-aloud")).toBeHidden();
+  await expect(page.getByLabel("Add to Look back")).toBeHidden();
   await expect(page.getByRole("group", { name: "Prep timer" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Strong start" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Prep steps" })).toBeHidden();

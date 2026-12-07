@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryForwardSecrets, DEFAULT_SECTIONS, missing, pace, partyNotes, PREP_GOAL_MINUTES, prepScore, readPrep, seedPrep, seedPrepFromStory, STEP_GUIDE, stepMinutes, threadStatus, type StoryRow } from "@/features/sessions/prep";
+import { carryForwardSecrets, DEEPEN_FIELDS, deepenDone, DEFAULT_SECTIONS, LEGACY_SECTIONS, missing, passMinutes, PASSES, sectionReady, shownSections, stepScore, pace, partyNotes, PREP_GOAL_MINUTES, prepScore, readPrep, seedPrep, seedPrepFromStory, STEP_GUIDE, stepMinutes, threadStatus, type StoryRow } from "@/features/sessions/prep";
 import { CLOCK_START, formatClock, formatDuration } from "@/features/sessions/prep";
 
 const row = (id: string, type: string, status: string, fields: Record<string, string> = {}): StoryRow => ({
@@ -12,19 +12,24 @@ const row = (id: string, type: string, status: string, fields: Record<string, st
 });
 
 describe("prep", () => {
-  it("fills the 12 guided steps and keeps custom ones", () => {
+  it("fills the three passes, keeps old checklist steps after them, then custom ones", () => {
     const p = readPrep({ sections: [{ key: "custom", title: "Puzzle", hint: "", items: [{ id: "a", text: "Riddle", done: true }] }] });
-    expect(p.sections.map((s) => s.key).slice(0, 12)).toEqual([
-      "look_back", "characters", "world_turn", "idea_shelf", "strong_start", "scenes",
-      "secrets", "locations", "npcs", "monsters", "freeze_kit", "review",
+    expect(p.sections.map((s) => s.key)).toEqual([
+      "look_back", "characters", "world_turn", "blocks",
+      "deepen", "secrets", "npcs",
+      "freeze_kit", "review",
+      "idea_shelf", "strong_start", "scenes", "locations", "monsters",
+      "custom",
     ]);
-    expect(p.sections[12].items[0]).toEqual({ id: "a", text: "Riddle", done: true });
-    expect(readPrep(null).sections).toHaveLength(12);
+    expect(p.sections.at(-1)!.items[0]).toEqual({ id: "a", text: "Riddle", done: true });
+    expect(PASSES.flatMap((x) => x.steps)).toEqual(DEFAULT_SECTIONS.map((s) => s.key));
   });
 
-  it("budgets 75 minutes across the steps, each with how-to text", () => {
+  it("budgets about 20 minutes for Ready to play and 70 in all, each step with how-to text", () => {
+    expect(passMinutes(PASSES[0])).toBe(20);
     expect(DEFAULT_SECTIONS.reduce((n, s) => n + stepMinutes(s.key), 0)).toBe(PREP_GOAL_MINUTES);
-    for (const s of DEFAULT_SECTIONS) expect(STEP_GUIDE[s.key].how.length).toBeGreaterThan(0);
+    for (const s of [...DEFAULT_SECTIONS, ...LEGACY_SECTIONS]) expect(STEP_GUIDE[s.key].how.length).toBeGreaterThan(0);
+    for (const s of LEGACY_SECTIONS) expect(stepMinutes(s.key)).toBe(0);
   });
 
   it("moves old Rewards items into Encounters and rewards, under the new step titles", () => {
@@ -40,15 +45,56 @@ describe("prep", () => {
     expect(p.sections.some((s) => s.key === "rewards")).toBe(false);
   });
 
+  it("lists old checklist steps only while they hold items", () => {
+    const p = readPrep({ sections: [{ key: "scenes", title: "Situations", hint: "", items: [{ id: "x", text: "Will they?", done: false }] }] });
+    expect(shownSections(p.sections).map((s) => s.key)).toEqual([...DEFAULT_SECTIONS.map((s) => s.key), "scenes"]);
+    expect(stepScore(readPrep(null)).total).toBe(DEFAULT_SECTIONS.length);
+  });
+
+  it("reads tonight's blocks defensively", () => {
+    const a = "11111111-1111-4111-8111-111111111111";
+    const b = "22222222-2222-4222-8222-222222222222";
+    expect(readPrep({ blocks: { order: [a, a, "nope", b], spares: [b, a], deepen: { [a]: ["read_aloud", "junk"], bad: ["secret"] } } }).blocks).toEqual({
+      order: [a, b],
+      spares: [],
+      deepen: { [a]: ["read_aloud"] },
+    });
+    expect(readPrep({ blocks: "x" }).blocks).toBeUndefined();
+    expect(readPrep(null).blocks).toBeUndefined();
+  });
+
+  it("counts the block steps ready their own way", () => {
+    const ids = ["a", "b", "c"].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
+    const p = readPrep({ blocks: { order: ids.slice(0, 2), spares: [] } });
+    const step = (k: string) => p.sections.find((s) => s.key === k)!;
+    expect(sectionReady(step("blocks"), p)).toBe(false);
+    p.blocks!.order = ids;
+    expect(sectionReady(step("blocks"), p)).toBe(true);
+    // Deepen: every item written or skipped, on every block tonight.
+    const all = DEEPEN_FIELDS.map((f) => f.key);
+    const fields = { [ids[0]]: Object.fromEntries(all.map((k) => [k, "text"])) };
+    expect(deepenDone(p, ids[0], fields).done).toHaveLength(6);
+    expect(sectionReady(step("deepen"), p, fields)).toBe(false);
+    p.blocks!.deepen = { [ids[1]]: all, [ids[2]]: all };
+    expect(sectionReady(step("deepen"), p, fields)).toBe(true);
+    expect(deepenDone(p, ids[1]).done).toHaveLength(6);
+    // Freeze kit: a spare block, and any lines ticked.
+    expect(sectionReady(step("freeze_kit"), p)).toBe(false);
+    p.blocks!.spares = [ids[0]];
+    expect(sectionReady(step("freeze_kit"), p)).toBe(true);
+    step("freeze_kit").items.push({ id: "n", text: "Names", done: false });
+    expect(sectionReady(step("freeze_kit"), p)).toBe(false);
+  });
+
   it("paces prep against the budget of the steps so far", () => {
     const s = readPrep(null).sections;
-    // Step 7 (secrets) is open: steps 1-6 budget 39 minutes, step 7 adds 6.
-    expect(pace(s, 6, 41)).toEqual({ behind: 0, ahead: 0 });
-    expect(pace(s, 6, 50)).toEqual({ behind: 5, ahead: 0 });
-    expect(pace(s, 6, 30)).toEqual({ behind: 0, ahead: 9 });
+    // Deepen (step 5) is open: steps 1-4 budget 20 minutes, Deepen adds 25.
+    expect(pace(s, 4, 45)).toEqual({ behind: 0, ahead: 0 });
+    expect(pace(s, 4, 50)).toEqual({ behind: 5, ahead: 0 });
+    expect(pace(s, 4, 11)).toEqual({ behind: 0, ahead: 9 });
     // A hidden step's budget doesn't count.
     s[2].hidden = true;
-    expect(pace(s, 6, 41)).toEqual({ behind: 4, ahead: 0 });
+    expect(pace(s, 4, 45)).toEqual({ behind: 5, ahead: 0 });
   });
 
   it("flags threads untouched for 3 sessions", () => {

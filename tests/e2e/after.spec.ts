@@ -20,13 +20,17 @@ test("after the session: cooldown → recap → one world update accepted → ba
   await expect(page.getByText("Reads 3 outcome taps from Run")).toBeVisible();
   await page.getByRole("button", { name: "Draft without AI" }).click();
   const recap = page.getByLabel(/^Recap/);
-  await expect(recap).toHaveValue(/\*\*Scenes\.\*\* Fire at the Drowned Eel: Brann saved \(Rook carried him out\)/);
-  await expect(recap).toHaveValue(/\*\*Best moment\.\*\* Rook kicking the door down/);
+  await expect(recap).toHaveValue(/Scenes\. Fire at the Drowned Eel: Brann saved \(Rook carried him out\)/);
+  await expect(recap).toHaveValue(/Best moment\. Rook kicking the door down/);
   // The AI draft adds world update cards from the transcript and taps.
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Draft with AI" }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 world updates added" })).toBeVisible();
+  // The DM edits plain names (review #351); players still get wiki links.
+  await expect(recap).toHaveValue(/docked at Duskport as/);
+  await expect(recap).not.toHaveValue(/@\[|\*\*/);
   await recap.fill(`${await recap.inputValue()}\n\nNext time: the marsh.`);
+  await expect(page.getByText("How players will see it").locator("..").getByRole("link", { name: "Duskport" })).toBeVisible();
   await page.getByRole("button", { name: "Next: World" }).click();
 
   // World updates one by one: the planned reveal on a played block comes first.

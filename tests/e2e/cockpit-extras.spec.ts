@@ -281,6 +281,9 @@ test("before play, Start session sits by Off-script! and asks who's playing", as
   await expect(who.getByRole("checkbox", { name: "Rook" })).toBeChecked();
   await who.getByRole("checkbox", { name: "Tamsin" }).uncheck();
   await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
+  // Recording is findable before play (review #341): a Record button, and Start session records by default.
+  await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Record the table on this laptop" })).toBeChecked();
 });
 
 test("NPCs card lists tonight's NPCs, and one opens inside Run", async ({ page, isMobile }) => {

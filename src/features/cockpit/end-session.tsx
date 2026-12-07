@@ -2,7 +2,7 @@
 
 import { discardSessionRun, setSessionStatus, startSession } from "@/features/sessions/actions";
 import { RecordControl } from "@/features/after/record-control";
-import { stopRecording } from "@/features/after/recorder";
+import { startRecording, stopRecording } from "@/features/after/recorder";
 import type { Attendance } from "@/features/sessions/prep";
 
 const pop = "absolute top-full right-0 z-30 mt-1 flex w-72 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg";
@@ -27,13 +27,20 @@ export function SessionControl({
 }) {
   const stop = preview ? (e: React.FormEvent) => e.preventDefault() : undefined;
   if (status === "played") return null;
+  // Ticked by default: Start session also starts the laptop recording (Carter couldn't find Record before starting, review #341).
+  const start = (e: React.FormEvent<HTMLFormElement>) => {
+    stop?.(e);
+    if (new FormData(e.currentTarget).get("record")) void startRecording(sessionId);
+  };
   if (status !== "live")
     return (
+      <>
+      <RecordControl sessionId={sessionId} />
       <details>
         <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-md bg-accent px-3 text-sm font-semibold text-accent-text hover:opacity-90">
           Start session
         </summary>
-        <form action={startSession} onSubmit={stop} className={pop}>
+        <form action={startSession} onSubmit={start} className={pop}>
           <input type="hidden" name="id" value={sessionId} />
           {pcs.length > 0 ? (
             <fieldset className="flex flex-col gap-1">
@@ -49,9 +56,14 @@ export function SessionControl({
           ) : (
             <p className="text-muted">No PCs in this campaign yet. You can add them later.</p>
           )}
+          <label className="flex min-h-8 items-center gap-2 border-t border-border pt-2">
+            <input type="checkbox" name="record" value="1" defaultChecked className="size-4 accent-[var(--accent)]" />
+            Record the table on this laptop
+          </label>
           <button className="min-h-9 rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90">Start session</button>
         </form>
       </details>
+      </>
     );
   return (
     <>

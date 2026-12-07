@@ -252,3 +252,42 @@ export function plainRecap(input: { taps: string[]; cooldown: string[]; logDraft
   if (best) parts.push(`**Best moment.** ${best.replace("DM, best moment: ", "")}`);
   return parts.filter(Boolean).join("\n\n");
 }
+
+/** A name the recap links to the wiki, as `@[Name](id)` in the stored text. */
+export type RecapLink = { name: string; id: string };
+const MENTION = /@\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+/** Every wiki link in a stored recap. */
+export function recapLinks(md: string): RecapLink[] {
+  return [...md.matchAll(MENTION)].map((m) => ({ name: m[1], id: m[2] }));
+}
+
+/**
+ * The recap as the DM edits it: plain names, no link codes or bold marks (Carter, review #351).
+ */
+export function recapPlain(md: string) {
+  return md.replace(MENTION, "$1").replace(/\*\*/g, "");
+}
+
+/** Put the wiki links back: the first plain mention of each known name becomes a link again. */
+export function recapLinked(text: string, links: RecapLink[]) {
+  let out = text;
+  const seen = new Set<string>();
+  for (const l of [...links].sort((a, b) => b.name.length - a.name.length)) {
+    if (seen.has(l.name)) continue;
+    seen.add(l.name);
+    const esc = l.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(?<![\\w])${esc}(?![\\w])`);
+    // Only look in text outside existing links, so a short name never lands inside a longer one's link.
+    let done = false;
+    out = out
+      .split(/(@\[[^\]]+\]\([^)\s]+\))/)
+      .map((part, i) => {
+        if (done || i % 2 === 1 || !re.test(part)) return part;
+        done = true;
+        return part.replace(re, `@[${l.name}](${l.id})`);
+      })
+      .join("");
+  }
+  return out;
+}

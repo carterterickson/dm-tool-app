@@ -12,6 +12,10 @@ import {
   describe,
   nextUpdate,
   plainRecap,
+  recapLinked,
+  recapLinks,
+  recapPlain,
+  type RecapLink,
   PROMPTS,
   stepDone,
   STEPS,
@@ -69,6 +73,12 @@ export function AfterFlow(p: Props) {
   const [saved, setSaved] = useState<"saved" | "saving" | "error">("saved");
   const firstSave = useRef(true);
   const firstRecap = useRef(true);
+  // Names the recap links to the wiki. Kept from every draft, so a name deleted and typed again still links.
+  const links = useRef(new Map<string, RecapLink>());
+  const linksFor = (md: string) => {
+    for (const l of recapLinks(md)) links.current.set(l.name, l);
+    return [...links.current.values()];
+  };
   const resolve = makeResolver(p.worldId, p.index);
 
   // The transcript stays in this browser: never uploaded, only sent to the AI when you draft.
@@ -333,9 +343,9 @@ export function AfterFlow(p: Props) {
             </div>
             <label className={labelCls} htmlFor="after-recap">
               Recap
-              <span className="font-normal text-muted">Written for a player who missed it. Five short sentences is plenty.</span>
+              <span className="font-normal text-muted">Written for a player who missed it.</span>
             </label>
-            <textarea id="after-recap" className={`${textarea} min-h-56`} value={recap} readOnly={busy === "ai"} aria-busy={busy === "ai"} onChange={(e) => setRecap(e.target.value)} />
+            <textarea id="after-recap" className={`${textarea} min-h-56`} value={recapPlain(recap)} readOnly={busy === "ai"} aria-busy={busy === "ai"} onChange={(e) => setRecap(recapLinked(e.target.value, linksFor(recap)))} />
             {recap.trim() && (
               <div className={box}>
                 <span className="eyebrow">How players will see it</span>

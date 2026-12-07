@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { button, buttonQuiet, input, label, textarea } from "@/components/ui/styles";
 import { sendFeedback } from "./actions";
@@ -16,7 +16,10 @@ const KINDS = [
  * Send a note to the DM Tool's maker. Text only; nothing from the campaign is attached.
  * Local app: anyone, optional contact. Online (player portal): signed-in players, sent with their name.
  */
-export function FeedbackButton({ online = false }: { online?: boolean }) {
+/** Any menu can open the feedback panel by dispatching this window event (the player portal's ⋯ menu does). */
+export const OPEN_FEEDBACK = "dmt:open-feedback";
+
+export function FeedbackButton({ online = false, triggerClassName = "" }: { online?: boolean; triggerClassName?: string }) {
   const page = usePathname();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("idea");
@@ -24,6 +27,11 @@ export function FeedbackButton({ online = false }: { online?: boolean }) {
   const [contact, setContact] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  useEffect(() => {
+    const show = () => { setMsg(null); setOpen(true); };
+    window.addEventListener(OPEN_FEEDBACK, show);
+    return () => window.removeEventListener(OPEN_FEEDBACK, show);
+  }, []);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +54,7 @@ export function FeedbackButton({ online = false }: { online?: boolean }) {
 
   return (
     <>
-      <button type="button" className="min-h-9 shrink-0 rounded-md px-2 text-sm text-muted hover:bg-surface-2 hover:text-text max-sm:ml-auto" onClick={() => { setMsg(null); setOpen(true); }}>
+      <button type="button" className={`min-h-9 shrink-0 rounded-md px-2 text-sm text-muted hover:bg-surface-2 hover:text-text max-sm:ml-auto ${triggerClassName}`} onClick={() => { setMsg(null); setOpen(true); }}>
         Feedback
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Send feedback" side="right">

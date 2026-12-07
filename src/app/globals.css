@@ -681,3 +681,9 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 /* Browser surfaces follow the palette. */
 ::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
 :root { caret-color: var(--accent); }
+
+/* A DM previewing the player portal can look but not save: save buttons look and act off (the server refuses too). */
+[data-preview] main form:not([method="get"]) :is(button[type="submit"], button:not([type])) {
+  opacity: 0.45;
+  pointer-events: none;
+}

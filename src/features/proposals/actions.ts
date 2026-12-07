@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { typeDef } from "@/features/lore/registry";
+import { refuseInPreview } from "@/features/players/data";
 import { requireUser } from "@/features/worlds/data";
 import { appendAddition, isPitchType, mergeTags, newEntity, type Edits } from "./proposals";
 
@@ -30,6 +31,7 @@ const pitchInput = z.object({
 /** A player pitches new lore or an addition to a page they can see (T-10.04.01). */
 export async function pitchLore(input: z.input<typeof pitchInput>) {
   const p = pitchInput.parse(input);
+  await refuseInPreview(p.campaignId);
   if (p.kind === "new" && (!p.name || !p.type || !isPitchType(p.type))) fail("Give it a name and a kind");
   if (p.kind === "addition" && !p.targetId) fail("Choose the page to add to");
   const { supabase } = await requireUser();
@@ -53,6 +55,7 @@ export async function pitchLore(input: z.input<typeof pitchInput>) {
 /** The player revises a pitch; it goes back to the DM as waiting. */
 export async function revisePitch(input: { campaignId: string; id: string; name?: string; body: string }) {
   const campaignId = uuid.parse(input.campaignId);
+  await refuseInPreview(campaignId);
   const body = text(20000).parse(input.body);
   const { supabase } = await requireUser();
   const patch: { body: string; status: "pending"; name?: string } = { body, status: "pending" };
@@ -64,6 +67,7 @@ export async function revisePitch(input: { campaignId: string; id: string; name?
 
 export async function withdrawPitch(input: { campaignId: string; id: string }) {
   const campaignId = uuid.parse(input.campaignId);
+  await refuseInPreview(campaignId);
   const { supabase } = await requireUser();
   const { error } = await supabase.from("proposals").delete().eq("id", uuid.parse(input.id));
   if (error) fail(error.message);
@@ -73,6 +77,7 @@ export async function withdrawPitch(input: { campaignId: string; id: string }) {
 /** A comment on a proposal, from its author or the DM (T-10.04.03). */
 export async function commentOnProposal(input: { campaignId: string; id: string; body: string; worldId?: string }) {
   const campaignId = uuid.parse(input.campaignId);
+  await refuseInPreview(campaignId);
   const body = text(2000).parse(input.body);
   const { supabase } = await requireUser();
   const { error } = await supabase.from("proposal_comments").insert({ proposal_id: uuid.parse(input.id), campaign_id: campaignId, body });

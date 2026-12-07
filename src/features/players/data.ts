@@ -1,4 +1,6 @@
 import "server-only";
+import { cookies } from "next/headers";
+import { cache } from "react";
 import { requireUser } from "@/features/worlds/data";
 import { readFeatures } from "@/features/maps/world";
 import { readStats, sheetDefaults, withDefaults } from "./aids";
@@ -20,8 +22,29 @@ export async function myTables() {
   );
 }
 
-/** One campaign as a player sees it. Null when I'm neither a member nor its DM. */
-export async function playerCampaign(campaignId: string) {
+/** Cookie that holds the player id the DM is previewing as. Scoped to /play/<campaign>, so DM pages never see it. */
+export const PREVIEW_COOKIE = "dmt-preview";
+
+export type PreviewInfo = {
+  userId: string;
+  /** "Brannoc Ashby (Sam)". */
+  label: string;
+  /** Everyone the DM can switch to. */
+  people: { userId: string; label: string }[];
+};
+
+const rosterLabel = (r: { display_name: string; pcs: { name: string }[] }) => {
+  const pcs = r.pcs.map((p) => p.name).join(", ");
+  const who = r.display_name || "Player";
+  return pcs ? `${pcs} (${who})` : who;
+};
+
+/**
+ * One campaign as a player sees it. Null when I'm neither a member nor its DM.
+ * When the DM previews as a player (choice A, Dec 7), `userId` is that player and `preview` says so;
+ * the previewed id is only honored for the campaign's own DM and a real member of the campaign.
+ */
+export const playerCampaign = cache(async (campaignId: string) => {
   const { supabase, user } = await requireUser();
   const { data: campaign } = await supabase
     .from("campaigns")
@@ -30,12 +53,42 @@ export async function playerCampaign(campaignId: string) {
     .maybeSingle();
   if (!campaign?.world) return null;
   const isDm = campaign.world.owner_id === user.id;
-  return { id: campaign.id, name: campaign.name, currentPlaceId: campaign.current_place_id ?? null, worldId: campaign.world.id, worldName: campaign.world.name, isDm, userId: user.id };
+  let preview: PreviewInfo | null = null;
+  const asked = isDm ? (await cookies()).get(PREVIEW_COOKIE)?.value : undefined;
+  if (asked && uuidRe.test(asked)) {
+    const { data: people } = await supabase.rpc("campaign_roster", { p_campaign: campaignId });
+    const rows = (people ?? []).filter((r) => (r.role === "player" || r.role === "viewer") && r.user_id !== user.id);
+    const me = rows.find((r) => r.user_id === asked);
+    if (me) preview = { userId: me.user_id, label: rosterLabel(me), people: rows.map((r) => ({ userId: r.user_id, label: rosterLabel(r) })) };
+  }
+  return {
+    id: campaign.id,
+    name: campaign.name,
+    currentPlaceId: campaign.current_place_id ?? null,
+    worldId: campaign.world.id,
+    worldName: campaign.world.name,
+    isDm,
+    userId: preview?.userId ?? user.id,
+    preview,
+  };
+});
+
+const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The player the DM is previewing as on this campaign, or null for a normal visit. */
+export async function previewing(campaignId: string): Promise<string | null> {
+  return (await playerCampaign(campaignId).catch(() => null))?.preview?.userId ?? null;
+}
+
+/** Server actions on player pages call this first: a DM's preview never saves anything. */
+export async function refuseInPreview(campaignId: string) {
+  if (await previewing(campaignId)) throw new Error("This is a preview. Nothing is saved.");
 }
 
 export async function wiki(campaignId: string, asUser?: string) {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("player_wiki", { p_campaign: campaignId, ...(asUser ? { p_as: asUser } : {}) });
+  const as = asUser ?? (await previewing(campaignId));
+  const { data, error } = await supabase.rpc("player_wiki", { p_campaign: campaignId, ...(as ? { p_as: as } : {}) });
   if (error) throw new Error(error.message);
   return data;
 }
@@ -70,8 +123,9 @@ export type SheetView = {
 };
 
 /** My PCs in a campaign with their sheets (empty sheet if not written yet). */
-export async function mySheets(campaignId: string, asUser?: string): Promise<SheetView[]> {
+export async function mySheets(campaignId: string, asUserArg?: string): Promise<SheetView[]> {
   const { supabase, user } = await requireUser();
+  const asUser = asUserArg ?? (await previewing(campaignId)) ?? undefined;
   const { data: links, error } = await supabase
     .from("pc_players")
     .select("entity_id")
@@ -107,6 +161,7 @@ export async function mySheets(campaignId: string, asUser?: string): Promise<She
 
 export async function journals(campaignId: string) {
   const { supabase } = await requireUser();
+  const as = await previewing(campaignId);
   const { data, error } = await supabase
     .from("player_journals")
     .select("id, user_id, title, body, privacy, created_at, updated_at")
@@ -114,7 +169,8 @@ export async function journals(campaignId: string) {
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message);
-  return data;
+  // Preview: the DM sees what that player sees, minus their private entries (which stay private).
+  return as ? data.filter((j) => j.user_id === as || j.privacy === "party") : data;
 }
 
 export async function partyNotes(campaignId: string) {
@@ -125,11 +181,12 @@ export async function partyNotes(campaignId: string) {
 
 export async function myNudges(campaignId: string) {
   const { supabase, user } = await requireUser();
+  const as = await previewing(campaignId);
   const { data } = await supabase
     .from("player_nudges")
     .select("id, text, created_at, seen_at")
     .eq("campaign_id", campaignId)
-    .eq("user_id", user.id)
+    .eq("user_id", as ?? user.id)
     .order("created_at", { ascending: false })
     .limit(20);
   return data ?? [];
@@ -207,7 +264,8 @@ const HOUR = 3600;
 /** Handouts revealed to me (party-wide and just-for-me), with signed URLs (F-10.03.02). */
 export async function myHandouts(campaignId: string) {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("player_handouts", { p_campaign: campaignId });
+  const as = await previewing(campaignId);
+  const { data, error } = as ? await previewHandouts(campaignId, as) : await supabase.rpc("player_handouts", { p_campaign: campaignId });
   if (error) throw new Error(error.message);
   const rows = (data ?? []).sort((a, b) => b.revealed_at.localeCompare(a.revealed_at));
   const paths = [...new Set(rows.flatMap((r) => [r.path, r.thumb_path ?? ""]).filter(Boolean))];
@@ -223,6 +281,28 @@ export async function myHandouts(campaignId: string) {
     url: url.get(r.path) ?? null,
     thumbUrl: (r.thumb_path && url.get(r.thumb_path)) || url.get(r.path) || null,
   }));
+}
+/** The DM previewing as a player: the same rows player_handouts() gives that player (party-wide + just for them). */
+async function previewHandouts(campaignId: string, as: string) {
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("handout_reveals")
+    .select("asset_id, user_id, caption, revealed_at")
+    .eq("campaign_id", campaignId)
+    .or(`user_id.is.null,user_id.eq.${as}`)
+    .order("revealed_at", { ascending: false });
+  if (error) return { data: null, error };
+  const ids = [...new Set((data ?? []).map((r) => r.asset_id))];
+  const { data: assets } = ids.length ? await supabase.from("assets").select("id, name, kind, path, thumb_path").in("id", ids) : { data: [] };
+  const byId = new Map((assets ?? []).map((a) => [a.id, a]));
+  const seen = new Set<string>();
+  const rows = (data ?? []).flatMap((r) => {
+    const a = byId.get(r.asset_id);
+    if (!a || seen.has(r.asset_id)) return [];
+    seen.add(r.asset_id);
+    return [{ asset_id: r.asset_id, name: a.name, kind: a.kind, path: a.path, thumb_path: a.thumb_path, caption: r.caption, just_for_me: r.user_id !== null, revealed_at: r.revealed_at }];
+  });
+  return { data: rows, error: null };
 }
 export type HandoutView = Awaited<ReturnType<typeof myHandouts>>[number];
 

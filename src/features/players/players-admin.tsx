@@ -193,9 +193,9 @@ export function PlayersAdmin({
                       <span className="text-muted">Journal</span>
                       <span className="font-semibold">{shared(owner)} shared</span>
                     </div>
-                    <Link href={`/w/${worldId}/c/${campaignId}/players/view/${owner}`} className="text-sm font-semibold text-accent hover:underline">
+                    <a href={`/play/${campaignId}/preview?as=${owner}`} className="text-sm font-semibold text-accent hover:underline">
                       View as {nameOf(owner)} →
-                    </Link>
+                    </a>
                     {personTools(owner)}
                   </>
                 )}
@@ -209,9 +209,9 @@ export function PlayersAdmin({
                 <span className="font-display text-lg font-semibold">{p.display_name || "Player"}</span>
                 <span className={small}>Joined, no character linked yet</span>
               </div>
-              <Link href={`/w/${worldId}/c/${campaignId}/players/view/${p.user_id}`} className="text-sm font-semibold text-accent hover:underline">
+              <a href={`/play/${campaignId}/preview?as=${p.user_id}`} className="text-sm font-semibold text-accent hover:underline">
                 View as {p.display_name || "Player"} →
-              </Link>
+              </a>
               {personTools(p.user_id)}
             </li>
           ))}

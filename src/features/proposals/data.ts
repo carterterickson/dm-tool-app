@@ -1,4 +1,5 @@
 import "server-only";
+import { previewing } from "@/features/players/data";
 import { requireUser } from "@/features/worlds/data";
 import { withComments } from "./proposals";
 
@@ -32,11 +33,12 @@ export async function pendingCount(campaignId: string) {
 /** My own pitches in a campaign, with the DM's comments. */
 export async function myPitches(campaignId: string) {
   const { supabase, user } = await requireUser();
+  const as = await previewing(campaignId);
   const { data: rows, error } = await supabase
     .from("proposals")
     .select("*")
     .eq("campaign_id", campaignId)
-    .eq("author_id", user.id)
+    .eq("author_id", as ?? user.id)
     .order("created_at", { ascending: false })
     .limit(100);
   if (error) throw new Error(error.message);

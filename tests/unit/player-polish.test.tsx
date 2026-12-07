@@ -47,3 +47,16 @@ describe("player wiki page", () => {
     expect(html).toContain("18");
   });
 });
+
+describe("DM preview bar", () => {
+  it("names the player, says nothing saves, and links to switch and exit", async () => {
+    const { PreviewBar } = await import("@/features/players/preview-bar");
+    const html = renderToStaticMarkup(
+      <PreviewBar campaignId={C} preview={{ userId: id(5), label: "Brannoc Ashby (Sam)", people: [{ userId: id(5), label: "Brannoc Ashby (Sam)" }, { userId: id(6), label: "Seraphine Vold (Alex)" }] }} />,
+    );
+    expect(html).toContain("Brannoc Ashby (Sam)");
+    expect(html).toContain("nothing you type is saved");
+    expect(html).toContain(`href="/play/${C}/preview?exit=1"`);
+    expect(html).toContain("Switch");
+  });
+});

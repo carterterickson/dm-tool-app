@@ -43,9 +43,12 @@ function Stat({ label, value }: { label: string; value?: string }) {
 function CharacterCard({
   campaignId,
   sheet,
+  cover,
 }: {
   campaignId: string;
   sheet: SheetView | null;
+  /** A map the DM shared, shown across the top until the player adds their own picture (Carter's pick B, Dec 7). */
+  cover?: { src: string; name: string } | null;
 }) {
   if (!sheet)
     return (
@@ -70,28 +73,35 @@ function CharacterCard({
       aria-label="Your character"
       className="overflow-hidden rounded-lg border border-border bg-surface"
     >
-      <div className="relative h-44 bg-surface-2 sm:h-60 xl:h-72">
-        {art ? (
-          // eslint-disable-next-line @next/next/no-img-element -- player-supplied picture URL
-          <img
-            src={art}
-            alt={`${sheet.name}, full picture`}
-            className="absolute inset-0 size-full object-cover object-[center_20%]"
-          />
-        ) : (
-          <span className="hatch absolute inset-0" aria-hidden />
-        )}
-        {!s.art_url && (
-          <Link
-            href={playHref(campaignId, "/character")}
-            className="absolute top-3 right-3 rounded-full bg-surface/90 px-3 py-1 text-xs font-medium hover:underline"
-          >
-            Add a full character picture
-          </Link>
-        )}
-      </div>
+      {art || cover ? (
+        <div className="relative h-44 bg-surface-2 sm:h-60 xl:h-72">
+          {art ? (
+            // eslint-disable-next-line @next/next/no-img-element -- player-supplied picture URL
+            <img
+              src={art}
+              alt={`${sheet.name}, full picture`}
+              className="absolute inset-0 size-full object-cover object-[center_20%]"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- signed map URL from Storage
+            <img
+              src={cover!.src}
+              alt={`${cover!.name}, a map your DM shared`}
+              className="absolute inset-0 size-full object-cover object-center"
+            />
+          )}
+          {!s.art_url && (
+            <Link
+              href={playHref(campaignId, "/character")}
+              className="absolute top-3 right-3 rounded-full bg-surface/90 px-3 py-1 text-xs font-medium hover:underline"
+            >
+              Add a full character picture
+            </Link>
+          )}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-3 px-4 pb-4 sm:flex-row sm:items-end">
-        <div className="relative z-10 -mt-10 shrink-0 self-start rounded-lg bg-surface p-1 shadow-sm">
+        <div className={`relative z-10 shrink-0 self-start rounded-lg bg-surface p-1 shadow-sm ${art || cover ? "-mt-10" : "mt-4"}`}>
           {sheet.portrait_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- player-supplied portrait URL
             <img
@@ -138,6 +148,11 @@ function CharacterCard({
           >
             My turn
           </Link>
+          {!art && !cover && (
+            <Link href={playHref(campaignId, "/character")} className={more}>
+              Add a picture
+            </Link>
+          )}
         </div>
       </div>
     </section>
@@ -159,6 +174,7 @@ export function PortalHome({
   saveNote,
   nudges,
   sections,
+  cover,
 }: {
   campaignId: string;
   me: string;
@@ -173,6 +189,8 @@ export function PortalHome({
   notes: Note[];
   currentPlaceId: string | null;
   saveNote: Action;
+  /** A shared map to fill the picture box until the player adds one. */
+  cover?: { src: string; name: string } | null;
   /** "Just for you" messages from the DM, shown first. */
   nudges?: ReactNode;
   /** Learned since, quest log and discoveries. */
@@ -188,7 +206,7 @@ export function PortalHome({
       <h1 className="sr-only">Home</h1>
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1">
         {nudges}
-        <CharacterCard campaignId={campaignId} sheet={sheet} />
+        <CharacterCard campaignId={campaignId} sheet={sheet} cover={cover} />
 
         <section aria-labelledby="search-h" className="flex flex-col gap-2">
           <h2 id="search-h" className="eyebrow">

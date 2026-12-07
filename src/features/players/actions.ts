@@ -7,6 +7,7 @@ import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
+import { refuseInPreview } from "./data";
 import { playHref } from "./wiki";
 
 const uuid = z.uuid();
@@ -167,6 +168,7 @@ export async function saveSheet(form: FormData) {
   });
   if (!parsed.success) fail("Check the links: they must start with https://");
   const v = parsed.data;
+  await refuseInPreview(v.campaignId);
   const stats: Record<string, unknown> = {};
   for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"]) {
     const val = str(form.get(`s_${k}`), 80);
@@ -205,6 +207,7 @@ export async function saveSheet(form: FormData) {
 /** Journal entry with privacy (T-10.05.03). */
 export async function saveJournal(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
+  await refuseInPreview(campaignId);
   const id = form.get("id") ? uuid.parse(form.get("id")) : undefined;
   const privacy = z.enum(["private", "dm", "party"]).catch("private").parse(form.get("privacy"));
   const row = { campaign_id: campaignId, title: str(form.get("title"), 200), body: str(form.get("body"), 50000), privacy, updated_at: new Date().toISOString() };
@@ -220,6 +223,7 @@ export async function saveJournal(form: FormData) {
 
 export async function deleteJournal(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
+  await refuseInPreview(campaignId);
   const { supabase } = await requireUser();
   const { error } = await supabase.from("player_journals").delete().eq("id", uuid.parse(form.get("id")));
   if (error) fail(error.message);
@@ -229,6 +233,7 @@ export async function deleteJournal(form: FormData) {
 /** Party inventory and shared notes (T-10.05.04). */
 export async function savePartyNotes(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
+  await refuseInPreview(campaignId);
   const { supabase } = await requireUser();
   const { error } = await supabase.from("party_notes").upsert({
     campaign_id: campaignId,
@@ -242,6 +247,7 @@ export async function savePartyNotes(form: FormData) {
 
 export async function markNudgesSeen(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
+  await refuseInPreview(campaignId);
   const { supabase } = await requireUser();
   await supabase.rpc("mark_nudges_seen", { p_campaign: campaignId });
   revalidatePath(playHref(campaignId), "layout");

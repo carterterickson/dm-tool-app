@@ -5,6 +5,9 @@ import { BackLink } from "@/components/ui/back-link";
 import { FeedbackButton } from "@/features/feedback/feedback-button";
 import { HistoryBack } from "@/features/shell/history-back";
 import { LOCAL_MODE } from "@/lib/local-mode";
+import type { PreviewInfo } from "./data";
+import { PlayerMenu } from "./player-menu";
+import { PreviewBar } from "./preview-bar";
 import { playHref } from "./wiki";
 
 export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "more";
@@ -48,7 +51,7 @@ export function PlayerShell({
   back,
   children,
 }: {
-  campaign: { id: string; name: string; worldName: string };
+  campaign: { id: string; name: string; worldName: string; preview?: PreviewInfo | null };
   tab: PlayerTab;
   /** Shown above the page, e.g. "Viewing as Ana" for the DM. */
   banner?: ReactNode;
@@ -76,9 +79,11 @@ export function PlayerShell({
     </>
   );
   const w = wide ? "max-w-7xl lg:px-8" : "max-w-3xl";
+  const preview = campaign.preview ?? null;
   return (
-    <div className="flex min-h-full flex-1 flex-col pb-16 sm:pb-0">
+    <div className="flex min-h-full flex-1 flex-col pb-16 sm:pb-0" data-preview={preview ? "" : undefined}>
       <header className="sticky top-0 z-10 border-b border-border bg-surface">
+        {preview && <PreviewBar campaignId={campaign.id} preview={preview} />}
         <div className={`mx-auto flex w-full ${w} items-center gap-2 px-4 py-2`}>
           <Suspense>
             <HistoryBack fallback={back?.href} className="-ml-2" />
@@ -87,13 +92,21 @@ export function PlayerShell({
             <p className="truncate text-xs text-muted">{campaign.worldName}</p>
             <p className="truncate text-sm font-semibold">{campaign.name}</p>
           </div>
-          <FeedbackButton online={!LOCAL_MODE} />
-          <Link href="/play" className="min-h-9 shrink-0 rounded-md px-2 py-2 text-sm text-muted hover:text-text">
-            Tables
-          </Link>
-          <form action={signOut} className="shrink-0">
-            <button className="min-h-9 rounded-md px-2 text-sm text-muted hover:text-text">Sign out</button>
-          </form>
+          {/* A DM's preview has no account actions: the bar above holds Switch and Exit. */}
+          {!preview && (
+            <>
+              <FeedbackButton online={!LOCAL_MODE} triggerClassName="max-sm:hidden" />
+              <Link href="/play" className="min-h-9 shrink-0 rounded-md px-2 py-2 text-sm text-muted hover:text-text max-sm:hidden">
+                Tables
+              </Link>
+              <form action={signOut} className="shrink-0 max-sm:hidden">
+                <button className="min-h-9 rounded-md px-2 text-sm text-muted hover:text-text">Sign out</button>
+              </form>
+              <div className="sm:hidden">
+                <PlayerMenu signOut={signOut} feedback />
+              </div>
+            </>
+          )}
         </div>
         <nav aria-label="Player sections" className={`mx-auto hidden w-full ${w} gap-1 overflow-x-auto px-4 pb-2 sm:flex`}>
           {nav(TABS, false)}

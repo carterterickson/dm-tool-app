@@ -7,6 +7,7 @@ import { HistoryBack } from "@/features/shell/history-back";
 import { LOCAL_MODE } from "@/lib/local-mode";
 import type { PreviewInfo } from "./data";
 import { PlayerMenu } from "./player-menu";
+import { DmBar } from "./dm-bar";
 import { PreviewBar } from "./preview-bar";
 import { playHref } from "./wiki";
 
@@ -50,9 +51,12 @@ export function PlayerShell({
   banner,
   wide = true,
   back,
+  dmHref,
   children,
 }: {
-  campaign: { id: string; name: string; worldName: string; preview?: PreviewInfo | null };
+  campaign: { id: string; name: string; worldName: string; preview?: PreviewInfo | null; isDm?: boolean; worldId?: string };
+  /** The DM app page that matches this one (e.g. a wiki entry's own Lore page), for the DM's way back. */
+  dmHref?: string;
   tab: PlayerTab;
   /** Shown above the page, e.g. "Viewing as Ana" for the DM. */
   banner?: ReactNode;
@@ -85,6 +89,12 @@ export function PlayerShell({
     <div className="flex min-h-full flex-1 flex-col pb-16 sm:pb-0" data-preview={preview ? "" : undefined}>
       <header className="sticky top-0 z-10 border-b border-border bg-surface">
         {preview && <PreviewBar campaignId={campaign.id} preview={preview} />}
+        {!preview && campaign.isDm && campaign.worldId && (
+          <DmBar
+            href={dmHref ?? (tab === "wiki" ? `/w/${campaign.worldId}/lore?as=players&campaign=${campaign.id}` : `/w/${campaign.worldId}/c/${campaign.id}`)}
+            viewAs={`/w/${campaign.worldId}/c/${campaign.id}/players`}
+          />
+        )}
         <div className={`mx-auto flex w-full ${w} items-center gap-2 px-4 py-2`}>
           <Suspense>
             <HistoryBack fallback={back?.href} className="-ml-2" />

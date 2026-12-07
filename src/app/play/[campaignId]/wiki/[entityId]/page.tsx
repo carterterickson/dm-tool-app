@@ -31,7 +31,7 @@ async function Entry({ params }: Props) {
   // Only a model for an entry this player may see the look of: player_models() filters on the server.
   const model = MODEL_TYPES.includes(row.type) ? await playerModel(campaignId, entityId).catch(() => null) : null;
   return (
-    <PlayerShell campaign={campaign} tab="wiki">
+    <PlayerShell campaign={campaign} tab="wiki" dmHref={`/w/${campaign.worldId}/lore/${entityId}?campaign=${campaignId}`}>
       <WikiEntity campaignId={campaignId} row={row} rows={rows} />
       {model && <ModelCard name={row.name} modelUrl={model.modelUrl} renderUrl={model.renderUrl} />}
       {MODEL_TYPES.includes(row.type) && (

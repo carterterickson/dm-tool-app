@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BLOCK_TYPES, blockType, type PrepBlock } from "@/features/blocks/catalog";
+import { BLOCK_TYPES, type PrepBlock } from "@/features/blocks/catalog";
+import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card-parts";
+import { Badge } from "@/features/story/ui";
 import { blockMeta, TypeBadge } from "@/features/blocks/blocks-shelf";
 import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
@@ -220,45 +222,47 @@ export function DeepenBlocks({
         const all = d.done.length === d.total;
         return (
           <li key={id}>
-            <details open={id === firstOpen} className={`${panel} group overflow-hidden`}>
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-                <TypeBadge type={b.type} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-accent">{i === 0 ? "Strong start" : `Block ${i + 1}`}</span>
-                  <span className="block truncate text-sm font-semibold">{b.name}</span>
-                </span>
-                <span className={`shrink-0 text-xs font-medium tabular-nums ${all ? "text-good" : "text-muted"}`} aria-label={`${d.done.length} of ${d.total} done`}>
-                  {all ? "✓ Deep" : `${d.done.length}/${d.total}`}
-                </span>
-                <span aria-hidden className="text-muted transition group-open:rotate-90">›</span>
-              </summary>
-              <div className="flex flex-col gap-3 border-t border-border px-3 py-3">
-                {b.summary && <p className="story text-sm text-muted">{b.summary}</p>}
-                {DEEPEN_FIELDS.map((f) => {
-                  const text = fields[id]?.[f.key] ?? "";
-                  const skipped = !text.trim() && (v.deepen?.[id] ?? []).includes(f.key);
-                  return (
-                    <DeepenField
-                      key={f.key}
-                      label={f.label}
-                      hint={f.hint}
-                      text={text}
-                      skipped={skipped}
-                      worldId={worldId}
-                      index={index}
-                      blockName={b.name}
-                      onSave={(t) => onField(id, f.key, t)}
-                      onSkip={(on) => mark(id, f.key, on)}
-                    />
-                  );
-                })}
-                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            <Card label={b.name} className="overflow-hidden">
+              <details open={id === firstOpen} className="group">
+                <summary className="cursor-pointer list-none hover:bg-surface-2 [&::-webkit-details-marker]:hidden [&>div]:border-transparent group-open:[&>div]:border-border">
+                  <CardHeader
+                    title={b.name}
+                    type={<Badge tone={i === 0 ? "accent" : "muted"}>{i === 0 ? "Strong start" : `Block ${i + 1}`}</Badge>}
+                    sub={[blockMeta(b).kind, blockMeta(b).job].filter(Boolean).join(" · ") || "Block"}
+                    right={
+                      <>
+                        <span className={`text-xs font-medium tabular-nums ${all ? "text-good" : "text-muted"}`} aria-label={`${d.done.length} of ${d.total} done`}>
+                          {all ? "✓ Deep" : `${d.done.length}/${d.total}`}
+                        </span>
+                        <span aria-hidden className="text-muted transition group-open:rotate-90">›</span>
+                      </>
+                    }
+                  />
+                </summary>
+                <CardBody>
+                  {b.summary && <p className="story text-muted">{b.summary}</p>}
+                  {DEEPEN_FIELDS.map((f) => {
+                    const text = fields[id]?.[f.key] ?? "";
+                    const skipped = !text.trim() && (v.deepen?.[id] ?? []).includes(f.key);
+                    return (
+                      <DeepenField
+                        key={f.key}
+                        label={f.label}
+                        hint={f.hint}
+                        text={text}
+                        skipped={skipped}
+                        worldId={worldId}
+                        index={index}
+                        blockName={b.name}
+                        onSave={(t) => onField(id, f.key, t)}
+                        onSkip={(on) => mark(id, f.key, on)}
+                      />
+                    );
+                  })}
+                </CardBody>
+                <CardFooter meta="Saves to the block">
                   {!all && (
-                    <button
-                      type="button"
-                      onClick={() => onChange({ ...v, deepen: { ...(v.deepen ?? {}), [id]: DEEPEN_FIELDS.map((f) => f.key) } })}
-                      className={buttonQuiet}
-                    >
+                    <button type="button" onClick={() => onChange({ ...v, deepen: { ...(v.deepen ?? {}), [id]: DEEPEN_FIELDS.map((f) => f.key) } })} className={buttonQuiet}>
                       Good enough
                     </button>
                   )}
@@ -267,10 +271,9 @@ export function DeepenBlocks({
                       Open the whole block
                     </Link>
                   )}
-                  <span className="ml-auto text-xs text-muted">{blockType(b.type)?.label ?? "Block"} · saves to the block</span>
-                </div>
-              </div>
-            </details>
+                </CardFooter>
+              </details>
+            </Card>
           </li>
         );
       })}

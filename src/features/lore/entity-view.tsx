@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BannerFigure } from "./banner-image";
 import { MorphIn } from "./morph";
 import { FavoriteButton, TrackView } from "./recent-client";
 import type { MonsterData } from "@/features/compendium/monster";
@@ -197,23 +198,16 @@ export function EntityView({
       <div className={overlap ? "flex min-w-0 flex-col" : "contents"}>
       {banner && (
         <MorphIn id={entity.id}>
-        <figure className={`relative overflow-hidden rounded-xl border border-border ${overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"}`} style={portrait ? undefined : toneArtStyle(entity.type)}>
-          {portrait ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={portrait} alt={`Portrait of ${entity.name}`} className="size-full object-cover object-[center_25%]" />
-              {/* The art fades into the page under the name card. */}
-              <span aria-hidden="true" className="hero-fade pointer-events-none absolute inset-x-0 bottom-0 h-1/2" />
-            </>
-          ) : (
-            <>
-              {/* Decoration only, drawn as an image so it isn't read or contrast-checked as text. */}
-              <span aria-hidden="true" className={`absolute right-6 ${overlap ? "bottom-24" : "bottom-6"} opacity-50 sm:right-10`}>
-                <ToneGlyph tone={typeTone(entity.type)} className="size-24 sm:size-32" />
-              </span>
-            </>
-          )}
-        </figure>
+        {portrait ? (
+          <BannerFigure src={portrait} alt={`Portrait of ${entity.name}`} heightClass={overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"} />
+        ) : (
+          <figure className={`relative overflow-hidden rounded-xl border border-border ${overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"}`} style={toneArtStyle(entity.type)}>
+            {/* Decoration only, drawn as an image so it isn't read or contrast-checked as text. */}
+            <span aria-hidden="true" className={`absolute right-6 ${overlap ? "bottom-24" : "bottom-6"} opacity-50 sm:right-10`}>
+              <ToneGlyph tone={typeTone(entity.type)} className="size-24 sm:size-32" />
+            </span>
+          </figure>
+        )}
         </MorphIn>
       )}
       <div className={overlap ? "relative z-[1] mx-3 -mt-24 sm:mx-6 sm:-mt-20" : banner ? "-mt-1" : "contents"}>

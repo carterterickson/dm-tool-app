@@ -23,11 +23,17 @@ export function ShapePicker({ value, onChange }: { value: PictureShape; onChange
   );
 }
 
-/** A data URL as a blob; for a wide scene, the middle 16:9 band, so it fills a banner. */
+/**
+ * A data URL as a file. A wide scene painted as a square (the older FLUX.1 model) becomes its middle
+ * 16:9 band so it fills a banner; one painted wide already (FLUX.2, 3:1) is kept whole.
+ */
 async function toFile(dataUrl: string, shape: PictureShape, name: string): Promise<File> {
   const blob = await (await fetch(dataUrl)).blob();
-  if (shape !== "scene") return new File([blob], `${name}.jpg`, { type: "image/jpeg" });
+  const type = blob.type || "image/jpeg";
+  const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+  if (shape !== "scene") return new File([blob], `${name}.${ext}`, { type });
   const img = await createImageBitmap(blob);
+  if (img.width / img.height >= 16 / 9 - 0.01) return new File([blob], `${name}.${ext}`, { type });
   const w = img.width;
   const h = Math.round((w * 9) / 16);
   const canvas = document.createElement("canvas");
@@ -69,7 +75,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
   const router = useRouter();
   const [subject, setSubject] = useState(defaultSubject);
   const [shape, setShape] = useState<PictureShape>(defaultShape);
-  const [made, setMade] = useState<{ url: string; shape: PictureShape; assetId: string | null; fresh: boolean } | null>(null);
+  const [made, setMade] = useState<{ url: string; shape: PictureShape; assetId: string | null; fresh: boolean; wide?: boolean } | null>(null);
   const [earlier, setEarlier] = useState<Earlier[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -88,7 +94,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
     setMsg("");
     const r = await makePicture(subject, shape, worldId);
     if (r.ok) {
-      setMade({ url: r.dataUrl, shape, assetId: r.assetId, fresh: true });
+      setMade({ url: r.dataUrl, shape, assetId: r.assetId, fresh: true, wide: !!r.width && !!r.height && r.width / r.height >= 16 / 9 - 0.01 });
       setLeft(r.left);
       if (r.assetId) setEarlier((l) => [{ id: r.assetId!, name: subject, url: r.dataUrl, shape }, ...l].slice(0, 6));
       else setMsg("Made, but it couldn't be saved to Assets. Use it now or it's lost on refresh.");
@@ -101,8 +107,9 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
     setMsg("");
     try {
       let assetId = made.assetId;
-      // A wide scene becomes its middle 16:9 band (what the preview shows), so the banner frames it the same way.
-      if (!assetId || made.shape === "scene") {
+      // A square scene becomes its middle 16:9 band (what the preview shows), so the banner frames it the same way.
+      // A scene painted wide is already saved whole, so it's used as is.
+      if (!assetId || (made.shape === "scene" && !made.wide)) {
         const file = await toFile(made.url, made.shape, `${name} (AI)`.replace(/[^\w ()-]+/g, "").slice(0, 80));
         const original = made.fresh ? made.assetId : null;
         assetId = (await liveAssetsApi.upload({ worldId, file, asMap: false })).id;
@@ -149,7 +156,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
           <EarlierPictures list={earlier} selected={made?.assetId} onPick={(p) => setMade({ url: p.url, shape: p.shape, assetId: p.id, fresh: false })} />
           {made && (
             // eslint-disable-next-line @next/next/no-img-element -- a fresh data URL or a signed Storage link
-            <img src={made.url} alt={`AI picture of ${name}`} className={`w-full rounded-lg border border-border object-cover ${made.shape === "scene" ? "aspect-video" : "aspect-square"}`} />
+            <img src={made.url} alt={`AI picture of ${name}`} onLoad={(e) => { const i = e.currentTarget; const wide = i.naturalWidth / i.naturalHeight >= 16 / 9 - 0.01; setMade((m) => (m && m.url === made.url && m.wide !== wide ? { ...m, wide } : m)); }} className={`w-full rounded-lg border border-border object-cover ${made.shape !== "scene" ? "aspect-square" : made.wide ? "" : "aspect-video"}`} />
           )}
           {msg && <p role="alert" className="text-sm text-bad">{msg}</p>}
           <div className="flex flex-wrap items-center gap-2">
@@ -176,7 +183,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
             </button>
             {left !== null && <span className="text-xs text-muted">{left} left today · free</span>}
           </div>
-          {canMake && <p className="text-xs text-muted">Made by Cloudflare&apos;s FLUX model. Only the words above are sent. Every picture is saved to Assets the moment it&apos;s made, so a refresh never loses one.</p>}
+          {canMake && <p className="text-xs text-muted">Made by Cloudflare&apos;s FLUX.2 model. Only the words above are sent. Every picture is saved to Assets the moment it&apos;s made, so a refresh never loses one.</p>}
         </div>
       </dialog>
     </>

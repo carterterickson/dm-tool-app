@@ -103,7 +103,7 @@ async function Ai() {
         </p>
         <p>
           AI pictures are different: only the words you type to describe the picture go to Cloudflare, which paints it with the
-          FLUX model. Nothing else from your campaign is sent.
+          FLUX.2 model. Nothing else from your campaign is sent.
         </p>
         <Link href="/privacy#ai" className="text-accent underline">Privacy details</Link>
       </section>

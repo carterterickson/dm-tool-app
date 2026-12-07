@@ -3,21 +3,21 @@
 import { z } from "zod";
 import { defaultWorldId, requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
-import { aiPictureName, budgetState, dayStart, jpegSize, PICTURE_COST_USD, PICTURE_SHAPES, pictureBody, pictureFromReply, PICTURES_PER_DAY, type PictureShape } from "./config";
+import { aiPictureName, budgetState, dayStart, imageMime, imageSize, PICTURE_MODELS, PICTURE_SHAPES, pictureBody, pictureCostUsd, pictureFromReply, pictureModel, PICTURES_PER_DAY, type PictureShape } from "./config";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
-// Cloudflare Workers AI, FLUX.1 schnell, inside Cloudflare's free daily allowance). Server only: the
+// Cloudflare Workers AI, inside Cloudflare's free daily allowance; FLUX.2 klein since Dec 7, see
+// PICTURE_MODELS). Server only: the
 // token never reaches the browser. Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN; without them
 // the button stays hidden. Uses the same AI switch, feature toggle and monthly meter as Claude.
 
-const MODEL = "@cf/black-forest-labs/flux-1-schnell";
-
 function cloudflare() {
+  const model = pictureModel();
   const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
   if (!account || !token) return null;
   const base = process.env.CLOUDFLARE_AI_BASE?.trim() || "https://api.cloudflare.com/client/v4";
-  return { url: `${base}/accounts/${account}/ai/run/${MODEL}`, token };
+  return { url: `${base}/accounts/${account}/ai/run/${PICTURE_MODELS[model].id}`, token, model };
 }
 
 type Ready = { ready: true; left: number } | { ready: false; why: string };
@@ -46,7 +46,7 @@ export async function pictureAiReady(): Promise<Ready> {
 
 const subject = z.string().trim().min(2).max(300);
 
-type Made = { ok: true; dataUrl: string; left: number; assetId: string | null; savedTo: string | null } | { ok: false; error: string };
+type Made = { ok: true; dataUrl: string; width: number | null; height: number | null; left: number; assetId: string | null; savedTo: string | null } | { ok: false; error: string };
 
 /**
  * One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), framed as `shape`.
@@ -62,10 +62,14 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   const cf = cloudflare()!;
   let body: unknown;
   try {
+    const fields = pictureBody(s.data, kind, cf.model);
+    // FLUX.2 takes multipart form fields (fetch sets the boundary header); FLUX.1 takes JSON.
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
     const res = await fetch(cf.url, {
       method: "POST",
-      headers: { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(pictureBody(s.data, kind)),
+      headers: PICTURE_MODELS[cf.model].multipart ? { Authorization: `Bearer ${cf.token}` } : { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
+      body: PICTURE_MODELS[cf.model].multipart ? form : JSON.stringify(fields),
       signal: AbortSignal.timeout(60_000),
     });
     body = await res.json().catch(() => null);
@@ -81,12 +85,15 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   const img = pictureFromReply(body);
   if (!img) return { ok: false, error: "Couldn't make a picture. Try different words." };
   const { supabase } = await requireUser();
-  await supabase.from("ai_usage").insert({ feature: "picture", model: MODEL.slice(0, 80), input_tokens: 0, output_tokens: 0, cost_usd: PICTURE_COST_USD });
-  const saved = await saveToAssets(img, s.data, kind, worldId).catch((e) => {
+  await supabase.from("ai_usage").insert({ feature: "picture", model: PICTURE_MODELS[cf.model].id.slice(0, 80), input_tokens: 0, output_tokens: 0, cost_usd: pictureCostUsd(kind, cf.model) });
+  const bytes = Buffer.from(img, "base64");
+  const mime = imageMime(bytes) ?? "image/jpeg";
+  const size = imageSize(bytes);
+  const saved = await saveToAssets(bytes, mime, s.data, kind, worldId, PICTURE_MODELS[cf.model].label).catch((e) => {
     console.error("[picture-ai] save", e instanceof Error ? e.message : e);
     return null;
   });
-  return { ok: true, dataUrl: `data:image/jpeg;base64,${img}`, left: ready.left - 1, assetId: saved?.id ?? null, savedTo: saved?.world ?? null };
+  return { ok: true, dataUrl: `data:${mime};base64,${img}`, width: size?.width ?? null, height: size?.height ?? null, left: ready.left - 1, assetId: saved?.id ?? null, savedTo: saved?.world ?? null };
 }
 
 const worldUuid = z.uuid();
@@ -107,16 +114,16 @@ async function targetWorld(worldId?: string): Promise<{ id: string; name: string
   return pick ? { id: pick.id, name: pick.name } : null;
 }
 
-/** Puts the JPEG in the world's Assets (Storage + row), tagged "ai" and its shape. Storage RLS: DMs only. */
-async function saveToAssets(base64: string, words: string, shape: PictureShape, worldId?: string): Promise<{ id: string; world: string } | null> {
+/** Puts the picture in the world's Assets (Storage + row), tagged "ai" and its shape. Storage RLS: DMs only. */
+async function saveToAssets(bytes: Buffer, mime: string, words: string, shape: PictureShape, worldId: string | undefined, modelLabel: string): Promise<{ id: string; world: string } | null> {
   const world = await targetWorld(worldId);
   if (!world) return null;
   const { supabase } = await requireUser();
-  const bytes = Buffer.from(base64, "base64");
-  const size = jpegSize(bytes);
+  const size = imageSize(bytes);
   const id = crypto.randomUUID();
-  const path = `${world.id}/${id}.jpg`;
-  const up = await supabase.storage.from("assets").upload(path, bytes, { contentType: "image/jpeg", upsert: false });
+  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+  const path = `${world.id}/${id}.${ext}`;
+  const up = await supabase.storage.from("assets").upload(path, bytes, { contentType: mime, upsert: false });
   if (up.error) throw new Error(up.error.message);
   const { error } = await supabase.from("assets").insert({
     id,
@@ -125,12 +132,12 @@ async function saveToAssets(base64: string, words: string, shape: PictureShape, 
     name: aiPictureName(words),
     path,
     thumb_path: null,
-    mime: "image/jpeg",
+    mime,
     bytes: bytes.length,
     width: size?.width ?? null,
     height: size?.height ?? null,
     tags: ["ai", shape === "body" ? "full body" : shape === "scene" ? "scene" : "portrait"],
-    source: `AI picture (Cloudflare FLUX): ${words}`.slice(0, 500),
+    source: `AI picture (Cloudflare ${modelLabel}): ${words}`.slice(0, 500),
   });
   if (error) {
     await supabase.storage.from("assets").remove([path]);

@@ -77,8 +77,8 @@ export function monthStart(now = new Date()) {
 
 /** Pictures a DM can make per day. One costs about $0.0006; Cloudflare's free allowance covers ~150 a day. */
 export const PICTURES_PER_DAY = 25;
-/** What one 1024px FLUX schnell picture costs on Cloudflare Workers AI (4 tiles + 4 steps), in dollars. */
-export const PICTURE_COST_USD = 0.00064;
+/** Cloudflare's price per 1,000 Neurons past the free 10,000 a day (developers.cloudflare.com/workers-ai/platform/pricing). */
+const USD_PER_NEURON = 0.011 / 1000;
 
 /** How the picture is framed: a head-and-shoulders portrait, a full-body figure, or a wide scene for banners. */
 export const PICTURE_SHAPES = { portrait: "Portrait", body: "Full body", scene: "Wide scene" } as const;
@@ -97,9 +97,54 @@ export function picturePrompt(subject: string, shape: PictureShape = "portrait")
   return `Painted fantasy illustration of ${s}, ${kind}, detailed digital painting, dramatic lighting, ${FRAMING[shape]}, no text, no border`;
 }
 
-/** The request body for FLUX schnell. Cloudflare rejects fields it doesn't list (a "seed" got a 400 on Dec 6), so only these. */
-export function pictureBody(subject: string, shape: PictureShape = "portrait"): { prompt: string; steps: number } {
-  return { prompt: picturePrompt(subject, shape), steps: 4 };
+/**
+ * The Cloudflare picture models the app can use. FLUX.2 klein 4B (Jan 2026) is the default: sharper than
+ * FLUX.1 schnell, still inside the free daily allowance (about 100-200 Neurons a picture of 10,000 a day),
+ * and it takes a width and height, so a wide scene is painted wide instead of cut out of a square.
+ * CLOUDFLARE_IMAGE_MODEL=flux-1-schnell switches back.
+ */
+export const PICTURE_MODELS = {
+  "flux-2-klein-4b": { id: "@cf/black-forest-labs/flux-2-klein-4b", label: "FLUX.2 klein", multipart: true, sized: true },
+  "flux-1-schnell": { id: "@cf/black-forest-labs/flux-1-schnell", label: "FLUX.1 schnell", multipart: false, sized: false },
+} as const;
+export type PictureModel = keyof typeof PICTURE_MODELS;
+export const DEFAULT_PICTURE_MODEL: PictureModel = "flux-2-klein-4b";
+
+/** The model named in CLOUDFLARE_IMAGE_MODEL, or the default. */
+export function pictureModel(name = process.env.CLOUDFLARE_IMAGE_MODEL): PictureModel {
+  const n = (name ?? "").trim();
+  return Object.hasOwn(PICTURE_MODELS, n) ? (n as PictureModel) : DEFAULT_PICTURE_MODEL;
+}
+
+/** Pixel size per shape. A wide scene is 3:1, so the short lore banner trims only a little off its top and bottom. */
+export const PICTURE_SIZES: Record<PictureShape, { width: number; height: number }> = {
+  portrait: { width: 1024, height: 1024 },
+  body: { width: 1024, height: 1024 },
+  scene: { width: 1920, height: 640 },
+};
+
+/** The pixel size a model paints for a shape: FLUX.1 schnell only paints 1024 squares. */
+export function pictureSize(shape: PictureShape, model: PictureModel = DEFAULT_PICTURE_MODEL) {
+  return PICTURE_MODELS[model].sized ? PICTURE_SIZES[shape] : { width: 1024, height: 1024 };
+}
+
+/**
+ * The request fields. FLUX.1 schnell takes JSON with only prompt and steps (a "seed" got a 400 on Dec 6);
+ * FLUX.2 klein takes multipart form fields, steps fixed at 4.
+ */
+export function pictureBody(subject: string, shape: PictureShape = "portrait", model: PictureModel = DEFAULT_PICTURE_MODEL): Record<string, string | number> {
+  const prompt = picturePrompt(subject, shape);
+  if (!PICTURE_MODELS[model].sized) return { prompt, steps: 4 };
+  const { width, height } = pictureSize(shape, model);
+  return { prompt, width, height };
+}
+
+/** What one picture costs past the free allowance, in dollars (Cloudflare's published Neuron rates). */
+export function pictureCostUsd(shape: PictureShape, model: PictureModel = DEFAULT_PICTURE_MODEL): number {
+  const { width, height } = pictureSize(shape, model);
+  const tiles = Math.ceil(width / 512) * Math.ceil(height / 512);
+  const neurons = model === "flux-1-schnell" ? tiles * 4.8 + 4 * 9.6 : tiles * 26.05;
+  return Math.round(neurons * USD_PER_NEURON * 1e6) / 1e6;
 }
 
 /** The shape a lore page's banner starts with: places get a wide scene, people a portrait. */
@@ -119,6 +164,23 @@ export function pictureFromReply(body: unknown): string | null {
 /** Start of today in UTC, for the daily picture limit. */
 export function dayStart(now = new Date()) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+}
+
+/** "image/png" or "image/jpeg" from the first bytes (FLUX.2 may answer with either), or null. */
+export function imageMime(b: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | null {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45) return "image/webp";
+  return null;
+}
+
+/** Width and height of a PNG (IHDR) or JPEG, or null. */
+export function imageSize(b: Uint8Array): { width: number; height: number } | null {
+  if (imageMime(b) === "image/png" && b.length >= 24) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { width: v.getUint32(16), height: v.getUint32(20) };
+  }
+  return jpegSize(b);
 }
 
 /** Width and height from a JPEG's frame header, or null if it isn't a JPEG we can read. */

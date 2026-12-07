@@ -6,6 +6,8 @@ import { AddToEncounter } from "@/features/encounters/add-to-encounter";
 import { addMonsterToEncounter } from "@/features/encounters/actions";
 import { myEncounters } from "@/features/encounters/data";
 import { EntityTile } from "@/features/lore/type-tone";
+import { bookPagesForEntry } from "./data";
+import { FixPicture } from "./fix-picture";
 
 const box = "flex flex-col gap-2 rounded-lg border border-border bg-surface p-4";
 
@@ -17,10 +19,11 @@ const box = "flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
 export async function EntryDetail({ id, headingLevel = 1 }: { id: string; headingLevel?: 1 | 2 }) {
   const e = (await entriesById([id])).get(id);
   if (!e) return null;
-  const [printings, usedIn, encounters] = await Promise.all([
+  const [printings, usedIn, encounters, fix] = await Promise.all([
     otherPrintings(e),
     lorePagesUsing(e),
     e.kind === "creature" ? myEncounters() : Promise.resolve(null),
+    bookPagesForEntry(e.id),
   ]);
   const embedTag = e.kind === "creature" ? "stat" : e.kind === "spell" ? "spell" : e.kind === "magic_item" ? "item" : null;
   const H = headingLevel === 1 ? "h1" : "h2";
@@ -38,6 +41,7 @@ export async function EntryDetail({ id, headingLevel = 1 }: { id: string; headin
           {e.data && (e.kind === "creature" || e.kind === "spell" || e.kind === "magic_item") && (
             <Link href={`/library/monsters?from=${e.id}`} className="font-medium text-accent underline-offset-2 hover:underline">Copy and modify as homebrew</Link>
           )}
+          {fix && fix.pages.length > 0 && <FixPicture entryId={e.id} name={e.name} sourceId={fix.sourceId} pages={fix.pages} />}
           <span>
             Link it with <code>@{e.name}</code>
             {embedTag && <>, show it in full with <code>[[{embedTag}:{e.name}]]</code></>}

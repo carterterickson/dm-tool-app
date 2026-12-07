@@ -61,6 +61,15 @@ describe("findArt", () => {
     expect(bottom(TUNING)).toBeGreaterThan(0.48);
   });
 
+  it("doesn't take a lightly shaded text panel for a picture", () => {
+    const p = page([255, 255, 255]);
+    fill(p, 0.1, 0.1, 0.9, 0.6, () => [218, 218, 218]);
+    // Its words (a sidebar's text layer) sit on the panel; the page's other text is below.
+    const words = [...text(p, 0.1, 0.65, 0.9, 0.95)];
+    for (let y = 0.12; y < 0.58; y += 0.05) words.push({ str: "sidebar", x: 0.15, y, w: 0.1, h: 0.012 });
+    expect(findArt(p, words)).toEqual([]);
+  });
+
   it("finds nothing on a page of text, coloured headings included", () => {
     const p = page();
     const words = [...text(p, 0.05, 0.05, 0.45, 0.95), ...text(p, 0.55, 0.05, 0.95, 0.95)];

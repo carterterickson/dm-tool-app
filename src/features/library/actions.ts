@@ -371,6 +371,8 @@ const bookArt = z.object({
   queueId: z.uuid().nullable(),
   /** A small copy for the entry itself (its Library page and stat block). */
   picture: z.string().max(400_000).nullable(),
+  /** Redone by hand: replace this page's picture of the same name, and the entry's picture. */
+  replace: z.boolean().default(false),
 });
 
 /**
@@ -389,6 +391,20 @@ export async function recordBookArt(
   if (!a.path.startsWith(`${user.id}/${a.sourceId}/`))
     return { error: "That picture couldn't be kept." };
   const supabase = await createClient();
+  if (a.replace) {
+    // The old crop of this picture (same page, same name) goes; the new file takes its row.
+    const { data: old } = await supabase
+      .from("book_art")
+      .select("id, path")
+      .eq("source_id", a.sourceId)
+      .eq("pdf_page", a.pdfPage)
+      .eq("title", a.title)
+      .maybeSingle();
+    if (old) {
+      await supabase.from("book_art").delete().eq("id", old.id);
+      await supabase.storage.from("book-art").remove([old.path]);
+    }
+  }
   const { error } = await supabase.from("book_art").insert({
     id: a.id,
     source_id: a.sourceId,
@@ -414,7 +430,7 @@ export async function recordBookArt(
       .eq("id", a.entryId)
       .single();
     const data = (e?.data ?? null) as Record<string, unknown> | null;
-    if (data && !safeImage(data.image))
+    if (data && (a.replace || !safeImage(data.image)))
       await supabase
         .from("compendium_entries")
         .update({ data: { ...data, image: picture } as Json })

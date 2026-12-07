@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import type { CompendiumKind } from "@/lib/supabase/types";
 import { PAGE_SIZE, rarityFilter, type Filters } from "./browse";
 
@@ -138,4 +138,42 @@ export async function listSources() {
     .order("title");
   if (error) throw new Error(error.message);
   return data ?? [];
+}
+
+export type FixPage = { pdfPage: number; bookPage: number | null; src: string };
+
+/**
+ * The kept book pages an entry's picture can be redone from: the page its picture came
+ * from, and pages with pictures within one page of where the entry is printed. Only for the
+ * DM's own book entries.
+ */
+export async function bookPagesForEntry(id: string): Promise<{ sourceId: string; pages: FixPage[] } | null> {
+  const user = await getUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data: e } = await supabase.from("compendium_entries").select("source_id, owner_id, data").eq("id", id).maybeSingle();
+  if (!e || e.owner_id !== user.id) return null;
+  const d = (e.data ?? {}) as { book_page?: unknown; pdf_page?: unknown };
+  const near = (v: unknown) => (typeof v === "number" ? [v - 1, v, v + 1] : []);
+  type Row = { pdf_page: number | null; book_page: number | null };
+  const none = Promise.resolve({ data: [] as Row[] });
+  const art = () => supabase.from("book_art").select("pdf_page, book_page");
+  const [own, byPdf, byBook] = await Promise.all([
+    art().eq("entry_id", id),
+    // Where the importer read the entry (saved since Dec 7), else where the book prints it.
+    near(d.pdf_page).length ? art().eq("source_id", e.source_id).in("pdf_page", near(d.pdf_page)) : none,
+    near(d.book_page).length ? art().eq("source_id", e.source_id).in("book_page", near(d.book_page)) : none,
+  ]);
+  const seen = new Map<number, number | null>();
+  for (const r of [...(own.data ?? []), ...(byPdf.data ?? []), ...(byBook.data ?? [])])
+    if (r.pdf_page && !seen.has(r.pdf_page)) seen.set(r.pdf_page, r.book_page);
+  const wanted = [...seen].slice(0, 4);
+  if (!wanted.length) return { sourceId: e.source_id, pages: [] };
+  const paths = wanted.map(([n]) => `${user.id}/${e.source_id}/page-${n}.webp`);
+  const { data: signed } = await supabase.storage.from("book-art").createSignedUrls(paths, 3600);
+  const pages = wanted.flatMap(([pdfPage, bookPage], i) => {
+    const s = signed?.[i];
+    return s && !s.error && s.signedUrl ? [{ pdfPage, bookPage, src: s.signedUrl }] : [];
+  });
+  return { sourceId: e.source_id, pages };
 }

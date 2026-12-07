@@ -55,6 +55,23 @@ const userId = () =>
 
 export type KeptArt = "kept" | "duplicate";
 
+/** Where a book page with pictures is kept, so the DM can re-crop it later. */
+export const pagePath = (owner: string, sourceId: string, pdfPage: number) =>
+  `${owner}/${sourceId}/page-${pdfPage}.webp`;
+
+/**
+ * Keep the whole page beside its pictures (1600 px, private), so a crop that came out wrong
+ * (too tight, or several drawings in one) can be redone by hand without the PDF.
+ */
+export async function keepBookPage(a: { page: HTMLCanvasElement; sourceId: string; pdfPage: number }) {
+  const owner = await userId();
+  if (!owner) return;
+  const blob = await webp(scaled(a.page, LIBRARY_EDGE), 0.8);
+  await browserClient()
+    .storage.from("book-art")
+    .upload(pagePath(owner, a.sourceId, a.pdfPage), blob, { contentType: "image/webp", upsert: true });
+}
+
 export async function keepBookArt(a: {
   page: HTMLCanvasElement;
   box: Box;
@@ -64,6 +81,8 @@ export async function keepBookArt(a: {
   bookPage: number | null;
   entryId: string | null;
   queueId: string | null;
+  /** A crop redone by hand: it takes the place of the old one and goes on the entry. */
+  replace?: boolean;
 }): Promise<KeptArt> {
   const owner = await userId();
   if (!owner) throw new Error("Sign in first.");
@@ -91,6 +110,7 @@ export async function keepBookArt(a: {
     entryId: a.entryId,
     queueId: a.queueId,
     picture: a.entryId || a.queueId ? entryPicture(cut) : null,
+    replace: a.replace ?? false,
   });
   if ("error" in res) {
     await storage.remove([path]);

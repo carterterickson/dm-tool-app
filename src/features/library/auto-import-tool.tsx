@@ -14,7 +14,7 @@ import {
 } from "./actions";
 import { canFileAlone, findEntriesOnPage, proveText } from "./auto-import";
 import { artTitle, matchArt, type PlacedEntry } from "./art-match";
-import { keepBookArt } from "./book-art";
+import { keepBookArt, keepBookPage } from "./book-art";
 import { findArt } from "./find-art";
 import { findBlocks, iou, toGray } from "./find-blocks";
 import { linesInBox, type LayerItem } from "./layer-text";
@@ -132,6 +132,9 @@ export function AutoImportTool({
     } | null = null;
     const titles = new Map<string, number>();
     async function keepPictures(w: NonNullable<typeof waiting>) {
+      // The page itself, so a crop can be redone by hand later. Best effort.
+      if (w.boxes.length)
+        await keepBookPage({ page: w.canvas, sourceId: bookId, pdfPage: w.page }).catch(() => {});
       for (const m of matchArt(w.page, w.boxes, placed, taken)) {
         if (stop.current) return;
         const name = m.name;
@@ -336,6 +339,7 @@ export function AutoImportTool({
         const res = await saveSpell(bookId, {
           ...r.spell,
           book_page: bookPage(n),
+          pdf_page: n,
           import_check: {
             fixed: r.fixes.map((f) => f.message),
             automatic: true,
@@ -405,6 +409,7 @@ export function AutoImportTool({
         const res = await saveCreature(bookId, {
           ...r.monster,
           ...(bookPage(n) ? { book_page: bookPage(n) } : {}),
+          pdf_page: n,
           import_check: {
             fixed: r.fixes.map((f) => f.message),
             automatic: true,
@@ -494,6 +499,7 @@ export function AutoImportTool({
         const res = await saveItem(bookId, {
           ...r.item,
           book_page: bookPage(n),
+          pdf_page: n,
           import_check: {
             fixed: r.fixes.map((f) => f.message),
             automatic: true,

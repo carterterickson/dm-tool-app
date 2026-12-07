@@ -181,6 +181,7 @@ export function QueueItem({
       item = {
         ...item,
         ...(entry.bookPage ? { book_page: entry.bookPage } : {}),
+        ...(entry.pdfPage ? { pdf_page: entry.pdfPage } : {}),
         import_check: { confirmed: [...confirmed], reviewed: true },
       };
     const res = await resolveQueued(entry.id, action, item);

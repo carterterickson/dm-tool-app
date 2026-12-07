@@ -311,14 +311,12 @@ export function findArt(
   let found = sweep(img, known ? tune.withText : tune.blind, words, tune);
   if (known && tune.low) {
     // Faint line drawings on white paper only clear a lower bar. That bar also lets page
-    // texture join a painting to its surroundings, so a low-bar blob is kept only where the
-    // normal sweep saw nothing, or where it grows a picture the normal sweep found by a
-    // modest amount (the faint edges of the same drawing).
-    const extra: Found[] = [];
+    // texture join a painting to its surroundings, so a low-bar blob only ever grows a picture
+    // the normal sweep found, by a modest amount (the faint edges of the same drawing). A
+    // low-bar blob on its own is never kept: a lightly shaded text panel looks just like one.
     for (const f of sweep(img, tune.low, words, tune)) {
       const hits = found.filter((h) => overlap(h.box, f.box) > 0);
-      if (!hits.length) extra.push(f);
-      else if (
+      if (
         hits.length === 1 &&
         overlap(hits[0].box, f.box) >= areaOf(hits[0].box) * 0.9 &&
         areaOf(f.box) <= areaOf(hits[0].box) * tune.grow &&
@@ -329,7 +327,6 @@ export function findArt(
         found = found.map((h) => (h === hits[0] ? f : h));
       }
     }
-    found = [...found, ...extra];
   }
   if (tune.edge > 0) {
     const cells = artCells(img, known && tune.low ? tune.low : known ? tune.withText : tune.blind, tune.hue);

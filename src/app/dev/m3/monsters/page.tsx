@@ -40,7 +40,7 @@ export default function Page(props: PageProps<"/dev/m3/monsters">) {
 async function Preview({ searchParams }: PageProps<"/dev/m3/monsters">) {
   const tab = (await searchParams).tab;
   return (
-    <ShellFrame worlds={worlds} worldId={W} campaignId={C} area="library" paletteIndex={index}>
+    <ShellFrame worlds={worlds} worldId={W} campaignId={C} area="workshop" paletteIndex={index}>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">Homebrew workshop</h1>
         <MonsterWorkshop ai={{ ready: true }} sample={monsters["goblin-warrior"]} entries={entries} start={TABS.find((t) => t === tab) ?? "build"} preview />

@@ -29,7 +29,7 @@ const ROWS: BrowseRow[] = Array.from({ length: 40 }, (_, i) => ({
 export default function Page({ searchParams }: PageProps<"/dev/library/split">) {
   if (process.env.VERCEL_ENV === "production") notFound();
   return (
-    <ShellFrame worlds={worlds} worldId={W} area="library" paletteIndex={index}>
+    <ShellFrame worlds={worlds} worldId={W} area="lore" paletteIndex={index}>
       <main className={libraryMain}>
         <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
         <Suspense fallback={<p className="text-muted">Loading…</p>}>

@@ -34,23 +34,24 @@ const RULES: Rule[] = [
   [rx(`${C}/world/[^/]+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/world`, label: "World turn" })],
   [rx(`${C}/encounters/[^/]+`), page],
   [rx(`${C}/(setup|zero|encounters|scenes)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/prep`, label: "Prep" })],
-  [rx(`${C}/(chronicle|digest|quiz|ask)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "Remember" })],
+  [rx(`${C}/(chronicle|digest|quiz|ask)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "After" })],
   [rx(`${C}/approvals`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/players`, label: "Players" })],
   [rx(`${C}/players/.+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/players`, label: "Players" })],
   [rx(`${C}/s/[^/]+/run`), root], // the Run cockpit
-  // A session's pages go up to Home before it's played; SessionArea switches them to Remember after.
+  // A session's pages go up to Home before it's played; SessionArea switches them to After once played.
   [rx(`${C}/s/[^/]+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}`, label: "Home" })],
-  [rx(`${C}/s/([^/]+)/(debrief|log|recap)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "Remember" })],
+  [rx(`${C}/s/([^/]+)/(debrief|log|recap)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "After" })],
 
   // World pages
   [rx(W), root],
   [rx(`${W}/(lore|inbox|maps|assets|settings)`), root],
   [rx(`${W}/lore/(merge/.+|duplicates|[^/]+/edit|[^/]+/history)`), page],
-  [rx(`${W}/lore/(new|graph)`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Lore" })],
-  [rx(`${W}/new`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Lore" })], // redirects to lore/new
+  [rx(`${W}/lore/(new|graph)`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Wiki" })],
+  [rx(`${W}/new`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Wiki" })], // redirects to lore/new
   [rx(`${W}/lore/[^/]+`), page],
   [rx(`${W}/build/systems`), (m) => ({ href: `/w/${m[1]}/settings`, label: "Settings" })],
-  [rx(`${W}/build(/.*)?`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Lore" })],
+  [rx(`${W}/build`), root], // Workshop
+  [rx(`${W}/build/.+`), (m) => ({ href: `/w/${m[1]}/build`, label: "Workshop" })],
   [rx(`${W}/(import|export|history)`), (m) => ({ href: `/w/${m[1]}/settings`, label: "Settings" })],
   [rx(`${W}/sites/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],
   [rx(`${W}/maps/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],

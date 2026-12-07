@@ -8,8 +8,8 @@ import { GROUP_LABELS, PHONE_MAIN, type AreaKey, type NavItem } from "./nav";
 import { NavIcon } from "./nav-icons";
 
 /**
- * Phone area nav: a bottom bar with This campaign's four areas plus More, which opens a
- * sheet with Your world and Tools, grouped like the laptop rail. Laptops keep the left rail (this bar is sm:hidden).
+ * Phone area nav: a bottom bar with Home, Prep, Run and Wiki plus More, which opens a
+ * sheet with the rest (After, Story, World, Tools), grouped like the laptop rail. Laptops keep the left rail (this bar is sm:hidden).
  */
 export function PhoneTabBar({ items, area, worldHref, worldName }: { items: NavItem[]; area?: AreaKey; worldHref: string; worldName: string }) {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -51,7 +51,7 @@ export function PhoneTabBar({ items, area, worldHref, worldName }: { items: NavI
           </button>
         </div>
         <div className="flex flex-col gap-1 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          {(["world", "tools"] as const).map((g) => (
+          {(["campaign", "world", "tools"] as const).filter((g) => rest.some((i) => i.group === g)).map((g) => (
             <section key={g}>
               <h3 className="eyebrow px-3 pt-1 pb-0.5">{GROUP_LABELS[g]}</h3>
               <ul className="grid grid-cols-2 gap-1">

@@ -22,7 +22,7 @@ export function M3Preview({ view }: { view: (typeof VIEWS)[number] }) {
       </main>
     );
   return (
-    <ShellFrame worlds={worlds} worldId={W} campaignId={C} area={view === "world" ? "turn" : "story"} paletteIndex={index}>
+    <ShellFrame worlds={worlds} worldId={W} campaignId={C} area="story" paletteIndex={index}>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">{view === "world" ? "Living world" : "Story"}</h1>
         {view !== "world" && <StoryTabs ctx={ctx} active={view} />}

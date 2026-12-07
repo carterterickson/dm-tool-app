@@ -93,7 +93,7 @@ async function Remember({ params }: Props) {
           <Link href={base} className="eyebrow self-start hover:text-text">
             {campaign.name}
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Remember</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">After the session</h1>
           <p className="text-sm text-muted">
             What happened, and what comes back next time.
           </p>

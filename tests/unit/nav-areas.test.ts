@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { LORE_SHELVES } from "@/features/lore/shelves";
 import { LORE_TYPES } from "@/features/lore/registry";
-import { currentSub, navItems, PHONE_MAIN, sessionTargets, subNav } from "@/features/shell/nav";
+import { areaFor, currentSub, navItems, PHONE_MAIN, sessionTargets, subNav } from "@/features/shell/nav";
 
-// The grouped nav from Carter's picks (navigation audit, Dec 4): choices 1, 2, 4, 6 and 9.
+// Sidebar B from the flows workshop (Dec 6): Campaign in play order, World = find / make / media, then Tools.
 
 describe("areas", () => {
-  it("groups the rail by the play loop", () => {
+  it("groups the rail as sidebar B", () => {
     const items = navItems("w1", "c1");
     const by = (g: string) => items.filter((i) => i.group === g).map((i) => i.label);
-    expect(by("campaign")).toEqual(["Home", "Prep", "Run", "Remember"]);
-    expect(by("world")).toEqual(["Lore", "Story", "World turn", "Maps", "Assets"]);
-    expect(by("tools")).toEqual(["Library", "Players", "Settings"]);
-    expect(PHONE_MAIN).toEqual(["home", "prep", "run", "remember"]);
+    expect(by("campaign")).toEqual(["Home", "Prep", "Run", "After", "Story"]);
+    expect(by("world")).toEqual(["Wiki", "Workshop", "Maps", "Assets"]);
+    expect(by("tools")).toEqual(["Inbox", "Players", "Settings"]);
+    expect(PHONE_MAIN).toEqual(["home", "prep", "run", "lore"]);
   });
 
   it("sends campaign areas to the world overview until a campaign is picked", () => {
@@ -23,10 +23,29 @@ describe("areas", () => {
   });
 });
 
+describe("every old page keeps a home in sidebar B", () => {
+  it("lights the right area for pages that moved", () => {
+    expect(areaFor("/w/w1/c/c1/world")).toBe("story");
+    expect(areaFor("/w/w1/c/c1/world/trackers")).toBe("story");
+    expect(areaFor("/w/w1/c/c1/remember")).toBe("remember");
+    expect(areaFor("/w/w1/inbox")).toBe("inbox");
+    expect(areaFor("/w/w1/build")).toBe("workshop");
+    expect(areaFor("/w/w1/build/calendar")).toBe("workshop");
+    expect(areaFor("/w/w1/build/systems")).toBe("settings");
+    expect(areaFor("/library")).toBe("lore");
+    expect(areaFor("/library/e/abc")).toBe("lore");
+    expect(areaFor("/library/monsters")).toBe("workshop");
+    expect(areaFor("/library/import")).toBe("assets");
+    expect(areaFor("/library/import/auto")).toBe("assets");
+    expect(areaFor("/library/queue")).toBe("assets");
+    expect(areaFor("/w/w1/lore/abc")).toBe("lore");
+  });
+});
+
 describe("rail sub-pages", () => {
   it("lists Lore's shelves and marks the one you're on, from ?shelf= or a ?type= inside it", () => {
     const subs = subNav("lore", "w1");
-    expect(subs.map((s) => s.label)).toEqual(expect.arrayContaining(["All lore", "People & cultures", "Factions & orgs", "Possible duplicates", "Worldbuilding"]));
+    expect(subs.map((s) => s.label)).toEqual(expect.arrayContaining(["All entries", "People & cultures", "Factions & orgs", "Possible duplicates", "Books and rules"]));
     expect(currentSub(subs, "/w/w1/lore/duplicates", "")).toBe("/w/w1/lore/duplicates");
     expect(currentSub(subs, "/w/w1/lore", "shelf=groups")).toBe("/w/w1/lore?shelf=groups");
     expect(currentSub(subs, "/w/w1/lore", "type=npc&tag=x")).toBe("/w/w1/lore?shelf=people");
@@ -45,7 +64,7 @@ describe("rail sub-pages", () => {
     expect(subNav("prep", "w1", "c1")[0]).toEqual({ label: "Next session", href: "/w/w1/c/c1/prep" });
     // Carter's reviews #199/#200: Character Arcs and the faction tracker sit in the rail.
     expect(subNav("story", "w1", "c1")).toContainEqual({ label: "Character Arcs", href: "/w/w1/c/c1/story/characters" });
-    expect(subNav("turn", "w1", "c1")).toContainEqual({ label: "Factions and clocks", href: "/w/w1/c/c1/world/trackers#factions-h" });
+    expect(subNav("story", "w1", "c1")).toContainEqual({ label: "Factions and clocks", href: "/w/w1/c/c1/world/trackers#factions-h" });
     expect(subNav("story", "w1")).toEqual([]);
   });
 });

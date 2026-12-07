@@ -34,16 +34,16 @@ function gist(recap?: string | null, max = 140) {
 
 /** One line on what each area is for, in the Everything list. */
 const ABOUT: Record<AreaKey, string> = {
-  home: "This page, your ideas and the world overview",
+  home: "This page and the world overview",
   prep: "Get the next session ready, step by step",
   run: "Run the table: scenes, initiative, quick tools",
-  remember: "Recaps, the story so far and a catch-up",
-  lore: "People, places, factions, gods and notes",
-  story: "Arcs, threads, secrets and clues, PC arcs",
-  turn: "Factions, fronts and clocks move between sessions",
+  remember: "After the session: recaps, the story so far and a catch-up",
+  story: "Arcs, threads, secrets and clues, PC arcs, and the world turn",
+  lore: "Find anything: people, places, factions, gods, and your books",
+  workshop: "Make things: worldbuilding, homebrew, calendar, tables",
   maps: "World and battle maps",
-  assets: "Images, music and handouts",
-  library: "Rules, spells, monsters and your homebrew",
+  assets: "Images, music, handouts and the PDF importer",
+  inbox: "Every quick idea, waiting to be sorted",
   players: "Live table, sharing and approvals",
   settings: "AI, game system, import, export and trash",
 };

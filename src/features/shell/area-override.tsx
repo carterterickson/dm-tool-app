@@ -27,7 +27,7 @@ export function SessionArea({ base, played }: { base: string; played: boolean })
     set({
       pathname,
       area: played ? "remember" : "prep",
-      back: played ? { href: `${base}/remember`, label: "Remember" } : { href: base, label: "Home" },
+      back: played ? { href: `${base}/remember`, label: "After" } : { href: base, label: "Home" },
     });
     return () => set(null);
   }, [set, pathname, run, played, base]);

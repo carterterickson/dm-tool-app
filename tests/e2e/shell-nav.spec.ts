@@ -13,26 +13,26 @@ test("laptop: world name links to the world overview; phone: one title whose men
   await expect(page.getByRole("combobox", { name: "Switch world" })).toBeAttached();
 });
 
-test("phone shows Home, Prep, Run, Remember and More at the bottom; laptop keeps the grouped rail", async ({ page, isMobile }) => {
+test("phone shows Home, Prep, Run, Wiki and More at the bottom; laptop keeps the grouped rail (sidebar B)", async ({ page, isMobile }) => {
   await page.goto("/dev/m1/prep");
   const bar = page.getByRole("navigation", { name: "Areas" }).filter({ has: page.getByRole("button", { name: "More" }) });
   if (!isMobile) {
     await expect(bar).toBeHidden();
     const rail = page.getByRole("navigation", { name: "Areas" });
-    await expect(rail.getByRole("link", { name: "Library" })).toBeVisible();
-    await expect(rail.getByText("This campaign")).toBeVisible();
-    await expect(rail.getByText("Your world")).toBeVisible();
+    await expect(rail.getByRole("link", { name: "Workshop" })).toBeVisible();
+    await expect(rail.getByText("Campaign", { exact: true })).toBeVisible();
+    await expect(rail.getByText("World", { exact: true })).toBeVisible();
     await expect(rail.getByText("Tools")).toBeVisible();
     return;
   }
   await expect(bar).toBeVisible();
-  await expect(bar.getByRole("link")).toHaveText(["Home", "Prep", "Run", "Remember"]);
+  await expect(bar.getByRole("link")).toHaveText(["Home", "Prep", "Run", "Wiki"]);
   await expect(bar.getByRole("link", { name: "Prep" })).toHaveAttribute("aria-current", "page");
   const box = await bar.boundingBox();
   expect(Math.round(box!.y + box!.height)).toBe(page.viewportSize()!.height);
   await bar.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More areas" });
-  await expect(sheet.getByRole("link")).toHaveText(["Lore", "Story", "World turn", "Maps", "Assets", "Library", "Players", "Settings", /World overview/]);
+  await expect(sheet.getByRole("link")).toHaveText(["After", "Story", "Workshop", "Maps", "Assets", "Inbox", "Players", "Settings", /World overview/]);
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toBeHidden();
 });

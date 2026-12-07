@@ -396,7 +396,7 @@ test("duplicates: How they connect is a fixed list, and a new one joins it for t
 test("the open tab lists its own pages in the rail, with the current one marked", async ({ page, isMobile }) => {
   test.skip(isMobile, "phones keep the area row and back links");
   await page.goto("/dev/m3/duplicates");
-  const pages = page.getByRole("list", { name: "Lore pages" });
+  const pages = page.getByRole("list", { name: "Wiki pages" });
   await expect(pages.getByRole("link", { name: "People & cultures" })).toBeVisible();
   await expect(pages.getByRole("link", { name: "Relationships" })).toBeVisible();
   await expect(pages.getByRole("link", { name: "Possible duplicates" })).toHaveAttribute("aria-current", "page");

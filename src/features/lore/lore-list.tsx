@@ -55,14 +55,21 @@ export function LoreList({
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-          {type ? typeDef(type).plural : (shelf?.label ?? "Lore")}
+          {type ? typeDef(type).plural : (shelf?.label ?? "Wiki")}
           {tag && (
             <span className={`${tagClass(tag)} rounded-full px-2.5 py-0.5 text-base font-medium`}>#{tag}</span>
           )}
         </h1>
-        <Link href={`/w/${worldId}/lore/new${type || shelf ? `?type=${type ?? shelf!.types[0]}` : ""}`} className={button}>
-          New {type || shelf ? typeDef(type ?? shelf!.types[0]).label : "entry"}
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          {!type && !tag && !shelf && (
+            <Link href="/library" className={buttonQuiet}>
+              Books and rules
+            </Link>
+          )}
+          <Link href={`/w/${worldId}/lore/new${type || shelf ? `?type=${type ?? shelf!.types[0]}` : ""}`} className={button}>
+            New {type || shelf ? typeDef(type ?? shelf!.types[0]).label : "entry"}
+          </Link>
+        </div>
       </div>
       {!type && !tag && !shelf && <QuickLore worldId={worldId} known={(known ?? rows).map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
       <div role="search" aria-label="Filter lore" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">

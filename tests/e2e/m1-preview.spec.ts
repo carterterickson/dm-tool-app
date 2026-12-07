@@ -480,7 +480,7 @@ test("campaign home: prep week shows one next step, then what prep needs", async
   await expect(page.getByRole("region", { name: "Story arcs" })).toContainText("Who burned the mill?");
   await expect(page.getByRole("region", { name: "Character arcs" })).toContainText("Rook");
   await expect(page.getByRole("region", { name: "World turn" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Your world" }).getByRole("link", { name: "Lore", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "World" }).getByRole("link", { name: "Wiki", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Sessions" })).toContainText("Goblins in the mill ashes");
 });
 

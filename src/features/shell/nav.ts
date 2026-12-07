@@ -6,12 +6,15 @@ import { LORE_SHELVES, shelfFor } from "@/features/lore/shelves";
  * fix 11). A new page is placed by adding its path to one area's `match` here; the Up link
  * still lives in parent.ts, and search in pages.ts.
  *
- * Grouped by the play loop (Carter's choice 1): This campaign, Your world, Tools.
+ * Sidebar B from the flows workshop (Dec 6, "Read, make, show"): Campaign in play order
+ * (Home, Prep, Run, After, Story), World split into finding (Wiki), making (Workshop) and
+ * media (Maps, Assets), then Tools. Keys stay as before where a page only got a new name:
+ * "remember" is shown as After, "lore" as Wiki.
  */
-export type AreaKey = "home" | "prep" | "run" | "remember" | "lore" | "story" | "turn" | "maps" | "assets" | "library" | "players" | "settings";
+export type AreaKey = "home" | "prep" | "run" | "remember" | "story" | "lore" | "workshop" | "maps" | "assets" | "inbox" | "players" | "settings";
 
 export type AreaGroup = "campaign" | "world" | "tools";
-export const GROUP_LABELS: Record<AreaGroup, string> = { campaign: "This campaign", world: "Your world", tools: "Tools" };
+export const GROUP_LABELS: Record<AreaGroup, string> = { campaign: "Campaign", world: "World", tools: "Tools" };
 
 export type NavItem = { key: AreaKey; label: string; group: AreaGroup; href?: string; needsCampaign?: boolean };
 export type SubItem = { label: string; href: string };
@@ -35,17 +38,16 @@ type Area = {
 };
 
 const AREAS: Area[] = [
-  // This campaign
+  // Campaign, in play order
   {
     key: "home",
     label: "Home",
     group: "campaign",
     href: ({ w, c }) => c ?? w,
-    world: [/^$/, /^\/inbox(\/|$)/],
+    world: [/^$/],
     inCampaign: [/^$/],
     subs: ({ w, c }) => [
       ...(c ? [{ label: "Campaign home", href: c }] : []),
-      { label: "Ideas inbox", href: `${w}/inbox` },
       { label: "World overview", href: w },
     ],
   },
@@ -75,7 +77,7 @@ const AREAS: Area[] = [
   },
   {
     key: "remember",
-    label: "Remember",
+    label: "After",
     group: "campaign",
     campaign: true,
     href: ({ c }) => `${c}/remember`,
@@ -88,46 +90,54 @@ const AREAS: Area[] = [
       { label: "Ask your campaign", href: `${c}/ask` },
     ],
   },
-  // Your world
-  {
-    key: "lore",
-    label: "Lore",
-    group: "world",
-    href: ({ w }) => `${w}/lore`,
-    // Game system lives under Settings; the rest of Worldbuilding stays here.
-    world: [/^\/(lore|sites|new)(\/|$)/, /^\/build(?!\/systems)(\/|$)/],
-    subs: ({ w }) => [
-      { label: "All lore", href: `${w}/lore` },
-      ...LORE_SHELVES.map((s) => ({ label: s.label, href: `${w}/lore?shelf=${s.key}` })),
-      { label: "Relationships", href: `${w}/lore/graph` },
-      { label: "Possible duplicates", href: `${w}/lore/duplicates` },
-      { label: "Worldbuilding", href: `${w}/build` },
-    ],
-  },
   {
     key: "story",
     label: "Story",
-    group: "world",
+    group: "campaign",
     campaign: true,
     href: ({ c }) => `${c}/story`,
-    inCampaign: [/^\/story(\/|$)/],
+    // The world turn is the campaign's long game too, so it lives here (and in Prep's world-turn step).
+    inCampaign: [/^\/(story|world)(\/|$)/],
     subs: ({ c }) => [
       { label: "Threads and secrets", href: `${c}/story` },
       { label: "Character Arcs", href: `${c}/story/characters` },
       { label: "Story arcs", href: `${c}/story/arcs` },
       { label: "Mysteries", href: `${c}/story/mysteries` },
+      { label: "World turn", href: `${c}/world` },
+      { label: "Factions and clocks", href: `${c}/world/trackers#factions-h` },
+    ],
+  },
+  // World: find (Wiki), make (Workshop), media (Maps, Assets)
+  {
+    key: "lore",
+    label: "Wiki",
+    group: "world",
+    href: ({ w }) => `${w}/lore`,
+    world: [/^\/(lore|sites|new)(\/|$)/],
+    // Your books and the SRD are the wiki's "everything" shelf; the homebrew workshop and the importer live elsewhere.
+    app: [/^\/library(\/e(\/.*)?)?\/?$/],
+    subs: ({ w }) => [
+      { label: "All entries", href: `${w}/lore` },
+      ...LORE_SHELVES.map((s) => ({ label: s.label, href: `${w}/lore?shelf=${s.key}` })),
+      { label: "Books and rules", href: "/library" },
+      { label: "Relationships", href: `${w}/lore/graph` },
+      { label: "Possible duplicates", href: `${w}/lore/duplicates` },
     ],
   },
   {
-    key: "turn",
-    label: "World turn",
+    key: "workshop",
+    label: "Workshop",
     group: "world",
-    campaign: true,
-    href: ({ c }) => `${c}/world`,
-    inCampaign: [/^\/world(\/|$)/],
-    subs: ({ c }) => [
-      { label: "World turn", href: `${c}/world` },
-      { label: "Factions and clocks", href: `${c}/world/trackers#factions-h` },
+    href: ({ w }) => `${w}/build`,
+    // Game system lives under Settings; the rest of Worldbuilding is made here.
+    world: [/^\/build(?!\/systems)(\/|$)/],
+    app: [/^\/library\/monsters(\/|$)/],
+    subs: ({ w }) => [
+      { label: "Worldbuilding", href: `${w}/build` },
+      { label: "Homebrew", href: "/library/monsters" },
+      { label: "Calendar", href: `${w}/build/calendar` },
+      { label: "Timeline", href: `${w}/build/timeline` },
+      { label: "Random tables", href: `${w}/build/tables` },
     ],
   },
   {
@@ -143,24 +153,21 @@ const AREAS: Area[] = [
     group: "world",
     href: ({ w }) => `${w}/assets`,
     world: [/^\/(assets|handouts)(\/|$)/],
+    app: [/^\/library\/(import|queue)(\/|$)/],
     subs: ({ w }) => [
       { label: "All assets", href: `${w}/assets` },
       { label: "Handouts", href: `${w}/handouts` },
+      { label: "Import a PDF", href: "/library/import" },
+      { label: "Import queue", href: "/library/queue" },
     ],
   },
   // Tools
   {
-    key: "library",
-    label: "Library",
+    key: "inbox",
+    label: "Inbox",
     group: "tools",
-    href: () => "/library",
-    app: [/^\/library(\/|$)/],
-    subs: () => [
-      { label: "Browse", href: "/library" },
-      { label: "Homebrew workshop", href: "/library/monsters" },
-      { label: "Import a PDF", href: "/library/import" },
-      { label: "Import queue", href: "/library/queue" },
-    ],
+    href: ({ w }) => `${w}/inbox`,
+    world: [/^\/inbox(\/|$)/],
   },
   {
     key: "players",
@@ -192,8 +199,8 @@ const AREAS: Area[] = [
   },
 ];
 
-/** The four areas a DM reaches for most on a phone; the rest sit under More, grouped. */
-export const PHONE_MAIN: AreaKey[] = ["home", "prep", "run", "remember"];
+/** The phone bar: the session loop plus the Wiki for lookups at the table; the rest sit under More, grouped. */
+export const PHONE_MAIN: AreaKey[] = ["home", "prep", "run", "lore"];
 
 const paths = (worldId: string, campaignId?: string, t?: SessionTargets): Paths => {
   const w = `/w/${worldId}`;

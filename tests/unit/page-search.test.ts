@@ -6,7 +6,7 @@ const labels = (q: string) => matchPages(pages, q).map((p) => p.label);
 
 describe("page search", () => {
   it("finds pages by keyword, not only by name", () => {
-    expect(labels("recap")).toEqual(expect.arrayContaining(["Remember", "Story so far (all recaps)"]));
+    expect(labels("recap")).toEqual(expect.arrayContaining(["After the session", "Story so far (all recaps)"]));
     expect(labels("ai settings")[0]).toBe("AI settings");
     expect(labels("trash")).toContain("Changes & trash");
     expect(labels("initiative")).toContain("Run the table (cockpit)");

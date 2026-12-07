@@ -13,25 +13,24 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 // Every sidebar item, where it should land, and the heading that proves the page changed.
 const ITEMS: { label: string; path: RegExp; heading?: RegExp }[] = [
-  { label: "Lore", path: new RegExp(`^/w/${W}/lore$`), heading: /^Lore$/ },
+  { label: "Wiki", path: new RegExp(`^/w/${W}/lore$`), heading: /^Wiki$/ },
   { label: "Inbox", path: new RegExp(`^/w/${W}/inbox$`), heading: /Capture/ },
   { label: "Prep", path: new RegExp(`^/w/${W}/c/${C}$`), heading: /Sample campaigns/ },
   { label: "Story", path: new RegExp(`^/w/${W}/c/${C}/story$`), heading: /^Story$/ },
-  { label: "World", path: new RegExp(`^/w/${W}/c/${C}/world$`), heading: /world/i },
-  // The cockpit has no h1; the cockpit itself showing proves it opened.
+    // The cockpit has no h1; the cockpit itself showing proves it opened.
   { label: "Run", path: new RegExp(`^/w/${W}/c/${C}/s/[^/]+/run$`) },
-  { label: "Remember", path: new RegExp(`^/w/${W}/c/${C}/remember$`), heading: /remember/i },
+  { label: "After", path: new RegExp(`^/w/${W}/c/${C}/remember$`), heading: /after the session/i },
   { label: "Maps", path: new RegExp(`^/w/${W}/maps$`), heading: /^Maps$/ },
   { label: "Assets", path: new RegExp(`^/w/${W}/assets$`), heading: /asset/i },
   { label: "Players", path: new RegExp(`^/w/${W}/c/${C}/players$`), heading: /player/i },
-  { label: "Library", path: /^\/library$/, heading: /^Library$/ },
+  { label: "Workshop", path: new RegExp(`^/w/${W}/build$`) , heading: /worldbuilding/i },
 ];
 
 const nav = (page: Page) => page.locator('nav[aria-label="Areas"]').locator("visible=true");
 
 /** Open an area: straight from the bar, or on phones through More when it lives in the sheet. */
 const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;
-const inBar = (page: Page, label: string) => !phone(page) || ["Prep", "Run", "Lore", "Remember"].includes(label);
+const inBar = (page: Page, label: string) => !phone(page) || ["Home", "Prep", "Run", "Wiki"].includes(label);
 
 async function openArea(page: Page, label: string) {
   if (inBar(page, label)) return nav(page).getByRole("link", { name: label, exact: true }).click();
@@ -64,9 +63,8 @@ for (const start of [
   });
 }
 
-test("Library opens beside the sidebar and the tabs lead back into the world", async ({ page }) => {
-  await page.goto(`/w/${W}/lore`);
-  await openArea(page, "Library");
+test("Books and rules (the Library) opens beside the sidebar and the tabs lead back into the world", async ({ page }) => {
+  await page.goto("/library");
   await expect(page).toHaveURL(/\/library$/);
   await expect(nav(page)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
@@ -74,8 +72,8 @@ test("Library opens beside the sidebar and the tabs lead back into the world", a
   await expect(page).toHaveURL(new RegExp(`/w/${W}/c/${C}/story$`));
 });
 
-test("opening the Library directly still shows the sidebar", async ({ page }) => {
+test("opening the Library directly still shows the sidebar, with Wiki lit", async ({ page }) => {
   await page.goto("/library");
   await expect(nav(page)).toBeVisible();
-  await expectCurrent(page, "Library");
+  await expectCurrent(page, "Wiki");
 });

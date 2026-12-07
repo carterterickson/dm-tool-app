@@ -5,22 +5,22 @@ const W = "/w/w1";
 const C = `${W}/c/c1`;
 
 describe("areaForPath", () => {
-  // Each row is a page and the area it lights (grouped nav, Dec 4).
+  // Each row is a page and the area it lights (sidebar B, Dec 6: "lore" shows as Wiki, "remember" as After).
   it.each([
     [`${W}`, "home"],
     [`${W}/lore`, "lore"],
     [`${W}/lore/new`, "lore"],
     [`${W}/lore/e1`, "lore"],
     [`${W}/lore/e1/edit`, "lore"],
-    [`${W}/build`, "lore"],
-    [`${W}/build/pantheon`, "lore"],
+    [`${W}/build`, "workshop"],
+    [`${W}/build/pantheon`, "workshop"],
     [`${W}/build/systems`, "settings"],
     [`${W}/import`, "settings"],
     [`${W}/export`, "settings"],
     [`${W}/history`, "settings"],
     [`${W}/settings`, "settings"],
     ["/ai", "settings"],
-    [`${W}/inbox`, "home"],
+    [`${W}/inbox`, "inbox"],
     [`${W}/maps`, "maps"],
     [`${W}/maps/m1`, "maps"],
     [`${W}/assets`, "assets"],
@@ -34,7 +34,7 @@ describe("areaForPath", () => {
     [`${C}/story/arcs`, "story"],
     [`${C}/story/characters`, "story"],
     [`${C}/story/mysteries`, "story"],
-    [`${C}/world`, "turn"],
+    [`${C}/world`, "story"],
     [`${C}/run`, "run"],
     [`${C}/s/s1/run`, "run"],
     [`${C}/remember`, "remember"],
@@ -45,9 +45,11 @@ describe("areaForPath", () => {
     [`${C}/s/s1/log`, "remember"],
     [`${C}/s/s1/recap`, "remember"],
     [`${C}/players`, "players"],
-    ["/library", "library"],
-    ["/library/queue", "library"],
-    ["/library/e/x1", "library"],
+    ["/library", "lore"],
+    ["/library/queue", "assets"],
+    ["/library/import", "assets"],
+    ["/library/monsters", "workshop"],
+    ["/library/e/x1", "lore"],
     ["/worlds", undefined],
   ])("%s → %s", (path, area) => {
     expect(areaForPath(path)).toBe(area);

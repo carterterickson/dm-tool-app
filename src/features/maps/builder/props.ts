@@ -45,13 +45,18 @@ export const PROPS: Record<string, PropDef> = {
 const WOOD = "#8a6238";
 const STONE = "#8d887f";
 
+// A soft drop shadow from three offset passes. No canvas blur filter: some browsers blur the whole
+// canvas for every prop, which froze the map maker on maps with many props.
 function shadow(ctx: Ctx, draw: () => void, size: number) {
   ctx.save();
-  ctx.translate(size * 0.06, size * 0.08);
-  ctx.globalAlpha = 0.35;
   ctx.fillStyle = "#000";
-  ctx.filter = "blur(" + Math.max(1, size * 0.04).toFixed(1) + "px)";
-  draw();
+  for (const [k, a] of [[1.4, 0.1], [1, 0.12], [0.6, 0.14]] as const) {
+    ctx.save();
+    ctx.translate(size * 0.06 * k, size * 0.08 * k);
+    ctx.globalAlpha = a;
+    draw();
+    ctx.restore();
+  }
   ctx.restore();
 }
 

@@ -249,6 +249,8 @@ function rock(ctx: Ctx, b: Box, cell: number, base: string, seed: number) {
 }
 
 export function drawTexture(ctx: Ctx, code: string, b: Box, cell: number, base: string, seed: number) {
+  // The slab and plank loops step by the cell size; a zero or broken size would never end.
+  if (!(cell > 0) || !(b.w > 0) || !(b.h > 0)) return;
   const s = hash(seed, code.charCodeAt(0));
   switch (code) {
     case "f":

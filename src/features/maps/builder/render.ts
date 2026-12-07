@@ -39,13 +39,43 @@ function cellPath(doc: BuildDoc, px: number, cells: number[], grow = 0): Path2D 
   return p;
 }
 
+// Textures are slow to draw (thousands of slabs and specks), and drawing them under a clip of
+// hundreds of cells is very slow in some browsers (Safari locked up on the Crypt template).
+// So each texture is drawn once onto its own canvas, kept for the next redraw, and then placed
+// with a single drawImage. Big one-off renders (the saved picture) skip the cache.
+const CACHE_MAX_PX = 4_000_000;
+const texCache = new Map<string, OffscreenCanvas>();
+function texture(code: string, width: number, height: number, px: number, color: string, seed: number): OffscreenCanvas | null {
+  if (typeof OffscreenCanvas === "undefined") return null;
+  const key = `${code}|${color}|${seed}|${px}|${width}x${height}`;
+  const hit = texCache.get(key);
+  if (hit) {
+    texCache.delete(key);
+    texCache.set(key, hit);
+    return hit;
+  }
+  const c = new OffscreenCanvas(width, height);
+  drawTexture(c.getContext("2d")!, code, { x: 0, y: 0, w: width, h: height }, px, color, seed);
+  if (width * height <= CACHE_MAX_PX) {
+    texCache.set(key, c);
+    while (texCache.size > 12) texCache.delete(texCache.keys().next().value!);
+  }
+  return c;
+}
+
+/** Lays a texture over the whole picture: from the cache when it can, else drawn in place. */
+function lay(ctx: Ctx, code: string, width: number, height: number, px: number, color: string, seed: number) {
+  const t = texture(code, width, height, px, color, seed);
+  if (t) ctx.drawImage(t, 0, 0);
+  else drawTexture(ctx, code, { x: 0, y: 0, w: width, h: height }, px, color, seed);
+}
+
 export function renderBuild(ctx: Ctx, doc: BuildDoc, o: RenderOpts) {
   const { px } = o;
   const { width, height } = imageSize(doc, px);
-  const all = { x: 0, y: 0, w: width, h: height };
 
   // 1. Ground everywhere.
-  drawTexture(ctx, doc.ground, all, px, GROUNDS[doc.ground].color, doc.seed);
+  lay(ctx, doc.ground, width, height, px, GROUNDS[doc.ground].color, doc.seed);
 
   // 2. Floors, one texture per kind laid over the whole map and clipped to its cells. Outdoor maps
   // grow each cell a little so painted paths blend into the ground instead of showing hex edges.
@@ -61,7 +91,7 @@ export function renderBuild(ctx: Ctx, doc: BuildDoc, o: RenderOpts) {
       // Outdoors, paths and patches fade into the ground instead of showing cell edges.
       const layer = new OffscreenCanvas(width, height);
       const l = layer.getContext("2d")!;
-      drawTexture(l, code, all, px, color, doc.seed);
+      lay(l, code, width, height, px, color, doc.seed);
       l.globalCompositeOperation = "destination-in";
       l.filter = `blur(${(px * 0.18).toFixed(1)}px)`;
       l.fillStyle = "#000";
@@ -71,7 +101,7 @@ export function renderBuild(ctx: Ctx, doc: BuildDoc, o: RenderOpts) {
     }
     ctx.save();
     ctx.clip(cellPath(doc, px, cells, 0.002));
-    drawTexture(ctx, code, all, px, color, doc.seed);
+    lay(ctx, code, width, height, px, color, doc.seed);
     ctx.restore();
   }
 

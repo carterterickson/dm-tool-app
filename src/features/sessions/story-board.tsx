@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Card, CardBody, CardHeader, CardPart } from "@/components/ui/card-parts";
 import { buttonQuiet, input } from "@/components/ui/styles";
 import { typeDef } from "@/features/lore/registry";
 import { quickAddStory } from "./actions";
@@ -40,18 +41,16 @@ export function StoryBoard({
                   {g} ({list.length})
                 </h3>
                 {list.map((t) => (
-                  <div key={t.id} className="flex flex-col gap-1 rounded-md border border-border bg-surface p-2">
-                    <Link href={href(t.id)} className="text-sm font-medium hover:underline">
-                      {t.name}
-                    </Link>
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                      <span className={t.stale ? "font-medium text-warn" : ""}>
-                        {t.lastSession === null ? "never touched" : t.sessionsAgo === 0 ? "touched this session" : `last: session ${t.lastSession}`}
-                        {t.stale && " · stale"}
-                      </span>
-                      <StatusSelect id={t.id} value={t.status} options={typeDef("thread").statuses} label={`Status of ${t.name}`} />
-                    </div>
-                  </div>
+                  <Card key={t.id} label={t.name}>
+                    <CardHeader
+                      title={<Link href={href(t.id)} className="text-sm hover:underline">{t.name}</Link>}
+                      right={<StatusSelect id={t.id} value={t.status} options={typeDef("thread").statuses} label={`Status of ${t.name}`} />}
+                    />
+                    <p className={`px-3.5 py-2 text-xs ${t.stale ? "font-medium text-warn" : "text-muted"}`}>
+                      {t.lastSession === null ? "never touched" : t.sessionsAgo === 0 ? "touched this session" : `last: session ${t.lastSession}`}
+                      {t.stale && " · stale"}
+                    </p>
+                  </Card>
                 ))}
               </div>
             );
@@ -66,31 +65,43 @@ export function StoryBoard({
           {secrets.map((s) => {
             const mine = clues.filter((c) => c.fields.secret === s.id);
             return (
-              <li key={s.id} className="flex flex-col gap-2 rounded-lg border border-dm-only-line bg-dm-only-soft p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={href(s.id)} className="font-medium hover:underline">
-                    <span className="mr-2 font-mono text-xs text-dm-only">{"●".repeat(s.importance)}</span>
-                    {s.name}
-                  </Link>
-                  <span className="flex items-center gap-2 text-xs text-muted">
-                    clues {s.clues.found}/{s.clues.total}
-                    <StatusSelect id={s.id} value={s.status} options={typeDef("secret").statuses} label={`State of ${s.name}`} />
-                  </span>
-                </div>
-                {s.fields.revealed_to && <p className="text-xs text-muted">Revealed to {s.fields.revealed_to} in session {s.fields.revealed_in}</p>}
-                {mine.length > 0 && (
-                  <ul className="flex flex-col gap-1 pl-4 text-sm">
-                    {mine.map((c) => (
-                      <li key={c.id} className="flex items-center justify-between gap-2">
-                        <Link href={href(c.id)} className={c.status === "found" ? "text-muted line-through" : "hover:underline"}>
-                          {c.name}
-                        </Link>
-                        <StatusSelect id={c.id} value={c.status} options={typeDef("clue").statuses} label={`Clue ${c.name}`} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <AddForm worldId={worldId} campaignId={campaignId} type="clue" secretId={s.id} placeholder="Add a clue that points here" small />
+              <li key={s.id}>
+                <Card tone="dm" label={s.name}>
+                  <CardHeader
+                    tone="dm"
+                    title={
+                      <Link href={href(s.id)} className="hover:underline">
+                        <span className="mr-2 font-mono text-xs text-dm-only" aria-label={`importance ${s.importance}`}>{"●".repeat(s.importance)}</span>
+                        {s.name}
+                      </Link>
+                    }
+                    type={<span className="inline-flex items-center rounded border border-dm-only-line px-1.5 py-0.5 text-xs font-medium text-dm-only">secret</span>}
+                    right={
+                      <>
+                        <span className="text-xs text-muted">clues {s.clues.found}/{s.clues.total}</span>
+                        <StatusSelect id={s.id} value={s.status} options={typeDef("secret").statuses} label={`State of ${s.name}`} />
+                      </>
+                    }
+                  />
+                  <CardBody>
+                    {s.fields.revealed_to && <p className="text-xs text-muted">Revealed to {s.fields.revealed_to} in session {s.fields.revealed_in}</p>}
+                    <CardPart label="Clues">
+                      {mine.length > 0 && (
+                        <ul className="flex flex-col gap-1">
+                          {mine.map((c) => (
+                            <li key={c.id} className="flex items-center justify-between gap-2">
+                              <Link href={href(c.id)} className={c.status === "found" ? "text-muted line-through" : "hover:underline"}>
+                                {c.name}
+                              </Link>
+                              <StatusSelect id={c.id} value={c.status} options={typeDef("clue").statuses} label={`Clue ${c.name}`} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <AddForm worldId={worldId} campaignId={campaignId} type="clue" secretId={s.id} placeholder="Add a clue that points here" small />
+                    </CardPart>
+                  </CardBody>
+                </Card>
               </li>
             );
           })}

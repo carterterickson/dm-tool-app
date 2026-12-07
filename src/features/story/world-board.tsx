@@ -136,7 +136,7 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
         {clocks.length === 0 && <Empty>No clocks yet.</Empty>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {clocks.map((c) => (
-            <ClockCard key={c.id} ctx={ctx} clock={c} owner={byId.get(c.fields.owner ?? "")} />
+            <ClockCard key={c.id} ctx={ctx} clock={c} owner={byId.get(c.fields.owner ?? "")} header />
           ))}
         </div>
       </Section>

@@ -274,20 +274,29 @@ export function LoreGrid({ worldId, rows: initial, preview = false, portraits = 
               <>
                 {selecting && <input type="checkbox" checked={picked.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} className="mt-1 size-4 shrink-0 accent-[var(--accent)] sm:absolute sm:top-2 sm:left-2 sm:mt-0" />}
                 <Art id={r.id} type={r.type} name={r.name} src={portraits[r.id]} />
-                <span className="flex min-w-0 flex-1 flex-col gap-1 sm:p-3">
-                  <span className="flex items-center gap-2">
-                    <span className="text-xs font-semibold" style={{ color: toneStyle(r.type).color }}>{typeDef(r.type).label}</span>
-                    {r.status && !["alive", "intact", "active", "open"].includes(r.status) && <span className="text-xs text-muted">· {r.status}</span>}
+                {/* Card header (pick A, #294): name with its type label, status on the right, a line under it on wider screens. */}
+                <span className="flex min-w-0 flex-1 flex-col gap-1 sm:gap-0">
+                  <span className="flex items-center justify-between gap-2 sm:border-b sm:border-border sm:px-3 sm:py-2.5">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="font-semibold">{r.name}</span>
+                      <span className="rounded border px-1.5 py-px text-[11px] font-semibold" style={{ color: toneStyle(r.type).color, borderColor: "color-mix(in srgb, currentColor 45%, transparent)" }}>
+                        {typeDef(r.type).label}
+                      </span>
+                    </span>
+                    {r.status && !["alive", "intact", "active", "open"].includes(r.status) && <span className="shrink-0 text-xs text-muted">{r.status}</span>}
                   </span>
-                  <span className="font-semibold">{r.name}</span>
-                  {r.summary && <span className="story line-clamp-2 text-sm text-muted">{r.summary}</span>}
-                  {r.tags.length > 0 && (
-                    <span className="flex flex-wrap gap-1">
-                      {r.tags.slice(0, 4).map((t) => (
-                        <span key={t} className={`${tagClass(t)} rounded-full px-1.5 text-[11px]`}>
-                          #{t}
+                  {(r.summary || r.tags.length > 0) && (
+                    <span className="flex flex-col gap-1 sm:px-3 sm:py-2.5">
+                      {r.summary && <span className="story line-clamp-2 text-sm text-muted">{r.summary}</span>}
+                      {r.tags.length > 0 && (
+                        <span className="flex flex-wrap gap-1">
+                          {r.tags.slice(0, 4).map((t) => (
+                            <span key={t} className={`${tagClass(t)} rounded-full px-1.5 text-[11px]`}>
+                              #{t}
+                            </span>
+                          ))}
                         </span>
-                      ))}
+                      )}
                     </span>
                   )}
                 </span>

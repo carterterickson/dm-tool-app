@@ -29,7 +29,7 @@ export function ClockPie({ segments, filled, size = 40, label }: { segments: num
  * The pie moves the moment you press, and the save runs behind it (Carter's review #221: a
  * 3 to 4 second wait before the clock moved).
  */
-export function ClockCard({ ctx, clock, owner }: { ctx: Ctx; clock: StoryRow; owner?: StoryRow }) {
+export function ClockCard({ ctx, clock, owner, header }: { ctx: Ctx; clock: StoryRow; owner?: StoryRow; header?: boolean }) {
   const base = clockView(clock);
   const [filled, setFilled] = useOptimistic(base.filled, (cur: number, by: number) => Math.min(base.segments, Math.max(0, cur + by)));
   const [, start] = useTransition();
@@ -48,6 +48,56 @@ export function ClockCard({ ctx, clock, owner }: { ctx: Ctx; clock: StoryRow; ow
         setFailed(true);
       }
     });
+  const buttons = (
+    <div className="flex shrink-0 gap-1">
+      <TickButton label={`Untick ${clock.name}`} disabled={filled <= 0} onPress={() => press(-1)}>
+        −
+      </TickButton>
+      <TickButton label={`Tick ${clock.name}`} disabled={full} onPress={() => press(1)}>
+        +
+      </TickButton>
+    </div>
+  );
+  const notes = (
+    <>
+      {full && clock.fields.trigger && <span className="text-xs text-dm-only">{clock.fields.trigger}</span>}
+      {failed && (
+        <span role="alert" className="text-xs text-bad">
+          Couldn&apos;t save that tick. Try again.
+        </span>
+      )}
+    </>
+  );
+  // A clock on its own (Clocks list) gets the card header (pick A, #294); inside another card it stays a compact row.
+  if (header)
+    return (
+      <article aria-label={clock.name} className={`flex flex-col rounded-lg border bg-surface ${full ? "border-warn" : "border-border"}`}>
+        <div className={`flex items-center justify-between gap-3 border-b px-3.5 py-2.5 ${full ? "border-warn" : "border-border"}`}>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <Link href={`/w/${ctx.worldId}/lore/${clock.id}`} className="text-base leading-tight font-semibold hover:underline">
+              {clock.name}
+            </Link>
+            <span className="inline-flex items-center rounded border border-border px-1.5 py-0.5 text-xs font-medium text-muted">clock</span>
+          </span>
+          <span className={`shrink-0 font-mono text-sm ${full ? "font-semibold text-warn" : "text-muted"}`}>
+            {filled}/{base.segments}
+            {full ? " full" : clock.status === "paused" ? " paused" : ""}
+          </span>
+        </div>
+        <div className="flex items-center gap-3 px-3.5 py-3">
+          <ClockPie segments={base.segments} filled={filled} label={clock.name} size={48} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            {owner && (
+              <span className="text-xs">
+                <span className="text-muted">Owner</span> {owner.name}
+              </span>
+            )}
+            {notes}
+          </div>
+          {buttons}
+        </div>
+      </article>
+    );
   return (
     <div className={`flex items-center gap-3 rounded-lg border p-3 ${full ? "border-warn bg-surface" : "border-border bg-surface"}`}>
       <ClockPie segments={base.segments} filled={filled} label={clock.name} size={48} />
@@ -61,21 +111,9 @@ export function ClockCard({ ctx, clock, owner }: { ctx: Ctx; clock: StoryRow; ow
           {full && <span className="font-medium text-warn"> · full</span>}
           {clock.status === "paused" && " · paused"}
         </span>
-        {full && clock.fields.trigger && <span className="text-xs text-dm-only">{clock.fields.trigger}</span>}
-        {failed && (
-          <span role="alert" className="text-xs text-bad">
-            Couldn&apos;t save that tick. Try again.
-          </span>
-        )}
+        {notes}
       </div>
-      <div className="flex shrink-0 gap-1">
-        <TickButton label={`Untick ${clock.name}`} disabled={filled <= 0} onPress={() => press(-1)}>
-          −
-        </TickButton>
-        <TickButton label={`Tick ${clock.name}`} disabled={full} onPress={() => press(1)}>
-          +
-        </TickButton>
-      </div>
+      {buttons}
     </div>
   );
 }

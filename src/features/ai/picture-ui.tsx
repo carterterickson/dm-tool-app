@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { QuillIcon } from "@/features/create/rollers";
 import { useRouter } from "next/navigation";
 import { button, buttonQuiet, input, label } from "@/components/ui/styles";
 import { deleteAsset, setPortrait, updateAsset } from "@/features/assets/actions";
@@ -132,7 +133,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
           setOpen(true);
           dialog.current?.showModal();
         }} className={`${buttonQuiet} min-h-9 gap-1.5 shadow-sm`}>
-        <span aria-hidden="true">✦</span> {!canMake ? "AI pictures" : hasPicture ? "New AI picture" : "Make a picture"}
+        <QuillIcon size={14} /> {!canMake ? "AI pictures" : hasPicture ? "New AI picture" : "Make a picture"}
       </button>
       <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={`ai-pic-${entityId}`} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/50">
         <div className="flex flex-col gap-4 p-4 sm:p-5">

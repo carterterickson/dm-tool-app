@@ -42,6 +42,21 @@ export async function saveFoes(input: { worldId: string; campaignId: string; id:
 }
 
 /** Monster search with CR and type filters (T-04.05.03). RLS limits it to the SRD and the DM's own books. */
+/** Add AI "make it interesting" notes to the encounter's DM-only notes (prompt audit spot "encounter"). */
+export async function appendEncounterNotes(input: { campaignId: string; id: string; text: string }) {
+  const id = uuid.parse(input.id);
+  const text = z.string().trim().min(1).max(3000).parse(input.text);
+  const { supabase } = await requireUser();
+  const { data: e } = await supabase.from("entities").select("id, type, world_id, entity_secrets(body)").eq("id", id).single();
+  if (!e || e.type !== "encounter") throw new Error("Encounter not found");
+  const secret = Array.isArray(e.entity_secrets) ? e.entity_secrets[0] : e.entity_secrets;
+  const body = readBody(secret?.body);
+  const md = [body.md?.trim(), text].filter(Boolean).join("\n\n").slice(0, 20000);
+  const { error } = await supabase.from("entity_secrets").upsert({ entity_id: id, world_id: e.world_id, body: { ...body, md, fields: body.fields ?? {} } });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/w/${e.world_id}/c/${uuid.parse(input.campaignId)}/encounters/${id}`);
+}
+
 export async function findMonsters(input: { q: string; crMin?: number | null; crMax?: number | null; type?: string }): Promise<MonsterHit[]> {
   const q = z.string().trim().max(100).parse(input.q ?? "");
   const crMin = z.number().min(0).max(30).nullish().parse(input.crMin);

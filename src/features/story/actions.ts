@@ -117,6 +117,29 @@ export async function quickAdd(form: FormData) {
   done(worldId);
 }
 
+/** Add a story entry the DM picked from AI suggestions (clues, rumors…); same rules as quickAdd. */
+export async function aiQuickAdd(raw: { worldId: string; campaignId: string | null; type: string; name: string; fields?: Record<string, string> }) {
+  const worldId = uuid.parse(raw.worldId);
+  const campaignId = raw.campaignId ? uuid.parse(raw.campaignId) : null;
+  const type = z.enum(M3_QUICK).parse(raw.type);
+  const name = z.string().trim().min(1).max(200).parse(raw.name.trim().slice(0, 200));
+  const fields = z.record(z.string().regex(/^[a-z_0-9]{1,40}$/), z.string().max(2000)).parse(raw.fields ?? {});
+  for (const k of Object.keys(fields)) if (!fields[k]) delete fields[k];
+  await create({ worldId, campaignId, type, name, fields });
+  done(worldId);
+}
+
+/** Save AI-written puzzle parts the DM kept (hints, fail-forward, solution); only empty ones are filled. */
+export async function fillPuzzle(raw: { id: string; values: Record<string, string> }) {
+  const id = uuid.parse(raw.id);
+  const values = z.record(z.enum(["solution", "hint1", "hint2", "hint3", "fail_forward"]), z.string().trim().max(2000)).parse(raw.values);
+  const cur = await load(id);
+  if (cur.row.type !== "puzzle") throw new Error("Not a puzzle");
+  const keep = Object.fromEntries(Object.entries(values).filter(([k, v]) => v && !String(cur.row.fields[k] ?? "").trim()));
+  if (Object.keys(keep).length) await patch(id, keep);
+  done(cur.worldId);
+}
+
 /** Set one template field from a board control. */
 export async function setField(form: FormData) {
   const id = uuid.parse(form.get("id"));

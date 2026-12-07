@@ -12,6 +12,8 @@ type FieldAiProps = {
   label: string;
   /** The wide button's words before the first ask; default "Suggest with AI". */
   cta?: string;
+  /** Keep the list open after a pick (taking the picked one off), for adding several. */
+  keepOpen?: boolean;
 };
 
 /**
@@ -19,7 +21,7 @@ type FieldAiProps = {
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI" }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keepOpen = false }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -88,7 +90,8 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI" }: Fi
               type="button"
               onClick={() => {
                 onPick(o);
-                setOpen(false);
+                if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
+                else setOpen(false);
               }}
               className="w-full rounded-md border border-border bg-surface px-3 py-2 text-left text-sm whitespace-pre-line text-text hover:border-accent hover:bg-surface-2"
             >

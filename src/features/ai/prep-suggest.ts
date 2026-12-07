@@ -53,7 +53,7 @@ export async function suggestPrep(raw: SuggestInput): Promise<SuggestResult> {
     .filter(Boolean)
     .join("\n\n");
 
-  const res = await runAi({ feature: "prep", campaignId: p.campaignId, system: SYSTEM, brief, prompt, schema: resultSchema, effort: "low", maxTokens: 4000 });
+  const res = await runAi({ feature: "prep", campaignId: p.campaignId, system: SYSTEM, brief, prompt, schema: resultSchema, effort: "medium", maxTokens: 6000 });
   if (!res.ok) return res;
   return { ok: true, options: res.data.options.slice(0, 3).map((o) => ({ text: o.text.trim().slice(0, 2000), why: o.why.trim().slice(0, 200) })) };
 }

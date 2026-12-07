@@ -3,7 +3,9 @@
 import { useState, useTransition } from "react";
 import { buttonQuiet, input } from "@/components/ui/styles";
 import type { StoryRow } from "@/features/sessions/prep";
+import { splitOption } from "@/features/ai/setup-suggest-kinds";
 import { hearRumor } from "./actions";
+import { AiAdd } from "./ai-add";
 import { rollRumor, rumorTable, type RumorOption } from "./living";
 
 /** Location rumor table with a roll button (T-07.05.02); rolling marks the rumor heard. */
@@ -62,6 +64,27 @@ export function RumorRoller({ worldId, campaignId, rows, places, preview }: { wo
         ))}
         {table.length === 0 && <li className="text-muted">No unheard rumors here. A world turn makes new ones.</li>}
       </ul>
+      <AiAdd
+        key={place}
+        worldId={worldId}
+        campaignId={campaignId}
+        type="rumor"
+        label="Rumor"
+        cta={`Suggest rumors${place ? ` for ${places.find((p) => p.id === place)?.name ?? "here"}` : ""} with AI`}
+        hint="One rumor the party could overhear, in the words a local would use (one or two sentences), then | and whether it is true, partly or false. Tie it to an open thread, faction, secret or person in the campaign by name. Mix them: at least one true, one partly true, one false that still points somewhere useful."
+        context={() => ({
+          kind: "Rumor for the rumor table",
+          name: place ? `Rumors heard in ${places.find((p) => p.id === place)?.name ?? "this place"}` : "Rumors heard anywhere",
+          summary: "",
+          known: (table.length ? { "Rumors already on the table": table.map((o) => o.text).join("; ").slice(0, 2000) } : {}) as Record<string, string>,
+        })}
+        parse={(o) => {
+          const [text, truth = ""] = splitOption(o);
+          const t = truth.toLowerCase();
+          return { name: text.replace(/^["“]|["”]$/g, ""), fields: { truth: t.startsWith("false") ? "false" : t.startsWith("part") || t.startsWith("half") ? "partly" : "true", where: place } };
+        }}
+        preview={preview}
+      />
     </div>
   );
 }

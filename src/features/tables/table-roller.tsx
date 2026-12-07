@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
+import { FieldAi } from "@/features/ai/field-ai";
 import { createStub } from "@/features/lore/actions";
 import { BUILT_IN_TABLES } from "./builtins";
 import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
@@ -337,6 +338,32 @@ function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; pl
           placeholder={"One per line. Numbers and bullets are fine.\n3x A gull steals your lunch\nA fisherman named {{table:Names}}\n1d4 smugglers, nervous"}
         />
       </label>
+      {!preview && (
+        <FieldAi
+          label="Table entries"
+          cta={text.trim() ? "Add more entries with AI" : "Fill the table with AI"}
+          input={() => {
+            const place = places.find((p) => p.id === where)?.name;
+            return {
+              worldId,
+              kind: "Random table the DM rolls on at the table",
+              name: name || "(not named yet)",
+              summary: "",
+              known: Object.fromEntries([["Only used in", place ?? "the whole world"], ["Entries already in the table", text.slice(0, 2000)]].filter(([, v]) => v)),
+              ask: [
+                {
+                  key: "entries",
+                  label: "Table entries",
+                  hint: "10 new entries, one per line, no numbers or bullets. Each is one short line the DM can read out and run at once: concrete, varied (people, sights, trouble, opportunities), several tied to names, factions or threads in the campaign. Dice like 1d4 are fine. Never repeat an entry already in the table.",
+                  secret: false,
+                  long: true,
+                },
+              ],
+            };
+          }}
+          onPick={(t) => setText((cur) => [cur.trim(), t.trim()].filter(Boolean).join("\n"))}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={button} disabled={pending || !name.trim() || !count} onClick={create}>
           Create table

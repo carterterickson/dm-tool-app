@@ -72,8 +72,8 @@ Spoken words only. Short sentences. Never say what the players feel or do.`;
       passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
       ask,
     ].filter(Boolean).join("\n\n"),
-    effort: "low" as const,
-    maxTokens: 2500,
+    effort: "medium" as const,
+    maxTokens: 4000,
   };
   const t = (s: string, n = 300) => s.trim().slice(0, n);
   if (p.part === "about") {

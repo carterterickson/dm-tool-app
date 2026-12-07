@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { QuillIcon } from "@/features/create/rollers";
 import { button, buttonQuiet, card, input, label, select, textarea } from "@/components/ui/styles";
 import { saveHomebrew, searchLibrary, type LibraryHit } from "@/features/library/actions";
 import { parseItem } from "@/features/library/parse-item";
@@ -494,7 +495,7 @@ function Helped({ id, text, children, kind, field, draft, onUse, onRandom, ai, p
           )}
           {field && ai?.ready && (
             <button type="button" onClick={ask} disabled={pending} aria-label={`AI ideas for ${text.toLowerCase()}`} className={helpBtn}>
-              <span aria-hidden="true">✨</span> {pending ? "Thinking…" : "AI ideas"}
+              <QuillIcon size={14} /> {pending ? "Thinking…" : "AI ideas"}
             </button>
           )}
         </span>

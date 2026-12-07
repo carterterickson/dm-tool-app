@@ -10,5 +10,5 @@ export function LiveHandoutStudio({ worldId, ...props }: Omit<ComponentProps<typ
     remove: deleteHandout,
     reveal: revealHandout,
   };
-  return <HandoutStudio api={api} {...props} />;
+  return <HandoutStudio api={api} worldId={worldId} {...props} />;
 }

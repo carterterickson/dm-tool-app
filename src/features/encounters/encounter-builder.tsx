@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { EncounterAi } from "./encounter-ai";
 import { button, buttonQuiet, card, input, label, select } from "@/components/ui/styles";
 import { formatCr } from "@/features/compendium/monster";
 import { getPack } from "@/features/systems";
@@ -194,6 +195,16 @@ export function EncounterBuilder({
         </ul>
         {wave.length > 0 && <p className="text-sm text-muted">Waves arrive on round {wave.join(", ")}. The cockpit adds each wave when you say so.</p>}
       </section>
+
+      <EncounterAi
+        worldId={worldId}
+        campaignId={campaignId}
+        encounter={encounter}
+        groups={groups}
+        partyText={party.levels.length ? `${party.levels.length} characters, level ${[...new Set(party.levels)].join("/")}` : "unknown"}
+        onTactics={(t) => change(groups.map((g, j) => (t[j] ? { ...g, tactics: t[j] } : g)))}
+        preview={preview}
+      />
 
       <MonsterSearch
         actions={actions}

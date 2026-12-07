@@ -56,7 +56,7 @@ export async function sceneIdeas(raw: z.input<typeof input>): Promise<SceneIdeas
     .filter(Boolean)
     .join("\n\n");
 
-  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "low", maxTokens: 6000 });
+  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "medium", maxTokens: 6000 });
   if (!res.ok) return res;
   return { ok: true, ideas: res.data.ideas.slice(0, 3).map((i) => sceneDraft(i, index)), cost: res.cost };
 }

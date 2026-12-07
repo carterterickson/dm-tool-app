@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import { QuillIcon } from "@/features/create/rollers";
 import { button, buttonQuiet, input, label, textarea } from "@/components/ui/styles";
 import { typeDef } from "@/features/lore/registry";
 import type { SetupSuggestInput, SetupSuggestResult } from "@/features/ai/setup-suggest";
@@ -463,7 +464,7 @@ function Helpers({ what, onRandom, suggest, onPick }: { what: string; onRandom?:
         )}
         {suggest && (
           <button type="button" className={buttonQuiet} onClick={ask} disabled={busy} aria-busy={busy}>
-            <span aria-hidden className="mr-1.5">✦</span>
+            <QuillIcon size={14} className="mr-1.5" />
             {busy ? "Thinking…" : options.length ? "Three more ideas" : "Suggest with AI"}
           </button>
         )}

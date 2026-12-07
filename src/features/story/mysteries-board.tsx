@@ -6,6 +6,7 @@ import { ClueMap } from "./clue-map";
 import { HintLadder } from "./hint-ladder";
 import { conclusionCheck, foreshadowLedger, hintLadder } from "./living";
 import { STARTER_PUZZLES } from "./puzzles";
+import { ClueAi, PuzzleAi } from "./ai-spots";
 import { AddForm, Badge, Empty, lore, Section, Status, type Ctx } from "./ui";
 
 /** Three-clue checker, foreshadowing ledger and puzzle library (F-03.05, F-03.07, F-03.10). */
@@ -63,6 +64,14 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
                   ))}
               </ul>
               <AddForm ctx={ctx} type="clue" placeholder="A clue that points here" small fields={{ conclusion: c.id }} />
+              {c.warn && (
+                <ClueAi
+                  worldId={ctx.worldId}
+                  campaignId={ctx.campaignId}
+                  conclusion={{ id: c.id, name: c.name, summary: c.summary ?? "" }}
+                  clues={clues.filter((k) => k.fields.conclusion === c.id).map((k) => k.name + (k.fields.where ? ` (${k.fields.where})` : ""))}
+                />
+              )}
               </CardPart>
               </CardBody>
               </Card>
@@ -118,6 +127,7 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
                   {p.fields.setup && <CardPart label="Setup"><p>{p.fields.setup}</p></CardPart>}
                   <CardPart label="Hints">
                     <HintLadder name={p.name} hints={hintLadder(p)} solution={p.fields.solution} failForward={p.fields.fail_forward} />
+                    <PuzzleAi worldId={ctx.worldId} campaignId={ctx.campaignId} puzzle={{ id: p.id, name: p.name, summary: p.summary ?? "", fields: p.fields as Record<string, string> }} />
                   </CardPart>
                 </CardBody>
               </Card>

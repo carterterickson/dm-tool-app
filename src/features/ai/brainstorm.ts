@@ -67,7 +67,7 @@ export async function brainstorm(raw: z.input<typeof input>): Promise<Brainstorm
     p.refine ? `<earlier_options>\n${p.refine.previous.map((o, i) => `#${i + 1} ${o.title}: ${o.summary}`).join("\n")}\n</earlier_options>\n${refineLine(p.refine.style as Style, p.refine)}` : "",
   ].filter(Boolean).join("\n\n");
 
-  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "low", maxTokens: 8000 });
+  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "medium", maxTokens: 8000 });
   if (!res.ok) return res;
   return { ok: true, options: res.data.options.slice(0, p.count), cost: res.cost, campaignId };
 }

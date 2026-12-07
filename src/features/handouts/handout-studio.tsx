@@ -5,6 +5,7 @@ import { button, buttonQuiet, input } from "@/components/ui/styles";
 import { useDisplaySender } from "@/features/display/sender";
 import { HandoutView, STYLES, type HandoutStyle } from "./handout-view";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FieldAi } from "@/features/ai/field-ai";
 
 const small = buttonQuiet.replace("px-4", "px-3");
 
@@ -29,7 +30,10 @@ export function HandoutStudio({
   images,
   clues,
   sessionId,
+  worldId,
 }: {
+  /** With a world, "Write it with AI" appears under the text. */
+  worldId?: string;
   api: HandoutsApi;
   initial: HandoutRow[];
   images: { id: string; name: string; src: string }[];
@@ -123,6 +127,39 @@ export function HandoutStudio({
             Text (blank line = new paragraph)
             <textarea className={`${input} min-h-40 py-2`} value={cur.body} onChange={(e) => setCur({ ...cur, body: e.target.value })} />
           </label>
+          {worldId && (
+            <FieldAi
+              label="Handout text"
+              cta={cur.body.trim() ? "Rewrite it with AI" : "Write it with AI"}
+              input={() => {
+                const style = STYLES.find((x) => x.key === cur.style)?.label ?? cur.style;
+                const clue = clues.find((c) => c.id === cur.clueId)?.name;
+                return {
+                  worldId,
+                  kind: `Player handout: ${style}`,
+                  name: cur.title,
+                  summary: "",
+                  known: Object.fromEntries(
+                    [
+                      ["Style", style],
+                      ["Clue it carries", clue ?? ""],
+                      ["What the DM wrote so far", cur.body.slice(0, 2000)],
+                    ].filter(([, v]) => v),
+                  ),
+                  ask: [
+                    {
+                      key: "body",
+                      label: "Handout text",
+                      hint: `The full text of the ${style.toLowerCase()} the players hold, 60 to 180 words, in the in-world voice of whoever wrote it (their education, mood and agenda show in the words). Blank line between paragraphs. ${clue ? "The clue must be in it, findable but not spelled out. " : ""}Use names from the campaign. No narration, no DM notes, nothing the writer couldn't know. If the DM wrote some already, keep their facts and improve it.`,
+                      secret: false,
+                      long: true,
+                    },
+                  ],
+                };
+              }}
+              onPick={(t) => setCur({ ...cur, body: t })}
+            />
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-muted">
               Picture

@@ -22,6 +22,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
     "@electric-sql/pglite": "0.6.1",
+    "@huggingface/transformers": "4.3.2",
     "@iconify-json/game-icons": "1.2.4",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",

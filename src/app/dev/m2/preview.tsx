@@ -18,8 +18,8 @@ export function DebriefPreview(props: Omit<ComponentProps<typeof DebriefForm>, "
   return <DebriefForm {...props} api={{ save: wait, finish: async () => { await wait(); router.push("/dev/m2/recap"); } }} />;
 }
 /** The After flow with in-tab fakes. "Draft with AI" returns a canned recap and two cards. */
-export function AfterPreview(props: Omit<ComponentProps<typeof AfterFlow>, "api"> & { aiCards: Update[]; aiRecap: string }) {
-  const { aiCards, aiRecap, ...rest } = props;
+export function AfterPreview(props: Omit<ComponentProps<typeof AfterFlow>, "api"> & { aiCards: Update[]; aiRecap: string; realWhisper?: boolean }) {
+  const { aiCards, aiRecap, realWhisper, ...rest } = props;
   return (
     <AfterFlow
       {...rest}
@@ -31,6 +31,8 @@ export function AfterPreview(props: Omit<ComponentProps<typeof AfterFlow>, "api"
         draft: async () => (await wait(), { ok: true as const, recap: aiRecap, added: aiCards, cost: 0.04 }),
         finish: async () => (await wait(), { href: "/dev/m2/remember" }),
       }}
+      // Previews fake the speech model (say how much audio each part had) unless ?engine=whisper.
+      engine={realWhisper ? undefined : async (audio) => (await wait(), `DM: (preview) ${Math.round(audio.length / 16000)} seconds of table talk.`)}
     />
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import type { Update } from "@/features/after/after";
 import { assembleAfter } from "@/features/after/assemble";
 import { buildProposals, improvisedIn, readDebrief } from "@/features/memory/debrief";
@@ -41,16 +42,25 @@ const aiCards: Update[] = [
   { key: "thread:ai-0-who-is-paying-the-goblins", kind: "thread", name: "Who is paying the goblins?", why: "The goblins carried new guild coin." },
 ];
 
-export default function Page() {
+export default function Page(props: PageProps<"/dev/m2/after">) {
+  return (
+    <Frame wide>
+      <Head title="After the session · Session 5: Smoke over the mill" sub="Cool down, write the recap, update the world, share it. About 15 minutes." />
+      <SessionTabs base="/dev/m2" sessionId={S} current="after" />
+      <Suspense>
+        <Body {...props} />
+      </Suspense>
+    </Frame>
+  );
+}
+
+async function Body({ searchParams }: PageProps<"/dev/m2/after">) {
+  const realWhisper = (await searchParams).engine === "whisper";
   const proposals = buildProposals({ events, combatants, index, locationId: id(20) });
   const session = { number: 5, prep, recap: "", location_id: id(20), in_world_date: "4th of Frostfall" };
   const pcs = story.filter((s) => s.type === "pc");
   const props = assembleAfter({ session, events, index, story, proposals, improvised: improvisedIn(index, 5), debrief: readDebrief({}), pcs });
   return (
-    <Frame wide>
-      <Head title="After the session · Session 5: Smoke over the mill" sub="Cool down, write the recap, update the world, share it. About 15 minutes." />
-      <SessionTabs base="/dev/m2" sessionId={S} current="after" />
-      <AfterPreview sessionId={S} worldId={W} title="Session 5" pcs={pcs} index={index} ai={{ ready: true }} sharedAt={null} aiCards={aiCards} aiRecap={aiRecap} {...props} />
-    </Frame>
+      <AfterPreview sessionId={S} worldId={W} title="Session 5" pcs={pcs} index={index} ai={{ ready: true }} sharedAt={null} realWhisper={realWhisper} aiCards={aiCards} aiRecap={aiRecap} {...props} />
   );
 }

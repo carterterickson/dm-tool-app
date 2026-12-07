@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { button, buttonQuiet, input, label as labelCls, select, textarea } from "@/components/ui/styles";
 import { makeResolver } from "@/features/lore/resolver";
 import type { SearchEntry } from "@/features/lore/search";
@@ -22,6 +22,7 @@ import {
   type Verdict,
 } from "./after";
 import type { RecapDraft } from "./actions";
+import { Transcriber, type Engine } from "./transcriber";
 
 export type AfterApi = {
   save: (sessionId: string, after: After) => Promise<unknown>;
@@ -49,8 +50,8 @@ type Props = {
   threads: { id: string; name: string; status: string }[];
   index: SearchEntry[];
   ai: { ready: boolean; why?: string };
-  /** Slot for the laptop recorder (Run records in the background). */
-  recorder?: ReactNode;
+  /** Speech-to-text for the laptop recording; defaults to Whisper in the browser. */
+  engine?: Engine;
   api: AfterApi;
 };
 
@@ -237,7 +238,7 @@ export function AfterFlow(p: Props) {
 
         {after.step === "transcript" && (
           <>
-            {p.recorder}
+            <Transcriber sessionId={p.sessionId} onText={keepTranscript} engine={p.engine} />
             <div className={box}>
               <label className={labelCls} htmlFor="after-transcript">
                 Transcript

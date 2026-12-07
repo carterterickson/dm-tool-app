@@ -1,6 +1,8 @@
 "use client";
 
 import { discardSessionRun, setSessionStatus, startSession } from "@/features/sessions/actions";
+import { RecordControl } from "@/features/after/record-control";
+import { stopRecording } from "@/features/after/recorder";
 import type { Attendance } from "@/features/sessions/prep";
 
 const pop = "absolute top-full right-0 z-30 mt-1 flex w-72 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg";
@@ -52,12 +54,15 @@ export function SessionControl({
       </details>
     );
   return (
+    <>
+    <RecordControl sessionId={sessionId} />
     <details>
       <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-md border border-bad bg-bad px-3 text-sm font-semibold text-bg hover:opacity-90">
         End session
       </summary>
       <div className={pop}>
-        <form action={setSessionStatus} onSubmit={stop} className="flex flex-col gap-2">
+        {/* Ending also stops the laptop recording, so its last part is saved for the After page. */}
+        <form action={setSessionStatus} onSubmit={(e) => (stop?.(e), void stopRecording())} className="flex flex-col gap-2">
           <p>End the session and start the cooldown? The log and notes stay as they are.</p>
           <input type="hidden" name="id" value={sessionId} />
           <input type="hidden" name="status" value="played" />
@@ -70,5 +75,6 @@ export function SessionControl({
         </form>
       </div>
     </details>
+    </>
   );
 }

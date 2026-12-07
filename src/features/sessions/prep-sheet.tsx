@@ -14,6 +14,7 @@ import Link from "next/link";
 import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
 import { npcCardAi } from "@/features/ai/npc-card";
 import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
+import { SpotlightPicker, WorldTurnList, type PlanData } from "./prep-plan";
 import type { NpcOption } from "./npc-cards";
 import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-kinds";
 import {
@@ -63,6 +64,7 @@ export function PrepSheet({
   blockLinks,
   onBlocks = setPrepBlocks,
   onBlockField = saveBlockField,
+  plan,
 }: {
   sessionId: string;
   worldId: string;
@@ -94,6 +96,8 @@ export function PrepSheet({
   blockLinks?: { newHref: string; shelfHref: string };
   onBlocks?: (id: string, blocks: PrepBlocks) => Promise<unknown>;
   onBlockField?: SaveBlockField;
+  /** Prep page: PCs, tracked things and campaign context for The PCs, World turn and Plan tonight. */
+  plan?: PlanData;
 }) {
   const [own, setOwn] = useState(initial);
   const [fields, setFields] = useState<BlockFieldMap>(() => Object.fromEntries((blocks ?? []).map((b) => [b.id, b.fields])));
@@ -172,6 +176,7 @@ export function PrepSheet({
         blockLinks={blockLinks ?? { newHref: `/w/${worldId}/blocks/new`, shelfHref: `/w/${worldId}/blocks` }}
         fields={fields}
         writeField={writeField}
+        plan={plan}
       />
     );
 
@@ -256,6 +261,9 @@ const panel = "rounded-xl border border-border bg-surface";
  * one chunk per part), the open step, and a reference panel beside it that stays in view and shows
  * what this step needs. On phones the reference opens from a button as a sheet.
  */
+/** Steps with their own tools (Carter's picks): no free-note box or generic Suggest there. */
+const PLAN_STEPS = new Set(["characters", "world_turn"]);
+
 function StepsView({
   prep,
   update,
@@ -275,6 +283,7 @@ function StepsView({
   blockLinks,
   fields,
   writeField,
+  plan,
 }: {
   prep: Prep;
   update: (fn: (p: Prep) => void) => void;
@@ -294,6 +303,7 @@ function StepsView({
   blockLinks: { newHref: string; shelfHref: string };
   fields: BlockFieldMap;
   writeField: (blockId: string, key: string, text: string) => void;
+  plan?: PlanData;
 }) {
   const sections = prep.sections;
   const shown = sections.map((s, i) => ({ s, i })).filter(({ s }) => shownSections([s]).length > 0 && !s.hidden);
@@ -435,7 +445,21 @@ function StepsView({
             </details>
           )}
           {BLOCK_STEPS.has(sec.key) && !blocks && <p className="text-sm text-muted">Blocks show here on the session&rsquo;s prep page.</p>}
-          {sec.key === "blocks" && blocks && <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
+          {sec.key === "characters" && plan && (
+            <SpotlightPicker
+              pcs={plan.pcs}
+              value={prep.spotlight ?? []}
+              onChange={(v) => update((p) => void (p.spotlight = v))}
+              tonight={(prep.blocks?.order ?? []).map((id) => blocks?.find((b) => b.id === id)).filter((b): b is PrepBlock => !!b)}
+              ai={plan.ai}
+            />
+          )}
+          {sec.key === "world_turn" && plan && (
+            <WorldTurnList tracked={plan.tracked} value={prep.turn} onChange={(v) => update((p) => void (p.turn = v))} attach={plan.attach} ai={plan.ai} world={plan.world} preview={plan.preview} />
+          )}
+          {sec.key === "blocks" && blocks && (
+            <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} ctx={plan ? { ...plan.ctx, spotlight: (prep.spotlight ?? []).map((x) => x.pc) } : undefined} />
+          )}
           {sec.key === "deepen" && blocks && (
             <DeepenBlocks blocks={blocks} value={prep.blocks} onChange={setBlocks} fields={fields} onField={writeField} worldId={worldId} index={index} />
           )}
@@ -475,10 +499,10 @@ function StepsView({
               }
             />
           )}
-          {!BLOCK_STEPS.has(sec.key) && (
+          {!BLOCK_STEPS.has(sec.key) && !(plan && PLAN_STEPS.has(sec.key)) && (
             <AddItem key={sec.key} worldId={worldId} index={index} label={sec.title} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />
           )}
-          {(suggest || aiWhy) && !BLOCK_STEPS.has(sec.key) && (
+          {(suggest || aiWhy) && !BLOCK_STEPS.has(sec.key) && !(plan && PLAN_STEPS.has(sec.key)) && (
             <SuggestPanel
               key={`suggest-${sec.key}`}
               suggest={suggest}

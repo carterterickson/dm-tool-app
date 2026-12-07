@@ -3,6 +3,7 @@
 import { StartSession } from "@/features/cockpit/end-session";
 import { PrepMenu } from "@/features/sessions/prep-menu";
 import { PrepSheet } from "@/features/sessions/prep-sheet";
+import type { PlanData } from "@/features/sessions/prep-plan";
 import type { Prep } from "@/features/sessions/prep";
 import type { PrepReference, Suggest } from "@/features/sessions/prep-sheet";
 import type { NpcCardAiCall } from "@/features/sessions/npc-card-builder";
@@ -61,7 +62,7 @@ const blocks: PrepBlock[] = [
   block(75, "The harbor bell rings alone", "Mira's patron speaks through the bell.", "story moment", "vision", "breather"),
 ];
 
-export function PrepPreview({ prep, refs, top, reference }: { prep: Prep; refs?: Record<string, React.ReactNode>; top?: React.ReactNode; reference?: Record<string, PrepReference> }) {
+export function PrepPreview({ prep, refs, top, reference, plan }: { prep: Prep; refs?: Record<string, React.ReactNode>; top?: React.ReactNode; reference?: Record<string, PrepReference>; plan?: PlanData }) {
   return (
     <PrepSheet
       sessionId={S}
@@ -80,6 +81,7 @@ export function PrepPreview({ prep, refs, top, reference }: { prep: Prep; refs?:
       blockLinks={{ newHref: "/dev/m1/blocks/new", shelfHref: "/dev/m1/blocks" }}
       onBlocks={async () => ({})}
       onBlockField={async () => ({})}
+      plan={plan}
     />
   );
 }

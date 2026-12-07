@@ -466,18 +466,18 @@ test("printed prep: page edges repeat, Up link hidden, closed boxes print open (
 
 test("prep Suggest: three options for the open step, Add puts one in the step's notes, a new batch by style", async ({ page }) => {
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^World turn/ }).click();
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^Look back/ }).click();
   const box = page.getByRole("region", { name: "Suggestions" });
   // One add box per step: the Look back box must not linger after switching steps.
   await expect(page.getByRole("textbox", { name: /^Add a note to / })).toHaveCount(1);
   await box.getByRole("button", { name: "Suggest 3" }).click();
   await expect(box.getByRole("button", { name: /^Add:/ })).toHaveCount(3);
-  await box.getByRole("button", { name: /^Add: A world turn idea: the harbor bell/ }).click();
+  await box.getByRole("button", { name: /^Add: A look back idea: the harbor bell/ }).click();
   await expect(box.getByRole("button", { name: /^Added:/ })).toHaveCount(1);
-  await expect(page.getByRole("list", { name: "World turn notes" })).toContainText("the harbor bell rings");
+  await expect(page.getByRole("list", { name: "Look back notes" })).toContainText("the harbor bell rings");
   await box.getByLabel("New batch:").selectOption("darker");
   await box.getByRole("button", { name: "Suggest again" }).click();
-  await expect(box.getByText(/^Another world turn idea/).first()).toBeVisible();
+  await expect(box.getByText(/^Another look back idea/).first()).toBeVisible();
 });
 
 test("prep: The PCs shows the party, World turn shows the Faction tracker", async ({ page, isMobile }) => {

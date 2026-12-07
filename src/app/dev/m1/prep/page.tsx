@@ -11,6 +11,7 @@ import { ClueWarnings } from "@/features/story/clue-warnings";
 import { rows as m3 } from "../../m3/sample";
 import { factionLines } from "@/features/story/arcs";
 import { shelfLines } from "@/features/lore/intake";
+import { spotlightPcs, trackedFrom } from "@/features/sessions/plan";
 
 export const metadata: Metadata = { title: pageTitle("Prep preview") };
 
@@ -75,6 +76,23 @@ export default function Page() {
         <PrepPreview
           prep={seedPrep(readPrep(prepText), secrets, pcs, lastNotes)}
           refs={refs}
+          plan={{
+            // Rook waited longest, Tamsin had the spotlight last session.
+            pcs: spotlightPcs(pcs.map((pc, i) => ({ pc, perSession: [[0, 0, 0], [1, 0, 0], [0, 1, 1]][i] ?? [0, 0, 0], needsMoment: pc.id === id(52) }))),
+            tracked: trackedFrom(m3),
+            attach: [
+              ...m3.filter((r) => ["faction", "npc"].includes(r.type)).map((r) => ({ id: r.id, name: r.name, group: r.type === "npc" ? "NPCs" : "Factions" })),
+              ...pcs.map((r) => ({ id: r.id, name: r.name, group: "PCs" })),
+            ],
+            ctx: {
+              threads: threads.filter((t) => !["resolved", "dropped"].includes(t.status)).map((t) => t.name),
+              pcs: pcs.map((p) => ({ id: p.id, name: p.name })),
+              situations: ["Goblin scavengers in the mill ruins", "Tide Guild thugs lean on Brann Kettle"],
+            },
+            ai: null,
+            world: null,
+            preview: true,
+          }}
           reference={{
             blocks: {
               title: "On your idea shelf (3)",

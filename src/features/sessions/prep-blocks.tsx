@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BLOCK_TYPES, type PrepBlock } from "@/features/blocks/catalog";
+import { BLOCK_TYPES, blockJob, type PrepBlock } from "@/features/blocks/catalog";
 import { Card, CardBody, CardFooter, CardHeader } from "@/components/ui/card-parts";
 import { Badge } from "@/features/story/ui";
 import { blockMeta, TypeBadge } from "@/features/blocks/blocks-shelf";
@@ -10,6 +10,8 @@ import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
 import { buttonQuiet, input, select } from "@/components/ui/styles";
 import { DEEPEN_FIELDS, deepenDone, MIN_BLOCKS, type BlockFieldMap, type PrepBlocks } from "./prep";
+import { DEFAULT_HOURS, hm, minutesFor, PLAY_LENGTHS, recommendBlocks, sessionShape, type PlanContext } from "./plan";
+import { IdeaRow } from "./prep-plan";
 
 const EMPTY: PrepBlocks = { order: [], spares: [] };
 const panel = "rounded-lg border border-border";
@@ -94,45 +96,86 @@ function move<T>(a: T[], i: number, j: number) {
   return next;
 }
 
-/** Pass 1, "Pick tonight's blocks": the list in play order (first = strong start) and the shelf to add from. */
-export function TonightPicker({ blocks, value, onChange, newHref, shelfHref }: { blocks: PrepBlock[]; value?: PrepBlocks; onChange: (b: PrepBlocks) => void; newHref: string; shelfHref: string }) {
+/**
+ * Plan tonight (pick B, "session shape first"): how long we play sets the slots by job (strong
+ * start, obstacle, reveal, showdown). The next open slot shows three blocks from the campaign,
+ * each with why; the whole shelf stays below.
+ */
+export function TonightPicker({ blocks, value, onChange, newHref, shelfHref, ctx }: { blocks: PrepBlock[]; value?: PrepBlocks; onChange: (b: PrepBlocks) => void; newHref: string; shelfHref: string; ctx?: PlanContext }) {
   const v = value ?? EMPTY;
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const order = v.order.filter((id) => byId.has(id));
   const set = (next: string[]) => onChange({ ...v, order: next, spares: v.spares.filter((s) => !next.includes(s)) });
+  const hours = v.hours ?? DEFAULT_HOURS;
+  const shape = sessionShape(hours);
+  const planned = order.reduce((m, id) => m + minutesFor(byId.get(id)!.type), 0);
+  const slots = Math.max(shape.jobs.length, order.length);
+  const nextOpen = order.length < shape.jobs.length ? order.length : -1;
+  const jobOf = (i: number) => (i < shape.jobs.length ? blockJob(shape.jobs[i])?.label : "Extra");
+  const ideas = nextOpen >= 0 ? recommendBlocks(blocks, new Set([...order, ...v.spares]), shape.jobs[nextOpen], ctx ?? { threads: [], pcs: [], situations: [] }) : [];
   return (
     <div className="flex flex-col gap-3">
       <section aria-label="Tonight's blocks" className={`${panel} overflow-hidden`}>
-        <div className="flex items-baseline justify-between gap-2 border-b border-border bg-surface-2 px-3 py-2">
-          <h4 className="text-sm font-semibold">Tonight, in play order</h4>
-          <span className={`text-xs ${order.length >= MIN_BLOCKS ? "text-good" : "text-muted"}`}>
-            {order.length} {order.length === 1 ? "block" : "blocks"}
-            {order.length < MIN_BLOCKS ? ` · ${MIN_BLOCKS} to 5 is a good night` : ""}
-          </span>
+        <div className="flex flex-col gap-1 border-b border-border bg-surface-2 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold">Tonight, in play order</h4>
+            <label className="flex items-center gap-2 whitespace-nowrap text-sm">
+              We play
+              <select value={hours} onChange={(e) => onChange({ ...v, hours: Number(e.target.value) })} aria-label="How long we play" className={`${select} w-auto`}>
+                {PLAY_LENGTHS.map((h) => (
+                  <option key={h} value={h}>
+                    {`${Math.floor(h)}${h % 1 ? "½" : ""} hours`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className={`text-xs ${order.length >= MIN_BLOCKS ? "text-good" : "text-muted"}`}>
+            {hm(shape.play)} of play after recap{shape.pause ? " and a break" : ""} · {shape.jobs.length} blocks fit · {order.length} {order.length === 1 ? "block" : "blocks"}, about {hm(planned)}
+          </p>
         </div>
-        {order.length === 0 ? (
-          <p className="px-3 py-3 text-sm text-muted">Add blocks from your shelf below. The first one opens the session.</p>
-        ) : (
-          <ol className="flex flex-col divide-y divide-border">
-            {order.map((id, i) => (
-              <li key={id}>
-                <BlockRow b={byId.get(id)!} label={i === 0 ? "Strong start" : `Block ${i + 1}`}>
-                  <span className="flex shrink-0 gap-0.5 text-muted">
-                    <button type="button" aria-label={`Move ${byId.get(id)!.name} up`} disabled={i === 0} onClick={() => set(move(order, i, i - 1))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2 disabled:opacity-30">
-                      ↑
-                    </button>
-                    <button type="button" aria-label={`Move ${byId.get(id)!.name} down`} disabled={i === order.length - 1} onClick={() => set(move(order, i, i + 1))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2 disabled:opacity-30">
-                      ↓
-                    </button>
-                    <button type="button" aria-label={`Take ${byId.get(id)!.name} off tonight`} onClick={() => set(order.filter((x) => x !== id))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2">
-                      ✕
-                    </button>
-                  </span>
-                </BlockRow>
+        <ol className="flex flex-col divide-y divide-border">
+          {Array.from({ length: slots }, (_, i) => {
+            const id = order[i];
+            const label = i === 0 ? "Strong start" : `Block ${i + 1} · ${jobOf(i)}`;
+            if (id)
+              return (
+                <li key={id}>
+                  <BlockRow b={byId.get(id)!} label={label}>
+                    <span className="hidden text-xs text-muted sm:inline">~{minutesFor(byId.get(id)!.type)} m</span>
+                    <span className="flex shrink-0 gap-0.5 text-muted">
+                      <button type="button" aria-label={`Move ${byId.get(id)!.name} up`} disabled={i === 0} onClick={() => set(move(order, i, i - 1))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2 disabled:opacity-30">
+                        ↑
+                      </button>
+                      <button type="button" aria-label={`Move ${byId.get(id)!.name} down`} disabled={i === order.length - 1} onClick={() => set(move(order, i, i + 1))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2 disabled:opacity-30">
+                        ↓
+                      </button>
+                      <button type="button" aria-label={`Take ${byId.get(id)!.name} off tonight`} onClick={() => set(order.filter((x) => x !== id))} className="grid size-9 place-items-center rounded-md hover:bg-surface-2">
+                        ✕
+                      </button>
+                    </span>
+                  </BlockRow>
+                </li>
+              );
+            return (
+              <li key={`slot-${i}`} aria-label={`Open slot: ${i === 0 ? "Strong start" : jobOf(i)}`}>
+                <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  {i === 0 ? `Strong start · ${jobOf(0)}` : label}
+                  {i === nextOpen && blockJob(shape.jobs[i]) && <span className="ml-1 font-normal normal-case tracking-normal">: {blockJob(shape.jobs[i])!.blurb}</span>}
+                </p>
+                {i === nextOpen && ideas.length > 0 ? (
+                  <div className="flex flex-col pb-1" role="group" aria-label="Recommended for this slot">
+                    {ideas.map(({ block, why }) => (
+                      <IdeaRow key={block.id} b={block} why={why} minutes={minutesFor(block.type)} onAdd={() => set([...order, block.id])} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="px-3 pb-2 text-sm text-muted">{i === nextOpen ? "Add a block from your shelf below, or make a new one." : "Open"}</p>
+                )}
               </li>
-            ))}
-          </ol>
-        )}
+            );
+          })}
+        </ol>
       </section>
       <AddFromShelf blocks={blocks} taken={new Set(order)} onAdd={(id) => set([...order, id])} label="Your shelf" newHref={newHref} shelfHref={shelfHref} />
     </div>

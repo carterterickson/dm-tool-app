@@ -26,6 +26,8 @@ import { shelfLines } from "@/features/lore/intake";
 import { requireUser } from "@/features/worlds/data";
 import { spotlight } from "@/features/story/living";
 import { PrepSheet } from "@/features/sessions/prep-sheet";
+import type { PlanData } from "@/features/sessions/prep-plan";
+import { spotlightPcs, trackedFrom } from "@/features/sessions/plan";
 import { prepBlocks } from "@/features/blocks/data";
 import { ClueWarnings } from "@/features/story/clue-warnings";
 import { CampaignClock } from "@/features/story/campaign-clock";
@@ -198,6 +200,27 @@ async function SessionPrep({ params }: Props) {
     </form>
   );
   const pcList = pcs.map((p) => ({ id: p.id, name: p.name, player: p.fields.player || undefined }));
+  // The PCs, World turn and Plan tonight steps (Carter's picks, Dec 7).
+  const live = threads.filter((t) => !["resolved", "dropped"].includes(t.status));
+  const ofType = (t: string) => living.rows.filter((r) => r.type === t);
+  const plan: PlanData = {
+    pcs: spotlightPcs(spot),
+    tracked: trackedFrom(living.rows),
+    attach: [
+      ...ofType("faction").map((r) => ({ id: r.id, name: r.name, group: "Factions" })),
+      ...ofType("npc").map((r) => ({ id: r.id, name: r.name, group: "NPCs" })),
+      ...pcs.map((r) => ({ id: r.id, name: r.name, group: "PCs" })),
+      ...index.filter((e) => e.type === "location").map((e) => ({ id: e.id, name: e.name, group: "Places" })),
+      ...blocks.map((b) => ({ id: b.id, name: b.name, group: "Blocks" })),
+    ].slice(0, 400),
+    ctx: {
+      threads: [...live.filter((t) => t.status === "hot"), ...live.filter((t) => t.status !== "hot")].map((t) => t.name),
+      pcs: pcs.map((p) => ({ id: p.id, name: p.name })),
+      situations: [...ofType("situation").map((r) => r.name), ...(prep.sections.find((x) => x.key === "scenes")?.items.map((i) => i.text.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1")) ?? [])],
+    },
+    ai: prepAi.ready ? { worldId, campaignId } : null,
+    world: { worldId, campaignId },
+  };
   const when = [session.play_date && new Date(`${session.play_date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), session.status === "live" ? "playing now" : session.status === "played" ? "played" : null]
     .filter(Boolean)
     .join(" · ");
@@ -246,7 +269,7 @@ async function SessionPrep({ params }: Props) {
         </div>
 
         <h2 className="sr-only">Prep sheet</h2>
-        <PrepSheet sessionId={session.id} worldId={worldId} initial={prep} index={index} ai={{ campaignId, ...prepAi }} reference={reference} refs={refs} npcs={npcs} blocks={blocks} />
+        <PrepSheet sessionId={session.id} worldId={worldId} initial={prep} index={index} ai={{ campaignId, ...prepAi }} reference={reference} refs={refs} npcs={npcs} blocks={blocks} plan={plan} />
       </main>
     </>
   );

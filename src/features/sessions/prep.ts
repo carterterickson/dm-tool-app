@@ -1,4 +1,5 @@
 // Prep logic (F-04.02, F-04.03, F-03.03, F-03.04). Pure, so it is unit-tested.
+import { readSpotlight, readTurn, type SpotPick, type TurnPlan } from "./plan";
 
 export type PrepItem = { id: string; text: string; done: boolean };
 export type PrepSection = { key: string; title: string; hint: string; hidden?: boolean; items: PrepItem[] };
@@ -10,6 +11,10 @@ export type Prep = {
   prepSeconds?: number;
   /** Steps marked done with "Done, next" (Carter, Dec 7: no tick-each-item checklist). */
   done?: string[];
+  /** The PCs step: who gets the spotlight tonight, and how. */
+  spotlight?: SpotPick[];
+  /** World turn step: how far each tracked thing moves, and what's new. */
+  turn?: TurnPlan;
   /** Tonight's blocks in play order, spares and Deepen marks (Stage 3; Run and After read it). */
   blocks?: PrepBlocks;
   /** Who is at the table, by PC id (T-04.01.02). PCs not listed haven't been marked yet. */
@@ -104,7 +109,7 @@ export const DEEPEN_FIELDS: { key: string; label: string; hint: string }[] = [
 ];
 
 /** Tonight's blocks: entity ids in play order, spares for the freeze kit, and Deepen items marked done without text. */
-export type PrepBlocks = { order: string[]; spares: string[]; deepen?: Record<string, string[]> };
+export type PrepBlocks = { order: string[]; spares: string[]; deepen?: Record<string, string[]>; /** How long we play tonight, in hours (session shape). */ hours?: number };
 
 const ID = /^[0-9a-f-]{36}$/;
 /** Keep only well-formed block lists: uuid ids, at most 12 tonight and 4 spares, no repeats. */
@@ -122,7 +127,8 @@ export function readPrepBlocks(raw: unknown): PrepBlocks | undefined {
         const done = [...new Set(v.filter((x): x is string => typeof x === "string" && keys.has(x)))];
         if (done.length) deepen[k] = done;
       }
-  return { order, spares, ...(Object.keys(deepen).length ? { deepen } : {}) };
+  const hours = typeof r.hours === "number" && Number.isFinite(r.hours) && r.hours >= 1 && r.hours <= 12 ? Math.round(r.hours * 2) / 2 : undefined;
+  return { order, spares, ...(Object.keys(deepen).length ? { deepen } : {}), ...(hours ? { hours } : {}) };
 }
 
 /** Block fields by block id, open and DM-only together, so Deepen can tell what's written. */
@@ -228,6 +234,8 @@ export function readPrep(raw: unknown): Prep {
     sections,
     ...(blocks ? { blocks } : {}),
     ...(readDone(meta.done).length ? { done: readDone(meta.done) } : {}),
+    ...(readSpotlight(meta.spotlight).length ? { spotlight: readSpotlight(meta.spotlight) } : {}),
+    ...(readTurn(meta.turn) ? { turn: readTurn(meta.turn) } : {}),
     ...(isCount(meta.clock) ? { clock: Math.floor(meta.clock) } : {}),
     ...(isCount(meta.prepSeconds) ? { prepSeconds: Math.floor(meta.prepSeconds) } : {}),
     ...(Object.keys(readAttendance(meta.attendance)).length ? { attendance: readAttendance(meta.attendance) } : {}),

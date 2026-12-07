@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { runAi } from "@/features/ai/client";
-import { campaignSources, dmWorld } from "@/features/ai/data";
+import { briefFor, campaignSources, dmWorld } from "@/features/ai/data";
 import { buildPassages, formatPassages, rank } from "@/features/ai/retrieve";
 import { typeDef } from "@/features/lore/registry";
 import { draftableFields } from "./plan";
@@ -35,20 +35,23 @@ export async function draftRest(input: {
   if (!empty.length && input.hasNotes) return { ok: true, fields: {}, notes: "", cost: 0 };
 
   const sources = await campaignSources(world.id, campaignId);
+  const brief = await briefFor(world, campaignId, sources);
   const known = Object.entries(input.fields).filter(([, v]) => v).map(([k, v]) => `${def.fields.find((f) => f.key === k)?.label ?? k}: ${v}`);
-  const passages = rank(buildPassages(sources, "dm"), `${input.name} ${input.summary} ${known.join(" ")}`, 16_000, 20);
+  const passages = rank(buildPassages(sources, "dm"), `${input.name} ${input.summary} ${known.join(" ")}`, 12_000, 16);
   const res = await runAi({
     feature: "brainstorm",
     campaignId,
-    system:
-      "You help a tabletop DM flesh out a new entry in their homebrew world. Fill the listed fields with short, specific, playable text that fits the world notes. Reuse existing names where they fit and never contradict them. Never copy published settings.",
+    system: `Flesh out a new entry the DM just added to their world. Fill only the empty fields listed, so the entry is ready to use at the table.
+- Everything must agree with what the DM already decided for this entry and with the related notes. Connect it to at least one existing person, place, faction or thread by exact name, and where it fits, to a player character.
+- Follow each field's hint. Short fields get a phrase or one sentence; long fields get two to four short lines.
+- Fields marked [DM only] are secrets the players won't see: put the real truth there.
+- Notes are two to five sentences a DM can skim: what this is, why it matters now, and one thing that could happen with it next session.`,
+    brief,
     prompt: [
-      `World: ${world.name}.`,
-      passages.length ? `Related notes:\n${formatPassages(passages)}` : "No related notes yet.",
-      `New ${def.label}: ${input.name}.${input.summary ? ` ${input.summary}` : ""}`,
-      known.length ? `Already decided:\n${known.join("\n")}` : "",
-      `Fill these fields (key: what it is):\n${empty.map((f) => `${f.key}: ${f.label}${f.hint ? ` (${f.hint})` : ""}${f.dm ? " [DM only]" : ""}`).join("\n")}`,
-      input.hasNotes ? "Leave notes empty." : "Also write short notes for the page.",
+      passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
+      `<new_entry type="${def.label}">\n${input.name}${input.summary ? `: ${input.summary}` : ""}${known.length ? `\nAlready decided:\n${known.join("\n")}` : ""}\n</new_entry>`,
+      `<fields_to_fill>\n${empty.map((f) => `${f.key}: ${f.label}${f.hint ? ` (${f.hint})` : ""}${f.dm ? " [DM only]" : ""}`).join("\n")}\n</fields_to_fill>`,
+      input.hasNotes ? "Leave notes empty." : "Also write notes for the page.",
     ]
       .filter(Boolean)
       .join("\n\n"),

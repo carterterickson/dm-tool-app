@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import { runAi } from "./client";
-import { campaignSources, dmWorld } from "./data";
+import { briefFor, campaignSources, dmWorld } from "./data";
+import { entryText } from "./brief";
 import { buildPassages, formatPassages, rank } from "./retrieve";
 
 const input = z.object({
@@ -43,19 +44,36 @@ export async function npcCardAi(raw: z.input<typeof input>): Promise<NpcCardAi> 
   const world = await dmWorld(p.worldId);
   if (!world || !world.campaigns.some((c) => c.id === p.campaignId)) return { ok: false, error: "Only the world's DM can use AI here." };
   const sources = await campaignSources(world.id, p.campaignId);
-  const passages = rank(buildPassages(sources, "dm"), `${p.name} ${p.want}`, 12_000, 16);
-  const known = [p.want && `Wants: ${p.want}`, p.yes && `Says yes if: ${p.yes}`, p.no && `Says no if: ${p.no}`, p.voice && `Voice: ${p.voice}`].filter(Boolean).join(". ");
+  const brief = await briefFor(world, p.campaignId, sources);
+  const names = new Map(sources.entities.map((e) => [e.id, e.name]));
+  const entry = sources.entities.find((e) => e.id === p.npcId) ?? sources.entities.find((e) => e.type === "npc" && e.name.toLowerCase() === p.name.toLowerCase());
+  const passages = rank(buildPassages(sources, "dm"), `${p.name} ${entry?.summary ?? ""} ${p.want}`, 10_000, 14).filter((x) => x.id !== entry?.id);
+  const known = [p.want && `Wants: ${p.want}`, p.yes && `Says yes if: ${p.yes}`, p.no && `Says no if: ${p.no}`, p.voice && `Voice: ${p.voice}`].filter(Boolean).join("\n");
   const ask =
     p.part === "about"
-      ? "Fill in the NPC card: what they want, what makes them say yes, what makes them say no, and how they sound. Keep anything the DM already wrote and build on it."
-      : "Write their opening line, three replies to things players often do, and the line for their big moment. Spoken, short sentences, in their voice. Never say what the players feel or do.";
+      ? `Fill in the NPC card. Keep anything the DM already wrote on the card and build on it; fill only what's missing or make it sharper.
+- want: what they want right now, in their own spoken words, with a reason that comes from their notes or a faction they belong to.
+- yes: the one thing that gets them to agree, starting with "you".
+- no: the one thing that shuts them down, starting with "you".
+- voice: how they sound and one physical habit an actor could do at the table.`
+      : `Write their lines for the table, in their voice and the campaign's tone.
+- opening: the first thing they say when the party walks up. It should show what they want.
+- replies: exactly three, for the three things this party is most likely to do (judge from the PCs: threaten, charm, bribe, ask about a thread, lie). Format each as: If they <do something>: "<spoken reply>".
+- moment: the line for their big moment this session, the one the players will quote later.
+Spoken words only. Short sentences. Never say what the players feel or do.`;
   const call = {
     feature: "prep" as const,
     campaignId: p.campaignId,
-    system: "You help a tabletop DM prep an NPC for their next session, in their own homebrew world. Ground everything in the world notes and reuse existing names. Never copy published settings.",
-    prompt: [`World: ${world.name}.`, passages.length ? `Related notes:\n${formatPassages(passages)}` : "No related notes yet.", `NPC: ${p.name}. ${known}`, ask].join("\n\n"),
+    system: "Prep one NPC for the DM's next session as a quick-reference card they can play from without reading their notes.",
+    brief,
+    prompt: [
+      entry ? `<npc_entry>\n${entryText(entry, names).slice(0, 4000)}\n</npc_entry>` : `NPC: ${p.name} (no lore entry yet).`,
+      known ? `<card_so_far>\n${known}\n</card_so_far>` : "",
+      passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
+      ask,
+    ].filter(Boolean).join("\n\n"),
     effort: "low" as const,
-    maxTokens: 2000,
+    maxTokens: 2500,
   };
   const t = (s: string, n = 300) => s.trim().slice(0, n);
   if (p.part === "about") {

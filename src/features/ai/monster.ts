@@ -5,12 +5,14 @@ import type { MonsterData } from "@/features/compendium/monster";
 import { CRS } from "@/features/compendium/scaling";
 import { requireUser } from "@/features/worlds/data";
 import { runAi } from "./client";
+import { defaultBrief } from "./data";
 import { buildMonster, draftSchema, validateMonster, type Check, type Draft } from "./monster-draft";
 
-const SYSTEM = `You design original monsters for a tabletop DM's homebrew game (5e-style stat blocks).
-Write only words: the name, look, traits and what each move does. Never write damage dice, attack bonuses, hit points, AC or DC numbers; the app computes them from the challenge rating. Use {dc} if a trait needs the save DC.
-Make the monster memorable at the table: one clear tactic, one signature move, flavor the DM can read aloud.
-Invent it; never copy a published monster's name or text.`;
+const SYSTEM = `Design one original monster for the DM's game as words only: name, look, traits and what each move does. The app computes every number (damage dice, attack bonus, hit points, AC, DC) from the challenge rating, so never write those numbers; use {dc} if a trait needs the save DC.
+- Make it memorable at the table: one clear tactic the DM can play, one signature move with a strong image, and a look the DM can read aloud in two sentences.
+- Fit the DM's world when a brief is given: its tone, the places it could live, the factions that would use or fear it, and its naming style.
+- Match the role: brutes hit hard and soak damage, skirmishers move and harass, artillery hurts from range, controllers change the battlefield.
+- Give it a weakness or tell that clever players can discover and use.`;
 
 const input = z.object({
   prompt: z.string().trim().min(3).max(400),
@@ -31,7 +33,8 @@ export async function draftMonster(raw: z.input<typeof input>): Promise<MonsterD
   const ask = p.previous && p.change
     ? `Here is the current draft as JSON:\n${JSON.stringify(p.previous)}\n\nChange one thing: ${p.change}\nKeep everything else the same unless the change needs it.`
     : `Monster idea: ${p.prompt}\nChallenge rating: ${p.cr}.${p.role === "auto" ? " Pick the role that fits." : ` Role: ${p.role}.`}`;
-  const res = await runAi({ feature: "monster", system: SYSTEM, prompt: ask, schema: draftSchema, effort: "low", maxTokens: 6000 });
+  const brief = await defaultBrief().catch(() => "");
+  const res = await runAi({ feature: "monster", system: SYSTEM, brief, prompt: ask, schema: draftSchema, effort: "low", maxTokens: 6000 });
   if (!res.ok) return res;
   const draft = p.role === "auto" || (p.previous && p.change) ? res.data : { ...res.data, role: p.role };
   const monster = buildMonster(draft, p.cr);

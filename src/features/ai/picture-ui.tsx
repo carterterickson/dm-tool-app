@@ -10,11 +10,11 @@ import { makePicture, recentAiPictures } from "./picture-ai";
 
 const chip = buttonQuiet.replace("px-4", "px-3");
 
-/** Portrait, Full body or Wide scene: three choices, so chips (Carter's rule: chips only for 2-3 options). */
+/** Portrait, Full body or Wide scene: three choices, so chips (Carter's rule: chips only for 2-3 options). Battle maps are made from Maps, not here. */
 export function ShapePicker({ value, onChange }: { value: PictureShape; onChange: (s: PictureShape) => void }) {
   return (
     <div role="group" aria-label="Picture shape" className="flex flex-wrap gap-2">
-      {(Object.keys(PICTURE_SHAPES) as PictureShape[]).map((k) => (
+      {(Object.keys(PICTURE_SHAPES) as PictureShape[]).filter((k) => k !== "map").map((k) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={`${chip} ${value === k ? "!border-accent !bg-accent-soft" : ""}`}>
           {PICTURE_SHAPES[k]}
         </button>

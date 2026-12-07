@@ -20,8 +20,8 @@ describe("costUsd", () => {
     expect(costUsd("claude-opus-5-5", { input_tokens: 1_000_000, output_tokens: 0 })).toBe(4);
     expect(costUsd("claude-opus-5-5", { input_tokens: 20_000, output_tokens: 1_000 })).toBeCloseTo(0.1, 6);
   });
-  it("counts cache writes at 1.25x and reads at 0.1x", () => {
-    expect(costUsd("claude-opus-5-5", { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 })).toBeCloseTo(5.4, 6);
+  it("counts cache writes at 1.25x and reads at the model's read price (Opus 5.5: 0.05x)", () => {
+    expect(costUsd("claude-opus-5-5", { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 1_000_000, cache_read_input_tokens: 1_000_000 })).toBeCloseTo(5.2, 6);
   });
   it("prices unknown models like Opus 5.5 so the meter never under-counts", () => {
     expect(costUsd("mystery", { input_tokens: 1_000_000, output_tokens: 0 })).toBe(4);

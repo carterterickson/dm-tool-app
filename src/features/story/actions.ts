@@ -276,6 +276,17 @@ export async function setArcField(form: FormData) {
   done(cur.worldId);
 }
 
+/** Save an AI-suggested (or typed) obstacle or struggle for a PC from the Character Arcs sheet. */
+export async function setArcText(raw: { id: string; field: "obstacle" | "struggle"; value: string }) {
+  const id = uuid.parse(raw.id);
+  const field = z.enum(["obstacle", "struggle"]).parse(raw.field);
+  const value = z.string().trim().min(1).max(2000).parse(raw.value);
+  const cur = await load(id);
+  if (cur.row.type !== "pc") throw new Error("Only PCs have arcs");
+  await patch(id, { [field]: value });
+  done(cur.worldId);
+}
+
 /** Copy a starter puzzle into the world's library (T-03.10.03). */
 export async function addStarterPuzzle(form: FormData) {
   const worldId = uuid.parse(form.get("worldId"));

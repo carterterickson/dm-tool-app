@@ -60,9 +60,10 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   const ready = await pictureAiReady();
   if (!ready.ready) return { ok: false, error: ready.why };
   const cf = cloudflare()!;
+  const mood = await worldMood(worldId).catch(() => "");
   let body: unknown;
   try {
-    const fields = pictureBody(s.data, kind, cf.model);
+    const fields = pictureBody(s.data, kind, cf.model, mood);
     // FLUX.2 takes multipart form fields (fetch sets the boundary header); FLUX.1 takes JSON.
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
@@ -99,6 +100,16 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
 const worldUuid = z.uuid();
 
 /** The world an AI picture goes to: the one asked for, the one opened last, or the first one you run. Only worlds you DM (Assets is DM-only). */
+/** The campaign's tone from its guide, for the picture's mood: the given world, else the default one. */
+async function worldMood(worldId?: string): Promise<string> {
+  const world = await targetWorld(worldId);
+  if (!world) return "";
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("entities").select("fields").eq("world_id", world.id).eq("type", "campaign_guide").is("archived_at", null).limit(1).maybeSingle();
+  const tone = (data?.fields as Record<string, string> | null)?.tone ?? "";
+  return tone.split(/[.;\n]/)[0] ?? "";
+}
+
 async function targetWorld(worldId?: string): Promise<{ id: string; name: string } | null> {
   const { supabase, user } = await requireUser();
   const [{ data: owned }, { data: codm }] = await Promise.all([

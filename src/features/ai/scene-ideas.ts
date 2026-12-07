@@ -4,7 +4,7 @@ import { z } from "zod";
 import { entityIndex } from "@/features/lore/data";
 import { sceneDraft, type SceneDraft } from "@/features/scenes/scene-ideas";
 import { runAi } from "./client";
-import { campaignSources, dmWorld } from "./data";
+import { briefFor, campaignSources, dmWorld } from "./data";
 import { buildPassages, formatPassages, rank } from "./retrieve";
 
 const ideaSchema = z.object({
@@ -19,11 +19,12 @@ const ideaSchema = z.object({
 });
 const resultSchema = z.object({ ideas: z.array(ideaSchema) });
 
-const SYSTEM = `You help a tabletop DM prep scenes for their own homebrew campaign.
-Give clearly different scene ideas (vary kind, tone and stakes) that a DM can run tonight with little extra work.
-Ground every idea in the campaign notes provided: reuse existing NPCs, places, threads and secrets, and never contradict them.
-Use existing names exactly as written. Invent new names only when needed and make them fit the world.
-Never copy text from published books or settings. Keep every field short and usable at the table.`;
+const SYSTEM = `Suggest three scenes for the DM's next session, each ready to run tonight with little extra work.
+- Each scene is a situation, not a script: someone wants something, there's pressure, and the party chooses how to deal with it.
+- Build each scene where a PC's goal or struggle meets an open thread, a faction move or an NPC who wants something. Use existing names exactly.
+- Pick up from the story so far and where the party is now.
+- Vary the three: different kinds (social, combat, exploration, puzzle, travel), different PCs in the spotlight, different stakes.
+- read_aloud follows the read-aloud rule. dialogue lines are in each NPC's own voice. outcomes cover success, failure and a mixed result, and name the thread, secret or place each one touches.`;
 
 const input = z.object({
   worldId: z.uuid(),
@@ -44,20 +45,18 @@ export async function sceneIdeas(raw: z.input<typeof input>): Promise<SceneIdeas
   if (!campaignId) return { ok: false, error: "Make a campaign first." };
 
   const [sources, index] = await Promise.all([campaignSources(world.id, campaignId), entityIndex(world.id)]);
-  const pcs = sources.entities.filter((e) => e.type === "pc").map((e) => `${e.name}${e.summary ? ` (${e.summary})` : ""}`);
+  const brief = await briefFor(world, campaignId, sources);
   const npcs = sources.entities.filter((e) => e.type === "npc").slice(0, 60).map((e) => e.name);
-  const passages = rank(buildPassages(sources, "dm"), `${p.prompt} scene session threads secrets`, 20_000, 24);
+  const passages = rank(buildPassages(sources, "dm"), `${p.prompt} scene session threads secrets clue`, 12_000, 16);
   const ask = [
-    `World: ${world.name}.`,
-    pcs.length ? `Player characters: ${pcs.join("; ")}.` : "",
-    npcs.length ? `Existing NPCs: ${npcs.join(", ")}.` : "",
-    passages.length ? `Campaign notes:\n${formatPassages(passages)}` : "No notes yet.",
-    `Request: give 3 scene ideas for the next session.${p.prompt ? ` The DM says: "${p.prompt}"` : ""}`,
+    npcs.length ? `Existing NPCs you can cast: ${npcs.join(", ")}.` : "",
+    passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
+    `<request>\nGive 3 scene ideas for the next session.${p.prompt ? `\nThe DM's own words: "${p.prompt}". Honor them first.` : ""}\n</request>`,
   ]
     .filter(Boolean)
     .join("\n\n");
 
-  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, prompt: ask, schema: resultSchema, effort: "low", maxTokens: 6000 });
+  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "low", maxTokens: 6000 });
   if (!res.ok) return res;
   return { ok: true, ideas: res.data.ideas.slice(0, 3).map((i) => sceneDraft(i, index)), cost: res.cost };
 }

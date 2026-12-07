@@ -5,17 +5,14 @@ import { z } from "zod";
 import { readPrep } from "@/features/sessions/prep";
 import { requireUser } from "@/features/worlds/data";
 import { runAi } from "./client";
-import { campaignSources, dmCampaign, type StoredReminder } from "./data";
+import { briefFor, campaignSources, dmCampaign, type StoredReminder } from "./data";
 import { buildPassages, formatPassages, resolveCitations } from "./retrieve";
 import { reminderPool, sourceHref } from "./reminders-pick";
 
-const SYSTEM = `You help a tabletop DM prepare for their next session by spotting things from earlier sessions they might forget.
-Look at the next session's prep and at the campaign notes provided. Pick up to 6 reminders that matter for this session: debts and promises owed, open threads, consequences coming due, secrets not yet revealed that fit the planned scenes, NPCs the party will likely meet again, things a player character cares about.
-Rules:
-- Use only facts in the passages. Never invent names or events.
-- Each reminder is one short sentence the DM can act on, like "The party still owes Varn 50 gold for the repaired shield."
-- Say in "why" how it connects to the next session, in one sentence.
-- Cite the passages each reminder comes from by ref, like E3 or L12.
+const SYSTEM = `Spot things from earlier sessions the DM might forget, that matter for the next session. Look at the next session's prep and the campaign notes (passages) and pick up to 6 reminders: debts and promises owed, open threads, consequences coming due, secrets not yet revealed that fit the planned scenes, NPCs the party will likely meet again, things a player character cares about.
+- Use only facts in the passages; never invent names or events. Cite the passages each reminder comes from by ref, like E3 or L12.
+- Each reminder is one sentence the DM can act on, like "The party still owes Varn 50 gold for the repaired shield."
+- "why" says in one sentence how it connects to this session's prep or to a PC's goal.
 - Skip anything already obvious from the prep itself. Fewer good reminders beat six weak ones.`;
 
 const resultSchema = z.object({
@@ -57,14 +54,15 @@ export async function findReminders(raw: z.input<typeof input>): Promise<Reminde
   const passages = reminderPool(buildPassages(sources, "dm"), { entities: sources.entities, sessions: all.data ?? [], sessionNumber: session.number, focus });
   if (!passages.length) return { ok: false, error: "No earlier notes yet. Reminders come from past sessions, threads and secrets." };
 
+  const brief = await briefFor({ name: campaign.worldName }, campaignId, sources);
   const res = await runAi({
     feature: "reminders",
     campaignId,
     system: SYSTEM,
+    brief,
     prompt: [
       `Campaign: ${campaign.name}. Next session: ${session.number}${session.title ? ` "${session.title}"` : ""}.`,
       location ? `The party is at ${location.name}.` : "",
-      pcs.length ? `Player characters: ${pcs.join(", ")}.` : "",
       prepText ? `Prep so far:\n${prepText}` : "No prep written yet.",
       `<passages>\n${formatPassages(passages)}\n</passages>`,
     ].filter(Boolean).join("\n\n"),

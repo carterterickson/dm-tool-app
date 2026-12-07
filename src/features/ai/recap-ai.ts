@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { runAi } from "./client";
-import { campaignSources, dmCampaign } from "./data";
+import { briefFor, campaignSources, dmCampaign } from "./data";
 import {
   checkNames,
   cleanTranscript,
@@ -19,13 +19,11 @@ import {
   type GlossaryEntry,
 } from "./transcript";
 
-const SYSTEM = `You turn a tabletop session transcript into notes for the DM. The transcript comes from a phone's speech-to-text, so it has typos, crosstalk, rules talk and jokes; ignore everything that isn't the story.
-Rules:
-- Use only what happens in the transcript. Never invent events, names or outcomes.
-- Cite every item with the transcript refs where it happens, like T12.
-- Spell names the way the glossary does when the transcript clearly means a glossary entry (speech-to-text often garbles names). Put a name in new_entries only when it is clearly a new person, place, item or group, not a garbled glossary name.
-- Players' out-of-character talk is not in-world fact. Player character names are in the glossary.
-- Keep every sentence short and plain. The recap is for players who missed the session.`;
+const SYSTEM = `Turn a tabletop session transcript into notes for the DM: a recap, the key events, and proposed lore updates. The transcript comes from a phone's speech-to-text, so it has typos, crosstalk, rules talk and jokes; ignore everything that isn't the story.
+- Use only what happens in the transcript. Never invent events, names or outcomes. Cite every item with the transcript refs where it happens, like T12.
+- Speech-to-text garbles names. When the transcript clearly means a glossary entry, spell it the glossary's way. Put a name in new_entries only when it is clearly a new person, place, item or group.
+- People at the table say their own names and their characters' names. Use the players list to turn "Sam rolled..." into what Brannoc did. Out-of-character talk is not in-world fact.
+- The recap is for players who missed the session: past tense, the characters' names, short plain sentences, in the campaign's tone, ending with where things stand and what's unresolved.`;
 
 const input = z.object({ campaignId: z.uuid(), sessionId: z.uuid(), transcript: z.string().min(1).max(MAX_TRANSCRIPT * 2) });
 
@@ -60,16 +58,22 @@ export async function draftFromTranscript(raw: z.input<typeof input>): Promise<T
     .slice(0, 800)
     .map((e) => ({ id: e.id, name: e.name, type: e.type, aliases: e.aliases }));
   const ps = pieces(text);
+  const brief = await briefFor({ name: campaign.worldName }, campaignId, sources, "lite");
+  const players = sources.entities
+    .filter((e) => e.type === "pc" && (e.fields.player ?? "").trim())
+    .map((e) => `${e.fields.player.trim()} plays ${e.name}`);
 
   const res = await runAi({
     feature: "recap",
     campaignId,
     system: SYSTEM,
+    brief,
     prompt: [
-      `Campaign: ${campaign.name}. Session ${session.number}${session.title ? `: ${session.title}` : ""}.`,
+      `Session ${session.number}${session.title ? `: ${session.title}` : ""}.`,
+      players.length ? `Players: ${players.join("; ")}.` : "",
       `Glossary (name · type · also called):\n${glossary.map((g) => `${g.name} · ${g.type}${g.aliases.length ? ` · ${g.aliases.join(", ")}` : ""}`).join("\n")}`,
       `<transcript>\n${formatPieces(ps)}\n</transcript>`,
-    ].join("\n\n"),
+    ].filter(Boolean).join("\n\n"),
     schema: extractSchema,
     effort: "medium",
     maxTokens: 16000,

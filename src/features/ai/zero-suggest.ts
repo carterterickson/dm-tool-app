@@ -2,14 +2,14 @@
 
 import { z } from "zod";
 import { runAi } from "./client";
-import { dmWorld } from "./data";
+import { briefFor, campaignSources, dmWorld } from "./data";
 import { ZERO_KINDS, zeroNeeds, zeroPrompt } from "./zero-suggest-kinds";
 
-const SYSTEM = `You help a tabletop DM and their players build a new homebrew campaign world together at session zero (D&D 5e 2024).
-Give clearly different options the table can pick from, short enough to read aloud at the table.
-Build on what the players already said and made: reuse their names, keep their genre, never contradict them.
-Prefer things that create choices and tension the players can act on. Plain, concrete words, no purple prose.
-Never copy text, names or settings from published books, films or games, even when a player names one as a favorite: take what they love about it, not its content.`;
+const SYSTEM = `Help the DM and their players build a new campaign world together at session zero, one step at a time (Collaborative Campaign Design style: genre statement, setting features, factions, NPCs, places, then conflicts).
+- The players are at the table and will hear these read aloud. Keep each option short enough to read in one breath.
+- Build on what the table already said and made (below): reuse their names, keep their genre, never contradict them, and don't repeat anything already listed.
+- Prefer options that create tension the players can act on: factions that want the same thing, places that matter to two groups, features that cause trouble.
+- When players named favorite stories, borrow what they love about them (mood, themes, kinds of conflict), never their names or plots.`;
 
 const input = z.object({
   worldId: z.uuid(),
@@ -42,8 +42,10 @@ export async function suggestZero(raw: ZeroSuggestInput): Promise<ZeroSuggestRes
   if (needs) return { ok: false, error: needs };
   const world = await dmWorld(p.worldId);
   if (!world || !world.campaigns.some((c) => c.id === p.campaignId)) return { ok: false, error: "Only the world's DM can get suggestions." };
-  const prompt = `World: ${world.name}.\n\n${zeroPrompt(p)}`;
-  const res = await runAi({ feature: "zero", campaignId: p.campaignId, system: SYSTEM, prompt, schema: resultSchema, effort: "low", maxTokens: 3000 });
+  const sources = await campaignSources(world.id, p.campaignId);
+  const brief = await briefFor(world, p.campaignId, sources, "lite");
+  const prompt = zeroPrompt(p);
+  const res = await runAi({ feature: "zero", campaignId: p.campaignId, system: SYSTEM, brief, prompt, schema: resultSchema, effort: "low", maxTokens: 3000 });
   if (!res.ok) return res;
   return { ok: true, options: res.data.options.slice(0, 3).map((o) => ({ title: o.title.trim().slice(0, 200), text: o.text.trim().slice(0, 1200) })) };
 }

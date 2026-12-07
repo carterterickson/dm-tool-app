@@ -8,6 +8,7 @@ import { hasFieldTable, hasLineRoll, randomField, randomLine, type CultureSample
 import { FieldRoll, NameRoller } from "@/features/create/rollers";
 import { button, buttonQuiet, input } from "@/components/ui/styles";
 import { fieldApplies } from "@/features/blocks/catalog";
+import { useFieldAi } from "@/features/ai/field-ai";
 import { saveEntity } from "./actions";
 import { MentionTextarea } from "./mention-textarea";
 import { TYPES, typeDef, type FieldDef } from "./registry";
@@ -206,8 +207,49 @@ export function EntityForm({
   );
 }
 
+/** What the DM wrote on the form so far, for the AI: name, summary, campaign and every filled field by its label. */
+function formContext(form: HTMLFormElement | null | undefined, type: string, skip: string) {
+  const data = form ? new FormData(form) : new FormData();
+  const def = typeDef(type);
+  const known: Record<string, string> = {};
+  for (const fd of def.fields) {
+    if (fd.key === skip || fd.kind === "link" || fd.kind === "image") continue;
+    const v = data
+      .getAll(`f_${fd.key}`)
+      .map((x) => String(x).replace(/@\[([^\]\n]{1,200})\]\([0-9a-f-]{36}\)/g, "$1"))
+      .filter((x) => x.trim())
+      .join(", ");
+    if (v.trim()) known[fd.label] = v.slice(0, 2000);
+  }
+  return {
+    kind: def.label,
+    name: String(data.get("name") ?? "").slice(0, 200),
+    summary: String(data.get("summary") ?? "").slice(0, 600),
+    campaignId: String(data.get("campaignId") ?? "") || null,
+    known,
+  };
+}
+
+/** Text fields the DM has to invent get the AI quill; numbers, dice, links and pictures don't. */
+const AI_KINDS = new Set(["text", "long"]);
+
 function TemplateField({ f, type, value, index, worldId }: { f: FieldDef; type: string; value: string; index: SearchEntry[]; worldId: string }) {
   const name = `f_${f.key}`;
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(value);
+  const ai = useFieldAi({
+    label: f.label,
+    input: () => ({ worldId, ...formContext(box.current?.closest("form"), type, f.key), ask: [{ key: f.key, label: f.label, hint: f.hint ?? "", secret: Boolean(f.dm), long: f.kind === "long" }] }),
+    onPick: (text) => {
+      if (f.kind === "long") return setLong(text);
+      const el = box.current?.closest("form")?.elements.namedItem(name);
+      if (el instanceof HTMLInputElement) {
+        el.value = text.replace(/\s*\n+\s*/g, " ");
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    },
+  });
+  const withAi = AI_KINDS.has(f.kind);
   // DM-only fields keep the same edges as the rest (no inset box): the tag plus tinted inputs mark them. A mention textarea is see-through over its
   // highlight layer, so tint that layer ([data-mirror]), never the textarea itself.
   const cls = f.dm ? "[&_:is(input:not([type=checkbox]),select,textarea)]:border-dm-only-line [&_:is(input:not([type=checkbox]),select,[data-mirror])]:bg-dm-only-soft" : "";
@@ -216,13 +258,15 @@ function TemplateField({ f, type, value, index, worldId }: { f: FieldDef; type: 
       {f.label}
       {f.dm && <span className="text-xs font-semibold text-dm-only">DM only</span>}
       {f.kind === "text" && hasFieldTable(type, f.key) && <FieldRoll field={name} label={f.label} roll={() => randomField(type, f.key, Math.random)} />}
+      {withAi && ai.icon}
     </span>
   );
   if (f.kind === "long")
     return (
-      <div className={`flex flex-col gap-1 text-sm font-medium sm:col-span-2 ${cls}`}>
+      <div ref={box} className={`flex flex-col gap-1 text-sm font-medium sm:col-span-2 ${cls}`}>
         {title}
-        <MentionTextarea name={name} defaultValue={value} index={index} worldId={worldId} label={f.label} rows={2} placeholder={f.hint} />
+        <MentionTextarea name={name} value={long} onChange={setLong} index={index} worldId={worldId} label={f.label} rows={2} placeholder={f.hint} />
+        {ai.list}
       </div>
     );
   if (f.kind === "select" && f.groups)
@@ -293,7 +337,8 @@ function TemplateField({ f, type, value, index, worldId }: { f: FieldDef; type: 
   }
   // htmlFor: the dice button inside the label must not become the labelled control.
   return (
-    <label className={`${label} ${cls}`} htmlFor={`ef-${f.key}`}>
+    <div ref={box} className="flex flex-col gap-1">
+      <label className={`${label} ${cls}`} htmlFor={`ef-${f.key}`}>
       {title}
       <input
         id={`ef-${f.key}`}
@@ -306,6 +351,8 @@ function TemplateField({ f, type, value, index, worldId }: { f: FieldDef; type: 
         spellCheck={f.kind === "dice" ? false : undefined}
         className={`${input} ${f.kind === "dice" ? "font-mono" : ""}`}
       />
-    </label>
+      </label>
+      {withAi && ai.list}
+    </div>
   );
 }

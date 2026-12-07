@@ -5,6 +5,7 @@ import type * as z from "zod/v4";
 import { requireUser } from "@/features/worlds/data";
 import { apiKey } from "./local-key";
 import { aiStatus, budgetState, costUsd, monthlyLimit, monthStart, type AiFeature, type AiStatus } from "./config";
+import { systemBlocks } from "./client-blocks";
 
 // The one way the app calls a model (F-11.01). Server only: the key never reaches the
 // browser. Every call checks the switch, the feature toggle and the monthly limit,
@@ -78,7 +79,10 @@ export type AiResult<T> = { ok: true; data: T; cost: number } | { ok: false; err
 type Call<S extends z.ZodType> = {
   feature: AiFeature;
   campaignId?: string | null;
+  /** What this button does: the job, after the shared craft guide and the campaign brief. */
   system: string;
+  /** The campaign brief (brief.ts). Sent as a cached system block, so a prep sitting pays for it once. */
+  brief?: string;
   prompt: string;
   schema: S;
   effort?: "low" | "medium" | "high";
@@ -116,8 +120,10 @@ export async function runAi<S extends z.ZodType>(call: Call<S>): Promise<AiResul
       // If a safety check declines, the API retries on a fallback model in the same call.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      cache_control: { type: "ephemeral" },
-      system: call.system,
+      // Cache breakpoint after the brief (or after the craft guide when there is no brief):
+      // the craft guide is the same for every call, and the brief is the same for every call
+      // on one campaign until its notes change. The job and the request come after it.
+      system: systemBlocks(call.system, call.brief),
       messages: [
         {
           role: "user",
@@ -136,6 +142,10 @@ export async function runAi<S extends z.ZodType>(call: Call<S>): Promise<AiResul
   }
 
   const cost = costUsd(message.model, message.usage);
+  if (process.env.AI_LOG_TOKENS) {
+    const u = message.usage;
+    console.info(`[ai] ${call.feature} in=${u.input_tokens} cache_write=${u.cache_creation_input_tokens ?? 0} cache_read=${u.cache_read_input_tokens ?? 0} out=${u.output_tokens} $${cost.toFixed(4)}`);
+  }
   // Best effort: the meter is blank until the AI database update is pasted.
   await supabase.from("ai_usage").insert({
     feature: call.feature,

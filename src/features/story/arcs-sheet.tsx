@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { StoryRow } from "@/features/sessions/prep";
 import { setArcField } from "./actions";
 import { ARC_STAGES, ARC_TYPES, arcView, GLOSSARY, plainMentions } from "./arcs";
+import { ArcAi } from "./arc-ai";
 import { AutoSelect } from "./auto-select";
 import { QuestionRoller } from "./question-roller";
 import { Badge, Empty, lore, type Ctx } from "./ui";
@@ -90,6 +91,12 @@ export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]
                   <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit`} className="min-h-9 text-xs font-medium text-accent underline-offset-2 hover:underline">
                     Edit arc
                   </Link>
+                  <ArcAi
+                    worldId={ctx.worldId}
+                    campaignId={ctx.campaignId}
+                    pc={{ id: a.pc.id, name: a.pc.name, summary: a.pc.summary ?? "", fields: a.pc.fields as Record<string, string> }}
+                    missing={a.missing === "struggle" ? "struggle" : "obstacle"}
+                  />
                 </div>
               )}
             </div>

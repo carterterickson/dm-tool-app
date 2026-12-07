@@ -1,9 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState, useTransition } from "react";
 import { button, buttonQuiet, input, textarea } from "@/components/ui/styles";
 import { createGuided } from "@/features/create/actions";
+import { useFieldAi } from "@/features/ai/field-ai";
+import { suggestFields, type FieldSuggestInput } from "@/features/ai/field-suggest";
+import { QuillIcon } from "@/features/create/rollers";
 import { PREVIEW_KEY } from "./blocks-shelf";
 import { BLOCK_JOBS, BLOCK_TYPE_KEY, blockType, blockVariant, fieldApplies, questionKey, SHARED_FIELDS, sortedTypes, type BlockCard } from "./catalog";
 
@@ -67,6 +70,45 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
     setStep(1);
   };
   const set = (k: string, val: string) => setFields((f) => ({ ...f, [k]: val }));
+  const [filling, startFill] = useTransition();
+  const [fillNote, setFillNote] = useState("");
+
+  /** What the DM has written on this block so far, for the AI (every answer by its question). */
+  const aiBase = (skip?: string): Omit<FieldSuggestInput, "ask" | "count" | "previous"> => {
+    const jb = BLOCK_JOBS.find((j) => j.key === job);
+    const known: Record<string, string> = {};
+    if (t) known["Block type"] = `${t.label}: ${t.blurb}`;
+    if (vr) known["Variant"] = `${vr.label}: ${vr.blurb}`;
+    if (jb) known["Its job in the session"] = `${jb.label}: ${jb.blurb}`;
+    for (const x of vr?.questions ?? []) {
+      const k = questionKey(type, variant, x.key);
+      if (k !== skip && fields[k]?.trim()) known[x.label] = fields[k].slice(0, 2000);
+    }
+    for (const f of SHARED_FIELDS) if (f.key !== skip && f.kind !== "link" && fields[f.key]?.trim()) known[f.label] = fields[f.key].slice(0, 2000);
+    return { worldId, kind: t && vr ? `Block (a reusable scene piece): ${t.label}, ${vr.label}` : "Block", name, summary, known };
+  };
+
+  /** Fill every empty question in one go (one answer each). */
+  const fillEmpty = () => {
+    if (!t || !vr) return;
+    const empty = vr.questions.filter((x) => !fields[questionKey(type, variant, x.key)]?.trim());
+    if (!empty.length) return setFillNote("Every question already has an answer.");
+    setFillNote("");
+    startFill(async () => {
+      const r = await suggestFields({
+        ...aiBase(),
+        ask: empty.map((x) => ({ key: questionKey(type, variant, x.key), label: x.label, hint: x.hint ?? "", long: true })),
+        count: 1,
+      }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
+      if (!r.ok) return setFillNote(r.error);
+      setFields((f) => {
+        const next = { ...f };
+        for (const [k, opts] of Object.entries(r.options)) if (!next[k]?.trim() && opts[0]) next[k] = opts[0];
+        return next;
+      });
+      setFillNote(`AI filled ${Object.keys(r.options).length} of ${empty.length}. Change anything; nothing is kept until you save.`);
+    });
+  };
 
   async function save() {
     if (!t || !vr || !job) return;
@@ -247,13 +289,34 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
               <legend className="px-1 text-sm font-semibold">
                 {t.label}: {vr.label.toLowerCase()}
               </legend>
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={fillEmpty}
+                  disabled={filling}
+                  aria-busy={filling}
+                  className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60"
+                >
+                  <QuillIcon size={14} className={filling ? "animate-pulse" : ""} />
+                  {filling ? "Thinking… (about 15 seconds)" : "Suggest answers for the empty questions"}
+                </button>
+                {fillNote && (
+                  <p role="status" className="text-xs text-muted">
+                    {fillNote}
+                  </p>
+                )}
+              </div>
               {vr.questions.map((x) => {
                 const k = questionKey(t.key, vr.key, x.key);
                 return (
-                  <label key={k} className="flex flex-col gap-1 text-sm font-medium">
-                    {x.label}
-                    <textarea rows={2} value={fields[k] ?? ""} onChange={(e) => set(k, e.target.value)} placeholder={x.hint} className={textarea} />
-                  </label>
+                  <Question
+                    key={k}
+                    label={x.label}
+                    hint={x.hint ?? ""}
+                    value={fields[k] ?? ""}
+                    onChange={(val) => set(k, val)}
+                    ai={() => ({ ...aiBase(k), ask: [{ key: k, label: x.label, hint: x.hint ?? "", long: true }] })}
+                  />
                 );
               })}
             </fieldset>
@@ -304,5 +367,21 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
         )}
       </div>
     </section>
+  );
+}
+
+/** One variant question, with its own AI quill (three options for just this answer). */
+function Question({ label, hint, value, onChange, ai }: { label: string; hint: string; value: string; onChange: (v: string) => void; ai: () => Omit<FieldSuggestInput, "count" | "previous"> }) {
+  const help = useFieldAi({ label, input: ai, onPick: onChange });
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1 text-sm font-medium">
+      <span className="flex items-center justify-between gap-2">
+        <label htmlFor={id}>{label}</label>
+        {help.icon}
+      </span>
+      <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder={hint} className={textarea} />
+      {help.list}
+    </div>
   );
 }

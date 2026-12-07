@@ -15,7 +15,7 @@ const answerSchema = z.object({
     .describe("Every ref used in the answer."),
 });
 
-const SYSTEM = `You answer a tabletop DM's questions about their own campaign, using only the passages provided.
+const SYSTEM = `Answer the DM's question about their own campaign, using only the passages provided. This is a lookup, not a brainstorm: accuracy beats creativity, and "your notes don't say" is a good answer.
 Rules:
 - Use only facts in the passages. Never invent names, events or lore, and never use outside knowledge of published settings.
 - Cite every claim with the passage ref in square brackets, like [E3] or [S2] or [L7].

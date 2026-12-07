@@ -2,6 +2,7 @@ import "server-only";
 import { readBody } from "@/features/lore/data";
 import { requireUser } from "@/features/worlds/data";
 import { visibleReminders } from "./reminders-pick";
+import { campaignBrief, type BriefLevel } from "./brief";
 import type { SourceEntity, SourceEvent, SourceSession } from "./retrieve";
 
 /** The campaign, if the signed-in user is its DM (owns the world). AI is DM-only. */
@@ -103,4 +104,48 @@ export async function sessionReminders(campaignId: string, sessionId: string, ea
     .order("created_at", { ascending: true })
     .limit(100);
   return visibleReminders((data ?? []) as StoredReminder[], sessionId, new Set(earlierSessionIds));
+}
+
+/**
+ * The campaign brief for one campaign (brief.ts), from the sources a feature already loaded.
+ * Reads only the campaign row on top of them.
+ */
+export async function briefFor(
+  world: { name: string },
+  campaignId: string,
+  sources: { entities: SourceEntity[]; sessions: SourceSession[] },
+  level: BriefLevel = "full",
+): Promise<string> {
+  const { supabase } = await requireUser();
+  const { data } = await supabase.from("campaigns").select("name, summary, current_place_id").eq("id", campaignId).maybeSingle();
+  return campaignBrief(
+    {
+      world,
+      campaign: { name: data?.name ?? "", summary: data?.summary ?? "", currentPlaceId: data?.current_place_id ?? null },
+      entities: sources.entities,
+      sessions: sources.sessions,
+    },
+    level,
+  );
+}
+
+/**
+ * A lite brief for pages that live outside a world (the Library's homebrew and monster tools):
+ * the DM's default world and its first live campaign, so names, tone and game system still fit.
+ * Empty when the DM has no world yet.
+ */
+export async function defaultBrief(): Promise<string> {
+  const { supabase, user } = await requireUser();
+  const { data: profile } = await supabase.from("profiles").select("default_world_id").eq("id", user.id).maybeSingle();
+  let worldId = profile?.default_world_id ?? null;
+  if (!worldId) {
+    const { data: w } = await supabase.from("worlds").select("id").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    worldId = w?.id ?? null;
+  }
+  if (!worldId) return "";
+  const world = await dmWorld(worldId);
+  const campaignId = world?.campaigns[0]?.id;
+  if (!world || !campaignId) return "";
+  const sources = await campaignSources(world.id, campaignId);
+  return briefFor(world, campaignId, sources, "lite");
 }

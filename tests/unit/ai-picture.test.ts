@@ -36,7 +36,9 @@ describe("AI pictures", () => {
     expect(pictureCostUsd("portrait", "flux-1-schnell")).toBeCloseTo(0.000634, 6);
   });
   it("frames the picture by shape", () => {
-    expect(Object.keys(PICTURE_SHAPES)).toEqual(["portrait", "body", "scene"]);
+    expect(Object.keys(PICTURE_SHAPES)).toEqual(["portrait", "body", "scene", "map"]);
+    expect(picturePrompt("a flooded crypt", "map")).toMatch(/top-down orthographic/);
+    expect(picturePrompt("a dwarf", "portrait", "Grim and quiet. Lots of fog")).toContain("mood: Grim and quiet");
     expect(picturePrompt("a dwarf", "portrait")).toMatch(/close-up portrait/);
     expect(picturePrompt("a dwarf", "body")).toMatch(/full-body figure/);
     expect(picturePrompt("the harbor at dusk", "scene")).toMatch(/wide establishing shot/);

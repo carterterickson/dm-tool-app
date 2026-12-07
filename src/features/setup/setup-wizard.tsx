@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { button, buttonQuiet, input, label, textarea } from "@/components/ui/styles";
 import { typeDef } from "@/features/lore/registry";
 import type { SetupSuggestInput, SetupSuggestResult } from "@/features/ai/setup-suggest";
+import { splitOption, type SetupKind } from "@/features/ai/setup-suggest-kinds";
 import type { SetupResult } from "./actions";
 import { randomName, randomPitch } from "./random";
 import { AGENDA, createsFor, emptyDraft, LATER, lines, PITCH_EXAMPLES, progress, readDraft, STEPS, type SetupDraft, type StepKey } from "./wizard";
@@ -67,6 +68,8 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
   const result = saved[step.key];
   const done = result && result !== "skipped" ? result : null;
   const locked = !!done;
+  /** AI options for one step, built on everything the wizard holds so far. */
+  const ai = (kind: SetupKind) => api.suggest && (() => api.suggest!({ worldId, campaignId, kind, draft: brief(draft) }));
   const prog = progress(Object.keys(saved) as StepKey[]);
   const patch = (p: Partial<SetupDraft>) => setDraft((d) => ({ ...d, ...p }));
   const next = () => setAt((i) => Math.min(i + 1, STEPS.length - 1));
@@ -164,6 +167,7 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
           )}
 
           {step.key === "truths" && (
+            <>
             <label className={label}>
               Truths, one per line
               <textarea
@@ -179,6 +183,8 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                 {lines(draft.truths).length > 7 && " Only the first 7 are saved."}
               </span>
             </label>
+            <Helpers what="truth" suggest={ai("truth")} onPick={(o) => patch({ truths: [...lines(draft.truths), o.trim()].join("\n") })} />
+            </>
           )}
 
           {step.key === "town" && (
@@ -218,10 +224,19 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                   </div>
                 ))}
               </fieldset>
+              <Helpers
+                what="starting place"
+                suggest={ai("town")}
+                onPick={(o) => {
+                  const [name, rest = ""] = splitOption(o);
+                  patch({ town: { ...draft.town, name, aspects: rest.split(/;\s*/).map((x) => x.trim()).filter(Boolean).join("\n") } });
+                }}
+              />
             </>
           )}
 
           {step.key === "sites" && (
+            <>
             <fieldset className="flex flex-col gap-4 sm:gap-2">
               <legend className="sr-only">Adventure sites</legend>
               {draft.sites.map((s, i) => (
@@ -243,6 +258,17 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                 </div>
               ))}
             </fieldset>
+            <Helpers
+              what="site"
+              suggest={ai("site")}
+              onPick={(o) => {
+                const [name, note = ""] = splitOption(o);
+                const empty = draft.sites.findIndex((x) => !x.name.trim() && !x.note.trim());
+                const slot = empty >= 0 ? empty : draft.sites.length - 1;
+                patch({ sites: draft.sites.map((x, j) => (j === slot ? { name, note } : x)) });
+              }}
+            />
+            </>
           )}
 
           {step.key === "fronts" && (
@@ -270,6 +296,18 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                   Add a threat
                 </button>
               )}
+              <Helpers
+                what="threat"
+                suggest={ai("threat")}
+                onPick={(o) => {
+                  const [name, goal = "", doom = ""] = splitOption(o);
+                  const front = { name, goal: goal && !/^goal:/i.test(goal) ? `Goal: ${goal}` : goal, doom: doom.charAt(0).toUpperCase() + doom.slice(1) };
+                  const empty = draft.fronts.findIndex((x) => !x.name.trim() && !x.goal.trim() && !x.doom.trim());
+                  if (empty >= 0) patch({ fronts: draft.fronts.map((x, j) => (j === empty ? front : x)) });
+                  else if (draft.fronts.length < 3) patch({ fronts: [...draft.fronts, front] });
+                  else patch({ fronts: draft.fronts.map((x, j) => (j === draft.fronts.length - 1 ? front : x)) });
+                }}
+              />
               <p className="text-xs text-muted">Each becomes a front on the Story board. &ldquo;If nobody acts&rdquo; stays DM-only.</p>
             </div>
           )}
@@ -391,11 +429,18 @@ function SavedNote({ step, result, worldId, campaignId }: { step: StepKey; resul
 
 /** What the AI sees of the draft so far. */
 function brief(d: SetupDraft): SetupSuggestInput["draft"] {
-  return { pitch: d.pitch, truths: d.truths.slice(0, 8000), town: d.town.name, threats: d.fronts.map((f) => f.name).slice(0, 3) };
+  return {
+    pitch: d.pitch,
+    truths: d.truths.slice(0, 8000),
+    town: d.town.name,
+    townAspects: d.town.aspects.slice(0, 2000),
+    sites: d.sites.map((s) => [s.name.trim(), s.note.trim()].filter(Boolean).join(" — ").slice(0, 300)).filter(Boolean).slice(0, 6),
+    threats: d.fronts.map((f) => f.name).slice(0, 3),
+  };
 }
 
 /** Random and AI helpers for a text field (note on #232): roll one, or pick one of three. */
-function Helpers({ what, onRandom, suggest, onPick }: { what: "pitch" | "name"; onRandom: () => void; suggest?: () => Promise<SetupSuggestResult>; onPick: (o: string) => void }) {
+function Helpers({ what, onRandom, suggest, onPick }: { what: string; onRandom?: () => void; suggest?: () => Promise<SetupSuggestResult>; onPick: (o: string) => void }) {
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -411,9 +456,11 @@ function Helpers({ what, onRandom, suggest, onPick }: { what: "pitch" | "name"; 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={buttonQuiet} onClick={onRandom}>
-          <span aria-hidden className="mr-1.5">🎲</span>Random {what}
-        </button>
+        {onRandom && (
+          <button type="button" className={buttonQuiet} onClick={onRandom}>
+            <span aria-hidden className="mr-1.5">🎲</span>Random {what}
+          </button>
+        )}
         {suggest && (
           <button type="button" className={buttonQuiet} onClick={ask} disabled={busy} aria-busy={busy}>
             <span aria-hidden className="mr-1.5">✦</span>

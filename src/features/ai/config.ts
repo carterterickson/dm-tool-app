@@ -17,12 +17,12 @@ export type AiFeature = keyof typeof AI_FEATURES;
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
-/** Dollars per million tokens. Cache writes cost 1.25x input, cache reads 0.1x. */
-const PRICES: Record<string, { input: number; output: number }> = {
-  "claude-opus-5-5": { input: 4, output: 20 },
-  "claude-sonnet-5-5": { input: 2, output: 10 },
-  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
-  "claude-opus-4-8": { input: 5, output: 25 },
+/** Dollars per million tokens. Cache writes (5-minute) cost 1.25x input; cache reads have their own price. */
+const PRICES: Record<string, { input: number; output: number; read: number }> = {
+  "claude-opus-5-5": { input: 4, output: 20, read: 0.2 },
+  "claude-sonnet-5-5": { input: 2, output: 10, read: 0.1 },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5, read: 0.01 },
+  "claude-opus-4-8": { input: 5, output: 25, read: 0.5 },
 };
 
 export type TokenUse = {
@@ -37,7 +37,7 @@ export function costUsd(model: string, use: TokenUse): number {
   const p = PRICES[model] ?? PRICES[DEFAULT_MODEL];
   const write = use.cache_creation_input_tokens ?? 0;
   const read = use.cache_read_input_tokens ?? 0;
-  const dollars = (use.input_tokens * p.input + write * p.input * 1.25 + read * p.input * 0.1 + use.output_tokens * p.output) / 1_000_000;
+  const dollars = (use.input_tokens * p.input + write * p.input * 1.25 + read * p.read + use.output_tokens * p.output) / 1_000_000;
   return Math.round(dollars * 1_000_000) / 1_000_000;
 }
 
@@ -83,20 +83,26 @@ export const PICTURES_PER_DAY = 25;
 const USD_PER_NEURON = 0.011 / 1000;
 
 /** How the picture is framed: a head-and-shoulders portrait, a full-body figure, or a wide scene for banners. */
-export const PICTURE_SHAPES = { portrait: "Portrait", body: "Full body", scene: "Wide scene" } as const;
+export const PICTURE_SHAPES = { portrait: "Portrait", body: "Full body", scene: "Wide scene", map: "Battle map" } as const;
 export type PictureShape = keyof typeof PICTURE_SHAPES;
 
 const FRAMING: Record<PictureShape, string> = {
   portrait: "close-up portrait (head and shoulders for a person or creature, the whole object for an item), plain dark teal background",
   body: "full-body figure standing, whole body visible from head to feet, simple atmospheric background",
   scene: "wide establishing shot of the whole scene, environment art, panoramic composition with the main subject in the middle band, no close-up faces",
+  map: "top-down orthographic battle map seen from directly above, no perspective, flat even lighting, no grid, no text, no labels",
 };
 
-/** The words sent to the picture model: the DM's subject in a painted fantasy style, framed as asked. */
-export function picturePrompt(subject: string, shape: PictureShape = "portrait"): string {
+/**
+ * The words sent to the picture model: the DM's subject in a painted style, framed as asked.
+ * `mood` is the campaign's tone (from its guide), so a horror campaign doesn't get bright heroic art.
+ */
+export function picturePrompt(subject: string, shape: PictureShape = "portrait", mood = ""): string {
   const s = subject.replace(/\s+/g, " ").trim().slice(0, 300);
+  const m = mood.replace(/\s+/g, " ").trim().slice(0, 100);
+  if (shape === "map") return `Battle map of ${s}, tabletop roleplaying game, ${FRAMING.map}, detailed painted textures${m ? `, mood: ${m}` : ""}, no border`;
   const kind = shape === "scene" ? "tabletop roleplaying game environment art" : "tabletop roleplaying game character art";
-  return `Painted fantasy illustration of ${s}, ${kind}, detailed digital painting, dramatic lighting, ${FRAMING[shape]}, no text, no border`;
+  return `Painted fantasy illustration of ${s}, ${kind}, detailed digital painting, ${m ? `mood: ${m}, ` : ""}dramatic lighting, ${FRAMING[shape]}, no text, no border`;
 }
 
 /**
@@ -123,6 +129,7 @@ export const PICTURE_SIZES: Record<PictureShape, { width: number; height: number
   portrait: { width: 1024, height: 1024 },
   body: { width: 1024, height: 1024 },
   scene: { width: 1920, height: 640 },
+  map: { width: 1024, height: 1024 },
 };
 
 /** The pixel size a model paints for a shape: FLUX.1 schnell only paints 1024 squares. */
@@ -134,8 +141,8 @@ export function pictureSize(shape: PictureShape, model: PictureModel = DEFAULT_P
  * The request fields. FLUX.1 schnell takes JSON with only prompt and steps (a "seed" got a 400 on Dec 6);
  * FLUX.2 klein takes multipart form fields, steps fixed at 4.
  */
-export function pictureBody(subject: string, shape: PictureShape = "portrait", model: PictureModel = DEFAULT_PICTURE_MODEL): Record<string, string | number> {
-  const prompt = picturePrompt(subject, shape);
+export function pictureBody(subject: string, shape: PictureShape = "portrait", model: PictureModel = DEFAULT_PICTURE_MODEL, mood = ""): Record<string, string | number> {
+  const prompt = picturePrompt(subject, shape, mood);
   if (!PICTURE_MODELS[model].sized) return { prompt, steps: 4 };
   const { width, height } = pictureSize(shape, model);
   return { prompt, width, height };

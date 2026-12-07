@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { runAi } from "@/features/ai/client";
-import { campaignSources, dmWorld } from "@/features/ai/data";
+import { briefFor, campaignSources, dmWorld } from "@/features/ai/data";
 import { buildPassages, formatPassages, rank } from "@/features/ai/retrieve";
 import { readBody } from "@/features/lore/data";
 import { saveLinks } from "@/features/lore/links";
@@ -137,18 +137,20 @@ export async function suggestLines(raw: z.input<typeof suggestInput>): Promise<{
   if (!campaignId) return { ok: false, error: "Make a campaign first." };
   const def = typeDef(p.type);
   const sources = await campaignSources(world.id, campaignId);
-  const passages = rank(buildPassages(sources, "dm"), `${p.name} ${p.picks}`, 12_000, 16);
+  const brief = await briefFor(world, campaignId, sources);
+  const passages = rank(buildPassages(sources, "dm"), `${p.name} ${p.picks}`, 8000, 12);
   const res = await runAi({
     feature: "brainstorm",
     campaignId,
-    system:
-      "You help a tabletop DM add to their homebrew world. Write short, specific, playable lines that fit the world notes given. Reuse existing names where they fit. Never copy published settings.",
+    system: `Suggest the one-line summary for a new entry the DM is adding. The summary is what the DM sees on every list and card, so it must say what makes this one worth remembering at the table.
+- One sentence under 160 characters. Concrete, specific to this world, ties to an existing name or thread where it fits.
+- Three clearly different takes: different angle or role in the story.`,
+    brief,
     prompt: [
-      `World: ${world.name}.`,
-      passages.length ? `Related notes:\n${formatPassages(passages)}` : "No related notes yet.",
-      `New ${def.label}: ${p.name || "(no name yet)"}.${p.picks ? ` Picked so far: ${p.picks}.` : ""}`,
-      `Give 3 clearly different options for its one-line summary. The line should answer: ${def.summaryHint || "what this is"}.`,
-    ].join("\n\n"),
+      passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
+      `<new_entry type="${def.label}">\nName: ${p.name || "(no name yet)"}${p.picks ? `\nPicked so far: ${p.picks}` : ""}\n</new_entry>`,
+      `The summary should answer: ${def.summaryHint || "what this is"}.`,
+    ].filter(Boolean).join("\n\n"),
     schema: linesSchema,
     effort: "low",
     maxTokens: 2000,

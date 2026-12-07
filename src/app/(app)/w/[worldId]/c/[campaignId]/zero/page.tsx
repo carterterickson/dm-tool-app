@@ -34,7 +34,7 @@ async function Zero({ params }: Props) {
           {campaign.name}
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Session zero</h1>
-        <p className="text-sm text-muted">Set expectations, agree on safety tools, and build the world together before the first real session.</p>
+        <p className="text-sm text-muted">One meeting in two parts: first the pitch, tone and safety, then the world, goals and party links you build together. Split it over two evenings if you like.</p>
       </div>
       <ZeroHub
         worldId={worldId}

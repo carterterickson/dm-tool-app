@@ -9,6 +9,7 @@ export const AI_FEATURES = {
   recap: "Recap from a transcript",
   prep: "Prep step suggestions",
   zero: "Session zero help",
+  inbox: "Inbox: read photos of notes",
   picture: "Pictures (made by Cloudflare, not Claude)",
 } as const;
 export type AiFeature = keyof typeof AI_FEATURES;

@@ -30,24 +30,6 @@ export async function createCampaign(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-/**
- * Add campaign: make it now and go straight into the setup steps. It starts as
- * "Untitled campaign"; the DM names it near the end, once its pitch is clear (note on #232).
- */
-export async function createCampaignGuided(form: FormData) {
-  const worldId = id.safeParse(form.get("worldId"));
-  if (!worldId.success) return;
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("campaigns")
-    .insert({ world_id: worldId.data, name: "Untitled campaign" })
-    .select("id")
-    .single();
-  if (error) throw new Error(error.message);
-  revalidatePath("/", "layout");
-  redirect(`/w/${worldId.data}/c/${data.id}/setup`);
-}
-
 export async function setWorldArchived(form: FormData) {
   const worldId = id.safeParse(form.get("worldId"));
   if (!worldId.success) return;

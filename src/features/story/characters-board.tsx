@@ -86,8 +86,8 @@ export function CharactersBoard({
                   }
                 />
                 <CardBody>
-                <dl className="grid grid-cols-[6rem_1fr] gap-x-2 gap-y-1 text-sm empty:hidden">
-                  {[["Goals", pc.fields.goals], ["Flaw", pc.fields.fears], ["Ties", pc.fields.ties]].map(([k, v]) =>
+                <dl className="grid grid-cols-[7.5rem_1fr] gap-x-2 gap-y-1 text-sm empty:hidden">
+                  {[["Short-term goal", pc.fields.goal_short], ["Mid-term goal", pc.fields.goal_mid], ["Long-term goal", pc.fields.goals], ["Flaw", pc.fields.fears], ["Ties", pc.fields.ties]].map(([k, v]) =>
                     v ? (
                       <div key={k} className="contents">
                         <dt className="text-muted">{k}</dt>

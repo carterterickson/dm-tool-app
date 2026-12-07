@@ -44,10 +44,11 @@ const AREAS: Area[] = [
     label: "Home",
     group: "campaign",
     href: ({ w, c }) => c ?? w,
-    world: [/^$/],
-    inCampaign: [/^$/],
+    // Start a campaign (Stage 9) and its session zero live here, not under Prep.
+    world: [/^$/, /^\/start(\/|$)/],
+    inCampaign: [/^$/, /^\/(start|zero|setup)(\/|$)/],
     subs: ({ w, c }) => [
-      ...(c ? [{ label: "Campaign home", href: c }] : []),
+      ...(c ? [{ label: "Campaign home", href: c }, { label: "Campaign start", href: `${c}/start` }] : []),
       { label: "World overview", href: w },
     ],
   },
@@ -58,13 +59,11 @@ const AREAS: Area[] = [
     campaign: true,
     href: ({ c, t }) => (t?.prep ? `${c}/s/${t.prep}` : `${c}/prep`),
     // A session's own pages follow the session instead (see SessionArea).
-    inCampaign: [/^\/(prep|setup|zero|encounters|scenes)(\/|$)/, /^\/s\/[^/]+\/?$/],
+    inCampaign: [/^\/(prep|encounters|scenes)(\/|$)/, /^\/s\/[^/]+\/?$/],
     subs: ({ c, t }) => [
       { label: "Next session", href: t?.prep ? `${c}/s/${t.prep}` : `${c}/prep` },
       { label: "Scenes", href: `${c}/scenes` },
       { label: "Encounters", href: `${c}/encounters` },
-      { label: "Session zero", href: `${c}/zero` },
-      { label: "Setup steps", href: `${c}/setup` },
     ],
   },
   {

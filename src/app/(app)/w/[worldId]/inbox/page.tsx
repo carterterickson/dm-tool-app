@@ -6,9 +6,10 @@ import { Inbox } from "@/features/lore/inbox";
 import { makeResolver } from "@/features/lore/resolver";
 import { getWorld, requireUser } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
+import { featureReady } from "@/features/ai/client";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
-export const metadata: Metadata = { title: pageTitle("Ideas inbox") };
+export const metadata: Metadata = { title: pageTitle("Inbox") };
 
 type Props = PageProps<"/w/[worldId]/inbox">;
 
@@ -27,7 +28,7 @@ async function InboxLoader({ params }: Props) {
   const { supabase } = await requireUser();
   const campaigns = world.campaigns.filter((c) => !c.archived_at);
   const campaignName = new Map(campaigns.map((c) => [c.id, c.name]));
-  const [{ data }, index, { data: upcoming }] = await Promise.all([
+  const [{ data }, index, { data: upcoming }, aiPhoto] = await Promise.all([
     supabase.from("entities").select("id, name, body, fields, created_at").eq("world_id", worldId).eq("type", "inbox").is("archived_at", null).order("created_at", { ascending: false }),
     entityIndex(worldId),
     supabase
@@ -37,21 +38,29 @@ async function InboxLoader({ params }: Props) {
       .in("status", ["planned", "prepped"])
       .order("number")
       .limit(20),
+    featureReady("inbox"),
   ]);
   const targets = index.filter((e) => e.type !== "inbox").map((e) => ({ id: e.id, name: e.name, type: e.type }));
   const sessions = (upcoming ?? []).map((x) => ({
     id: x.id,
     label: `${campaignName.get(x.campaign_id) ?? "Campaign"} · Session ${x.number}${x.title ? `: ${x.title}` : ""}`,
   }));
+  // Photos of notes: one signed thumbnail per photo, for an hour.
+  const photoIds = [...new Set((data ?? []).map((r) => String((r.fields as Record<string, unknown> | null)?.photo ?? "")).filter(Boolean))];
+  const { data: photoRows } = photoIds.length ? await supabase.from("assets").select("id, path, thumb_path").in("id", photoIds) : { data: [] };
+  const paths = (photoRows ?? []).map((a) => a.thumb_path || a.path);
+  const { data: signed } = paths.length ? await supabase.storage.from("assets").createSignedUrls(paths, 3600) : { data: [] };
+  const urlByPath = new Map((signed ?? []).flatMap((x) => (x.signedUrl && x.path ? [[x.path, x.signedUrl] as const] : [])));
+  const photoUrl = new Map((photoRows ?? []).map((a) => [a.id, urlByPath.get(a.thumb_path || a.path) ?? null]));
   const ideas = (data ?? []).map((r) => {
     const guesses = String((r.fields as Record<string, unknown> | null)?.guesses ?? "");
     const fields = Object.fromEntries(Object.entries((r.fields ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"));
-    return { id: r.id, name: r.name, created_at: r.created_at, md: readBody(r.body).md ?? "", guesses: guesses ? guesses.split(",") : undefined, fields };
+    return { id: r.id, name: r.name, created_at: r.created_at, md: readBody(r.body).md ?? "", guesses: guesses ? guesses.split(",") : undefined, fields, photoUrl: fields.photo ? (photoUrl.get(fields.photo) ?? null) : undefined };
   });
   return (
     <>
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
-        <Inbox worldId={worldId} ideas={ideas} resolve={makeResolver(worldId, index)} targets={targets} sessions={sessions} />
+        <Inbox worldId={worldId} ideas={ideas} resolve={makeResolver(worldId, index)} targets={targets} sessions={sessions} aiPhoto={aiPhoto} />
       </main>
     </>
   );

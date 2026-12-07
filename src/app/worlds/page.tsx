@@ -71,7 +71,7 @@ async function Worlds({ searchParams }: Pick<PageProps<"/worlds">, "searchParams
             title="Start here"
             hint={
               <span className="flex flex-col gap-2">
-                <span>Name your first world above. One world holds many campaigns. Add a campaign and it walks you from a pitch to session zero in a few short steps. Already have notes? Import them from the world&apos;s Lore page.</span>
+                <span>Name your first world above. One world holds many campaigns. Start a campaign and it walks you from a pitch to session zero, alone or with your players. Already have notes? Import them from the world&apos;s Lore page.</span>
                 <Link href="/guide" className="text-accent underline">How to run a session with this tool</Link>
               </span>
             }

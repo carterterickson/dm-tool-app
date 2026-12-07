@@ -20,14 +20,16 @@ type Actions = {
 type Ctx = { worldId: string; campaignId: string; actions: Actions; preview: boolean };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't save");
+// One meeting in two parts (Stage 9, Q28): session −1 first, then session 0.
 const SECTIONS = [
-  ["build", "Build the world"],
   ["guide", "Campaign guide"],
   ["safety", "Safety tools"],
+  ["build", "Build the world"],
   ["questions", "World questions"],
   ["bonds", "Party bonds"],
-  ["backstories", "Backstories"],
+  ["backstories", "Goals and backstories"],
 ] as const;
+const PART_AT: Record<number, string> = { 0: "Part 1 · Before characters", 2: "Part 2 · Build together" };
 
 /**
  * Session zero (F-02.02), one step at a time (layout pick, Dec 6 2026): a step list with check marks,
@@ -110,7 +112,12 @@ export function ZeroHub({
           Step {step + 1} of {SECTIONS.length} · {count} done
         </p>
         <nav aria-label="Session zero sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
-          {SECTIONS.map(([k, l], i) => (
+          {SECTIONS.map(([k, l], i) => [
+            PART_AT[i] && (
+              <p key={`part-${i}`} className="eyebrow hidden px-2.5 pt-2 pb-0.5 first:pt-0 lg:block">
+                {PART_AT[i]}
+              </p>
+            ),
             <button
               key={k}
               type="button"
@@ -126,8 +133,8 @@ export function ZeroHub({
                 {done[k] ? "✓" : i + 1}
               </span>
               {l}
-            </button>
-          ))}
+            </button>,
+          ])}
         </nav>
         <div className="mx-2 mb-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
           <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${(count / SECTIONS.length) * 100}%` }} />
@@ -135,7 +142,7 @@ export function ZeroHub({
       </div>
       <div id="zero-step" className="flex min-w-0 scroll-mt-20 flex-col gap-6">
         {panel(
-          0,
+          2,
           <BuildWorld
             worldId={worldId}
             campaignId={campaignId}
@@ -155,7 +162,7 @@ export function ZeroHub({
           pitch={guide?.summary || pitch}
           fields={guide?.fields ?? {}}
           playerGuideHref={playerGuideHref}
-          show={step === 1 ? "guide" : step === 2 ? "safety" : null}
+          show={step === 0 ? "guide" : step === 1 ? "safety" : null}
           onSaved={(p, f) => {
             setGuidePitch(p);
             setGuideFields(f);

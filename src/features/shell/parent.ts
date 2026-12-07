@@ -33,7 +33,10 @@ const RULES: Rule[] = [
   [rx(`${C}/story/[^/]+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/story`, label: "Story" })],
   [rx(`${C}/world/[^/]+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/world`, label: "World turn" })],
   [rx(`${C}/encounters/[^/]+`), page],
-  [rx(`${C}/(setup|zero|encounters|scenes)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/prep`, label: "Prep" })],
+  [rx(`${C}/(encounters|scenes)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/prep`, label: "Prep" })],
+  // Start a campaign (Stage 9): session zero and the setup steps hang off it.
+  [rx(`${C}/start`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}`, label: "Home" })],
+  [rx(`${C}/(setup|zero)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/start`, label: "Campaign start" })],
   [rx(`${C}/(chronicle|digest|quiz|ask)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "After" })],
   [rx(`${C}/approvals`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/players`, label: "Players" })],
   [rx(`${C}/players/.+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/players`, label: "Players" })],
@@ -45,6 +48,7 @@ const RULES: Rule[] = [
   // World pages
   [rx(W), root],
   [rx(`${W}/(lore|inbox|maps|assets|settings)`), root],
+  [rx(`${W}/start`), (m) => ({ href: `/w/${m[1]}`, label: "World" })],
   [rx(`${W}/lore/(merge/.+|duplicates|[^/]+/edit|[^/]+/history)`), page],
   [rx(`${W}/lore/(new|graph)`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Wiki" })],
   [rx(`${W}/new`), (m) => ({ href: `/w/${m[1]}/lore`, label: "Wiki" })], // redirects to lore/new

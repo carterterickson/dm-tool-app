@@ -1,12 +1,14 @@
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { Markdown, type Resolver } from "@/lib/markdown";
-import { captureIdea, convertIdea, developIdea, discardIdea, fileIdea, mergeIdea } from "./actions";
+import { convertIdea, developIdea, discardIdea, fileIdea, mergeIdea } from "./actions";
 import { HomePicker } from "./home-picker";
-import { DEVELOP, SOURCES, sourceLabel } from "./intake";
+import { DEVELOP, sourceLabel } from "./intake";
+import { CaptureBox } from "@/features/inbox/capture-box";
+import { IdeaGuess, PhotoIdea } from "@/features/inbox/idea-extras";
 import { LORE_TYPES, typeDef } from "./registry";
 import { EmptyState } from "@/components/ui/empty-state";
 
-export type Idea = { id: string; name: string; md: string; created_at: string; guesses?: string[]; fields?: Record<string, string> };
+export type Idea = { id: string; name: string; md: string; created_at: string; guesses?: string[]; fields?: Record<string, string>; photoUrl?: string | null };
 
 export type MergeTarget = { id: string; name: string; type: string };
 export type AttachSession = { id: string; label: string };
@@ -20,12 +22,18 @@ export function Inbox({
   resolve,
   targets = [],
   sessions = [],
+  aiPhoto = { ready: false },
+  preview = false,
 }: {
   worldId: string;
   ideas: Idea[];
   resolve: Resolver;
   targets?: MergeTarget[];
   sessions?: AttachSession[];
+  /** Whether "Read it with AI" can run on photo ideas, and why not. */
+  aiPhoto?: { ready: boolean; why?: string };
+  /** Dev preview: forms change nothing. */
+  preview?: boolean;
 }) {
   const pcs = targets.filter((t) => t.type === "pc").map((t) => ({ id: t.id, label: t.name }));
   const factions = targets.filter((t) => t.type === "faction").map((t) => ({ id: t.id, label: t.name }));
@@ -33,56 +41,11 @@ export function Inbox({
   for (const t of targets) byType.set(t.type, [...(byType.get(t.type) ?? []), t]);
   return (
     <div className="flex flex-col gap-6">
-      <form action={captureIdea} className="flex flex-col gap-2">
-        <input type="hidden" name="worldId" value={worldId} />
-        <h1 className="text-2xl font-semibold tracking-tight">Ideas inbox</h1>
-        <label htmlFor="capture" className="sr-only">
-          Idea
-        </label>
-        <textarea
-          id="capture"
-          name="text"
-          required
-          rows={5}
-          maxLength={4000}
-          placeholder="An NPC, a twist, a line of dialogue… First line becomes the title."
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-base leading-relaxed placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        <div className="flex flex-wrap gap-2">
-          <label className="sr-only" htmlFor="capture-source">
-            Where it came from
-          </label>
-          <select id="capture-source" name="source" defaultValue="mine" className="min-h-11 sm:min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
-            {SOURCES.map((x) => (
-              <option key={x.key} value={x.key}>
-                {x.label}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="capture-from">
-            Which player
-          </label>
-          <input id="capture-from" name="from" maxLength={80} placeholder="Which player? (optional)" className="min-h-11 sm:min-h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-base sm:text-sm placeholder:text-muted" />
-        </div>
-        <div className="flex gap-2">
-          <label className="sr-only" htmlFor="capture-type">
-            Save as
-          </label>
-          <select id="capture-type" name="type" className="min-h-11 sm:min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
-            <option value="inbox">Sort later</option>
-            {LORE_TYPES.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          <button className={`${button} flex-1`}>Save idea</button>
-        </div>
-      </form>
+      <CaptureBox worldId={worldId} preview={preview} />
 
       <section className="flex flex-col gap-2" aria-labelledby="inbox-h">
         <h2 id="inbox-h" className="eyebrow">
-          Inbox ({ideas.length})
+          Waiting to sort ({ideas.length})
         </h2>
         {ideas.length === 0 && <EmptyState compact icon="inbox" title="Inbox is empty" hint="Ideas you capture land here until you sort them." />}
         <ul className="flex flex-col gap-2">
@@ -95,7 +58,12 @@ export function Inbox({
                 </p>
               )}
               {i.guesses && <p className="font-medium">{i.name}</p>}
-              <Markdown text={i.md || i.name} resolve={resolve} />
+              {i.fields?.photo ? (
+                <PhotoIdea worldId={worldId} idea={i} ai={aiPhoto} preview={preview}>
+                  <Markdown text={i.md} resolve={resolve} />
+                </PhotoIdea>
+              ) : <Markdown text={i.md || i.name} resolve={resolve} />}
+              {!i.guesses && (i.md || !i.fields?.photo) && <IdeaGuess worldId={worldId} idea={i} />}
               {i.guesses && (
                 <div className="flex flex-col gap-1">
                   <p className="text-xs text-muted">Imported page. What is it?</p>

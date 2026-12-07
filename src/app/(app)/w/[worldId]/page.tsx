@@ -105,7 +105,7 @@ async function World({ params }: Pick<PageProps<"/w/[worldId]">, "params">) {
               compact
               icon="calendar"
               title="No campaigns yet"
-              hint={<>Press Add campaign; it walks you through a few short setup steps, and you name it near the end. <Link href={`/w/${world.id}/import`} className="text-accent underline">Import notes</Link> first if you have them.</>}
+              hint={<>Press Start a campaign: name it, say when you play, then start alone or with your players. <Link href={`/w/${world.id}/import`} className="text-accent underline">Import notes</Link> first if you have them.</>}
             />
           )}
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">

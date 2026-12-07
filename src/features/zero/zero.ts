@@ -124,7 +124,9 @@ export const listLines = (text: string | undefined) => [...new Set((text ?? "").
 
 /** Backstory intake fields (T-02.02.06), in the order the DM asks them. */
 export const INTAKE = [
-  { key: "goals", label: "Goals", hint: "What they want most" },
+  { key: "goal_short", label: "Short-term goal", hint: "Something they could get in a session or two" },
+  { key: "goal_mid", label: "Mid-term goal", hint: "A step toward what they want most" },
+  { key: "goals", label: "Long-term goal", hint: "What they want most" },
   { key: "fears", label: "Fears and flaws", hint: "What could break them" },
   { key: "ties", label: "Ties", hint: "People and places they care about" },
   { key: "hooks", label: "Backstory hooks", hint: "One per line. Things you can bring back later", dm: true },

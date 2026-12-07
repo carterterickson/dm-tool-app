@@ -111,10 +111,14 @@ export function ShellFrame({
                 label="Campaign"
                 value={campaignId ? `/w/${world.id}/c/${campaignId}` : ""}
                 placeholder="All campaigns"
-                options={campaigns.map((c) => ({
-                  href: `/w/${world.id}/c/${c.id}`,
-                  label: c.name,
-                }))}
+                options={[
+                  ...campaigns.map((c) => ({
+                    href: `/w/${world.id}/c/${c.id}`,
+                    label: c.name,
+                  })),
+                  // Start a campaign lives in the switcher (Stage 9): it's how a campaign comes to be.
+                  { href: `/w/${world.id}/start`, label: "+ Start a campaign" },
+                ]}
                 more={{ label: "Worlds", options: worlds.map((w) => ({ href: `/w/${w.id}`, label: w.id === world.id ? `${w.name} (overview)` : w.name })) }}
               />
             </>

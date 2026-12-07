@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { LoreGrid } from "./lore-grid";
 import { QuickLore } from "./recent-client";
@@ -24,6 +25,9 @@ export function LoreList({
   known,
   portraits,
   base = `/w/${worldId}/lore`,
+  keep = {},
+  bar,
+  extra,
 }: {
   worldId: string;
   rows: ListRow[];
@@ -41,15 +45,24 @@ export function LoreList({
   base?: string;
   /** Signed portrait thumbnails by entity id, shown on cards and in the gallery. */
   portraits?: Record<string, string>;
+  /** Query values every filter link keeps (the Wiki's scope, campaign and search). */
+  keep?: Record<string, string | undefined>;
+  /** The Wiki bar (scope, search, View as players), under the title. */
+  bar?: ReactNode;
+  /** More results under the list (books and SRD matches in the Everything scope). */
+  extra?: ReactNode;
 }) {
   const href = (t?: string, g?: string) => {
     const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(keep)) if (v) p.set(k, v);
     if (shelf && !t) p.set("shelf", shelf.key);
     if (t) p.set("type", t);
     if (g) p.set("tag", g);
     const q = p.toString();
     return q ? `${base}?${q}` : base;
   };
+  const kept = new URLSearchParams(Object.entries(keep).filter((e): e is [string, string] => !!e[1])).toString();
+  const clearHref = kept ? `${base}?${kept}` : base;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <div className="flex flex-col gap-4">
@@ -71,7 +84,8 @@ export function LoreList({
           </Link>
         </div>
       </div>
-      {!type && !tag && !shelf && <QuickLore worldId={worldId} known={(known ?? rows).map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
+      {bar}
+      {!type && !tag && !shelf && !keep.q && <QuickLore worldId={worldId} known={(known ?? rows).map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
       <div role="search" aria-label="Filter lore" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <FilterSelect
           label="Type"
@@ -101,7 +115,7 @@ export function LoreList({
           />
         )}
         {(type || tag || shelf) && (
-          <Link href={base} className="col-span-2 self-center text-sm text-muted underline-offset-2 hover:underline sm:col-span-1 sm:self-end sm:pb-2">
+          <Link href={clearHref} className="col-span-2 self-center text-sm text-muted underline-offset-2 hover:underline sm:col-span-1 sm:self-end sm:pb-2">
             Clear filters
           </Link>
         )}
@@ -109,7 +123,7 @@ export function LoreList({
       {rows.length === 0 ? (
         <EmptyState
           icon="lore"
-          title={total === 0 ? "This world has no lore yet" : "Nothing here yet"}
+          title={total === 0 ? "This world has no lore yet" : keep.q ? "No pages match" : "Nothing here yet"}
           hint="Start with three NPCs and one place your players will visit next."
           action={
             <div className="flex flex-wrap justify-center gap-2">
@@ -132,6 +146,7 @@ export function LoreList({
       ) : (
         <LoreGrid key={rows.map((r) => r.id).join()} worldId={worldId} rows={rows} preview={preview} portraits={portraits} />
       )}
+      {extra}
     </div>
   );
 }

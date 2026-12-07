@@ -6,3 +6,4 @@ export function startFromStarter(id: string | string[] | undefined): BlockStart 
   const b = typeof id === "string" ? starterBlock(id) : undefined;
   return b ? { type: b.type, variant: b.variant, job: b.job, name: b.name, summary: b.summary, fields: { ...b.fields } } : undefined;
 }
+

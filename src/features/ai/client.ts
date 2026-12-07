@@ -85,6 +85,8 @@ type Call<S extends z.ZodType> = {
   maxTokens?: number;
   /** Per-try timeout for long inputs like transcripts. Default two minutes. */
   timeoutMs?: number;
+  /** Pictures sent before the prompt, base64 (a photo of handwritten notes). */
+  images?: { mediaType: "image/webp" | "image/jpeg" | "image/png" | "image/gif"; data: string }[];
 };
 
 let client: Anthropic | null = null;
@@ -116,7 +118,17 @@ export async function runAi<S extends z.ZodType>(call: Call<S>): Promise<AiResul
       fallbacks: "default",
       cache_control: { type: "ephemeral" },
       system: call.system,
-      messages: [{ role: "user", content: call.prompt }],
+      messages: [
+        {
+          role: "user",
+          content: call.images?.length
+            ? [
+                ...call.images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mediaType, data: i.data } })),
+                { type: "text" as const, text: call.prompt },
+              ]
+            : call.prompt,
+        },
+      ],
       output_config: { effort: call.effort ?? "medium", format: betaZodOutputFormat(call.schema) },
     }, call.timeoutMs ? { timeout: call.timeoutMs, maxRetries: 0 } : undefined);
   } catch (e) {

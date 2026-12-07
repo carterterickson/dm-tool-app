@@ -9,7 +9,16 @@ import { BLOCK_JOBS, BLOCK_TYPE_KEY, blockType, blockVariant, fieldApplies, ques
 
 const STEPS = ["Type", "Variant", "Job", "Details"];
 
-export type BlockStart = { type?: string; variant?: string; job?: string; name?: string; summary?: string; fields?: Record<string, string> };
+export type BlockStart = {
+  type?: string;
+  variant?: string;
+  job?: string;
+  name?: string;
+  summary?: string;
+  fields?: Record<string, string>;
+  /** The Inbox idea this block grew from: filed (and its words kept in DM notes) when the block saves. */
+  from?: string;
+};
 
 /** Shared fields asked up front; the rest sit under "Deepen now". */
 const UP_FRONT = new Set(["goal", "tension"]);
@@ -77,7 +86,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
       router.push(`${shelfHref}?saved=${encodeURIComponent(label)}`);
       return;
     }
-    const res = await createGuided({ worldId, type: BLOCK_TYPE_KEY, name: label, summary: summary.trim(), status: "ready", fields: values });
+    const res = await createGuided({ worldId, type: BLOCK_TYPE_KEY, name: label, summary: summary.trim(), status: "ready", fields: values, ...(start?.from ? { from: start.from } : {}) });
     if (!res.ok) {
       setSaving(false);
       setError(res.error);

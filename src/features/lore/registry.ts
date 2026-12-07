@@ -92,7 +92,9 @@ export const TYPES: TypeDef[] = withWorldbuilding([
       { key: "passive", label: "Passive Perception", kind: "number" },
       { key: "hook", label: "Next hook for this PC", kind: "long", dm: true, hint: "What pulls them in next session" },
       // Dossier and arc (F-03.02, T-03.08.05). All optional.
-      { key: "goals", label: "Goals", kind: "text" },
+      { key: "goal_short", label: "Short-term goal", kind: "text", hint: "Something they could get in a session or two" },
+      { key: "goal_mid", label: "Mid-term goal", kind: "text", hint: "A step toward what they want most" },
+      { key: "goals", label: "Long-term goal", kind: "text", hint: "What they want most" },
       { key: "fears", label: "Flaw and fears", kind: "text", hint: "A flaw is the most common internal struggle: greed, pride, a compulsion" },
       { key: "ties", label: "Ties", kind: "text", hint: "People and places they care about" },
       { key: "relations", label: "Relationships", kind: "long", hint: "One per line: @-mention someone, then sister, rival, owes money, mentor…" },

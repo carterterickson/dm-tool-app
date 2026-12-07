@@ -1,0 +1,169 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { patchPrep } from "@/features/sessions/patch-prep";
+import { newId, readPrep } from "@/features/sessions/prep";
+import { PACKS } from "@/features/systems";
+import { requireUser } from "@/features/worlds/data";
+import { GUIDE_TYPE } from "@/features/zero/zero";
+import { CADENCES, DAYS, firstSessionPrep, meetingPlan, readPath } from "./start";
+
+const uuid = z.uuid();
+const str = (n: number) => z.string().trim().max(n).catch("");
+
+/** Merge fields into the campaign guide, making it on first use (same entry session zero writes). */
+async function patchGuide(worldId: string, campaignId: string, patch: Record<string, string>) {
+  const { supabase } = await requireUser();
+  const { data: cur } = await supabase.from("entities").select("id, fields").eq("campaign_id", campaignId).eq("type", GUIDE_TYPE).is("archived_at", null).order("created_at").limit(1).maybeSingle();
+  const merged = { ...((cur?.fields ?? {}) as Record<string, string>) };
+  for (const [k, v] of Object.entries(patch)) if (v) merged[k] = v;
+  else delete merged[k];
+  const { error } = cur
+    ? await supabase.from("entities").update({ fields: merged }).eq("id", cur.id)
+    : await supabase.from("entities").insert({ world_id: worldId, campaign_id: campaignId, type: GUIDE_TYPE, name: "Campaign guide", fields: merged, status: "shared", visibility: "party" });
+  if (error) throw new Error(error.message);
+}
+
+/** The world's game system lives on its "World rules" entry (fields.system); make that entry if needed. */
+async function setWorldSystem(worldId: string, system: string) {
+  if (!PACKS.some((p) => p.id === system)) return;
+  const { supabase } = await requireUser();
+  const { data: cur } = await supabase.from("entities").select("id, fields").eq("world_id", worldId).eq("type", "setting").is("archived_at", null).order("created_at").limit(1).maybeSingle();
+  if (cur) {
+    const fields = { ...((cur.fields ?? {}) as Record<string, string>), system };
+    await supabase.from("entities").update({ fields }).eq("id", cur.id);
+  } else {
+    await supabase.from("entities").insert({ world_id: worldId, type: "setting", name: "World rules", fields: { system } });
+  }
+}
+
+/**
+ * Start a campaign, step 1 (Stage 9): the housekeeping. Name, world (this one, another, or a new
+ * one), system, when you play, and who builds it with you. Then the flow for that path opens.
+ */
+export async function startCampaign(form: FormData) {
+  const here = uuid.parse(form.get("worldId"));
+  const pick = String(form.get("world") ?? here);
+  const name = str(120).parse(form.get("name")) || "Untitled campaign";
+  const path = readPath(form.get("path")) ?? "table";
+  const { supabase } = await requireUser();
+  let worldId = here;
+  if (pick === "new") {
+    const worldName = str(120).parse(form.get("newWorld")) || `${name} world`;
+    const { data, error } = await supabase.from("worlds").insert({ name: worldName }).select("id").single();
+    if (error) throw new Error(error.message);
+    worldId = data.id;
+  } else {
+    worldId = uuid.parse(pick);
+  }
+  const { data: campaign, error } = await supabase.from("campaigns").insert({ world_id: worldId, name }).select("id").single();
+  if (error) throw new Error(error.message);
+  await setWorldSystem(worldId, String(form.get("system") ?? ""));
+  const day = String(form.get("play_day") ?? "");
+  const cadence = String(form.get("cadence") ?? "");
+  const time = String(form.get("play_time") ?? "");
+  await patchGuide(worldId, campaign.id, {
+    play_day: DAYS.find((d) => d === day) ?? "",
+    play_time: /^\d{2}:\d{2}$/.test(time) ? time : "",
+    cadence: CADENCES.find((c) => c.key === cadence)?.key ?? "",
+    start_path: path,
+  });
+  revalidatePath("/", "layout");
+  redirect(`/w/${worldId}/c/${campaign.id}/start`);
+}
+
+/** Switch between Just me and With my players later. */
+export async function setStartPath(form: FormData) {
+  const worldId = uuid.parse(form.get("worldId"));
+  const campaignId = uuid.parse(form.get("campaignId"));
+  const path = readPath(form.get("path"));
+  if (!path) return;
+  await patchGuide(worldId, campaignId, { start_path: path });
+  revalidatePath(`/w/${worldId}/c/${campaignId}/start`);
+}
+
+/** Just me: the pitch goes on the campaign (and its guide), like the setup wizard's pitch. */
+export async function saveStartPitch(form: FormData) {
+  const worldId = uuid.parse(form.get("worldId"));
+  const campaignId = uuid.parse(form.get("campaignId"));
+  const pitch = str(300).parse(form.get("pitch"));
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("campaigns").update({ summary: pitch }).eq("id", campaignId).eq("world_id", worldId);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/w/${worldId}`, "layout");
+}
+
+/**
+ * Just me, last step: session 1 with the start situation as its strong start, then open its prep.
+ * Reuses session 1 when it's already there, so a second tap never makes another.
+ */
+export async function prepFirstSession(form: FormData) {
+  const worldId = uuid.parse(form.get("worldId"));
+  const campaignId = uuid.parse(form.get("campaignId"));
+  const start = str(4000).parse(form.get("start"));
+  const { supabase } = await requireUser();
+  const { data: have } = await supabase.from("sessions").select("id, number, status").eq("campaign_id", campaignId).order("number");
+  const open = (have ?? []).find((s) => s.status !== "played");
+  let id = open?.id;
+  if (!id) {
+    const { data, error } = await supabase
+      .from("sessions")
+      .insert({ campaign_id: campaignId, number: ((have ?? []).at(-1)?.number ?? 0) + 1, title: "Session 1", prep: firstSessionPrep(start) })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    id = data.id;
+  } else if (start) {
+    // An open session already exists: add the start situation to its strong start, once.
+    const { data: row } = await supabase.from("sessions").select("prep").eq("id", id).single();
+    const prep = readPrep(row?.prep);
+    const strong = prep.sections.find((x) => x.key === "strong_start");
+    if (strong && !strong.items.some((i) => i.text === start)) {
+      strong.items.push({ id: newId(), text: start, done: false });
+      await patchPrep(id, { sections: prep.sections });
+    }
+  }
+  revalidatePath(`/w/${worldId}`, "layout");
+  redirect(`/w/${worldId}/c/${campaignId}/s/${id}`);
+}
+
+/**
+ * With my players: put the first meeting on the session list. One meeting in two parts by default,
+ * or two meetings. Sessions already made by this step (or the setup wizard) are reused.
+ */
+export async function planMeeting(form: FormData) {
+  const worldId = uuid.parse(form.get("worldId"));
+  const campaignId = uuid.parse(form.get("campaignId"));
+  const split = form.get("split") === "two";
+  const { supabase } = await requireUser();
+  const { data: have } = await supabase.from("sessions").select("id, number, title").eq("campaign_id", campaignId).order("number");
+  const titles = new Set((have ?? []).map((s) => s.title));
+  let number = (have ?? []).at(-1)?.number ?? 0;
+  const rows = meetingPlan(split)
+    .filter((p) => !titles.has(p.title))
+    .map((p) => ({ campaign_id: campaignId, number: ++number, title: p.title, prep: p.prep }));
+  if (rows.length) {
+    const { error } = await supabase.from("sessions").insert(rows);
+    if (error) throw new Error(error.message);
+  }
+  await patchGuide(worldId, campaignId, { meeting: split ? "two" : "one" });
+  revalidatePath(`/w/${worldId}`, "layout");
+}
+
+/** An invite link from the start page: 14 days, any number of players. Same table as Players → Invite. */
+export async function startInvite(form: FormData) {
+  const worldId = uuid.parse(form.get("worldId"));
+  const campaignId = uuid.parse(form.get("campaignId"));
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("campaign_invites").insert({
+    campaign_id: campaignId,
+    label: "Start a campaign",
+    expires_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+    max_uses: null,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/w/${worldId}/c/${campaignId}/start`);
+  revalidatePath(`/w/${worldId}/c/${campaignId}/players`);
+}

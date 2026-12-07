@@ -300,6 +300,8 @@ test("cockpit: add a prepared encounter and its wave to initiative", async ({ pa
 
 test("session zero: build the world together in six steps (Session −1/0)", async ({ page }) => {
   await page.goto("/dev/m1/zero");
+  // Part 2 of the meeting (Stage 9): Build the world comes after the guide and safety tools.
+  await page.getByRole("navigation", { name: "Session zero sections" }).getByRole("button", { name: /Build the world/ }).click();
   const steps = page.getByRole("navigation", { name: "Build steps" });
   await expect(steps.getByRole("button")).toHaveCount(6);
   await steps.getByRole("button", { name: /Genre statement/ }).click();
@@ -330,6 +332,8 @@ test("session zero: build the world together in six steps (Session −1/0)", asy
 
 test("session zero: one entry box builds each list, and AI help fills genre, name, conflicts and the cast (notes #226, #239)", async ({ page }) => {
   await page.goto("/dev/m1/zero");
+  // Part 2 of the meeting (Stage 9): Build the world comes after the guide and safety tools.
+  await page.getByRole("navigation", { name: "Session zero sections" }).getByRole("button", { name: /Build the world/ }).click();
   const steps = page.getByRole("navigation", { name: "Build steps" });
   const givens = page.getByRole("region", { name: "Step 1: Givens" });
   const box = givens.getByRole("textbox", { name: "New givens" });
@@ -377,8 +381,8 @@ test("session zero: guide, world question, bonds and backstory (F-02.02)", async
   // One part at a time (layout pick, Dec 6 2026): the step list opens each part.
   const parts = page.getByRole("navigation", { name: "Session zero sections" });
   await expect(parts.getByRole("button")).toHaveCount(6);
-  await expect(page.getByRole("button", { name: "Save guide" })).toBeHidden();
-  await parts.getByRole("button", { name: "Campaign guide" }).click();
+  // Part 1 opens first (Stage 9): the guide, then safety; Part 2 builds the world.
+  await expect(page.getByRole("button", { name: "Save guide" })).toBeVisible();
   await page.getByRole("button", { name: "Save guide" }).click();
   await expect(page.getByRole("status").first()).toHaveText("Saved and shared with your players.");
 
@@ -403,8 +407,9 @@ test("session zero: guide, world question, bonds and backstory (F-02.02)", async
   await expect(page.getByRole("listitem", { name: "Rook bonds" })).toContainText("Tamsin knows them: Ran cons together in Duskport");
 
   // Backstory intake counts what's filled.
-  await parts.getByRole("button", { name: "Backstories" }).click();
-  await page.getByLabel("Mira: Goals").fill("Break her pact before it comes due");
+  await parts.getByRole("button", { name: "Goals and backstories" }).click();
+  await page.getByLabel("Mira: Short-term goal").fill("Find who sold her pact");
+  await page.getByLabel("Mira: Long-term goal").fill("Break her pact before it comes due");
   await page.getByRole("button", { name: "Save Mira" }).click();
 });
 

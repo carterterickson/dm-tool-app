@@ -26,6 +26,9 @@ import { PlaceParty } from "@/features/places/place-party";
 import { pageTitle } from "@/lib/site";
 import { entityPortrait } from "@/features/assets/data";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { getWorld } from "@/features/worlds/data";
+import { playersKnow } from "@/features/wiki/data";
+import { PlayersKnow } from "@/features/wiki/players-know";
 
 export const metadata: Metadata = { title: pageTitle("Lore") };
 
@@ -39,10 +42,14 @@ export default function EntityPage(props: Props) {
   );
 }
 
-async function Entity({ params }: Props) {
-  const { worldId, entityId } = await params;
-  const [data, index, tl, portrait, ai, pictures] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm"), pictureAiReady()]);
+async function Entity({ params, searchParams }: Props) {
+  const [{ worldId, entityId }, sp] = await Promise.all([params, searchParams]);
+  const [data, index, tl, portrait, ai, pictures, world] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm"), pictureAiReady(), getWorld(worldId)]);
   if (!data || data.entity.world_id !== worldId) notFound();
+  // "Players know this" speaks for one campaign: ?campaign=, else the world's first live one (Stage 9).
+  const live = (world?.campaigns ?? []).filter((c) => !c.archived_at && (!data.entity.campaign_id || c.id === data.entity.campaign_id));
+  const shareWith = world && !["inbox", "block"].includes(data.entity.type) ? (live.find((c) => c.id === sp.campaign) ?? live[0]) : undefined;
+  const known = shareWith ? await playersKnow(entityId, shareWith.id, data.entity.visibility) : false;
   // Saved AI pictures stay usable when no new ones can be made (daily limit, AI off).
   const savedPictures = !pictures.ready && (await recentAiPictures(worldId, 1)).length > 0;
   const fields = (data.entity.fields ?? {}) as Record<string, string>;
@@ -60,6 +67,15 @@ async function Entity({ params }: Props) {
     <>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 xl:max-w-7xl">
         <BackLink href={`/w/${worldId}/lore?type=${data.entity.type}`} label={typeDef(data.entity.type).plural} className="-mb-3" />
+        {shareWith && (
+          <PlayersKnow
+            worldId={worldId}
+            entityId={entityId}
+            campaign={{ id: shareWith.id, name: shareWith.name }}
+            on={known}
+            others={live.filter((c) => c.id !== shareWith.id).map((c) => ({ id: c.id, name: c.name, href: `/w/${worldId}/lore/${entityId}?campaign=${c.id}` }))}
+          />
+        )}
         <EntityView
           worldId={worldId}
           portrait={portrait}

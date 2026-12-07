@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { featureReady } from "@/features/ai/client";
+import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
+import { LORE_TYPES } from "@/features/lore/registry";
+import { settledPairs } from "@/features/lore/relations-data";
+import { RULE_TYPE, worldGaps } from "@/features/worldbuilding/buddy";
 import { upcomingMentions, worldbuildingRows, worldLinks, worldSessions } from "@/features/worldbuilding/data";
 import { isSection, WorldbuildingSection } from "@/features/worldbuilding/views/section";
 import { getWorld } from "@/features/worlds/data";
@@ -10,6 +15,8 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 export const metadata: Metadata = { title: pageTitle("Worldbuilding") };
 
 type Props = PageProps<"/w/[worldId]/build/[[...section]]">;
+
+const LORE = new Set(LORE_TYPES.map((t) => t.key));
 
 export default function WorldbuildingPage(props: Props) {
   return (
@@ -29,30 +36,47 @@ async function Worldbuilding({ params, searchParams }: Props) {
   const campaigns = world.campaigns.filter((c) => !c.archived_at);
   const ids = campaigns.map((c) => c.id);
   const dated = section === "calendar" || section === "timeline";
-  const [rows, sessions, links, upcoming] = await Promise.all([
+  const linked = section === "health" || section === "";
+  const [rows, sessions, links, upcoming, settled, ai] = await Promise.all([
     worldbuildingRows(worldId, section),
     dated ? worldSessions(ids) : Promise.resolve([]),
-    section === "health" ? worldLinks(worldId) : Promise.resolve([]),
-    section === "health" ? upcomingMentions(ids) : Promise.resolve([]),
+    linked ? worldLinks(worldId) : Promise.resolve([]),
+    linked ? upcomingMentions(ids) : Promise.resolve([]),
+    section === "" ? settledPairs(worldId) : Promise.resolve(new Set<string>()),
+    section === "" || section === "rules" ? featureReady("worldbuild") : Promise.resolve({ ready: false }),
   ]);
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
   const campaignId = str(sp.campaign);
+  const base = `/w/${worldId}/build`;
+  const gaps =
+    section === ""
+      ? worldGaps({
+          rows,
+          links,
+          upcoming: new Set(upcoming),
+          rules: rows.filter((r) => r.type === RULE_TYPE),
+          dupCount: withoutSettled(findDuplicates(rows.filter((r) => LORE.has(r.type)).map((r) => ({ ...r, aliases: r.aliases ?? [] }))), settled).length,
+          inboxCount: rows.filter((r) => r.type === "inbox").length,
+          base,
+          worldBase: `/w/${worldId}`,
+        })
+      : [];
   return (
-    <>
-      <WorldbuildingSection
-        worldId={worldId}
-        section={section}
-        rows={rows}
-        campaigns={campaigns}
-        campaignId={campaigns.some((c) => c.id === campaignId) ? campaignId : undefined}
-        domain={str(sp.domain)}
-        sessions={sessions}
-        links={links}
-        upcoming={upcoming}
-        month={str(sp.m)}
-        zoom={str(sp.zoom)}
-        about={str(sp.about)}
-      />
-    </>
+    <WorldbuildingSection
+      worldId={worldId}
+      section={section}
+      rows={rows}
+      campaigns={campaigns}
+      campaignId={campaigns.some((c) => c.id === campaignId) ? campaignId : undefined}
+      domain={str(sp.domain)}
+      sessions={sessions}
+      links={links}
+      upcoming={upcoming}
+      month={str(sp.m)}
+      zoom={str(sp.zoom)}
+      about={str(sp.about)}
+      gaps={gaps}
+      ai={ai}
+    />
   );
 }

@@ -20,10 +20,10 @@ const CARDS: { key: string; title: string; blurb: string; types: string[] }[] =
     },
     {
       key: "rules",
-      title: "Magic and rules",
+      title: "World rules",
       blurb:
-        "How magic works, rules of the world, and house rules for the cockpit.",
-      types: ["magic", "setting", "house_rule"],
+        "Laws of the world (magic, gods, death, travel…), magic systems and house rules.",
+      types: ["world_rule", "magic", "house_rule"],
     },
     {
       key: "economy",

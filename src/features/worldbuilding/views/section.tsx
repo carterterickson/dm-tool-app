@@ -16,12 +16,16 @@ import { RulesView } from "./rules";
 import { SoundView } from "./sound";
 import { TablesView } from "./tables";
 import { TravelView } from "./travel";
+import type { Gap } from "../buddy";
+import { RULE_TYPE } from "../buddy";
+import { BuddyStart } from "../buddy-start";
+import { WorldRules } from "../world-rules";
 
 const INTRO: Record<string, string> = {
-  "": "Optional depth for your world. Each area uses normal lore entries, so everything here links, searches and shows up in @-mentions.",
+  "": "Fill gaps, brainstorm, or write freely; every idea is checked against what already exists. The areas below use normal lore entries, so everything links and searches.",
   peoples: "Give NPCs and places a consistent flavor. Sample names teach the generator how a culture sounds.",
   pantheon: "Gods, what they want, who they hate, and who serves them.",
-  rules: "Keep rulings consistent. House rules marked for the cockpit show up next to combat.",
+  rules: "The laws of your world, the basics, magic systems and house rules. House rules marked for the cockpit show up next to combat.",
   tables: "Tap a table to roll. Your own tables can nest others with {{table:Name}}, and a table set to a region or culture wins there.",
   travel: "Plan a trip day by day with weather and encounter checks, log what each character does between adventures, and move the calendar when time passes.",
   economy: "Prices, shops and treasure without improvising every number.",
@@ -54,18 +58,32 @@ export type SectionProps = {
   month?: string;
   zoom?: string;
   about?: string;
+  /** Overview: the buddy's "What's missing?" list. */
+  gaps?: Gap[];
+  ai?: { ready: boolean; why?: string };
 };
 
 /** One worldbuilding page. Rendered by the real route and the /dev/m6 previews. */
-export function WorldbuildingSection({ worldId, section, rows, campaigns, campaignId, domain, preview, base = `/w/${worldId}/build`, sessions = [], links = [], upcoming = [], month, zoom, about }: SectionProps) {
+export function WorldbuildingSection({ worldId, section, rows, campaigns, campaignId, domain, preview, base = `/w/${worldId}/build`, sessions = [], links = [], upcoming = [], month, zoom, about, gaps = [], ai = { ready: false } }: SectionProps) {
   const title = TABS.find((t) => t.key === section)?.label ?? "Worldbuilding";
   const setting = rows.find((r) => r.type === "setting");
   return (
     <WbPage base={base} current={section} title={section ? title : "Worldbuilding"} intro={INTRO[section]}>
-      {section === "" && <OverviewView base={base} rows={rows} />}
+      {section === "" && (
+        <>
+          <BuddyStart base={base} gaps={gaps} />
+          <h2 className="mt-2 text-lg font-semibold tracking-tight">Areas</h2>
+          <OverviewView base={base} rows={rows} />
+        </>
+      )}
       {section === "peoples" && <PeoplesView worldId={worldId} rows={rows} preview={preview} />}
       {section === "pantheon" && <PantheonView worldId={worldId} rows={rows} domain={domain} base={`${base}/pantheon`} />}
-      {section === "rules" && <RulesView worldId={worldId} rows={rows} />}
+      {section === "rules" && (
+        <>
+          <WorldRules worldId={worldId} rules={rows.filter((r) => r.type === RULE_TYPE)} ai={ai} preview={preview} />
+          <RulesView worldId={worldId} rows={rows} />
+        </>
+      )}
       {section === "economy" && <EconomyView base={`${base}/economy`} worldId={worldId} rows={rows} campaigns={campaigns} campaignId={campaignId ?? campaigns[0]?.id} preview={preview} />}
       {section === "tables" && <TablesView worldId={worldId} rows={rows} preview={preview} />}
       {section === "travel" && <TravelView base={`${base}/travel`} worldId={worldId} rows={rows} campaigns={campaigns} campaignId={campaignId ?? campaigns[0]?.id} preview={preview} />}

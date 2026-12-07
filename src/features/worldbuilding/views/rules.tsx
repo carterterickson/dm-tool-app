@@ -44,7 +44,7 @@ export function RulesView({ worldId, rows }: { worldId: string; rows: WbRow[] })
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="eyebrow">Rules of the world</h2>
+          <h2 className="eyebrow">Basics</h2>
           {!setting && (
             <a href={`/w/${worldId}/lore/new?type=setting&name=World%20rules`} className="text-sm text-accent underline">
               Set up world rules

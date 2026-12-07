@@ -136,6 +136,7 @@ const LAYOUT: { key: string; label: string; tone: Tone; slots: Slot[] }[] = [
     tone: "divine",
     slots: [
       { key: "setting", blurb: "Tech level, travel, currency and laws", words: "world setting" },
+      { key: "world_rule", blurb: "A law of the world: magic, gods, death, travel", words: "law canon truth" },
       { key: "house_rule", blurb: "A rule you play differently", words: "rule homebrew" },
       { key: "hb_spell", blurb: "Your own spell with level and school", words: "spell magic custom" },
       { key: "calendar", blurb: "Months, moons and holidays", words: "date time" },

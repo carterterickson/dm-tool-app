@@ -134,6 +134,7 @@ const AREAS: Area[] = [
     subs: ({ w }) => [
       { label: "Blocks", href: `${w}/blocks` },
       { label: "Worldbuilding", href: `${w}/build` },
+      { label: "World rules", href: `${w}/build/rules` },
       { label: "Homebrew", href: "/library/monsters" },
       { label: "Calendar", href: `${w}/build/calendar` },
       { label: "Timeline", href: `${w}/build/timeline` },

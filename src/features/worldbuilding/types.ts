@@ -110,6 +110,22 @@ export const WORLDBUILDING_TYPES: TypeDef[] = [
     ],
   },
   {
+    // World rules (switch plan Stage 6): one law of the world per entry, under a topic. The buddy
+    // checks new lore against confirmed ones. AI drafts wait as "draft" until the DM confirms.
+    key: "world_rule",
+    label: "World rule",
+    plural: "World rules",
+    badge: "WR",
+    scope: "world",
+    statuses: ["confirmed", "draft", "retired"],
+    summaryHint: "The rule in one sentence",
+    fields: [
+      { key: "topic", label: "Topic", kind: "select", options: ["magic", "gods", "tech", "death", "travel", "calendar", "tone"] },
+      { key: "exceptions", label: "Exceptions", kind: "long", hint: "Who or what can break it, and what that costs" },
+      { key: "based_on", label: "Based on", kind: "long", hint: "Entries this rule comes from. Use @ to link them" },
+    ],
+  },
+  {
     key: "shop",
     label: "Shop",
     plural: "Shops",

@@ -334,7 +334,7 @@ const LORE_GROUPS: { label: string; keys: string[] }[] = [
   { label: "Creatures and things", keys: ["creature", "item", "treasure_table"] },
   { label: "Adventure pieces", keys: ["puzzle", "trap", "random_table", "mood"] },
   { label: "Culture and cosmos", keys: ["culture", "language", "magic", "calendar", "setting"] },
-  { label: "Notes and rules", keys: ["lore", "house_rule", "contradiction"] },
+  { label: "Notes and rules", keys: ["lore", "world_rule", "house_rule", "contradiction"] },
 ];
 
 export function loreTypeGroups(types: TypeDef[] = LORE_TYPES): { label: string; types: TypeDef[] }[] {

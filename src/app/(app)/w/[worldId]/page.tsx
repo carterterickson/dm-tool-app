@@ -16,7 +16,7 @@ import { SAMPLE_MARKER } from "@/features/sample/marker";
 const WORLD_SHORTCUTS = [
   ["peoples", "Peoples"],
   ["pantheon", "Pantheon"],
-  ["rules", "Magic and rules"],
+  ["rules", "World rules"],
   ["economy", "Economy"],
   ["calendar", "Calendar"],
   ["cosmos", "Cosmos"],

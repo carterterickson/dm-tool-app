@@ -6,13 +6,13 @@ import { TypeBadge } from "@/features/lore/mention-textarea";
 import { typeDef } from "@/features/lore/registry";
 import { EmptyState, splitEmptyText, type EmptyIcon } from "@/components/ui/empty-state";
 
-export type WbRow = { id: string; name: string; type: string; summary: string; status: string; tags: string[]; fields: Record<string, string>; campaign_id?: string | null };
+export type WbRow = { id: string; name: string; type: string; summary: string; status: string; tags: string[]; fields: Record<string, string>; campaign_id?: string | null; aliases?: string[] };
 
 export const TABS = [
   { key: "", label: "Overview" },
   { key: "peoples", label: "Peoples" },
   { key: "pantheon", label: "Pantheon" },
-  { key: "rules", label: "Magic and rules" },
+  { key: "rules", label: "World rules" },
   { key: "economy", label: "Economy" },
   { key: "tables", label: "Random tables" },
   { key: "travel", label: "Travel and downtime" },

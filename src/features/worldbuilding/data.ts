@@ -22,6 +22,7 @@ export async function worldbuildingRows(worldId: string, section: string): Promi
     summary: r.summary,
     status: r.status,
     tags: r.tags,
+    aliases: r.aliases,
     fields: strings(r.fields),
     campaign_id: r.campaign_id,
   }));

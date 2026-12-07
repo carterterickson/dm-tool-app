@@ -5,6 +5,7 @@ import { ShellFrame } from "@/features/shell/app-shell";
 import { SECTION_TYPES } from "@/features/worldbuilding/data-types";
 import { isSection, WorldbuildingSection } from "@/features/worldbuilding/views/section";
 import { pageTitle } from "@/lib/site";
+import { RULE_TYPE, worldGaps } from "@/features/worldbuilding/buddy";
 import { C, index, W, worlds } from "../../m1/sample";
 import { m6Links, m6Rows, m6Sessions, m6Upcoming } from "../sample";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -28,8 +29,9 @@ async function Preview({ params, searchParams }: Props) {
   const section = parts?.[0] ?? "";
   if (!isSection(section)) notFound();
   const types = SECTION_TYPES[section];
+  const gaps = section === "" ? worldGaps({ rows: m6Rows, links: m6Links, upcoming: new Set(m6Upcoming), rules: m6Rows.filter((r) => r.type === RULE_TYPE), dupCount: 1, inboxCount: 3, base: "/dev/m6", worldBase: `/w/${W}` }) : [];
   return (
-    <ShellFrame worlds={worlds} worldId={W} area="lore" paletteIndex={index}>
+    <ShellFrame worlds={worlds} worldId={W} area={section === "" || section === "rules" ? "workshop" : "lore"} paletteIndex={index}>
       <WorldbuildingSection
         worldId={W}
         section={section}
@@ -45,6 +47,8 @@ async function Preview({ params, searchParams }: Props) {
         domain={typeof sp.domain === "string" ? sp.domain : undefined}
         preview
         base="/dev/m6"
+        gaps={gaps}
+        ai={{ ready: false, why: "AI is off in this preview." }}
       />
     </ShellFrame>
   );

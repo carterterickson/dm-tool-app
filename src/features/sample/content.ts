@@ -87,6 +87,24 @@ export const ENTITIES: SampleEntity[] = [
     status: "trial", fields: { topic: "combat", detail: "Feeding one to someone else still takes your action.", quick: "yes" },
   },
 
+  // World rules (Worldbuilding → World rules): three confirmed, one AI-style draft to confirm.
+  {
+    ref: "rule-magic", type: "world_rule", name: "Tidecraft always costs a memory of the sea", summary: "Tidecraft always costs a memory of the sea.", status: "confirmed",
+    fields: { topic: "magic", exceptions: "None known. Old tidecrafters forget their own names.", based_on: "@{magic}" },
+  },
+  {
+    ref: "rule-death", type: "world_rule", name: "The drowned can't be raised, only reached", summary: "The drowned go to the Drowned Deep. They can't be raised, only reached.", status: "confirmed",
+    fields: { topic: "death", based_on: "@{plane-deep}, @{deity-velura}" },
+  },
+  {
+    ref: "rule-tech", type: "world_rule", name: "No gunpowder on the coast", summary: "Sails, crossbows and lanterns. No gunpowder anywhere on the coast.", status: "confirmed",
+    fields: { topic: "tech", based_on: "@{setting}" },
+  },
+  {
+    ref: "rule-gods", type: "world_rule", name: "Velura answers the lost at sea", summary: "Velura answers lighthouse keepers and sailors lost at sea, never the greedy.", status: "draft",
+    tags: ["ai-draft"], fields: { topic: "gods", based_on: "@{deity-velura}" },
+  },
+
   // ── Peoples, faith, language ──────────────────────────────────────────────────────────
   {
     ref: "culture", type: "culture", name: "Marchfolk", summary: "Stubborn fisher-folk of the Saltmarch coast.", status: "thriving", party: true,

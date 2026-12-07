@@ -9,6 +9,7 @@ export const AI_FEATURES = {
   recap: "Recap from a transcript",
   prep: "Prep step suggestions",
   zero: "Session zero help",
+  worldbuild: "Worldbuild buddy and world rules",
   inbox: "Inbox: read photos of notes",
   picture: "Pictures (made by Cloudflare, not Claude)",
 } as const;

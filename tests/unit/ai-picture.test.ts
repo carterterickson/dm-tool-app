@@ -6,7 +6,7 @@ describe("AI pictures", () => {
     const p = picturePrompt("  an old dwarf   blacksmith ");
     expect(p).toContain("an old dwarf blacksmith");
     expect(p).toMatch(/^Painted fantasy illustration of/);
-    expect(picturePrompt("x".repeat(1000))).not.toContain("x".repeat(301));
+    expect(picturePrompt("x".repeat(1000))).not.toContain("x".repeat(801));
     expect(picturePrompt("x".repeat(1000), "scene").length).toBeLessThan(2048);
   });
   it("sends only the fields Cloudflare accepts for FLUX.1 schnell", () => {
@@ -91,5 +91,65 @@ describe("auto-saved AI pictures", () => {
     const long = aiPictureName("an old dwarf blacksmith with a burned beard standing in a smoky forge at night with sparks");
     expect(long.endsWith("… (AI)")).toBe(true);
     expect(long.length).toBeLessThan(70);
+  });
+});
+
+describe("picture director", () => {
+  it("asks for what the thing is for, without names, secrets or style words", async () => {
+    const { DIRECTOR_SYSTEM } = await import("@/features/ai/picture-director-prompt");
+    expect(DIRECTOR_SYSTEM).toMatch(/what the subject is FOR/);
+    expect(DIRECTOR_SYSTEM).toMatch(/lighthouse/i);
+    expect(DIRECTOR_SYSTEM).toMatch(/can't use names/);
+    expect(DIRECTOR_SYSTEM).toMatch(/Never show anything secret/);
+  });
+
+  it("sends the request, the entry, nearby notes and the frame", async () => {
+    const { directorPrompt, DIRECTOR_FRAMING } = await import("@/features/ai/picture-director-prompt");
+    const p = directorPrompt({ request: "Lanternrock Lighthouse, the great light on the rock", shape: "scene", entry: "Lanternrock Lighthouse (location)\nSummary: The great light on the rock", related: "Lanternrock (location): the bare rock island" });
+    expect(p).toContain("<dm_request>\nLanternrock Lighthouse");
+    expect(p).toContain("<entry>");
+    expect(p).toContain("<related_notes>");
+    expect(p).toContain(DIRECTOR_FRAMING.scene);
+    expect(directorPrompt({ request: "swamp hag", shape: "body" })).not.toContain("<entry>");
+    expect(directorPrompt({ request: "swamp hag", shape: "body" })).toMatch(/campaign brief/);
+  });
+
+  it("strips DM-only notes from the entry before it is described", async () => {
+    const { playerSafe } = await import("@/features/ai/picture-director-prompt");
+    const e = { id: "1", name: "Lanternrock Lighthouse", type: "location", aliases: [], tags: [], summary: "The great light", status: "", fields: {}, md: "", secret: "A hidden valve drains the oil", dmFields: { hidden: "valve" }, visibility: "party" };
+    const safe = playerSafe(e);
+    expect(safe.secret).toBe("");
+    expect(safe.dmFields).toEqual({});
+    expect(safe.summary).toBe("The great light");
+  });
+});
+
+describe("picture director neighbors", () => {
+  const ent = (id: string, name: string, extra: Partial<{ md: string; type: string; visibility: string }> = {}) => ({
+    id, name, type: extra.type ?? "location", aliases: [], tags: [], summary: "", status: "", fields: {}, md: extra.md ?? "", visibility: extra.visibility ?? "party",
+  });
+  it("puts the parent place and the rock the lighthouse stands on first; skips DM-only links that aren't where it is", async () => {
+    const { neighbors } = await import("@/features/ai/picture-director-prompt");
+    const L = "11111111-1111-4111-8111-111111111111";
+    const all = [
+      ent(L, "Lanternrock Lighthouse"),
+      ent("22222222-2222-4222-8222-222222222222", "Lanternrock", { visibility: "dm" }),
+      ent("33333333-3333-4333-8333-333333333333", "The Saltmarch"),
+      ent("44444444-4444-4444-8444-444444444444", "Brinehold", { md: `Light from @[Lanternrock Lighthouse](${L}) sweeps the roofs.` }),
+      ent("55555555-5555-4555-8555-555555555555", "Secret cave", { md: `Under ${L}`, visibility: "dm" }),
+      ent("66666666-6666-4666-8666-666666666666", "Old Pell", { type: "npc" }),
+    ];
+    const out = neighbors(all, all[0], "33333333-3333-4333-8333-333333333333").map((e) => e.name);
+    expect(out).toEqual(["The Saltmarch", "Lanternrock", "Brinehold"]);
+  });
+});
+
+describe("picture brief sources", () => {
+  it("keeps only what players can see, plus the guide and setting, with DM-only parts stripped", async () => {
+    const { briefEntities } = await import("@/features/ai/picture-director-prompt");
+    const e = (id: string, type: string, visibility: string) => ({ id, name: id, type, aliases: [], tags: [], summary: "", status: "", fields: {}, md: "", secret: "spoiler", dmFields: { arc: "spoiler" }, visibility });
+    const out = briefEntities([e("rule", "world_rule", "dm"), e("truth", "lore", "dm"), e("town", "location", "party"), e("guide", "campaign_guide", "dm"), e("setting", "setting", "dm")]);
+    expect(out.map((x) => x.id)).toEqual(["town", "guide", "setting"]);
+    expect(out.every((x) => x.secret === "" && Object.keys(x.dmFields ?? {}).length === 0)).toBe(true);
   });
 });

@@ -11,7 +11,7 @@ export const AI_FEATURES = {
   zero: "Session zero help",
   worldbuild: "Worldbuild buddy and world rules",
   inbox: "Inbox: read photos of notes",
-  picture: "Pictures (made by Cloudflare, not Claude)",
+  picture: "Pictures (Claude describes, Cloudflare paints)",
 } as const;
 export type AiFeature = keyof typeof AI_FEATURES;
 
@@ -98,7 +98,8 @@ const FRAMING: Record<PictureShape, string> = {
  * `mood` is the campaign's tone (from its guide), so a horror campaign doesn't get bright heroic art.
  */
 export function picturePrompt(subject: string, shape: PictureShape = "portrait", mood = ""): string {
-  const s = subject.replace(/\s+/g, " ").trim().slice(0, 300);
+  // Up to 800 characters: the director's description (picture-director.ts) runs longer than a DM's few words.
+  const s = subject.replace(/\s+/g, " ").trim().slice(0, 800);
   const m = mood.replace(/\s+/g, " ").trim().slice(0, 100);
   if (shape === "map") return `Battle map of ${s}, tabletop roleplaying game, ${FRAMING.map}, detailed painted textures${m ? `, mood: ${m}` : ""}, no border`;
   const kind = shape === "scene" ? "tabletop roleplaying game environment art" : "tabletop roleplaying game character art";

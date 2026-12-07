@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { defaultWorldId, requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
+import { directPicture } from "./picture-director";
 import { aiPictureName, budgetState, dayStart, imageMime, imageSize, PICTURE_MODELS, PICTURE_SHAPES, pictureBody, pictureCostUsd, pictureFromReply, pictureModel, PICTURES_PER_DAY, type PictureShape } from "./config";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
@@ -29,7 +30,8 @@ async function readiness(): Promise<Ready> {
   if (o.off.includes("picture")) return { ready: false, why: "AI pictures are off in AI settings." };
   if (budgetState(o.spent, o.limit) === "stop") return { ready: false, why: "This month's AI limit is used up." };
   const { supabase } = await requireUser();
-  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).eq("feature", "picture").gte("created_at", dayStart());
+  // Only painted pictures count toward the 25 a day; the director's Claude call is logged under "picture" too.
+  const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).eq("feature", "picture").like("model", "@cf/%").gte("created_at", dayStart());
   const left = PICTURES_PER_DAY - (count ?? 0);
   if (left <= 0) return { ready: false, why: `You've made ${PICTURES_PER_DAY} pictures today. More tomorrow.` };
   return { ready: true, left };
@@ -46,24 +48,33 @@ export async function pictureAiReady(): Promise<Ready> {
 
 const subject = z.string().trim().min(2).max(300);
 
-type Made = { ok: true; dataUrl: string; width: number | null; height: number | null; left: number; assetId: string | null; savedTo: string | null } | { ok: false; error: string };
+type Made =
+  | { ok: true; dataUrl: string; width: number | null; height: number | null; left: number; assetId: string | null; savedTo: string | null; painted: string }
+  | { ok: false; error: string };
 
 /**
  * One painted picture of `raw` (e.g. "an old dwarf blacksmith with a burned beard"), framed as `shape`.
  * It is saved to Assets on the server before the reply (Carter, Dec 6: a refresh must never waste one
  * of the 25 a day): in `worldId` when given, else the world opened last, else the first world you run.
  */
-export async function makePicture(raw: string, shape: PictureShape = "portrait", worldId?: string): Promise<Made> {
+export async function makePicture(raw: string, shape: PictureShape = "portrait", worldId?: string, entityId?: string): Promise<Made> {
   const s = subject.safeParse(raw);
   if (!s.success) return { ok: false, error: "Describe the picture in a few words first." };
   const kind: PictureShape = typeof shape === "string" && Object.hasOwn(PICTURE_SHAPES, shape) ? shape : "portrait";
   const ready = await pictureAiReady();
   if (!ready.ready) return { ok: false, error: ready.why };
   const cf = cloudflare()!;
-  const mood = await worldMood(worldId).catch(() => "");
+  // Claude turns the request and the entry's notes into what to paint (picture-director.ts);
+  // without AI text the DM's words go as they are.
+  const directed = await directPicture({ request: s.data, shape: kind, worldId: worldUuid.safeParse(worldId).success ? worldId : undefined, entityId: worldUuid.safeParse(entityId).success ? entityId : undefined }).catch((e) => {
+    console.error("[picture-ai] director", e instanceof Error ? e.message : e);
+    return null;
+  });
+  const painted = directed?.scene ?? s.data;
+  const mood = directed?.mood || (await worldMood(worldId).catch(() => ""));
   let body: unknown;
   try {
-    const fields = pictureBody(s.data, kind, cf.model, mood);
+    const fields = pictureBody(painted, kind, cf.model, mood);
     // FLUX.2 takes multipart form fields (fetch sets the boundary header); FLUX.1 takes JSON.
     const form = new FormData();
     for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
@@ -94,7 +105,7 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
     console.error("[picture-ai] save", e instanceof Error ? e.message : e);
     return null;
   });
-  return { ok: true, dataUrl: `data:${mime};base64,${img}`, width: size?.width ?? null, height: size?.height ?? null, left: ready.left - 1, assetId: saved?.id ?? null, savedTo: saved?.world ?? null };
+  return { ok: true, dataUrl: `data:${mime};base64,${img}`, width: size?.width ?? null, height: size?.height ?? null, left: ready.left - 1, assetId: saved?.id ?? null, savedTo: saved?.world ?? null, painted };
 }
 
 const worldUuid = z.uuid();

@@ -102,8 +102,8 @@ async function Ai() {
           Nothing from your rulebooks. Anthropic doesn&apos;t train its models on API data by default, and keeps it only for a limited time for safety checks.
         </p>
         <p>
-          AI pictures are different: only the words you type to describe the picture go to Cloudflare, which paints it with the
-          FLUX.2 model. Nothing else from your campaign is sent.
+          AI pictures: Claude first reads the entry and nearby notes (never DM-only notes) and writes a short description of what to
+          paint. Only that description goes to Cloudflare, which paints it with the FLUX.2 model.
         </p>
         <Link href="/privacy#ai" className="text-accent underline">Privacy details</Link>
       </section>

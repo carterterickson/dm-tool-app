@@ -76,7 +76,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
   const router = useRouter();
   const [subject, setSubject] = useState(defaultSubject);
   const [shape, setShape] = useState<PictureShape>(defaultShape);
-  const [made, setMade] = useState<{ url: string; shape: PictureShape; assetId: string | null; fresh: boolean; wide?: boolean } | null>(null);
+  const [made, setMade] = useState<{ url: string; shape: PictureShape; assetId: string | null; fresh: boolean; wide?: boolean; painted?: string } | null>(null);
   const [earlier, setEarlier] = useState<Earlier[]>([]);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -93,9 +93,9 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
   const make = async () => {
     setBusy("make");
     setMsg("");
-    const r = await makePicture(subject, shape, worldId);
+    const r = await makePicture(subject, shape, worldId, entityId);
     if (r.ok) {
-      setMade({ url: r.dataUrl, shape, assetId: r.assetId, fresh: true, wide: !!r.width && !!r.height && r.width / r.height >= 16 / 9 - 0.01 });
+      setMade({ url: r.dataUrl, shape, assetId: r.assetId, fresh: true, painted: r.painted !== subject.trim() ? r.painted : undefined, wide: !!r.width && !!r.height && r.width / r.height >= 16 / 9 - 0.01 });
       setLeft(r.left);
       if (r.assetId) setEarlier((l) => [{ id: r.assetId!, name: subject, url: r.dataUrl, shape }, ...l].slice(0, 6));
       else setMsg("Made, but it couldn't be saved to Assets. Use it now or it's lost on refresh.");
@@ -159,6 +159,12 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
             // eslint-disable-next-line @next/next/no-img-element -- a fresh data URL or a signed Storage link
             <img src={made.url} alt={`AI picture of ${name}`} onLoad={(e) => { const i = e.currentTarget; const wide = i.naturalWidth / i.naturalHeight >= 16 / 9 - 0.01; setMade((m) => (m && m.url === made.url && m.wide !== wide ? { ...m, wide } : m)); }} className={`w-full rounded-lg border border-border object-cover ${made.shape !== "scene" ? "aspect-square" : made.wide ? "" : "aspect-video"}`} />
           )}
+          {made?.painted && (
+            <details className="text-xs text-muted">
+              <summary className="cursor-pointer">What the painter was told</summary>
+              <p className="mt-1">{made.painted}</p>
+            </details>
+          )}
           {msg && <p role="alert" className="text-sm text-bad">{msg}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {made ? (
@@ -184,7 +190,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
             </button>
             {left !== null && <span className="text-xs text-muted">{left} left today · free</span>}
           </div>
-          {canMake && <p className="text-xs text-muted">Made by Cloudflare&apos;s FLUX.2 model. Only the words above are sent. Every picture is saved to Assets the moment it&apos;s made, so a refresh never loses one.</p>}
+          {canMake && <p className="text-xs text-muted">Claude reads this entry and the places around it to describe the picture, then Cloudflare&apos;s FLUX.2 model paints it. DM-only notes are never used. Every picture is saved to Assets the moment it&apos;s made, so a refresh never loses one.</p>}
         </div>
       </dialog>
     </>

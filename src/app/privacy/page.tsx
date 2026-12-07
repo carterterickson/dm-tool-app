@@ -41,8 +41,8 @@ export default function PrivacyPage() {
         checks. AI drafts never change the campaign until the DM approves them.
       </p>
       <p>
-        AI pictures for homebrew entries go to Cloudflare Workers AI instead: only the words the DM types to describe the
-        picture are sent, nothing else from the campaign.
+        For AI pictures, Anthropic first reads the DM&apos;s request, the entry and nearby notes the players could see (never
+        DM-only notes) and writes a short description. Only that description goes to Cloudflare Workers AI, which paints it.
       </p>
       <h2 id="local" className="text-xl font-semibold">The app on your own computer</h2>
       <p>

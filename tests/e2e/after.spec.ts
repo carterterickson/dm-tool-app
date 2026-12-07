@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test("after the session: cooldown → recap → one world update accepted → back to the shelf", async ({ page }, info) => {
+  const phone = info.project.name === "phone";
+  await page.goto("/dev/m2/after");
+  await expect(page.getByRole("heading", { name: "1. Recording and transcript" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip, no transcript" }).click();
+
+  // Cooldown: each player's star and wish, then the DM's three questions.
+  await expect(page.getByRole("heading", { name: "2. Cooldown" })).toBeVisible();
+  await expect(page.getByText("Tamsin")).toBeVisible();
+  await expect(page.getByText("missed it")).toBeVisible();
+  await page.getByLabel("Rook: star").fill("Carrying Brann out of the fire");
+  await page.getByLabel("Mira: wish").fill("More time with the patron");
+  await page.getByLabel(/^Best moment/).fill("Rook kicking the door down");
+  await page.getByRole("button", { name: "Next: Recap" }).click();
+
+  // Recap: drafted without AI from the log, taps and cooldown, then edited.
+  await expect(page.getByRole("heading", { name: "3. Recap" })).toBeVisible();
+  await expect(page.getByText("Reads 3 outcome taps from Run")).toBeVisible();
+  await page.getByRole("button", { name: "Draft without AI" }).click();
+  const recap = page.getByLabel(/^Recap/);
+  await expect(recap).toHaveValue(/\*\*Scenes\.\*\* Fire at the Drowned Eel: Brann saved \(Rook carried him out\)/);
+  await expect(recap).toHaveValue(/\*\*Best moment\.\*\* Rook kicking the door down/);
+  // The AI draft adds world update cards from the transcript and taps.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "2 world updates added" })).toBeVisible();
+  await recap.fill(`${await recap.inputValue()}\n\nNext time: the marsh.`);
+  await page.getByRole("button", { name: "Next: World" }).click();
+
+  // World updates one by one: the planned reveal on a played block comes first.
+  await expect(page.getByRole("heading", { name: "4. World updates" })).toBeVisible();
+  const card = page.getByRole("article", { name: /World update 1 of/ });
+  await expect(card.getByText("Secret revealed")).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Captain Marrow is alive and hiding in the marsh" })).toBeVisible();
+  await card.getByRole("button", { name: "Reveal to players" }).click();
+  await expect(page.getByRole("article", { name: /World update 2 of/ })).toBeVisible();
+  await page.getByText(/Answered \(1\)/).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Captain Marrow is alive" })).toContainText("Done");
+  // The clock card from the AI draft is in the stack too.
+  await expect(page.getByRole("article", { name: /World update 2 of/ }).getByRole("heading")).toHaveText(/Old Pell|Tide Guild/);
+
+  if (phone) await page.getByLabel("Go to step").selectOption("share");
+  else await page.getByRole("navigation", { name: "After the session steps" }).getByRole("button", { name: "Share with players" }).click();
+  await expect(page.getByRole("heading", { name: "5. Share with players" })).toBeVisible();
+  await expect(page.getByText(/Missed tonight:\s*Tamsin/)).toBeVisible();
+  await page.getByRole("region", { name: "5. Share with players" }).getByRole("button", { name: "Share with players" }).click();
+  await expect(page.getByText("Shared. Players see it in their portal.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Next: Shelf" }).click();
+  await expect(page.getByRole("heading", { name: "6. Back to the shelf" })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Squeeze the ferryman" })).toHaveCount(0);
+  await page.getByRole("radiogroup", { name: "The guild's counter-offer" }).getByRole("radio", { name: "Next session" }).click();
+  await page.getByRole("radiogroup", { name: "Eels in the sluice" }).getByRole("radio", { name: "Leave on shelf" }).click();
+  await expect(page.getByRole("radiogroup", { name: "The guild's counter-offer" }).getByRole("radio", { name: "Next session" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radiogroup", { name: "Who burned the mill?" }).getByRole("radio", { name: "Bring back" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page).toHaveURL(/\/dev\/m2\/remember$/);
+});

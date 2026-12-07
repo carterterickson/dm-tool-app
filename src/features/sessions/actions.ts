@@ -128,7 +128,7 @@ export async function setSessionStatus(form: FormData) {
   const worldId = await campaignWorld(data.campaign_id);
   revalidatePath(`/w/${worldId}/c/${data.campaign_id}`, "layout");
   if (status === "live") redirect(`/w/${worldId}/c/${data.campaign_id}/s/${id}/run`);
-  if (status === "played") redirect(`/w/${worldId}/c/${data.campaign_id}/s/${id}/debrief`);
+  if (status === "played") redirect(`/w/${worldId}/c/${data.campaign_id}/s/${id}/after`);
 }
 
 async function sessionRow(sessionId: string) {

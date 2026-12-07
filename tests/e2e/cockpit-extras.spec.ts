@@ -188,8 +188,8 @@ test("sidebar: quick note on top, then a Time card with the table timer and in-w
 test("End session sits in the cockpit header and asks before ending", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
   await page.getByText("End session", { exact: true }).click();
-  await expect(page.getByText("End the session and go to the debrief?")).toBeVisible();
-  await expect(page.getByRole("button", { name: "End and debrief" })).toBeVisible();
+  await expect(page.getByText("End the session and start the cooldown?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "End and cool down" })).toBeVisible();
   // Started by accident: discard without saving.
   await expect(page.getByRole("button", { name: "Discard this run" })).toBeVisible();
 });

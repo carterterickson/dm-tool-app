@@ -80,7 +80,7 @@ const AREAS: Area[] = [
     group: "campaign",
     campaign: true,
     href: ({ c }) => `${c}/remember`,
-    inCampaign: [/^\/(remember|chronicle|digest|quiz|ask)(\/|$)/, /^\/s\/[^/]+\/(debrief|log|recap)(\/|$)/],
+    inCampaign: [/^\/(remember|chronicle|digest|quiz|ask)(\/|$)/, /^\/s\/[^/]+\/(after|debrief|log|recap)(\/|$)/],
     subs: ({ c }) => [
       { label: "Overview", href: `${c}/remember` },
       { label: "Story so far", href: `${c}/chronicle` },

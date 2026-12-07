@@ -66,11 +66,11 @@ export function NextStep({ base, campaignId, sessions, prep }: { base: string; c
     case "day-after":
       eyebrow = "Right after the game";
       head = `${title(mode.session)} was ${mode.session.play_date && today && daysBetween(mode.session.play_date, today) === 0 ? "today" : "yesterday"}`;
-      why = "Write down what happened while it's fresh. The debrief feeds next session's prep.";
+      why = "Cool down while it's fresh: stars and wishes, recap, world updates.";
       actions = (
         <>
-          <Link href={`${base}/s/${mode.session.id}/debrief`} className={button}>
-            Debrief session {mode.session.number} →
+          <Link href={`${base}/s/${mode.session.id}/after`} className={button}>
+            After session {mode.session.number} →
           </Link>
           {mode.next && (
             <Link href={`${base}/s/${mode.next.id}`} className={buttonQuiet}>

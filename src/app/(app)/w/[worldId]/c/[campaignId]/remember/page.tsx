@@ -134,20 +134,20 @@ async function Remember({ params }: Props) {
       {needDebrief.map((s) => (
         <Link
           key={s.id}
-          href={`${base}/s/${s.id}/debrief`}
+          href={`${base}/s/${s.id}/after`}
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent bg-accent-soft p-4"
         >
           <span className="flex flex-col gap-0.5">
-            <span className="eyebrow">Needs a debrief</span>
+            <span className="eyebrow">Needs its cooldown</span>
             <span className="text-lg font-semibold">
               Session {s.number}
               {s.title && `: ${s.title}`}
             </span>
             <span className="text-sm text-muted">
-              Approve who showed up, keep improvised NPCs, draft the recap.
+              Players&apos; stars and wishes, the recap, world updates, then share it.
             </span>
           </span>
-          <span className={button}>Debrief</span>
+          <span className={button}>Start the cooldown</span>
         </Link>
       ))}
 

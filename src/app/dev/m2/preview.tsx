@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
+import { AfterFlow } from "@/features/after/after-flow";
+import type { Update } from "@/features/after/after";
 import { DebriefForm } from "@/features/memory/debrief-form";
 import { Quiz } from "@/features/memory/quiz";
 import { RecapEditor } from "@/features/memory/recap-editor";
@@ -14,6 +16,23 @@ const wait = () => new Promise((r) => setTimeout(r, 150));
 export function DebriefPreview(props: Omit<ComponentProps<typeof DebriefForm>, "api">) {
   const router = useRouter();
   return <DebriefForm {...props} api={{ save: wait, finish: async () => { await wait(); router.push("/dev/m2/recap"); } }} />;
+}
+/** The After flow with in-tab fakes. "Draft with AI" returns a canned recap and two cards. */
+export function AfterPreview(props: Omit<ComponentProps<typeof AfterFlow>, "api"> & { aiCards: Update[]; aiRecap: string }) {
+  const { aiCards, aiRecap, ...rest } = props;
+  return (
+    <AfterFlow
+      {...rest}
+      api={{
+        save: wait,
+        answer: wait,
+        saveRecap: wait,
+        share: wait,
+        draft: async () => (await wait(), { ok: true as const, recap: aiRecap, added: aiCards, cost: 0.04 }),
+        finish: async () => (await wait(), { href: "/dev/m2/remember" }),
+      }}
+    />
+  );
 }
 export function RecapPreview(props: Omit<ComponentProps<typeof RecapEditor>, "api">) {
   return <RecapEditor {...props} api={{ save: wait, shared: wait }} />;

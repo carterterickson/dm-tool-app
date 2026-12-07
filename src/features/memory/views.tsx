@@ -301,9 +301,10 @@ export function AppearanceHistory({
 }
 
 /** Tabs across one session's pages: prep, debrief, log, recap. */
-export function SessionTabs({ base, sessionId, current }: { base: string; sessionId: string; current: "prep" | "debrief" | "log" | "recap" }) {
+export function SessionTabs({ base, sessionId, current }: { base: string; sessionId: string; current: "prep" | "after" | "debrief" | "log" | "recap" }) {
   const tabs = [
     ["prep", "Prep", `${base}/s/${sessionId}`],
+    ["after", "After", `${base}/s/${sessionId}/after`],
     ["debrief", "Debrief", `${base}/s/${sessionId}/debrief`],
     ["log", "Table log", `${base}/s/${sessionId}/log`],
     ["recap", "Recap", `${base}/s/${sessionId}/recap`],

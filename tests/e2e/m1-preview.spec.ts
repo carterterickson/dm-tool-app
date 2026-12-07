@@ -502,7 +502,7 @@ test("campaign home: game day starts the session, the day after asks for a debri
   await page.clock.setFixedTime(new Date("2026-11-29T12:00:00"));
   await page.reload();
   await expect(next).toContainText("Session 5 · Smoke over the mill was yesterday");
-  await expect(next.getByRole("link", { name: "Debrief session 5 →" })).toHaveAttribute("href", /\/debrief$/);
+  await expect(next.getByRole("link", { name: "After session 5 →" })).toHaveAttribute("href", /\/after$/);
 });
 
 test("entity page has an up link to its list", async ({ page }) => {

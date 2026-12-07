@@ -37,6 +37,12 @@ export async function saveDebrief(sessionId: string, debrief: Debrief) {
  * party, send seeds to the next prep, draft the recap if empty. Then open the recap.
  */
 export async function finishDebrief(sessionId: string, debrief: Debrief) {
+  const { base, id } = await applyDebrief(sessionId, debrief);
+  redirect(`${base}/s/${id}/recap`);
+}
+
+/** finishDebrief without the redirect; the After-the-session flow calls it from its last step. */
+export async function applyDebrief(sessionId: string, debrief: Debrief) {
   const id = uuid.parse(sessionId);
   await saveDebrief(id, debrief);
   const s = await sessionPath(id);
@@ -107,7 +113,8 @@ export async function finishDebrief(sessionId: string, debrief: Debrief) {
   };
   if (next) {
     const patch: { prep: NonNullable<Json>; location_id?: string | null; in_world_date?: string } = {
-      prep: mergeSeeds(readPrep(next.prep), d.seeds, s.number) as unknown as NonNullable<Json>,
+      // Only the checklist changes; blocks, taps and the rest of next session's prep stay.
+      prep: { ...((next.prep ?? {}) as Record<string, unknown>), sections: mergeSeeds(readPrep(next.prep), d.seeds, s.number).sections } as unknown as NonNullable<Json>,
     };
     if (next.status === "planned") Object.assign(patch, carry);
     await supabase.from("sessions").update(patch).eq("id", next.id);
@@ -121,7 +128,7 @@ export async function finishDebrief(sessionId: string, debrief: Debrief) {
   }
 
   revalidatePath(`/w/${s.worldId}`, "layout");
-  redirect(`${s.base}/s/${id}/recap`);
+  return { base: s.base, id, worldId: s.worldId, campaignId: s.campaign_id, number: s.number };
 }
 
 /** Save the recap text (T-06.03.01). */

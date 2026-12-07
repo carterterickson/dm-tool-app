@@ -42,6 +42,7 @@ describe("areaForPath", () => {
     [`${C}/digest`, "remember"],
     [`${C}/quiz`, "remember"],
     [`${C}/s/s1/debrief`, "remember"],
+    [`${C}/s/s1/after`, "remember"],
     [`${C}/s/s1/log`, "remember"],
     [`${C}/s/s1/recap`, "remember"],
     [`${C}/players`, "players"],

@@ -39,6 +39,8 @@ export type Debrief = {
   seeds: string[];
   end_location_id: string | null;
   end_date: string;
+  /** The After-the-session flow's own answers (src/features/after), kept as stored. */
+  after?: Record<string, unknown>;
 };
 
 export function readDebrief(raw: unknown): Debrief {
@@ -65,6 +67,7 @@ export function readDebrief(raw: unknown): Debrief {
     seeds: Array.isArray(r.seeds) ? r.seeds.filter((s): s is string => typeof s === "string" && s.trim() !== "").map((s) => s.slice(0, 500)).slice(0, 30) : [],
     end_location_id: typeof r.end_location_id === "string" ? r.end_location_id : null,
     end_date: typeof r.end_date === "string" ? r.end_date.slice(0, 120) : "",
+    ...(r.after && typeof r.after === "object" && !Array.isArray(r.after) ? { after: r.after } : {}),
   };
 }
 

@@ -8,7 +8,7 @@ const pop = "absolute top-full right-0 z-30 mt-1 flex w-72 flex-col gap-2 rounde
 /**
  * Start / End session beside Off-script! (Carter, Dec 2 review #107).
  * Before play: Start session asks who's playing, then goes live.
- * Live: a red End session asks once, with "End and debrief" or "Discard" for a session started by accident.
+ * Live: a red End session asks once, with "End and cool down" or "Discard" for a session started by accident.
  */
 export function SessionControl({
   sessionId,
@@ -58,10 +58,10 @@ export function SessionControl({
       </summary>
       <div className={pop}>
         <form action={setSessionStatus} onSubmit={stop} className="flex flex-col gap-2">
-          <p>End the session and go to the debrief? The log and notes stay as they are.</p>
+          <p>End the session and start the cooldown? The log and notes stay as they are.</p>
           <input type="hidden" name="id" value={sessionId} />
           <input type="hidden" name="status" value="played" />
-          <button className="min-h-9 rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90">End and debrief</button>
+          <button className="min-h-9 rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90">End and cool down</button>
         </form>
         <form action={discardSessionRun} onSubmit={stop} className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
           <p className="text-muted">Started by accident? Discard puts it back to planned and deletes tonight&apos;s log and fight. Prep stays.</p>

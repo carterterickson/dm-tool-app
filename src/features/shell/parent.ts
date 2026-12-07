@@ -43,7 +43,7 @@ const RULES: Rule[] = [
   [rx(`${C}/s/[^/]+/run`), root], // the Run cockpit
   // A session's pages go up to Home before it's played; SessionArea switches them to After once played.
   [rx(`${C}/s/[^/]+`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}`, label: "Home" })],
-  [rx(`${C}/s/([^/]+)/(debrief|log|recap)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "After" })],
+  [rx(`${C}/s/([^/]+)/(after|debrief|log|recap)`), (m) => ({ href: `/w/${m[1]}/c/${m[2]}/remember`, label: "After" })],
 
   // World pages
   [rx(W), root],

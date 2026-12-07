@@ -268,7 +268,7 @@ describe("prep reminder calendar file", () => {
     expect(ics).toContain("DTEND;VALUE=DATE:20261206\r\n");
     expect(ics).toContain("SUMMARY:Salt and Ash\\, session 6\r\n");
     expect(ics).toContain("TRIGGER:-P1DT15H\r\n");
-    expect(ics.replace(/\r\n /g, "")).toContain("Prep: 3 of 9 items ready.\\nThin notes: Brann.\\nPrep sheet: https://x.test/prep\\n5-minute memory quiz: https://x.test/quiz");
+    expect(ics.replace(/\r\n /g, "")).toContain("Prep: 3 of 9 steps ready.\\nThin notes: Brann.\\nPrep sheet: https://x.test/prep\\n5-minute memory quiz: https://x.test/quiz");
     expect(ics.split("\r\n").every((l) => l.length <= 75)).toBe(true);
     expect(reminderIcs({ uid: "a", title: "t", date: "2026-12-31", daysBefore: 1, prepUrl: "u", quizUrl: "q", prep: { done: 0, total: 0 } })).toContain("TRIGGER:-PT15H");
     expect(reminderIcs({ uid: "a", title: "t", date: "2026-12-31", daysBefore: 0, prepUrl: "u", quizUrl: "q", prep: { done: 0, total: 0 } })).toContain("DTEND;VALUE=DATE:20270101");

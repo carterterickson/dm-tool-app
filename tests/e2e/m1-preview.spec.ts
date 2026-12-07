@@ -80,69 +80,6 @@ test("@-mention autocomplete links an entity in notes", async ({ page }) => {
   await expect(page.locator('input[type=hidden][name="md"]')).toHaveValue(/@\[Brann Kettle\]\(00000000-0000-4000-8000-000000000011\)/);
 });
 
-test("prep sheet: add an item and tick it", async ({ page }) => {
-  await page.goto("/dev/m1/prep");
-  await expect(page.getByText("Unrevealed secrets (3)")).toBeVisible();
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "World turn" }).click();
-  const add = page.getByLabel("Add to World turn");
-  await add.fill("The mill at low tide, ash floating on the water");
-  await add.press("Enter");
-  const box = page.getByLabel("Ready: The mill at low tide, ash floating on the water");
-  await box.check();
-  await expect(box).toBeChecked();
-});
-
-test("prep steps: three passes with time budgets; Good enough moves on and progress counts ready steps", async ({ page }) => {
-  await page.goto("/dev/m1/prep");
-  const steps = page.getByRole("navigation", { name: "Prep steps" });
-  // 9 pass steps, plus the 3 old-checklist steps the sample still has items in.
-  await expect(steps.getByRole("button")).toHaveCount(12);
-  await expect(steps.getByRole("group", { name: "Pass 1 · Ready to play" })).toContainText("~20m");
-  await expect(steps.getByRole("group", { name: "Pass 2 · Deepen" }).getByRole("button")).toHaveCount(3);
-  await expect(steps.getByRole("group", { name: "Pass 3 · Lock in" }).getByRole("button")).toHaveCount(2);
-  await expect(steps.getByRole("group", { name: "Other notes" }).getByRole("button", { name: "Strong start, ready" })).toBeVisible();
-  // Opens on the first step that isn't ready: Look back, seeded from last session's notes.
-  const editor = page.getByRole("region", { name: "Look back" });
-  await expect(editor).toContainText("Pass 1 · Ready to play · 4 minutes");
-  await expect(editor.getByRole("checkbox", { name: /Tamsin pickpocketed/ })).toBeVisible();
-  await expect(steps.locator("[aria-current=step]")).toContainText("Look back");
-  await expect(page.getByRole("progressbar", { name: "Steps ready" })).toHaveAttribute("aria-valuenow", "1");
-  await steps.getByRole("button", { name: "Strong start, ready" }).click();
-  await expect(page.getByRole("region", { name: "Strong start" })).toContainText("Other notes");
-  await page.getByRole("button", { name: "Good enough, next: Situations" }).click();
-  const scenes = page.getByRole("region", { name: "Situations" });
-  await expect(scenes).toContainText("can become a block");
-  for (const box of await scenes.getByRole("checkbox").all()) if (!(await box.isChecked())) await box.check();
-  await expect(steps.getByRole("button", { name: "Situations, ready" })).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: "Steps ready" })).toHaveAttribute("aria-valuenow", "2");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Strong start" })).toBeVisible();
-});
-
-test("prep steps: NPC template fills the add box; picking blocks shows the idea shelf and links to the Inbox", async ({ page }) => {
-  await page.goto("/dev/m1/prep");
-  const steps = page.getByRole("navigation", { name: "Prep steps" });
-  await steps.getByRole("button", { name: "NPC cards" }).click();
-  const shape = page.getByRole("group", { name: "Fill-in shape" });
-  await expect(shape).toContainText("Not sure what to write?");
-  await shape.getByRole("button", { name: "Put this shape in the box" }).click();
-  await expect(page.getByLabel("Add to NPC cards")).toHaveValue(/Wants: .*Opening line/);
-  await expect(shape).toContainText("Replace each");
-  await steps.getByRole("button", { name: "Pick tonight's blocks" }).click();
-  await expect(page.getByRole("link", { name: "Open your Inbox" })).toHaveAttribute("href", /\/inbox$/);
-  const shelf = page.getByRole("region", { name: /On your idea shelf/ });
-  await expect(shelf.getByRole("listitem").first()).toContainText("parked");
-  await expect(shelf).toContainText("request from Jo");
-});
-
-test("prep timer sits above the steps, so it's on screen at every width", async ({ page }) => {
-  await page.goto("/dev/m1/prep");
-  const start = page.getByRole("group", { name: "Prep timer" }).getByRole("button", { name: "Start prep timer" });
-  await expect(start).toBeInViewport();
-  const nav = await page.getByRole("navigation", { name: "Prep steps" }).boundingBox();
-  expect((await start.boundingBox())!.y).toBeLessThan(nav!.y);
-});
-
 test("cockpit: reveal a secret to chosen PCs and advance the in-world clock", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
   const tools = page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools" });
@@ -168,19 +105,6 @@ test("cockpit: reveal a secret to chosen PCs and advance the in-world clock", as
   await expect(line.getByRole("link", { name: "Rook", exact: true })).toBeVisible();
   await expect(line.getByRole("link", { name: "Mira", exact: true })).toBeVisible();
   await expect(line.getByRole("link", { name: "Tamsin" })).toHaveCount(0);
-});
-
-test("prep timer starts, counts and pauses", async ({ page }) => {
-  await page.goto("/dev/m1/prep");
-  const timer = page.getByRole("group", { name: "Prep timer" });
-  await timer.getByRole("button", { name: "Start prep timer" }).click();
-  // Counts by the minute (#110): no seconds ticking, 70 minutes for all three passes.
-  await expect(timer).toContainText("0 min of 70");
-  // No pace line at 0 minutes, so a jump to a later step doesn't read as "ahead".
-  await expect(page.getByRole("status", { name: "Prep pace" })).toHaveCount(0);
-  await expect(timer).not.toContainText(":");
-  await timer.getByRole("button", { name: "Pause prep" }).click();
-  await expect(timer.getByRole("button", { name: "Resume prep" })).toBeVisible();
 });
 
 test("entity page: mention preview card, tag colors and an embedded stat block", async ({ page, isMobile }) => {
@@ -540,40 +464,37 @@ test("printed prep: page edges repeat, Up link hidden, closed boxes print open (
   expect(body).toBe("clone");
 });
 
-test("prep pace: 7 minutes into Look back (4-minute budget) reads 3 min behind", async ({ page }) => {
-  await page.clock.install();
+test("prep Suggest: three options for the open step, Add puts one in the step's notes, a new batch by style", async ({ page }) => {
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
-  await page.getByRole("group", { name: "Prep timer" }).getByRole("button", { name: "Start prep timer" }).click();
-  await page.clock.runFor(7 * 60_000);
-  await expect(page.getByRole("group", { name: "Prep timer" })).toContainText("7 min of 70");
-  await expect(page.getByRole("status", { name: "Prep pace" })).toHaveText(/3 min behind/);
-});
-
-test("prep Suggest: three options for the open step, Add puts one in the checklist, a new batch by style", async ({ page }) => {
-  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "Secrets and clues" }).click();
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^World turn/ }).click();
   const box = page.getByRole("region", { name: "Suggestions" });
   // One add box per step: the Look back box must not linger after switching steps.
-  await expect(page.getByRole("textbox", { name: /^Add to / })).toHaveCount(1);
+  await expect(page.getByRole("textbox", { name: /^Add a note to / })).toHaveCount(1);
   await box.getByRole("button", { name: "Suggest 3" }).click();
   await expect(box.getByRole("button", { name: /^Add:/ })).toHaveCount(3);
-  await box.getByRole("button", { name: /^Add: A secrets and clues idea: the harbor bell/ }).click();
+  await box.getByRole("button", { name: /^Add: A world turn idea: the harbor bell/ }).click();
   await expect(box.getByRole("button", { name: /^Added:/ })).toHaveCount(1);
-  await expect(page.getByRole("checkbox", { name: /Ready: A secrets and clues idea: the harbor bell/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "World turn notes" })).toContainText("the harbor bell rings");
   await box.getByLabel("New batch:").selectOption("darker");
   await box.getByRole("button", { name: "Suggest again" }).click();
-  await expect(box.getByText(/^Another secrets and clues idea/).first()).toBeVisible();
+  await expect(box.getByText(/^Another world turn idea/).first()).toBeVisible();
 });
 
-test("prep steps 2 and 3 show the Character Arcs sheet and Faction tracker", async ({ page }) => {
+test("prep: The PCs shows the party, World turn shows the Faction tracker", async ({ page, isMobile }) => {
+  const reference = async () => {
+    if (isMobile) await page.getByRole("button", { name: "Reference", exact: true }).click();
+  };
   await page.goto("/dev/m1/prep");
   const steps = page.getByRole("navigation", { name: "Prep steps" });
-  await steps.getByRole("button", { name: "The PCs: goals and spotlight" }).click();
-  const arcs = page.getByRole("region", { name: "From your Character Arcs sheet" });
-  await expect(arcs).toContainText("Mira: Connecting · vs Her patron, the thing beneath Duskport");
-  await expect(arcs).toContainText("Rook: no arc yet · needs a spotlight moment");
+  await steps.getByRole("button", { name: /^The PCs/ }).click();
+  await reference();
+  const party = page.getByRole("region", { name: "The party" }).first();
+  await expect(party).toContainText("Mira");
+  await expect(party).toContainText("needs a spotlight moment");
+  if (isMobile) await page.keyboard.press("Escape");
   await steps.getByRole("button", { name: /^World turn/ }).click();
-  const factions = page.getByRole("region", { name: "From your Faction tracker" });
+  await reference();
+  const factions = page.getByRole("region", { name: "From your Faction tracker" }).first();
   await expect(factions.getByRole("listitem").first()).toHaveText("The Tide Guild (antagonist): working on Buy out Harbormaster Quell");
   await expect(factions.getByRole("link", { name: "Open" })).toHaveAttribute("href", "/dev/m3/world#factions-h");
 });
@@ -600,9 +521,9 @@ test("cockpit: the TV button in the header jumps to the TV controls", async ({ p
   await expect(page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools & TV" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("prep NPC card: suggested NPCs, about them, drafted lines, add to the checklist", async ({ page }) => {
+test("prep NPC card (Develop blocks): suggested NPCs, about them, drafted lines, saved to NPC notes", async ({ page, isMobile }) => {
   await page.goto("/dev/m1/prep");
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: "NPC cards" }).click();
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^Develop blocks/ }).click();
   const card = page.getByRole("region", { name: "Build an NPC card" });
   await card.getByRole("button", { name: /^NPC:/ }).click();
   const list = card.getByRole("listbox", { name: "NPC" });
@@ -619,5 +540,7 @@ test("prep NPC card: suggested NPCs, about them, drafted lines, add to the check
   await card.getByRole("textbox", { name: "Opening line", exact: true }).fill('"Shut the door."');
   await card.getByRole("button", { name: "Add card to prep" }).click();
   await expect(card.getByRole("status")).toContainText("Added Ysolde Varn");
-  await expect(page.getByRole("list", { name: "NPC cards checklist" })).toContainText('Opening line: "Shut the door."');
+  // The card lands in the NPC notes shown beside Develop blocks (in the Reference sheet on phones).
+  if (isMobile) await page.getByRole("button", { name: "Reference", exact: true }).click();
+  await expect(page.getByRole("region", { name: "From your notes: NPC notes" }).first()).toContainText('Opening line: "Shut the door."');
 });

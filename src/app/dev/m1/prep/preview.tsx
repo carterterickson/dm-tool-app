@@ -1,6 +1,7 @@
 "use client";
 
-import { AttendancePicker } from "@/features/sessions/attendance";
+import { StartSession } from "@/features/cockpit/end-session";
+import { PrepMenu } from "@/features/sessions/prep-menu";
 import { PrepSheet } from "@/features/sessions/prep-sheet";
 import type { Prep } from "@/features/sessions/prep";
 import type { PrepReference, Suggest } from "@/features/sessions/prep-sheet";
@@ -60,7 +61,7 @@ const blocks: PrepBlock[] = [
   block(75, "The harbor bell rings alone", "Mira's patron speaks through the bell.", "story moment", "vision", "breather"),
 ];
 
-export function PrepPreview({ prep, rail, top, reference }: { prep: Prep; rail?: React.ReactNode; top?: React.ReactNode; reference?: Record<string, PrepReference> }) {
+export function PrepPreview({ prep, refs, top, reference }: { prep: Prep; refs?: Record<string, React.ReactNode>; top?: React.ReactNode; reference?: Record<string, PrepReference> }) {
   return (
     <PrepSheet
       sessionId={S}
@@ -69,7 +70,7 @@ export function PrepPreview({ prep, rail, top, reference }: { prep: Prep; rail?:
       index={index}
       onSave={async () => ({})}
       onMeta={async () => ({})}
-      rail={rail}
+      refs={refs}
       top={top}
       suggest={fakeSuggest}
       reference={reference}
@@ -83,6 +84,12 @@ export function PrepPreview({ prep, rail, top, reference }: { prep: Prep; rail?:
   );
 }
 
-export function AttendancePreview({ pcs }: { pcs: { id: string; name: string; player?: string }[] }) {
-  return <AttendancePicker sessionId={S} pcs={pcs} initial={{}} onSave={async () => ({})} />;
+/** The prep header's ⋯ menu and Start session popup, with nothing sent anywhere. */
+export function PrepHeaderPreview({ pcs }: { pcs: { id: string; name: string; player?: string }[] }) {
+  return (
+    <div className="flex items-center gap-2">
+      <PrepMenu details={<p className="text-sm text-muted">Title, play date, in-world date, party location and recap.</p>} links={[{ label: "Table log", href: "/dev/m1/prep" }]} />
+      <StartSession sessionId={S} pcs={pcs} stop={(e) => e.preventDefault()} />
+    </div>
+  );
 }

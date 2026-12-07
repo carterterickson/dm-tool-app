@@ -18,18 +18,16 @@ import type { NpcOption } from "./npc-cards";
 import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-kinds";
 import {
   DEEPEN_FIELDS,
-  isLegacy,
+  FOLDED_FOR,
+  FOLDED_SECTIONS,
   newId,
-  pace,
-  passMinutes,
   passOf,
   PASSES,
   prepScore,
-  PREP_GOAL_MINUTES,
   sectionReady,
   shownSections,
   STEP_GUIDE,
-  stepMinutes,
+  stepParts,
   stepScore,
   type BlockFieldMap,
   type Prep,
@@ -38,11 +36,10 @@ import {
 } from "./prep";
 
 /**
- * The prep checklist (F-04.03): three passes (Ready to play, Deepen, Lock in; Stage 3, Carter Dec 6) built
- * around tonight's blocks, with a time budget per step. Each checklist item is a line of Markdown with @-links,
- * a "ready" checkbox, reorder and remove. Autosaves a second after the last change.
- * The prep page shows it as steps (Verdigris prep A + B, Carter Dec 2): a list of the steps with
- * what's in each, one step open to edit with Back and Next, and a progress rail.
+ * Prep (F-04.03): three passes (Ready to play, Build it, Lock in) built around tonight's blocks.
+ * The prep page shows one step at a time under a chunked progress bar, with reference beside it
+ * (Carter's Dec 7 picks). Notes are lines of Markdown with @-links; a step is ready when marked done
+ * (block steps count their own way). Autosaves a second after the last change.
  * `compact` is the cockpit agenda view (T-04.03.06): tick items, no editing.
  */
 export function PrepSheet({
@@ -55,8 +52,8 @@ export function PrepSheet({
   onMeta = setPrepMeta,
   value,
   onChange,
-  rail,
   top,
+  refs,
   ai,
   suggest,
   reference,
@@ -77,10 +74,10 @@ export function PrepSheet({
   /** Cockpit: the parent owns the prep so its Now card sees ticks straight away. */
   value?: Prep;
   onChange?: (prep: Prep) => void;
-  /** Prep page: cards under Progress in the right rail (attendance, renown). */
-  rail?: ReactNode;
-  /** Prep page: shown above the steps (three-clue warnings). */
+  /** Shown above the steps. */
   top?: ReactNode;
+  /** Prep page: reference panels per step key (server-built), `default` for steps without their own. */
+  refs?: Record<string, ReactNode>;
   /** Prep page: lines from the Character Arcs sheet and Faction tracker, shown under a step's How box. */
   reference?: Record<string, PrepReference>;
   /** Prep page: AI Suggest runs for this campaign when `ai.ready`; otherwise `ai.why` explains. */
@@ -108,7 +105,6 @@ export function PrepSheet({
   const prep = value ?? own;
   const setPrep = onChange ?? setOwn;
   const [status, setStatus] = useState<"saved" | "saving" | "dirty" | "error">("saved");
-  const [spent, setSpent] = useState<number | null>(null);
   const [, start] = useTransition();
   const first = useRef(true);
   const resolve = makeResolver(worldId, index);
@@ -165,10 +161,8 @@ export function PrepSheet({
         index={index}
         saveText={saveText}
         saveError={status === "error"}
-        timer={<PrepTimer sessionId={sessionId} initial={initial.prepSeconds} goalMinutes={PREP_GOAL_MINUTES} onSave={onMeta} onMinutes={setSpent} />}
-        spent={spent}
-        rail={rail}
         top={top}
+        refs={refs}
         suggest={runSuggest}
         aiWhy={aiWhy}
         reference={reference}
@@ -251,20 +245,17 @@ export function PrepSheet({
   );
 }
 
-/** Steps whose editor is a block picker, not a free checklist. */
-const BLOCK_STEPS = new Set(["blocks", "deepen"]);
-
-function deepenSummary(prep: Prep, fields: BlockFieldMap) {
-  const order = prep.blocks?.order ?? [];
-  if (!order.length) return "Pick blocks first";
-  const deep = order.filter((id) => sectionReady({ key: "deepen", title: "", hint: "", items: [] }, { blocks: { ...prep.blocks!, order: [id] } }, fields)).length;
-  return `${deep} of ${order.length} blocks deep`;
-}
+/** Steps whose editor is a block picker, not a list of notes. */
+const BLOCK_STEPS = new Set(["blocks", "deepen", "freeze_kit"]);
 
 const plain = (t: string) => t.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`#>]/g, "");
 const panel = "rounded-xl border border-border bg-surface";
 
-/** The prep page's steps: list (A), one step open to edit (B), progress rail. */
+/**
+ * The prep page (Carter's Dec 7 picks): a chunked progress bar across the top (one segment per step,
+ * one chunk per part), the open step, and a reference panel beside it that stays in view and shows
+ * what this step needs. On phones the reference opens from a button as a sheet.
+ */
 function StepsView({
   prep,
   update,
@@ -273,10 +264,8 @@ function StepsView({
   index,
   saveText,
   saveError,
-  timer,
-  spent,
-  rail,
   top,
+  refs,
   suggest,
   aiWhy,
   reference,
@@ -294,11 +283,8 @@ function StepsView({
   index: SearchEntry[];
   saveText: string;
   saveError: boolean;
-  timer: ReactNode;
-  /** Minutes on the prep timer, once it has been started. */
-  spent?: number | null;
-  rail?: ReactNode;
   top?: ReactNode;
+  refs?: Record<string, ReactNode>;
   suggest?: Suggest;
   aiWhy?: string;
   reference?: Record<string, PrepReference>;
@@ -310,245 +296,256 @@ function StepsView({
   writeField: (blockId: string, key: string, text: string) => void;
 }) {
   const sections = prep.sections;
-  // Steps listed: real indexes into prep.sections, empty legacy steps left out.
-  const shown = sections.map((s, i) => ({ s, i })).filter(({ s }) => shownSections([s]).length > 0);
+  const shown = sections.map((s, i) => ({ s, i })).filter(({ s }) => shownSections([s]).length > 0 && !s.hidden);
   const ready = (i: number) => sectionReady(sections[i], prep, fields);
-  const [open, setOpen] = useState(() => shown.find(({ s, i }) => !s.hidden && !ready(i))?.i ?? shown[0]?.i ?? 0);
+  const [open, setOpen] = useState(() => shown.find(({ i }) => !ready(i))?.i ?? shown[0]?.i ?? 0);
   const si = shown.some((x) => x.i === open) ? open : (shown[0]?.i ?? 0);
   const sec = sections[si];
   const pos = shown.findIndex((x) => x.i === si);
   const editor = useRef<HTMLElement>(null);
-  const steps = stepScore(prep, fields);
+  const sheet = useRef<HTMLDialogElement>(null);
   const setBlocks = (b: PrepBlocks) => update((p) => void (p.blocks = b));
-  const items = prepScore(prep);
-  const pct = steps.total ? Math.round((steps.done / steps.total) * 100) : 0;
+  const steps = stepScore(prep, fields);
 
-  const go = (i: number, scroll: boolean) => {
+  const go = (i: number) => {
     setOpen(i);
-    // Phones show the editor under the list: bring it into view.
-    if (scroll && !window.matchMedia("(min-width: 1024px)").matches)
-      requestAnimationFrame(() => editor.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    requestAnimationFrame(() => {
+      const top = editor.current?.getBoundingClientRect().top ?? 0;
+      if (top < 0) editor.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
   };
   const prev = pos > 0 ? shown[pos - 1].i : null;
   const next = pos < shown.length - 1 ? shown[pos + 1].i : null;
   const pass = passOf(sec.key);
   const guide = STEP_GUIDE[sec.key];
-  // No pace line until a minute has passed: at 0 every later step would read as "ahead".
-  const where = !spent ? null : pace(shown.map((x) => x.s), pos, spent);
-  // Nav groups: steps outside the passes (session zero, seeds) first, then each pass, then old-checklist notes.
+  const markDone = () =>
+    update((p) => {
+      p.done = [...new Set([...(p.done ?? []), sec.key])];
+    });
+  const markOpen = () => update((p) => void (p.done = (p.done ?? []).filter((k) => k !== sec.key)));
+  const marked = !!prep.done?.includes(sec.key);
+  const isReady = ready(si);
+  // Bar groups: steps outside the passes (session zero, debrief seeds) first, then each pass.
   const groups = [
-    { key: "top", title: "", blurb: "", minutes: 0, rows: shown.filter(({ s }) => !passOf(s.key) && !isLegacy(s.key)) },
-    ...PASSES.map((p, n) => ({ key: p.key, title: `Pass ${n + 1} · ${p.title}`, blurb: p.blurb, minutes: passMinutes(p), rows: shown.filter(({ s }) => p.steps.includes(s.key)) })),
-    { key: "legacy", title: "Other notes", blurb: "From the old checklist", minutes: 0, rows: shown.filter(({ s }) => isLegacy(s.key)) },
+    { key: "top", title: "Before you start", rows: shown.filter(({ s }) => !passOf(s.key)) },
+    ...PASSES.map((p) => ({ key: p.key, title: p.title, rows: shown.filter(({ s }) => p.steps.includes(s.key)) })),
   ].filter((g) => g.rows.length > 0);
+
+  // Reference for this step: the page's server-built panels, then notes folded into this step.
+  const folded = (FOLDED_FOR[sec.key] ?? []).map((k) => sections.find((s) => s.key === k)).filter((s): s is NonNullable<typeof s> => !!s && s.items.length > 0);
+  const refBody = (
+    <div className="flex flex-col gap-4">
+      {reference?.[sec.key] && <ReferenceBox r={reference[sec.key]} />}
+      {folded.map((f) => (
+        <section key={f.key} aria-label={`From your notes: ${f.title}`} className="flex flex-col gap-1">
+          <h4 className="text-xs font-semibold text-muted">From your notes · {f.title}</h4>
+          <ul className="flex flex-col gap-1 text-sm">
+            {f.items.map((it) => (
+              <li key={it.id} className="flex gap-2">
+                <span aria-hidden="true" className="text-muted">
+                  ·
+                </span>
+                <Markdown text={it.text} resolve={resolve} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {/* Every step's panel stays mounted (hidden when not current), so a reminder handled in
+          Look back stays handled after moving between steps. */}
+      {refs &&
+        Object.entries(refs).map(([k, node]) => (
+          <div key={k} className={k === (refs[sec.key] ? sec.key : "default") ? "flex flex-col gap-4" : "hidden"}>
+            {node}
+          </div>
+        ))}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
       {top}
-      {timer && (
-        <div className={`${panel} flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 print:hidden`}>
-          <p className="text-sm">
-            <span className="font-semibold">Prep in three passes.</span>{" "}
-            <span className="text-muted">Pass 1 gets you ready to play in about 20 minutes. Deepen when you have time, then lock in on game day.</span>
-          </p>
-          <div className="sm:ml-auto">{timer}</div>
+      <nav aria-label="Prep steps" className="print:hidden">
+        <ol className="flex flex-wrap gap-x-4 gap-y-3 sm:flex-nowrap">
+          {groups.map((g) => (
+            <li key={g.key} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: g.rows.reduce((n, { s }) => n + Math.min(9, stepParts(s, prep, fields).total), 0), flexBasis: 0 }}>
+              <span className="text-xs font-semibold text-muted">{g.title}</span>
+              <ol className="flex gap-1.5">
+                {g.rows.map(({ s, i }) => {
+                  const parts = stepParts(s, prep, fields);
+                  const n = Math.min(9, parts.total);
+                  const lit = parts.total ? Math.round((parts.done / parts.total) * n) : 0;
+                  const current = i === si;
+                  return (
+                    <li key={s.key} className="min-w-0" style={{ flexGrow: n, flexBasis: 0 }}>
+                      <button
+                        type="button"
+                        onClick={() => go(i)}
+                        aria-label={`${s.title}${ready(i) ? ", ready" : `, ${parts.done} of ${parts.total} parts done`}`}
+                        aria-current={current ? "step" : undefined}
+                        className="group flex w-full flex-col gap-1 rounded-md pt-0.5 text-left"
+                      >
+                        <span aria-hidden="true" className={`flex h-2.5 w-full gap-0.5 rounded ${current ? "outline outline-2 outline-offset-2 outline-accent" : ""}`}>
+                          {Array.from({ length: n }, (_, k) => (
+                            <span key={k} className={`flex-1 rounded-[3px] ${k < lit ? "bg-accent" : "bg-border group-hover:bg-muted/40"}`} />
+                          ))}
+                        </span>
+                        <span className={`hidden truncate text-xs sm:block ${current ? "font-semibold text-text" : "text-muted group-hover:text-text"}`}>{s.title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
+        </ol>
+        <div role="progressbar" aria-label="Steps ready" aria-valuemin={0} aria-valuemax={steps.total} aria-valuenow={steps.done} className="mt-2 text-xs text-muted sm:sr-only">
+          {steps.done} of {steps.total} steps ready · now: {sec.title}
         </div>
-      )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 print:hidden lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <nav aria-label="Prep steps" className={`${panel} flex flex-col gap-1 p-1.5`}>
-            {groups.map((g) => (
-              <div key={g.key} role="group" aria-label={g.title || "Before you start"}>
-                {g.title && (
-                  <div className="flex items-baseline justify-between gap-2 px-3 pb-1 pt-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-accent">{g.title}</p>
-                    {g.minutes > 0 && <span className="font-mono text-[11px] text-muted tabular-nums">~{g.minutes}m</span>}
-                  </div>
-                )}
-                <ol className="flex flex-col">
-                  {g.rows.map(({ s, i }) => {
-                    const summary =
-                      s.key === "blocks"
-                        ? (prep.blocks?.order ?? []).map((id) => blocks?.find((b) => b.id === id)?.name).filter(Boolean).join(" · ")
-                        : s.key === "deepen"
-                          ? ""
-                          : s.items.map((it) => plain(it.text)).join(" · ");
-                    return (
-                      <li key={s.key}>
-                        <button
-                          type="button"
-                          onClick={() => go(i, true)}
-                          aria-label={`${s.title}${ready(i) ? ", ready" : s.hidden ? ", hidden" : ""}`}
-                          aria-describedby={`prep-sum-${s.key}`}
-                          aria-current={i === si ? "step" : undefined}
-                          className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left ${i === si ? "bg-accent-soft" : "hover:bg-surface-2"} ${s.hidden ? "opacity-50" : ""}`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] text-[11px] font-bold ${ready(i) ? "border-accent bg-accent text-accent-text" : "border-muted text-muted"}`}
-                          >
-                            {ready(i) ? "✓" : ""}
-                          </span>
-                          <span className="flex min-w-0 flex-col">
-                            <span className={`text-sm ${i === si ? "font-semibold" : "font-medium"}`}>{s.title}</span>
-                            <span id={`prep-sum-${s.key}`} className="line-clamp-1 text-xs text-muted">
-                              {s.hidden ? "Hidden" : summary || (s.key === "deepen" ? deepenSummary(prep, fields) : "Not started")}
-                            </span>
-                          </span>
-                          {stepMinutes(s.key) > 0 && <span className="ml-auto shrink-0 pt-0.5 font-mono text-xs text-muted tabular-nums">{stepMinutes(s.key)}m</span>}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
-          </nav>
+      </nav>
 
-          <section ref={editor} aria-labelledby="prep-step-h" className={`${panel} flex scroll-mt-20 flex-col gap-3 p-4 sm:p-5`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="eyebrow">
-                  {pass ? `Pass ${PASSES.indexOf(pass) + 1} · ${pass.title}` : isLegacy(sec.key) ? "Other notes" : `Step ${pos + 1} of ${shown.length}`}
-                  {guide && guide.minutes > 0 && ` · ${guide.minutes} minutes`}
-                </p>
-                <h3 id="prep-step-h" className="text-xl font-semibold tracking-tight">
-                  {sec.title}
-                </h3>
-                <p className="text-sm text-muted">{sec.hint}</p>
-                {where && guide && (
-                  <p role="status" aria-label="Prep pace" className={`mt-1 text-xs font-medium ${where.behind ? "text-warn" : "text-good"}`}>
-                    {where.behind ? `${where.behind} min behind. Good enough is fine.` : where.ahead ? `${where.ahead} min ahead` : "On pace"}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                className="shrink-0 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-text"
-                onClick={() => update((p) => void (p.sections[si].hidden = !p.sections[si].hidden))}
-              >
-                {sec.hidden ? "Show step" : "Hide step"}
-              </button>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <section ref={editor} aria-labelledby="prep-step-h" className={`${panel} flex scroll-mt-20 flex-col gap-3 p-4 print:hidden sm:p-5`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="eyebrow">
+                {pass ? pass.title : "Before you start"} · step {pos + 1} of {shown.length}
+              </p>
+              <h3 id="prep-step-h" className="text-xl font-semibold tracking-tight">
+                {sec.title}
+              </h3>
+              <p className="text-sm text-muted">{sec.hint}</p>
             </div>
-            {sec.hidden ? (
-              <p className="text-sm text-muted">Hidden from the checklist, the cockpit agenda and the printout.</p>
-            ) : (
-              <>
-                {guide && (
-                  <div className="rounded-lg bg-surface-2 px-3 py-2 text-sm">
-                    <p className="text-xs font-semibold text-muted">How</p>
-                    <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4">
-                      {guide.how.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
-                    {(sec.key === "idea_shelf" || sec.key === "blocks") && (
-                      <Link href={`/w/${worldId}/inbox`} className="mt-1.5 inline-block text-sm font-medium text-accent underline-offset-2 hover:underline">
-                        Open your Inbox
-                      </Link>
-                    )}
-                  </div>
-                )}
-                {reference?.[sec.key] && <ReferenceBox r={reference[sec.key]} />}
-                {(sec.key === "blocks" || sec.key === "deepen" || sec.key === "freeze_kit") && !blocks && (
-                  <p className="text-sm text-muted">Blocks show here on the session&rsquo;s prep page.</p>
-                )}
-                {sec.key === "blocks" && blocks && <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
-                {sec.key === "deepen" && blocks && (
-                  <DeepenBlocks blocks={blocks} value={prep.blocks} onChange={setBlocks} fields={fields} onField={writeField} worldId={worldId} index={index} />
-                )}
-                {sec.key === "freeze_kit" && blocks && <SparePicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
-                {sec.items.length > 0 && (
-                  <p className="text-xs font-medium text-muted">Checklist · tick each item once it&rsquo;s ready</p>
-                )}
-                {sec.items.length > 0 && (
-                  <ul aria-label={`${sec.title} checklist`} className="flex flex-col gap-1">
-                    {sec.items.map((it, ii) => (
-                      <ItemRow
-                        key={it.id}
-                        text={it.text}
-                        done={it.done}
-                        resolve={resolve}
-                        first={ii === 0}
-                        last={ii === sec.items.length - 1}
-                        onToggle={() => update((p) => void (p.sections[si].items[ii].done = !it.done))}
-                        onUp={() => update((p) => swap(p.sections[si].items, ii, ii - 1))}
-                        onDown={() => update((p) => swap(p.sections[si].items, ii, ii + 1))}
-                        onRemove={() => update((p) => void p.sections[si].items.splice(ii, 1))}
-                      />
-                    ))}
-                  </ul>
-                )}
-                {sec.key === "npcs" && npcs && (
-                  <NpcCardBuilder npcs={npcs} ai={npcAi} aiWhy={aiWhy} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />
-                )}
-                {!BLOCK_STEPS.has(sec.key) && (
-                <AddItem
-                  key={sec.key}
-                  worldId={worldId}
-                  index={index}
-                  label={sec.title}
-                  template={guide?.template}
-                  onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
+            <button
+              type="button"
+              onClick={() => sheet.current?.showModal()}
+              className="min-h-10 shrink-0 rounded-md border border-border px-3 text-sm font-medium hover:bg-surface-2 lg:hidden"
+            >
+              Reference
+            </button>
+          </div>
+          {guide && guide.how.length > 0 && (
+            <details className="rounded-lg bg-surface-2 px-3 py-2 text-sm">
+              <summary className="cursor-pointer text-xs font-semibold text-muted">How to do this step</summary>
+              <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4">
+                {guide.how.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {BLOCK_STEPS.has(sec.key) && !blocks && <p className="text-sm text-muted">Blocks show here on the session&rsquo;s prep page.</p>}
+          {sec.key === "blocks" && blocks && <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
+          {sec.key === "deepen" && blocks && (
+            <DeepenBlocks blocks={blocks} value={prep.blocks} onChange={setBlocks} fields={fields} onField={writeField} worldId={worldId} index={index} />
+          )}
+          {sec.key === "freeze_kit" && blocks && <SparePicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
+          {sec.key === "strong_start" && blocks && <StrongStartBlock blocks={blocks} order={prep.blocks?.order ?? []} fields={fields} resolve={resolve} />}
+          {sec.items.length > 0 && (
+            <ul aria-label={`${sec.title} notes`} className="flex flex-col gap-1">
+              {sec.items.map((it, ii) => (
+                <ItemRow
+                  key={it.id}
+                  text={it.text}
+                  resolve={resolve}
+                  first={ii === 0}
+                  last={ii === sec.items.length - 1}
+                  onUp={() => update((p) => swap(p.sections[si].items, ii, ii - 1))}
+                  onDown={() => update((p) => swap(p.sections[si].items, ii, ii + 1))}
+                  onRemove={() => update((p) => void p.sections[si].items.splice(ii, 1))}
                 />
-                )}
-                {(suggest || aiWhy) && !BLOCK_STEPS.has(sec.key) && (
-                  <SuggestPanel
-                    key={`suggest-${sec.key}`}
-                    suggest={suggest}
-                    why={aiWhy}
-                    step={{ key: sec.key, title: sec.title, items: sec.items.map((i) => i.text) }}
-                    others={shown.map((x) => x.s).filter((s) => s.key !== sec.key && !s.hidden).map((s) => ({ key: s.key, title: s.title, items: s.items.map((i) => i.text) }))}
-                    resolve={resolve}
-                    onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
-                  />
-                )}
-              </>
+              ))}
+            </ul>
+          )}
+          {sec.key === "deepen" && npcs && (
+            <NpcCardBuilder
+              npcs={npcs}
+              ai={npcAi}
+              aiWhy={aiWhy}
+              onAdd={(text) =>
+                update((p) => {
+                  let npcSec = p.sections.find((s) => s.key === "npcs");
+                  if (!npcSec) {
+                    const f = FOLDED_SECTIONS.find((s) => s.key === "npcs")!;
+                    npcSec = { ...f, items: [] };
+                    p.sections.push(npcSec);
+                  }
+                  npcSec.items.push({ id: newId(), text, done: false });
+                })
+              }
+            />
+          )}
+          {!BLOCK_STEPS.has(sec.key) && (
+            <AddItem key={sec.key} worldId={worldId} index={index} label={sec.title} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />
+          )}
+          {(suggest || aiWhy) && !BLOCK_STEPS.has(sec.key) && (
+            <SuggestPanel
+              key={`suggest-${sec.key}`}
+              suggest={suggest}
+              why={aiWhy}
+              step={{ key: sec.key, title: sec.title, items: sec.items.map((i) => i.text) }}
+              others={sections.filter((s) => s.key !== sec.key && !s.hidden && s.items.length > 0).map((s) => ({ key: s.key, title: s.title, items: s.items.map((i) => i.text) }))}
+              resolve={resolve}
+              onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))}
+            />
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+            {prev !== null && (
+              <button type="button" onClick={() => go(prev)} className="min-h-9 rounded-md border border-border px-3 text-sm hover:bg-surface-2">
+                Back
+              </button>
             )}
-            <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-              {prev !== null && (
-                <button type="button" onClick={() => go(prev, false)} className="min-h-9 rounded-md border border-border px-3 text-sm hover:bg-surface-2">
-                  Back
+            <span role="status" className={`text-xs ${saveError ? "text-bad" : "text-muted"}`}>
+              {saveText}
+            </span>
+            <span className="ml-auto flex flex-wrap items-center gap-2">
+              {marked && (
+                <button type="button" onClick={markOpen} className="min-h-9 rounded-md px-2 text-sm text-muted hover:text-text">
+                  Not done yet
                 </button>
               )}
               {next !== null && (
-                <button type="button" onClick={() => go(next, false)} className="min-h-9 rounded-md bg-accent px-3 text-sm font-semibold text-accent-text hover:opacity-90">
-                  Good enough, next: {sections[next].title}
+                <button type="button" onClick={() => go(next)} className="min-h-9 rounded-md px-2 text-sm font-medium text-accent hover:underline">
+                  Skip for now
                 </button>
               )}
-              <span role="status" className={`ml-auto text-xs ${saveError ? "text-bad" : "text-muted"}`}>
-                {saveText}
-              </span>
-            </div>
-          </section>
-        </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!BLOCK_STEPS.has(sec.key)) markDone();
+                  if (next !== null) go(next);
+                }}
+                className="min-h-9 rounded-md bg-accent px-3 text-sm font-semibold text-accent-text hover:opacity-90"
+              >
+                {next !== null ? `${isReady || BLOCK_STEPS.has(sec.key) ? "Next" : "Done"}: ${sections[next].title}` : isReady ? "All set" : "Done"}
+              </button>
+            </span>
+          </div>
+        </section>
 
-        <aside aria-label="Prep progress" className="flex flex-col gap-4 print:hidden">
-          <section aria-labelledby="prep-progress-h" className={`${panel} flex flex-col gap-2 p-4`}>
-            <h3 id="prep-progress-h" className="text-sm font-semibold">
-              Progress
-            </h3>
-            <p className="text-4xl font-semibold leading-none tracking-tight">
-              {steps.done}
-              <span className="text-xl font-medium text-muted">/{steps.total}</span>
-              <span className="sr-only"> steps ready</span>
-            </p>
-            <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label="Steps ready" aria-valuemin={0} aria-valuemax={steps.total} aria-valuenow={steps.done}>
-              <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-            </div>
-            <p className="text-xs text-muted">
-              {items.done} of {items.total} items ready
-            </p>
-          </section>
-          {rail}
+        <aside aria-label="For this step" className={`${panel} hidden flex-col gap-3 bg-surface-2 p-4 shadow-none print:hidden lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto`}>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">For this step</h3>
+            <span className="text-xs text-muted">{sec.title}</span>
+          </div>
+          {refBody}
         </aside>
       </div>
 
-      {/* The printout: every step in full, no edit controls. */}
+      <dialog ref={sheet} aria-label="Reference for this step" className="m-0 mt-auto max-h-[80vh] w-full max-w-none rounded-t-2xl border border-border bg-surface p-0 text-text backdrop:bg-black/40 lg:hidden">
+        <div className="sticky top-0 flex items-center justify-between gap-2 border-b border-border bg-surface px-4 py-3">
+          <h3 className="font-semibold">Reference · {sec.title}</h3>
+          <button type="button" onClick={() => sheet.current?.close()} className="min-h-10 rounded-md border border-border px-3 text-sm">
+            Close
+          </button>
+        </div>
+        <div className="p-4">{refBody}</div>
+      </dialog>
+
+      {/* The printout: every step and note in full, no edit controls. */}
       <div className="hidden flex-col gap-3 print:flex">
-        {shown
-          .map((x) => x.s)
-          .filter((s) => !s.hidden)
+        {sections
+          .filter((s) => !s.hidden && (s.items.length > 0 || s.key === "blocks" || s.key === "freeze_kit"))
           .map((s) => (
             <div key={s.key} className="break-inside-avoid">
               <h3 className="text-sm font-semibold">{s.title}</h3>
@@ -557,7 +554,7 @@ function StepsView({
               <ul className="flex flex-col gap-1">
                 {s.items.map((it) => (
                   <li key={it.id} className="flex items-start gap-2 text-sm">
-                    <span aria-hidden="true">{it.done ? "☑" : "☐"}</span>
+                    <span aria-hidden="true">·</span>
                     <Markdown text={it.text} resolve={resolve} />
                   </li>
                 ))}
@@ -565,6 +562,20 @@ function StepsView({
             </div>
           ))}
       </div>
+    </div>
+  );
+}
+
+/** Strong start (until its own flow lands): the first block tonight, with its read-aloud if written. */
+function StrongStartBlock({ blocks, order, fields, resolve }: { blocks: PrepBlock[]; order: string[]; fields: BlockFieldMap; resolve: ReturnType<typeof makeResolver> }) {
+  const first = blocks.find((b) => b.id === order[0]);
+  if (!first) return <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">Pick tonight&rsquo;s blocks first. The first one is your strong start.</p>;
+  const ra = fields[first.id]?.read_aloud?.trim();
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
+      <p className="text-xs font-semibold text-accent">Opening block</p>
+      <p className="font-semibold">{first.name}</p>
+      {ra ? <Markdown text={ra} resolve={resolve} className="story text-sm" /> : <p className="text-sm text-muted">No read-aloud yet. Write it in Develop blocks.</p>}
     </div>
   );
 }
@@ -592,41 +603,40 @@ function PrintBlocks({ ids, blocks, fields, resolve, spare }: { ids: string[]; b
   );
 }
 
+/** A note on a step: text with @-links, reorder and remove. No checkbox (Carter, Dec 7: "ready for what?"). */
 function ItemRow({
   text,
-  done,
   resolve,
   first,
   last,
-  onToggle,
   onUp,
   onDown,
   onRemove,
 }: {
   text: string;
-  done: boolean;
   resolve: ReturnType<typeof makeResolver>;
   first: boolean;
   last: boolean;
-  onToggle: () => void;
   onUp: () => void;
   onDown: () => void;
   onRemove: () => void;
 }) {
   return (
     <li className="group flex items-start gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-surface-2">
-      <input type="checkbox" checked={done} aria-label={`Ready: ${plain(text)}`} onChange={onToggle} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
-      <div className={`min-w-0 flex-1 text-sm ${done ? "text-muted" : ""}`}>
+      <span aria-hidden="true" className="mt-0.5 text-muted">
+        ·
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
         <Markdown text={text} resolve={resolve} />
       </div>
       <span className="flex shrink-0 gap-1 text-xs text-muted sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-        <button type="button" aria-label="Move up" disabled={first} onClick={onUp} className="px-1">
+        <button type="button" aria-label={`Move up: ${plain(text).slice(0, 40)}`} disabled={first} onClick={onUp} className="px-1">
           ↑
         </button>
-        <button type="button" aria-label="Move down" disabled={last} onClick={onDown} className="px-1">
+        <button type="button" aria-label={`Move down: ${plain(text).slice(0, 40)}`} disabled={last} onClick={onDown} className="px-1">
           ↓
         </button>
-        <button type="button" aria-label="Remove" onClick={onRemove} className="px-1">
+        <button type="button" aria-label={`Remove: ${plain(text).slice(0, 40)}`} onClick={onRemove} className="px-1">
           ✕
         </button>
       </span>
@@ -732,52 +742,37 @@ function swap<T>(a: T[], i: number, j: number) {
   [a[i], a[j]] = [a[j], a[i]];
 }
 
-function AddItem({ worldId, index, label, template, onAdd }: { worldId: string; index: SearchEntry[]; label: string; template?: string; onAdd: (t: string) => void }) {
+function AddItem({ worldId, index, label, onAdd }: { worldId: string; index: SearchEntry[]; label: string; onAdd: (t: string) => void }) {
   const [text, setText] = useState("");
   const add = () => {
     if (text.trim()) onAdd(text.trim());
     setText("");
   };
   return (
-    <div className="flex flex-col gap-1.5 print:hidden">
-      <div
-        className="flex gap-2"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented) {
-            e.preventDefault();
-            add();
-          }
-        }}
-      >
-        <div className="flex-1">
-          <MentionTextarea
-            value={text}
-            onChange={setText}
-            index={index}
-            worldId={worldId}
-            label={`Add to ${label}`}
-            rows={text.length > 60 ? 3 : 1}
-            placeholder="Add… (@ to link)"
-            className="min-h-9 py-1 text-sm"
-          />
-        </div>
-        <button type="button" onClick={add} className="min-h-9 rounded-md border border-border px-3 text-sm">
-          Add
-        </button>
+    <div
+      className="flex gap-2 print:hidden"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented) {
+          e.preventDefault();
+          add();
+        }
+      }}
+    >
+      <div className="flex-1">
+        <MentionTextarea
+          value={text}
+          onChange={setText}
+          index={index}
+          worldId={worldId}
+          label={`Add a note to ${label}`}
+          rows={text.length > 60 ? 3 : 1}
+          placeholder="Add a note… (@ to link)"
+          className="min-h-9 py-1 text-sm"
+        />
       </div>
-      {template && (
-        <div aria-label="Fill-in shape" role="group" className="flex flex-col gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-sm">
-          <p className="text-xs font-semibold text-muted">Not sure what to write? Use this shape</p>
-          <p className="leading-relaxed">{template.replace(/\*\*/g, "")}</p>
-          {text === template ? (
-            <p className="text-xs text-muted">It&rsquo;s in the box above. Replace each &hellip; with your own words, then press Add.</p>
-          ) : (
-            <button type="button" onClick={() => setText(template)} className="min-h-9 self-start rounded-md border border-accent px-3 text-sm font-medium text-accent hover:bg-accent-soft">
-              Put this shape in the box
-            </button>
-          )}
-        </div>
-      )}
+      <button type="button" onClick={add} className="min-h-9 rounded-md border border-border px-3 text-sm">
+        Add
+      </button>
     </div>
   );
 }

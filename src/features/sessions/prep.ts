@@ -8,6 +8,8 @@ export type Prep = {
   clock?: number;
   /** Time spent prepping this session, in seconds (T-04.03.04). */
   prepSeconds?: number;
+  /** Steps marked done with "Done, next" (Carter, Dec 7: no tick-each-item checklist). */
+  done?: string[];
   /** Tonight's blocks in play order, spares and Deepen marks (Stage 3; Run and After read it). */
   blocks?: PrepBlocks;
   /** Who is at the table, by PC id (T-04.01.02). PCs not listed haven't been marked yet. */
@@ -41,39 +43,51 @@ export function missing(attendance: Attendance | undefined, pcs: { id: string; n
 }
 
 /**
- * Prep in three passes (flows workshop, Carter Dec 6): Ready to play in about 20 minutes, Deepen
- * when time allows, Lock in. Tonight is built from blocks (features/blocks). Keys from the older
- * 12-step sheet stay readable as LEGACY_SECTIONS, shown only when they still hold items.
+ * Prep in three passes (flows workshop, Carter Dec 6; reworked from his Dec 7 notes): Ready to play,
+ * Build it, Lock in. Tonight is built from blocks (features/blocks). Eight steps; no free checklist
+ * steps beside them. Older sections (secrets, NPC cards, situations, places, encounters, idea shelf)
+ * are FOLDED: still filled by Add, intake and the AI, shown as reference beside the step they feed.
  */
 export const DEFAULT_SECTIONS: Omit<PrepSection, "items">[] = [
-  { key: "look_back", title: "Look back", hint: "What happened last time, what the PCs changed, which threads are still open" },
-  { key: "characters", title: "The PCs: goals and spotlight", hint: "Whose goal moves this week? Spotlight 1 or 2 PCs" },
-  { key: "world_turn", title: "World turn", hint: "Each active faction moves one goal forward" },
-  { key: "blocks", title: "Pick tonight's blocks", hint: "3 to 5 blocks in play order. The first one is your strong start" },
-  { key: "deepen", title: "Deepen each block", hint: "Read-aloud, secret, tension, NPC lines, handout, reward. Stop whenever you're out of time" },
-  { key: "secrets", title: "Secrets and clues", hint: "6 to 10 one-line secrets, not tied to a place" },
-  { key: "npcs", title: "NPC cards", hint: "What each NPC wants, how they sound, and their first line" },
-  { key: "freeze_kit", title: "Spare blocks and freeze kit", hint: "1 or 2 spare blocks and a few names, for when the players go somewhere you didn't plan" },
+  { key: "look_back", title: "Look back", hint: "What happened last time and what the PCs changed" },
+  { key: "characters", title: "The PCs", hint: "Who gets the spotlight tonight" },
+  { key: "world_turn", title: "World turn", hint: "What moved in the world since last time" },
+  { key: "blocks", title: "Plan tonight", hint: "Tonight's blocks, in play order" },
+  { key: "strong_start", title: "Strong start", hint: "The opening that drops them straight into the story" },
+  { key: "deepen", title: "Develop blocks", hint: "Each block, one part at a time" },
+  { key: "freeze_kit", title: "Spares", hint: "A spare block or two for when they go off the map" },
   { key: "review", title: "Rehearse aloud", hint: "Say the strong start and the big lines out loud once" },
 ];
 
-/** Sections from the 12-step sheet: still filled by Add and intake, shown under "Other notes" when they have items. */
-export const LEGACY_SECTIONS: Omit<PrepSection, "items">[] = [
+/** Older sections, kept as notes: shown beside the step they feed, never as steps. */
+export const FOLDED_SECTIONS: Omit<PrepSection, "items">[] = [
+  { key: "secrets", title: "Secrets and clues", hint: "One-line secrets that can land anywhere" },
+  { key: "npcs", title: "NPC notes", hint: "What NPCs want and how they sound" },
   { key: "idea_shelf", title: "From the idea shelf", hint: "Parked ideas and player requests" },
-  { key: "strong_start", title: "Strong start", hint: "Open on action, a choice or a mystery" },
-  { key: "scenes", title: "Situations", hint: "Each written as a yes or no question" },
-  { key: "locations", title: "Key locations and read-aloud", hint: "Three senses and a short read-aloud box" },
-  { key: "monsters", title: "Encounters and rewards", hint: "Monsters for likely fights and rewards" },
+  { key: "scenes", title: "Situations", hint: "Situations worth a block tonight" },
+  { key: "locations", title: "Places", hint: "Places and what they look like" },
+  { key: "monsters", title: "Encounters and rewards", hint: "Monsters and rewards from older notes" },
 ];
-const LEGACY_KEYS = new Set(LEGACY_SECTIONS.map((s) => s.key));
-export const isLegacy = (key: string) => LEGACY_KEYS.has(key);
+/** Old name, still imported by start-campaign and intake tests. */
+export const LEGACY_SECTIONS = FOLDED_SECTIONS;
+const FOLDED_KEYS = new Set(FOLDED_SECTIONS.map((s) => s.key));
+export const isLegacy = (key: string) => FOLDED_KEYS.has(key);
+export const isFolded = isLegacy;
+
+/** Which folded notes show beside which step. */
+export const FOLDED_FOR: Record<string, string[]> = {
+  blocks: ["scenes", "idea_shelf"],
+  strong_start: ["scenes"],
+  deepen: ["locations", "monsters", "npcs", "secrets"],
+  freeze_kit: ["npcs"],
+};
 
 export type Pass = { key: string; title: string; blurb: string; steps: string[] };
 
-/** The three passes, in order. Steps not listed (session zero, seeds, legacy) sit outside them. */
+/** The three passes, in order. Steps not listed (session zero, seeds) sit before them. */
 export const PASSES: Pass[] = [
   { key: "play", title: "Ready to play", blurb: "About 20 minutes. Do this first and you can run the session.", steps: ["look_back", "characters", "world_turn", "blocks"] },
-  { key: "deepen", title: "Deepen", blurb: "When time allows. Each block gets richer.", steps: ["deepen", "secrets", "npcs"] },
+  { key: "build", title: "Build it", blurb: "When time allows. The strong start, then each block.", steps: ["strong_start", "deepen"] },
   { key: "lock", title: "Lock in", blurb: "About 10 minutes, the day of the game.", steps: ["freeze_kit", "review"] },
 ];
 export const passOf = (key: string) => PASSES.find((p) => p.steps.includes(key));
@@ -125,92 +139,52 @@ export function deepenDone(prep: Pick<Prep, "blocks">, id: string, fields?: Bloc
 /** Least blocks for "Pick tonight's blocks" to count as ready (the flow asks for 3 to 5). */
 export const MIN_BLOCKS = 3;
 
-/** Whether a step is ready. Blocks, Deepen and the spares count their own way; others need every item ticked. */
-export function sectionReady(s: PrepSection, prep: Pick<Prep, "blocks">, fields?: BlockFieldMap) {
+/** Whether a step is ready. Blocks, Develop and Spares count their own way; the rest when marked done. */
+export function sectionReady(s: PrepSection, prep: Pick<Prep, "blocks" | "done">, fields?: BlockFieldMap) {
   if (s.hidden) return false;
   const order = prep.blocks?.order ?? [];
   if (s.key === "blocks") return order.length >= MIN_BLOCKS;
   if (s.key === "deepen") return order.length > 0 && order.every((id) => { const d = deepenDone(prep, id, fields); return d.done.length === d.total; });
-  const ticked = s.items.length > 0 && s.items.every((i) => i.done);
-  if (s.key === "freeze_kit") return (prep.blocks?.spares.length ?? 0) > 0 && (s.items.length === 0 || ticked);
-  return ticked;
+  if (s.key === "freeze_kit") return (prep.blocks?.spares.length ?? 0) > 0;
+  // Only the step's Done mark counts (Carter, Dec 7: no ticking), so "Not done yet" always reopens it.
+  return !!prep.done?.includes(s.key);
 }
 
-/** Steps the prep page lists: everything but empty legacy sections. */
-export const shownSections = (sections: PrepSection[]) => sections.filter((s) => !isLegacy(s.key) || s.items.length > 0);
+/** Parts of a step for the chunked progress bar: total chunks and how many are done. */
+export function stepParts(s: PrepSection, prep: Pick<Prep, "blocks" | "done">, fields?: BlockFieldMap) {
+  const order = prep.blocks?.order ?? [];
+  if (s.key === "blocks") return { total: Math.max(MIN_BLOCKS, order.length), done: order.length };
+  if (s.key === "deepen") {
+    if (!order.length) return { total: DEEPEN_FIELDS.length, done: 0 };
+    return order.reduce((acc, id) => { const d = deepenDone(prep, id, fields); return { total: acc.total + d.total, done: acc.done + d.done.length }; }, { total: 0, done: 0 });
+  }
+  if (s.key === "freeze_kit") return { total: 2, done: Math.min(2, prep.blocks?.spares.length ?? 0) };
+  return { total: 1, done: sectionReady(s, prep, fields) ? 1 : 0 };
+}
+
+/** Steps the prep page lists: everything but the folded note sections. */
+export const shownSections = (sections: PrepSection[]) => sections.filter((s) => !isLegacy(s.key));
 
 /** Total prep time the three passes add up to. */
-export const PREP_GOAL_MINUTES = 70;
+export const PREP_GOAL_MINUTES = 65;
 
-export type StepGuide = { minutes: number; how: string[]; template?: string };
+export type StepGuide = { minutes: number; how: string[] };
 
-/** Time budget, how-to and an optional fill-in template for each step. Legacy steps budget 0 minutes. */
+/** Time budget and how-to for each step (folded notes budget 0; the AI reads their how-to too). */
 export const STEP_GUIDE: Record<string, StepGuide> = {
-  look_back: {
-    minutes: 4,
-    how: ["Read last session's notes (filled in below when there are any).", "Note what the PCs changed in the world.", "List the threads still open."],
-  },
-  characters: {
-    minutes: 5,
-    how: [
-      "Read each PC's arc below: the obstacle in the world and the struggle inside them.",
-      "Pick 1 or 2 PCs to spotlight this week. Put their obstacle in one of tonight's blocks.",
-      "Mark who is away in Attendance.",
-    ],
-    template: "PC: … · Obstacle in play: … · Which block: …",
-  },
-  world_turn: {
-    minutes: 5,
-    how: [
-      "Each active faction moves one short-term goal forward. Tick its clock.",
-      "Pick one move that hits the PCs directly. It can become a block. The rest happen in the background.",
-    ],
-    template: "Faction: … · Goal it moves: … · Hits the PCs: yes / background",
-  },
-  blocks: {
-    minutes: 6,
-    how: [
-      "Pick 3 to 5 blocks from your shelf and put them in play order.",
-      "The first block is your strong start: open on action, a choice or a strange sight.",
-      "Mix the jobs: a hook, an obstacle or two, a reveal, a showdown or a breather.",
-    ],
-  },
-  deepen: {
-    minutes: 25,
-    how: [
-      "Go block by block. Fill what helps you most at the table; skip what you don't need.",
-      "Everything you write here saves to the block itself, so it's there in Run and next time you reuse it.",
-    ],
-  },
-  secrets: {
-    minutes: 5,
-    how: ["One sentence each. They land wherever the players go.", "Unrevealed secrets carry forward from last time.", "Anything the players must learn gets three clues."],
-  },
-  npcs: {
-    minutes: 10,
-    how: [
-      "For each NPC: what they want (in their own words), what makes them say yes or no, and how they sound.",
-      "Write their opening line and replies for what the players are likely to do.",
-      "For the one big moment, add 1 to 3 lines you must say.",
-    ],
-    template: "**NPC:** … · Wants: \"…\" · Yes if: … · No if: … · Voice: … · Opening line: \"…\" · If they …: …",
-  },
-  freeze_kit: {
-    minutes: 5,
-    how: [
-      "Pick 1 or 2 spare blocks you could drop in anywhere. Run can reskin them on the spot.",
-      "Add 5 names ready to use and a complication or two.",
-    ],
-    template: "Names: … · Complications: … · If stuck: …",
-  },
-  review: {
-    minutes: 5,
-    how: ["Say the strong start's read-aloud out loud once.", "Say each big NPC line out loud. Change any line that sounds stiff."],
-  },
-  idea_shelf: { minutes: 0, how: ["Ideas pulled from your Inbox. Turn one into a block, or leave it here."] },
-  strong_start: { minutes: 0, how: ["The first block you pick is now your strong start. Move this into a block when you can."] },
-  scenes: { minutes: 0, how: ["Situations from the old checklist. Each one can become a block."] },
-  locations: { minutes: 0, how: ["Places and read-aloud from the old checklist. A block's Where and Read aloud hold these now."] },
+  look_back: { minutes: 4, how: ["Read last time on the right.", "Note what the PCs changed and which threads are still open."] },
+  characters: { minutes: 5, how: ["Pick 1 or 2 PCs for the spotlight, usually whoever waited longest.", "Note the moment you want for them tonight."] },
+  world_turn: { minutes: 5, how: ["Each active faction moves one goal forward.", "Moves that hit the PCs can become a block."] },
+  blocks: { minutes: 6, how: ["Pick 3 to 5 blocks and put them in play order.", "Mix the jobs: a hook, an obstacle or two, a reveal, a showdown or a breather."] },
+  strong_start: { minutes: 5, how: ["Open where something is already happening.", "Tie it to last session or a spotlight PC, and give the players a choice in the first two minutes."] },
+  deepen: { minutes: 30, how: ["Go block by block. Fill what helps you most at the table; skip the rest.", "Everything saves to the block, so it's there in Run and when you reuse it."] },
+  freeze_kit: { minutes: 5, how: ["Pick 1 or 2 spare blocks you could drop in anywhere. Run can reskin them on the spot."] },
+  review: { minutes: 5, how: ["Say the strong start's read-aloud out loud once.", "Say each big NPC line out loud. Change any line that sounds stiff."] },
+  secrets: { minutes: 0, how: ["One sentence each. They land wherever the players go.", "Anything the players must learn gets three clues."] },
+  npcs: { minutes: 0, how: ["What each NPC wants, what makes them say yes or no, how they sound, and their first line."] },
+  idea_shelf: { minutes: 0, how: ["Ideas pulled from your Inbox. Turn one into a block."] },
+  scenes: { minutes: 0, how: ["Situations that could become tonight's blocks."] },
+  locations: { minutes: 0, how: ["Places and what they look like. A block's Where and Read-aloud hold these now."] },
   monsters: { minutes: 0, how: ["Use compendium names so stat blocks open in the cockpit. A Fight block's Monsters field holds these now."] },
 };
 
@@ -236,9 +210,10 @@ export function newId() {
 export function readPrep(raw: unknown): Prep {
   const stored = (raw && typeof raw === "object" && Array.isArray((raw as Prep).sections) ? (raw as Prep).sections : []) as PrepSection[];
   const byKey = new Map(stored.map((s) => [s.key, s]));
-  const sections: PrepSection[] = [...DEFAULT_SECTIONS, ...LEGACY_SECTIONS].map((d) => {
+  const sections: PrepSection[] = [...DEFAULT_SECTIONS, ...FOLDED_SECTIONS].map((d) => {
     const s = byKey.get(d.key);
-    return { ...d, hidden: s?.hidden, items: cleanItems(s?.items) };
+    // The 8 steps can't be hidden any more (no Show control), so an old hide flag is dropped.
+    return { ...d, hidden: DEFAULT_SECTIONS.some((x) => x.key === d.key) ? undefined : s?.hidden, items: cleanItems(s?.items) };
   });
   // The old 8-step sheet had Rewards on its own; it now lives in "Encounters and rewards".
   const rewards = byKey.get("rewards");
@@ -252,6 +227,7 @@ export function readPrep(raw: unknown): Prep {
   return {
     sections,
     ...(blocks ? { blocks } : {}),
+    ...(readDone(meta.done).length ? { done: readDone(meta.done) } : {}),
     ...(isCount(meta.clock) ? { clock: Math.floor(meta.clock) } : {}),
     ...(isCount(meta.prepSeconds) ? { prepSeconds: Math.floor(meta.prepSeconds) } : {}),
     ...(Object.keys(readAttendance(meta.attendance)).length ? { attendance: readAttendance(meta.attendance) } : {}),
@@ -260,6 +236,10 @@ export function readPrep(raw: unknown): Prep {
     ...(isCount(meta.pausedAt) ? { pausedAt: Math.floor(meta.pausedAt) } : {}),
     ...(isCount(meta.pausedMinutes) ? { pausedMinutes: Math.floor(meta.pausedMinutes) } : {}),
   };
+}
+
+function readDone(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string" && /^[a-z_0-9]{1,40}$/.test(x)))].slice(0, 40) : [];
 }
 
 function isCount(n: unknown): n is number {
@@ -365,8 +345,7 @@ export function seedPrep(prep: Prep, secrets: SecretView[], pcs: { id: string; n
   const secretSec = has("secrets");
   if (secretSec.items.length === 0)
     secretSec.items = secrets.map((s) => ({ id: `secret-${s.id}`, text: `@[${s.name}](${s.id})`, done: false }));
-  const chars = has("characters");
-  if (chars.items.length === 0) chars.items = pcs.map((p) => ({ id: `pc-${p.id}`, text: `@[${p.name}](${p.id})`, done: false }));
+  void pcs; // The PCs step reads the party itself; no PC lines to tick (Carter, Dec 7).
   return next;
 }
 

@@ -268,7 +268,7 @@ test("the viewer widens when a link inside it moves on to a map", async ({ page,
   await expect.poll(async () => (await viewer.boundingBox())!.width).toBeGreaterThan(1300);
 });
 
-test("before play, Start session sits by Off-script! and asks who's playing", async ({ page }) => {
+test("before play, Start session sits by Off-script! and asks who's at the table", async ({ page }) => {
   await page.goto("/dev/m1/cockpit/planned");
   await expect(page.getByText("End session", { exact: true })).toHaveCount(0);
   const start = page.getByText("Start session", { exact: true }).first();
@@ -276,14 +276,14 @@ test("before play, Start session sits by Off-script! and asks who's playing", as
   const box = await start.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(off!.x + 1);
   await start.click();
-  const who = page.getByRole("group", { name: "Who's playing?" });
-  await expect(who.getByRole("checkbox")).toHaveCount(3);
-  await expect(who.getByRole("checkbox", { name: "Rook" })).toBeChecked();
-  await who.getByRole("checkbox", { name: "Tamsin" }).uncheck();
-  await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
+  const who = page.getByRole("dialog", { name: "Who's at the table?" });
+  await expect(who.getByRole("group", { name: / attendance$/ })).toHaveCount(3);
+  await expect(who.getByRole("group", { name: "Rook attendance" }).getByRole("button", { name: "Here" })).toHaveAttribute("aria-pressed", "true");
+  await who.getByRole("group", { name: "Tamsin attendance" }).getByRole("button", { name: "Away" }).click();
+  await expect(who.getByRole("button", { name: "Start session" })).toBeVisible();
   // Recording is findable before play (review #341): a Record button, and Start session records by default.
   await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Record the table on this laptop" })).toBeChecked();
+  await expect(who.getByRole("checkbox", { name: "Record the table on this laptop" })).toBeChecked();
 });
 
 test("NPCs card lists tonight's NPCs, and one opens inside Run", async ({ page, isMobile }) => {

@@ -25,7 +25,7 @@ export default function Page() {
           { id: id(504), number: 4, title: "The Grey Lady", status: "played", play_date: "2026-11-21", recap: "Met Ysolde Varn. Rook carried Brann out of the burning Eel." },
           { id: id(503), number: 3, title: "Fog on the stilts", status: "played", play_date: "2026-11-14", recap: "Arrived in Duskport. Mira's patron spoke in a dream." },
         ]}
-        prep={{ ...stepScore(seedPrepFromStory(readPrep(prepText), story)), step: { number: 4, title: "Pull from the idea shelf" } }}
+        prep={{ ...stepScore(seedPrepFromStory(readPrep({ ...prepText, done: ["strong_start"] }), story)), step: { number: 4, title: "Pull from the idea shelf" } }}
         threads={threadStatus(story, 6)}
         arcs={arcsInPlay(story)}
         pcs={rankPcs(story.filter((r) => r.type === "pc"), [])}

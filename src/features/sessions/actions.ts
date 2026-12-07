@@ -7,7 +7,7 @@ import { readBody } from "@/features/lore/data";
 import { requireUser } from "@/features/worlds/data";
 import type { Json, SessionEventKind } from "@/lib/supabase/types";
 import { patchPrep } from "./patch-prep";
-import { readAttendance, readPrep, readPrepBlocks, type Attendance, type Prep, type PrepBlocks, type PrepMeta } from "./prep";
+import { PRESENCE, readAttendance, readPrep, readPrepBlocks, type Attendance, type Prep, type PrepBlocks, type PrepMeta } from "./prep";
 
 const uuid = z.uuid();
 
@@ -73,10 +73,11 @@ export async function saveSessionMeta(form: FormData) {
   void data;
 }
 
-/** Autosaved prep checklist (F-04.03). Only the sections are written, so the clock, timer and attendance keep their own values. */
+/** Autosaved prep (F-04.03). Only the sections and done marks are written, so the clock, timer and attendance keep their own values. */
 export async function savePrep(sessionId: string, prep: Prep) {
   const id = uuid.parse(sessionId);
-  await patchPrep(id, { sections: readPrep(prep).sections });
+  const clean = readPrep(prep);
+  await patchPrep(id, { sections: clean.sections, done: clean.done ?? [] });
   return { savedAt: new Date().toISOString() };
 }
 
@@ -249,7 +250,12 @@ export async function startSession(form: FormData) {
   const id = uuid.parse(form.get("id"));
   const playing = new Set(form.getAll("pc").map((v) => uuid.parse(v)));
   const all = form.getAll("all").map((v) => uuid.parse(v));
-  if (all.length) await patchPrep(id, { attendance: Object.fromEntries(all.map((pc) => [pc, playing.has(pc) ? "present" : "absent"])) as Attendance });
+  // The start popup sends "at:<pc id>" = present | late | absent; older forms send ticked "pc" boxes.
+  const at = (pc: string) => z.enum(PRESENCE).safeParse(form.get(`at:${pc}`));
+  if (all.length)
+    await patchPrep(id, {
+      attendance: Object.fromEntries(all.map((pc) => { const a = at(pc); return [pc, a.success ? a.data : playing.has(pc) ? "present" : "absent"]; })) as Attendance,
+    });
   const start = new FormData();
   start.set("id", id);
   start.set("status", "live");

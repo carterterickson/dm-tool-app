@@ -173,7 +173,7 @@ export async function prepFirstSession(form: FormData) {
     // An open session already exists: add the start situation to its strong start, once.
     const { data: row } = await supabase.from("sessions").select("prep").eq("id", id).single();
     const prep = readPrep(row?.prep);
-    // Since Stage 3 a new sheet has no "Strong start" section; add it back (shown under Other notes).
+    // readPrep always has the Strong start step; this guards an odd saved sheet.
     let strong = prep.sections.find((x) => x.key === "strong_start");
     if (!strong) prep.sections.push((strong = strongStartSection()));
     if (!strong.items.some((i) => i.text === start)) {

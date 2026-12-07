@@ -23,7 +23,7 @@ import { mergeEvents } from "./merge-events";
 import { revealAudience } from "./reveal";
 import { Lifeline, OffScriptButton } from "./lifeline";
 import { PacingTimer } from "./pacing-timer";
-import { SessionControl } from "./end-session";
+import { AttendanceChip, SessionControl } from "./end-session";
 import { RunViewer, useRunViewer } from "./run-viewer";
 import { SearchPins, type Pin } from "./side-panel";
 import { NowScene } from "./now-scene";
@@ -322,8 +322,16 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
           <span className={`text-xs ${saveState === "error" ? "text-bad" : "text-muted"}`} role="status">
             {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check connection" : ""}
           </span>
+          {session.status === "live" && (
+            <AttendanceChip
+              sessionId={session.id}
+              pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))}
+              attendance={p.prep.attendance}
+              onSave={p.preview ? async () => ({}) : undefined}
+            />
+          )}
           <span className="relative ml-auto flex items-center gap-1">
-            <SessionControl sessionId={session.id} status={session.status} pcs={pcs} attendance={p.prep.attendance} preview={p.preview} />
+            <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
             <OffScriptButton open={offScript} onClick={() => setOffScript((o) => !o)} />
             <button
               type="button"

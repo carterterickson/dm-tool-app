@@ -1,5 +1,5 @@
 // Start a campaign (Stage 9, flows workshop Q5/Q28). Pure, so unit-tested.
-import { DEFAULT_SECTIONS, LEGACY_SECTIONS, newId, type Prep } from "@/features/sessions/prep";
+import { DEFAULT_SECTIONS, newId, type Prep } from "@/features/sessions/prep";
 
 export const PATHS = [
   { key: "solo", label: "Just me", hint: "You set it up and the first session starts the story. Good for one-shots and short games." },
@@ -84,17 +84,15 @@ export function meetingPlan(split: boolean): Planned[] {
 /** Session 1's prep with the start situation as its strong start. */
 export function firstSessionPrep(start: string): Prep {
   const text = start.trim().slice(0, 4000);
-  const sections: Prep["sections"] = DEFAULT_SECTIONS.map((s) => ({ ...s, items: [] }));
-  // Stage 3 retired "Strong start" from the default sheet; it still shows under
-  // "Other notes" while it holds items, so the start situation lands there.
-  if (text) sections.push({ ...strongStartSection(), items: [{ id: newId(), text, done: false }] });
+  // "Strong start" is a step again (Carter, Dec 7), so the start situation lands in it.
+  const sections: Prep["sections"] = DEFAULT_SECTIONS.map((s) => ({ ...s, items: s.key === "strong_start" && text ? [{ id: newId(), text, done: false }] : [] }));
   return { sections };
 }
 
-/** The retired "Strong start" section, empty. */
+/** The "Strong start" step, empty (readPrep always has it; this is for older saved sheets). */
 export function strongStartSection(): Prep["sections"][number] {
-  const legacy = LEGACY_SECTIONS.find((s) => s.key === "strong_start")!;
-  return { ...legacy, items: [] };
+  const step = DEFAULT_SECTIONS.find((s) => s.key === "strong_start")!;
+  return { ...step, items: [] };
 }
 
 /** Naming is optional (Carter, card #334): "Sample: The Saltmarch" → "New Saltmarch campaign". */

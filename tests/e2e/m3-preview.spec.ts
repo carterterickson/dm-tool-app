@@ -100,18 +100,7 @@ test("world: renown tracks, perks and suggestions from consequences", async ({ p
   await page.getByRole("button", { name: "Raise renown with Duskport" }).click();
   await expect(board.getByRole("listitem").filter({ hasText: "Duskport" }).first().getByTestId("renown-tier")).toHaveText("Respected +5");
   await expect(board).toContainText("The harbor watch looks the other way");
-  await page.goto("/dev/m1/prep");
-  const strip = page.getByRole("region", { name: "Party renown" });
-  const tide = strip.getByRole("listitem").filter({ hasText: "The Tide Guild" });
-  await expect(tide.getByTestId("renown-tier")).toHaveText("Distrusted -3");
-  await expect(tide.getByTestId("renown-attitude")).toContainText("wary");
-  // One step at a time from the prep page; crossing a band shifts the attitude.
-  await strip.getByRole("button", { name: "Raise renown with The Tide Guild" }).click();
-  await strip.getByRole("button", { name: "Raise renown with The Tide Guild" }).click();
-  await expect(tide.getByTestId("renown-tier")).toHaveText("Unknown -1");
-  await expect(strip).toContainText("The Tide Guild is now neutral toward the party.");
-  await strip.getByRole("button", { name: "Lower renown with The Tide Guild" }).click();
-  await expect(tide.getByTestId("renown-tier")).toHaveText("Distrusted -2");
+  // Renown left the prep page (Carter, Dec 7); it lives here on the World page.
 });
 
 test("duplicates: pairs with reasons and a field-by-field merge", async ({ page }) => {
@@ -128,9 +117,14 @@ test("duplicates: pairs with reasons and a field-by-field merge", async ({ page 
 });
 
 for (const path of ["/dev/m1/story", "/dev/m1/prep"]) {
-  test(`three-clue warning on ${path}`, async ({ page }) => {
+  test(`three-clue warning on ${path}`, async ({ page, isMobile }) => {
     await page.goto(path);
-    const box = page.getByRole("region", { name: "Three-clue warnings" });
+    if (path.endsWith("/prep")) {
+      // On prep the warnings sit in the Develop blocks reference.
+      await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^Develop blocks/ }).click();
+      if (isMobile) await page.getByRole("button", { name: "Reference", exact: true }).click();
+    }
+    const box = page.getByRole("region", { name: "Three-clue warnings" }).first();
     await expect(box.getByText("1 conclusion has fewer than three clues")).toBeVisible();
     await expect(box.getByText("Captain Marrow is alive")).toBeVisible();
     await expect(box.getByText("1 of 3 clues")).toBeVisible();

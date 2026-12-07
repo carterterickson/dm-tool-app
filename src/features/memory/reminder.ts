@@ -36,7 +36,7 @@ export function reminderIcs(input: {
   const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
   const days = Math.max(0, Math.min(14, Math.round(input.daysBefore)));
   const body = [
-    `Prep: ${input.prep.done} of ${input.prep.total} items ready.`,
+    `Prep: ${input.prep.done} of ${input.prep.total} steps ready.`,
     input.thin?.length ? `Thin notes: ${input.thin.slice(0, 5).join(", ")}.` : "",
     `Prep sheet: ${input.prepUrl}`,
     `5-minute memory quiz: ${input.quizUrl}`,

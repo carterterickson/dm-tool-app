@@ -373,3 +373,26 @@ export async function dmMapShares(campaignId: string) {
   const on = new Set((shared.data ?? []).map((r) => r.map_id));
   return (maps.data ?? []).map((m) => ({ id: m.id, name: m.name, shared: on.has(m.id) }));
 }
+
+/**
+ * The portrait of one wiki entry as this player may see it, signed for an hour (Dec 7 facelift).
+ * Players go through player_portraits(), which only returns entries whose look they know; the DM
+ * (also while previewing) reads the link directly, and a name-only entry never shows one.
+ */
+export async function playerPortrait(campaignId: string, entityId: string, tier: string): Promise<string | null> {
+  if (tier === "name") return null;
+  const { supabase } = await requireUser();
+  const camp = await playerCampaign(campaignId).catch(() => null);
+  let path: string | null = null;
+  if (camp?.isDm) {
+    const { data: link } = await supabase.from("asset_links").select("asset_id").eq("entity_id", entityId).eq("role", "portrait").limit(1).maybeSingle();
+    const { data: asset } = link ? await supabase.from("assets").select("path").eq("id", link.asset_id).maybeSingle() : { data: null };
+    path = asset?.path ?? null;
+  } else {
+    const { data } = await supabase.rpc("player_portraits", { p_campaign: campaignId });
+    path = (data ?? []).find((r) => r.entity_id === entityId)?.path ?? null;
+  }
+  if (!path) return null;
+  const { data: signed } = await supabase.storage.from("assets").createSignedUrls([path], HOUR);
+  return signed?.[0]?.signedUrl ?? null;
+}

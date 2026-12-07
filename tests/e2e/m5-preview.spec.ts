@@ -24,7 +24,7 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await page.goto("/dev/m5/entity");
   await expect(page.getByRole("heading", { name: "Ysolde Varn" })).toBeVisible();
   // The Drowned Eel is revealed (a link); Captain Marrow is not (plain text, no link, no hint).
-  await expect(page.getByRole("link", { name: "The Drowned Eel" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "The Drowned Eel", exact: true })).toBeVisible();
   await expect(page.getByText("Captain Marrow")).toBeVisible();
   await expect(page.getByRole("link", { name: "Captain Marrow" })).toHaveCount(0);
 });

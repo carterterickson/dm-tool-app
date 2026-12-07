@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import { FilterSelect } from "@/components/ui/filter-select";
 import { TypeBadge } from "@/features/lore/mention-textarea";
+import { BannerFigure } from "@/features/lore/banner-image";
+import { EntityTile, ToneGlyph, toneArtStyle, typeTone } from "@/features/lore/type-tone";
 import { FavoriteButton, QuickLore, TrackView } from "@/features/lore/recent-client";
 import { LoreGrid } from "@/features/lore/lore-grid";
 import { LORE_SHELVES } from "@/features/lore/shelves";
@@ -316,14 +318,40 @@ const sameText = (a: string, b: string) => a.trim().replace(/[.?!]+$/, "").toLow
 
 const MENTION = /@\[[^\]\n]+\]\([0-9a-f-]{36}\)/;
 
+/** Pulls every known entry an @-link points at, in order, once each. */
+function mentionedIds(text: string, known: Set<string>, self: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(/@\[[^\]\n]+\]\(([0-9a-f-]{36})\)/g)) {
+    const id = m[1]!;
+    if (id !== self && known.has(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+// Table-ready facts beside the title, like the DM's lore page.
+const QUICK: Record<string, string[]> = { npc: ["pronounce", "voice", "like"] };
+const panel = "flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:p-5";
+const panelTitle = "text-base font-semibold";
+
+/**
+ * A player's wiki entry (Dec 7 facelift, Carter's pick A: "match your DM page"): picture banner with
+ * the name card over it, the story and connections on the left, "At the table" and "At a glance" on
+ * the right. Only what the player may know reaches this component (player_wiki, player_portraits).
+ */
 export function WikiEntity({
   campaignId,
   row,
   rows,
+  portrait = null,
+  actions,
 }: {
   campaignId: string;
   row: WikiRow;
   rows: WikiRow[];
+  /** Signed portrait URL when the player may see this entry's look. */
+  portrait?: string | null;
+  /** Extra buttons in the name card, e.g. "Ask for a 3D model". */
+  actions?: ReactNode;
 }) {
   const def = typeDef(row.type);
   const known = new Set(rows.map((r) => r.id));
@@ -333,122 +361,191 @@ export function WikiEntity({
   const isPc = row.type === "pc";
   const shown = def.fields.filter((f) => !f.dm && fields[f.key] && !(isPc && f.key === "player"));
   const md = hideUnknownMentions(bodyText(row.body), known);
-  const parent = row.parent_id
-    ? rows.find((r) => r.id === row.parent_id)
-    : undefined;
+  const parent = row.parent_id ? rows.find((r) => r.id === row.parent_id) : undefined;
   const children = rows.filter((r) => r.parent_id === row.id);
+  const quickKeys = (QUICK[row.type] ?? []).filter((k) => fields[k]);
+  const glance = shown.filter((f) => !quickKeys.includes(f.key));
+  // Connections: entries this page links to, then entries whose pages link here.
+  const out = mentionedIds([md, ...shown.map((f) => fields[f.key])].join("\n"), known, row.id);
+  const linkedFrom = rows.filter((r) => r.id !== row.id && !out.includes(r.id) && JSON.stringify([r.body, r.fields]).includes(`(${row.id})`));
+  const connections = [...out.map((id) => rows.find((r) => r.id === id)!), ...linkedFrom].filter((r) => r && r.id !== parent?.id).slice(0, 12);
+  const first = row.name.split(" ")[0];
+  const value = (f: (typeof shown)[number]) =>
+    f.kind === "link" ? (
+      resolve(fields[f.key]) ? (
+        <Link className="mention" href={resolve(fields[f.key])!.href}>
+          {resolve(fields[f.key])!.name}
+        </Link>
+      ) : (
+        <span className="text-muted">Unknown</span>
+      )
+    ) : f.kind === "long" || MENTION.test(fields[f.key]) ? (
+      // Short fields can hold @-links too ("@[Brinehold](id), where his father fished").
+      <Markdown text={hideUnknownMentions(fields[f.key], known)} resolve={resolve} />
+    ) : (
+      fields[f.key]
+    );
   return (
-    <article className="flex flex-col gap-4">
-      <Link
-        href={playHref(campaignId, "/wiki")}
-        className="text-sm text-muted hover:underline"
-      >
+    <article className="@container flex flex-col gap-5" data-testid="wiki-entry">
+      <Link href={playHref(campaignId, "/wiki")} className="self-start text-sm text-muted hover:underline">
         ← Wiki
       </Link>
-      <header className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <TypeBadge type={row.type} />
-          <span>{def.label}</span>
-          {parent && (
-            <Link
-              href={wikiHref(campaignId, parent.id)}
-              className="hover:underline"
-            >
-              in {parent.name}
-            </Link>
+      <div className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
+          {portrait ? (
+            <BannerFigure src={portrait} alt={`Picture of ${row.name}`} heightClass="h-64 sm:h-64 xl:h-80" />
+          ) : (
+            <figure className="relative h-40 overflow-hidden rounded-xl border border-border sm:h-48" style={toneArtStyle(row.type)}>
+              {/* Decoration only, drawn as an image so it isn't read or contrast-checked as text. */}
+              <span aria-hidden="true" className="absolute right-6 bottom-20 opacity-50 sm:right-10">
+                <ToneGlyph tone={typeTone(row.type)} className="size-20 sm:size-28" />
+              </span>
+            </figure>
           )}
-          {row.status && !isPc && (
-            <span className="rounded-full border border-border px-2 py-0.5 text-xs">
-              {row.status}
-            </span>
-          )}
-          {row.tags.includes("player-authored") && (
-            <span className="rounded-full border border-accent px-2 py-0.5 text-xs text-accent">
-              Player-authored
-            </span>
-          )}
-          {row.tags.includes("rumor") && (
-            <span className="rounded-full border border-warn px-2 py-0.5 text-xs text-warn">
-              Rumor
-            </span>
-          )}
-        </div>
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{row.name}</h1>
-          {/* Favorites and recently viewed live on this device, per campaign, like the DM's wiki. */}
-          <FavoriteButton worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
-        </div>
-        <TrackView worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
-        {row.aliases.length > 0 && (
-          <p className={small}>Also called {row.aliases.join(", ")}</p>
-        )}
-      </header>
-      {row.summary && <p className="text-lg">{row.summary}</p>}
-      {row.tier !== "full" && (
-        <p className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted">
-          {row.tier === "name"
-            ? "You know the name, and not much else yet."
-            : "You know a little. There may be more to learn."}
-        </p>
-      )}
-      {shown.length > 0 && (
-        <dl className={`${card} grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]`}>
-          {shown.map((f) => (
-            <div key={f.key} className="contents">
-              <dt className="text-sm text-muted">{f.label}</dt>
-              <dd>
-                {f.kind === "link" ? (
-                  resolve(fields[f.key]) ? (
-                    <Link
-                      className="mention"
-                      href={resolve(fields[f.key])!.href}
-                    >
-                      {resolve(fields[f.key])!.name}
+          <div className={`relative z-[1] mx-3 sm:mx-6 ${portrait ? "-mt-24 sm:-mt-20" : "-mt-16"}`}>
+            <header className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                <TypeBadge type={row.type} />
+                <span>{def.label}</span>
+                {parent && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <Link href={wikiHref(campaignId, parent.id)} className="hover:underline">
+                      in {parent.name}
                     </Link>
-                  ) : (
-                    <span className="text-muted">Unknown</span>
-                  )
-                ) : f.kind === "long" ? (
-                  <Markdown
-                    text={hideUnknownMentions(fields[f.key], known)}
-                    resolve={resolve}
-                  />
-                ) : MENTION.test(fields[f.key]) ? (
-                  // Short fields can hold @-links too ("@[Brinehold](id), where his father fished").
-                  <Markdown
-                    text={hideUnknownMentions(fields[f.key], known)}
-                    resolve={resolve}
-                  />
-                ) : (
-                  fields[f.key]
+                  </>
                 )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      {md && <Markdown text={md} resolve={resolve} className="prose-lore" />}
-      {children.length > 0 && (
-        <section className="flex flex-col gap-1" aria-label="Inside">
-          <h2 className={h2}>Inside</h2>
-          <ul className="flex flex-wrap gap-2">
-            {children.map((c) => (
-              <li key={c.id}>
-                <Link href={wikiHref(campaignId, c.id)} className="mention">
-                  {c.name}
+                {row.status && !isPc && <span className="rounded-full border border-border px-2 py-0.5 text-xs">{row.status}</span>}
+                {row.tags.includes("player-authored") && (
+                  <span className="rounded-full border border-accent px-2 py-0.5 text-xs text-accent">Player-authored</span>
+                )}
+                {row.tags.includes("rumor") && <span className="rounded-full border border-warn px-2 py-0.5 text-xs text-warn">Rumor</span>}
+              </div>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">{row.name}</h1>
+                {/* Favorites and recently viewed live on this device, per campaign, like the DM's wiki. */}
+                <FavoriteButton worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
+              </div>
+              <TrackView worldId={playSeenKey(campaignId)} item={{ id: row.id, name: row.name, type: row.type }} />
+              {row.aliases.length > 0 && <p className={small}>Also called {row.aliases.join(", ")}</p>}
+              {row.summary && <p className="text-lg text-muted">{row.summary}</p>}
+              {row.tier !== "full" && (
+                <p className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted">
+                  {row.tier === "name" ? "You know the name, and not much else yet." : "You know a little. There may be more to learn."}
+                </p>
+              )}
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <Link href={`${playHref(campaignId, "/pitch")}?to=${row.id}`} className={`${buttonQuiet} min-h-9`}>
+                  Pitch an addition
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <Link
-        href={`${playHref(campaignId, "/pitch")}?to=${row.id}`}
-        className="self-start text-sm text-muted underline"
-      >
-        Know something about {row.name}? Pitch an addition
-      </Link>
+                {actions}
+              </div>
+            </header>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1fr)_19rem] @4xl:items-start @4xl:gap-8">
+        <div className="order-last flex flex-col gap-5">
+          {quickKeys.length > 0 && (
+            <aside aria-label={`${row.name} at the table`} className={panel}>
+              <h2 className="eyebrow">At the table</h2>
+              <dl className="flex flex-col gap-3">
+                {quickKeys.map((k) => {
+                  const f = def.fields.find((x) => x.key === k)!;
+                  return (
+                    <div key={k} className="flex flex-col gap-0.5">
+                      <dt className="text-xs text-muted">{f.label}</dt>
+                      <dd className="leading-snug">{value(f)}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </aside>
+          )}
+          {(glance.length > 0 || parent) && (
+            <aside aria-labelledby="facts-h" className={`${panel} overflow-hidden p-0 sm:p-0`}>
+              <div className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-5" style={toneArtStyle(row.type)}>
+                <EntityTile type={row.type} name={row.name} size="md" className="bg-surface/70" />
+                <div className="flex min-w-0 flex-col">
+                  <h2 id="facts-h" className="text-base leading-tight font-semibold text-text">At a glance</h2>
+                  <span className="truncate text-xs font-semibold">
+                    {def.label}
+                    {row.status && !isPc ? ` · ${row.status}` : ""}
+                  </span>
+                </div>
+              </div>
+              <dl className="flex flex-col divide-y divide-border px-4 pb-4 sm:px-5 sm:pb-5">
+                {parent && (
+                  <div className="flex flex-col gap-1 py-3">
+                    <dt className="eyebrow">Part of</dt>
+                    <dd className="leading-snug">
+                      <Link href={wikiHref(campaignId, parent.id)} className="mention">{parent.name}</Link>
+                    </dd>
+                  </div>
+                )}
+                {glance.map((f) => (
+                  <div key={f.key} className="flex flex-col gap-1 py-3 last:pb-0">
+                    <dt className="eyebrow">{f.label}</dt>
+                    <dd className="leading-snug">{value(f)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          {md && (
+            <section aria-labelledby="about-h" className={panel}>
+              <h2 id="about-h" className={panelTitle}>
+                {PLACE_KINDS.has(row.type) ? "About this place" : `About ${first}`}
+              </h2>
+              <Markdown text={md} resolve={resolve} className="prose-lore" />
+            </section>
+          )}
+          {children.length > 0 && (
+            <section aria-labelledby="inside-h" className={panel}>
+              <h2 id="inside-h" className={panelTitle}>Inside</h2>
+              <EntryTiles campaignId={campaignId} rows={children} />
+            </section>
+          )}
+          {connections.length > 0 && (
+            <section aria-labelledby="links-h" className={panel}>
+              <h2 id="links-h" className={panelTitle}>Connections</h2>
+              <EntryTiles campaignId={campaignId} rows={connections} />
+            </section>
+          )}
+          {!md && !children.length && !connections.length && (
+            <p className={small}>That&apos;s all you know so far. Know more? Pitch an addition.</p>
+          )}
+        </div>
+      </div>
     </article>
+  );
+}
+
+const PLACE_KINDS = new Set(["location", "site"]);
+
+/** Linked entries as small cards with their type colour along the top, like the DM's lore cards. */
+function EntryTiles({ campaignId, rows }: { campaignId: string; rows: WikiRow[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-2.5 @xl:grid-cols-2 @5xl:grid-cols-3">
+      {rows.map((r) => (
+        <li key={r.id}>
+          <Link
+            href={wikiHref(campaignId, r.id)}
+            data-tone={typeTone(r.type)}
+            className="flex h-full items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-accent"
+          >
+            <EntityTile type={r.type} name={r.name} size="sm" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold">{r.name}</span>
+              <span className="truncate text-xs text-muted">{r.type === "pc" ? "Party member" : typeDef(r.type).label}{r.summary ? ` · ${r.summary}` : ""}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

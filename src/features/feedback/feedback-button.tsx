@@ -19,7 +19,7 @@ const KINDS = [
 /** Any menu can open the feedback panel by dispatching this window event (the player portal's ⋯ menu does). */
 export const OPEN_FEEDBACK = "dmt:open-feedback";
 
-export function FeedbackButton({ online = false, triggerClassName = "" }: { online?: boolean; triggerClassName?: string }) {
+export function FeedbackButton({ online = false, triggerClassName = "", children }: { online?: boolean; triggerClassName?: string; /** Trigger content; defaults to the word "Feedback". */ children?: React.ReactNode }) {
   const page = usePathname();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("idea");
@@ -55,7 +55,7 @@ export function FeedbackButton({ online = false, triggerClassName = "" }: { onli
   return (
     <>
       <button type="button" className={`min-h-9 shrink-0 rounded-md px-2 text-sm text-muted hover:bg-surface-2 hover:text-text max-sm:ml-auto ${triggerClassName}`} onClick={() => { setMsg(null); setOpen(true); }}>
-        Feedback
+        {children ?? "Feedback"}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Send feedback" side="right">
         <form onSubmit={send} className="flex flex-col gap-4">

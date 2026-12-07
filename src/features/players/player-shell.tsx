@@ -2,34 +2,18 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { signOut } from "@/features/auth/actions";
 import { BackLink } from "@/components/ui/back-link";
-import { FeedbackButton } from "@/features/feedback/feedback-button";
 import { HistoryBack } from "@/features/shell/history-back";
-import { LOCAL_MODE } from "@/lib/local-mode";
 import type { PreviewInfo } from "./data";
 import { PlayerMenu } from "./player-menu";
 import { DmBar } from "./dm-bar";
 import { PreviewBar } from "./preview-bar";
+import { PlayerRail } from "./player-rail";
+import { RAIL_RESTORE } from "@/features/shell/restore-scripts";
 import { playHref } from "./wiki";
 
 export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "models" | "more";
 
 type TabDef = { key: PlayerTab; label: string; path: string };
-
-/** Laptop: every section across the top. */
-const TABS: TabDef[] = [
-  { key: "home", label: "Home", path: "" },
-  { key: "live", label: "Live", path: "/live" },
-  { key: "wiki", label: "Wiki", path: "/wiki" },
-  { key: "maps", label: "Maps", path: "/maps" },
-  { key: "character", label: "Character", path: "/character" },
-  { key: "aids", label: "My turn", path: "/aids" },
-  { key: "handouts", label: "Handouts", path: "/handouts" },
-  { key: "recaps", label: "Recaps", path: "/recaps" },
-  { key: "journal", label: "Journal", path: "/journal" },
-  { key: "party", label: "Party", path: "/party" },
-  { key: "pitch", label: "Pitch lore", path: "/pitch" },
-  { key: "models", label: "3D models", path: "/models" },
-];
 
 /** Phone: five thumb-sized tabs; the rest sit under More. */
 const PHONE_TABS: TabDef[] = [
@@ -42,8 +26,9 @@ const PHONE_TABS: TabDef[] = [
 const UNDER_MORE: PlayerTab[] = ["maps", "character", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
 
 /**
- * Player portal frame (T-10.02.06): phone-first. Tabs sit at the bottom on phones (thumb reach)
- * and across the top on laptops. Players never see DM areas or the DM nav.
+ * Player portal frame (T-10.02.06): tabs sit at the bottom on phones (thumb reach); laptops get
+ * the left rail with the campaign and your character on top (Dec 7 facelift, Carter's pick A).
+ * Players never see DM areas or the DM nav.
  */
 export function PlayerShell({
   campaign,
@@ -66,16 +51,16 @@ export function PlayerShell({
   back?: { href: string; label: string };
   children: ReactNode;
 }) {
-  const nav = (tabs: TabDef[], phone: boolean) => (
+  const nav = (tabs: TabDef[]) => (
     <>
       {tabs.map((t) => {
-        const on = t.key === tab || (phone && t.key === "more" && UNDER_MORE.includes(tab));
+        const on = t.key === tab || (t.key === "more" && UNDER_MORE.includes(tab));
         return (
         <Link
           key={t.key}
           href={playHref(campaign.id, t.path)}
           aria-current={on ? "page" : undefined}
-          className={`flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md px-1 text-xs font-medium sm:flex-none sm:px-2.5 sm:text-sm ${on ? "bg-accent-soft text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+          className={`flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-md px-1 text-xs font-medium ${on ? "bg-accent-soft text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
         >
           {t.label}
         </Link>
@@ -86,8 +71,11 @@ export function PlayerShell({
   const w = wide ? "max-w-7xl lg:px-8" : "max-w-3xl";
   const preview = campaign.preview ?? null;
   return (
-    <div className="flex min-h-full flex-1 flex-col pb-16 sm:pb-0" data-preview={preview ? "" : undefined}>
-      <header className="sticky top-0 z-10 border-b border-border bg-surface">
+    <div className="flex min-h-full flex-1 flex-col pb-16 sm:flex-row sm:pb-0" data-preview={preview ? "" : undefined}>
+      <script dangerouslySetInnerHTML={{ __html: RAIL_RESTORE }} />
+      <PlayerRail campaign={campaign} tab={tab} preview={!!preview} />
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="sticky top-0 z-10 bg-surface">
         {preview && <PreviewBar campaignId={campaign.id} preview={preview} />}
         {!preview && campaign.isDm && campaign.worldId && (
           <DmBar
@@ -95,7 +83,8 @@ export function PlayerShell({
             viewAs={`/w/${campaign.worldId}/c/${campaign.id}/players`}
           />
         )}
-        <div className={`mx-auto flex w-full ${w} items-center gap-2 px-4 py-2`}>
+        {/* Phones: back, which table you're at, and one menu. Laptops have all of it in the rail. */}
+        <div className="flex w-full items-center gap-2 border-b border-border px-4 py-2 sm:hidden">
           <Suspense>
             <HistoryBack fallback={back?.href} className="-ml-2" />
           </Suspense>
@@ -104,27 +93,16 @@ export function PlayerShell({
             <p className="truncate text-sm font-semibold">{campaign.name}</p>
           </div>
           {/* A DM's preview has no account actions: the bar above holds Switch and Exit. */}
-          {!preview && (
-            <>
-              <FeedbackButton online={!LOCAL_MODE} triggerClassName="max-sm:hidden" />
-              <Link href="/play" className="min-h-9 shrink-0 rounded-md px-2 py-2 text-sm text-muted hover:text-text max-sm:hidden">
-                Tables
-              </Link>
-              <form action={signOut} className="shrink-0 max-sm:hidden">
-                <button className="min-h-9 rounded-md px-2 text-sm text-muted hover:text-text">Sign out</button>
-              </form>
-              <div className="sm:hidden">
-                <PlayerMenu signOut={signOut} feedback />
-              </div>
-            </>
-          )}
+          {!preview && <PlayerMenu signOut={signOut} feedback />}
         </div>
-        <nav aria-label="Player sections" className={`mx-auto hidden w-full ${w} gap-1 overflow-x-auto px-4 pb-2 sm:flex`}>
-          {nav(TABS, false)}
-        </nav>
       </header>
       {banner}
       <main className={`mx-auto flex w-full ${w} flex-1 flex-col gap-5 px-4 py-5`}>
+        <div className="-mb-3 hidden sm:block empty:hidden">
+          <Suspense>
+            <HistoryBack fallback={back?.href} className="-ml-2" />
+          </Suspense>
+        </div>
         {back ? (
           <BackLink href={back.href} label={back.label} className="-mb-3" />
         ) : (
@@ -133,11 +111,12 @@ export function PlayerShell({
         )}
         {children}
       </main>
+      </div>
       <nav
         aria-label="Player sections"
         className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden"
       >
-        {nav(PHONE_TABS, true)}
+        {nav(PHONE_TABS)}
       </nav>
     </div>
   );

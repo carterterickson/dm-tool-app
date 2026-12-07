@@ -10,6 +10,8 @@ import { playerModel } from "@/features/models3d/data";
 import { MODEL_TYPES } from "@/features/models3d/groups";
 import { ModelCard } from "@/features/models3d/model-card";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { buttonQuiet } from "@/components/ui/styles";
+import { playerPortrait } from "@/features/players/data";
 
 export const metadata: Metadata = { title: pageTitle("Wiki") };
 
@@ -29,16 +31,26 @@ async function Entry({ params }: Props) {
   const row = rows.find((r) => r.id === entityId);
   if (!row) notFound();
   // Only a model for an entry this player may see the look of: player_models() filters on the server.
-  const model = MODEL_TYPES.includes(row.type) ? await playerModel(campaignId, entityId).catch(() => null) : null;
+  const [model, portrait] = await Promise.all([
+    MODEL_TYPES.includes(row.type) ? playerModel(campaignId, entityId).catch(() => null) : null,
+    playerPortrait(campaignId, entityId, row.tier).catch(() => null),
+  ]);
   return (
     <PlayerShell campaign={campaign} tab="wiki" dmHref={`/w/${campaign.worldId}/lore/${entityId}?campaign=${campaignId}`}>
-      <WikiEntity campaignId={campaignId} row={row} rows={rows} />
+      <WikiEntity
+        campaignId={campaignId}
+        row={row}
+        rows={rows}
+        portrait={portrait}
+        actions={
+          MODEL_TYPES.includes(row.type) && (
+            <Link href={`/play/${campaignId}/models/new?entity=${entityId}`} className={`${buttonQuiet} min-h-9`}>
+              {model ? "Ask for a new 3D model" : "Ask for a 3D model"}
+            </Link>
+          )
+        }
+      />
       {model && <ModelCard name={row.name} modelUrl={model.modelUrl} renderUrl={model.renderUrl} />}
-      {MODEL_TYPES.includes(row.type) && (
-        <Link href={`/play/${campaignId}/models/new?entity=${entityId}`} className="self-start text-sm font-medium text-accent hover:underline">
-          {model ? "Ask for a new 3D model" : "Ask for a 3D model"}
-        </Link>
-      )}
     </PlayerShell>
   );
 }

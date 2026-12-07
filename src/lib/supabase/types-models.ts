@@ -51,4 +51,9 @@ export type ModelFunctions = {
     Args: { p_campaign: string };
     Returns: { entity_id: string; name: string; model_path: string; render_path: string | null; done_at: string | null }[];
   };
+  /** Portraits of wiki entries this player may see the look of (migration 20261207210000). */
+  player_portraits: {
+    Args: { p_campaign: string };
+    Returns: { entity_id: string; path: string }[];
+  };
 };

@@ -1,5 +1,5 @@
 // Prep logic (F-04.02, F-04.03, F-03.03, F-03.04). Pure, so it is unit-tested.
-import { readSpotlight, readTurn, type SpotPick, type TurnPlan } from "./plan";
+import { readSpotlight, readStart, readTurn, type SpotPick, type StartPlan, type TurnPlan } from "./plan";
 
 export type PrepItem = { id: string; text: string; done: boolean };
 export type PrepSection = { key: string; title: string; hint: string; hidden?: boolean; items: PrepItem[] };
@@ -15,6 +15,8 @@ export type Prep = {
   spotlight?: SpotPick[];
   /** World turn step: how far each tracked thing moves, and what's new. */
   turn?: TurnPlan;
+  /** Strong start step: the opening's five answers. Its read-aloud lives on the first block. */
+  start?: StartPlan;
   /** Tonight's blocks in play order, spares and Deepen marks (Stage 3; Run and After read it). */
   blocks?: PrepBlocks;
   /** Who is at the table, by PC id (T-04.01.02). PCs not listed haven't been marked yet. */
@@ -98,15 +100,44 @@ export const PASSES: Pass[] = [
 export const passOf = (key: string) => PASSES.find((p) => p.steps.includes(key));
 export const passMinutes = (pass: Pass) => pass.steps.reduce((n, k) => n + stepMinutes(k), 0);
 
-/** The block fields Deepen walks through, in order (all on the block's template). */
+/** The block fields Develop writes (all on the block's template), with the label each has on its own. */
 export const DEEPEN_FIELDS: { key: string; label: string; hint: string }[] = [
+  { key: "arrival", label: "Arriving", hint: "Where it happens, and what they notice first: one sight, one sound, one smell." },
+  { key: "situation", label: "What's going on", hint: "What is already happening here, who wants what, and what happens if the PCs do nothing." },
   { key: "read_aloud", label: "Read aloud", hint: "Up to 4 sentences. End where the players react; never say what they feel or do." },
+  { key: "look_closer", label: "Look closer", hint: "One detail per line: Perception DC 13: what they find." },
+  { key: "cast", label: "Who's here", hint: "One per line: @[NPC]: what they want, what makes them say yes, how they sound." },
+  { key: "npc_lines", label: "NPC lines", hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", hint: "What this block can reveal, and how it ties to your world" },
   { key: "tension", label: "Tension", hint: "A clock, a rival or a cost that makes it urgent" },
-  { key: "npc_lines", label: "NPC lines", hint: "One per line. @[NPC]: line" },
+  { key: "reward", label: "Rewards", hint: "One per line: On defeated foes: 3 gp each" },
   { key: "handout", label: "Handout or puzzle", hint: "A note, map, riddle or prop to hand the players" },
-  { key: "reward", label: "Reward", hint: "Treasure, a clue, an ally, a favor" },
+  { key: "foes", label: "Foes", hint: "One group per line: 4 × Goblin Warrior — tactics" },
 ];
+
+/** One screen of Develop blocks (Carter's pick A, one part per screen). */
+export type DevelopPart = { key: string; label: string; hint: string; fields: string[]; onlyFor?: string[] };
+
+/** Develop's parts in order. Foes only for blocks that fight. */
+export const DEVELOP_PARTS: DevelopPart[] = [
+  { key: "where", label: "Where", hint: "Where it happens and what they notice as they arrive.", fields: ["arrival"] },
+  { key: "situation", label: "What's going on", hint: "What is already happening when the PCs get there.", fields: ["situation"] },
+  { key: "read_aloud", label: "Read aloud", hint: "Up to 4 sentences. End where the players react.", fields: ["read_aloud"] },
+  { key: "look_closer", label: "Look closer", hint: "What a search, a perceptive eye or a spell can find, each with its DC.", fields: ["look_closer"] },
+  { key: "people", label: "People", hint: "Who's here, what they want, how they sound, and their big-moment lines.", fields: ["cast", "npc_lines"] },
+  { key: "secret", label: "Secret or lore tie", hint: "What this block can reveal, and how it ties to your world.", fields: ["secret"] },
+  { key: "tension", label: "Tension", hint: "A clock, a rival or a cost that makes it urgent.", fields: ["tension"] },
+  { key: "rewards", label: "Rewards", hint: "As many as fit the story, in any slot.", fields: ["reward"] },
+  { key: "handout", label: "Handout or puzzle", hint: "A note, map, riddle or prop to hand the players.", fields: ["handout"] },
+  { key: "foes", label: "Foes", hint: "Who they fight, how many, and how they fight.", fields: ["foes"], onlyFor: ["fight", "chase", "heist or sneak"] },
+];
+
+/** Develop's parts for one block type. */
+export const partsFor = (type?: string) => DEVELOP_PARTS.filter((p) => !p.onlyFor || p.onlyFor.includes(type ?? ""));
+
+/** Marks saved before parts (field keys) that now name a part. */
+const OLD_MARKS: Record<string, string> = { npc_lines: "people", reward: "rewards" };
+const PART_KEYS = new Set(DEVELOP_PARTS.map((p) => p.key));
 
 /** Tonight's blocks: entity ids in play order, spares for the freeze kit, and Deepen items marked done without text. */
 export type PrepBlocks = { order: string[]; spares: string[]; deepen?: Record<string, string[]>; /** How long we play tonight, in hours (session shape). */ hours?: number };
@@ -119,12 +150,11 @@ export function readPrepBlocks(raw: unknown): PrepBlocks | undefined {
   const ids = (v: unknown, max: number) => [...new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && ID.test(x)) : [])].slice(0, max);
   const order = ids(r.order, 12);
   const spares = ids(r.spares, 4).filter((x) => !order.includes(x));
-  const keys = new Set(DEEPEN_FIELDS.map((f) => f.key));
   const deepen: Record<string, string[]> = {};
   if (r.deepen && typeof r.deepen === "object" && !Array.isArray(r.deepen))
     for (const [k, v] of Object.entries(r.deepen).slice(0, 20))
       if (ID.test(k) && Array.isArray(v)) {
-        const done = [...new Set(v.filter((x): x is string => typeof x === "string" && keys.has(x)))];
+        const done = [...new Set(v.filter((x): x is string => typeof x === "string").map((x) => OLD_MARKS[x] ?? x).filter((x) => PART_KEYS.has(x)))];
         if (done.length) deepen[k] = done;
       }
   const hours = typeof r.hours === "number" && Number.isFinite(r.hours) && r.hours >= 1 && r.hours <= 12 ? Math.round(r.hours * 2) / 2 : undefined;
@@ -134,12 +164,13 @@ export function readPrepBlocks(raw: unknown): PrepBlocks | undefined {
 /** Block fields by block id, open and DM-only together, so Deepen can tell what's written. */
 export type BlockFieldMap = Record<string, Record<string, string>>;
 
-/** Deepen items done for one block: written, or marked done without writing. */
+/** Develop parts done for one block: any of its fields written, or marked done (skipped) without writing. */
 export function deepenDone(prep: Pick<Prep, "blocks">, id: string, fields?: BlockFieldMap) {
   const marked = new Set(prep.blocks?.deepen?.[id] ?? []);
   const f = fields?.[id] ?? {};
-  const done = DEEPEN_FIELDS.filter((d) => marked.has(d.key) || !!f[d.key]?.trim()).map((d) => d.key);
-  return { done, total: DEEPEN_FIELDS.length };
+  const parts = partsFor(f.block_type);
+  const done = parts.filter((p) => marked.has(p.key) || p.fields.some((k) => !!f[k]?.trim())).map((p) => p.key);
+  return { done, total: parts.length };
 }
 
 /** Least blocks for "Pick tonight's blocks" to count as ready (the flow asks for 3 to 5). */
@@ -161,7 +192,7 @@ export function stepParts(s: PrepSection, prep: Pick<Prep, "blocks" | "done">, f
   const order = prep.blocks?.order ?? [];
   if (s.key === "blocks") return { total: Math.max(MIN_BLOCKS, order.length), done: order.length };
   if (s.key === "deepen") {
-    if (!order.length) return { total: DEEPEN_FIELDS.length, done: 0 };
+    if (!order.length) return { total: partsFor().length, done: 0 };
     return order.reduce((acc, id) => { const d = deepenDone(prep, id, fields); return { total: acc.total + d.total, done: acc.done + d.done.length }; }, { total: 0, done: 0 });
   }
   if (s.key === "freeze_kit") return { total: 2, done: Math.min(2, prep.blocks?.spares.length ?? 0) };
@@ -236,6 +267,7 @@ export function readPrep(raw: unknown): Prep {
     ...(readDone(meta.done).length ? { done: readDone(meta.done) } : {}),
     ...(readSpotlight(meta.spotlight).length ? { spotlight: readSpotlight(meta.spotlight) } : {}),
     ...(readTurn(meta.turn) ? { turn: readTurn(meta.turn) } : {}),
+    ...(readStart(meta.start) ? { start: readStart(meta.start) } : {}),
     ...(isCount(meta.clock) ? { clock: Math.floor(meta.clock) } : {}),
     ...(isCount(meta.prepSeconds) ? { prepSeconds: Math.floor(meta.prepSeconds) } : {}),
     ...(Object.keys(readAttendance(meta.attendance)).length ? { attendance: readAttendance(meta.attendance) } : {}),

@@ -276,3 +276,75 @@ export function spotlightPcs(rows: { pc: StoryRow; perSession: number[]; needsMo
     needsMoment,
   }));
 }
+
+/* ── Strong start (Carter's pick B: 3 openings from the campaign, each with A's five answers) ── */
+
+/** The strong start's five answers (pick A's info, kept on every pitch). */
+export type StartPlan = { title: string; where: string; happening: string; tie: string; choice: string; senses: string };
+
+export const START_QUESTIONS: { key: keyof Omit<StartPlan, "title">; label: string; hint: string }[] = [
+  { key: "where", label: "Where are they when it starts?", hint: "A place and a moment: the inn, mid-supper" },
+  { key: "happening", label: "What's already happening?", hint: "Something in motion that needs them now" },
+  { key: "tie", label: "Which thread or PC goal does it touch?", hint: "Last session's open thread, or a spotlight PC's goal" },
+  { key: "choice", label: "What choice do they face in the first 2 minutes?", hint: "Two or three real options: open it, chase them, or help" },
+  { key: "senses", label: "What do they see, hear or smell?", hint: "One of each, concrete" },
+];
+
+/** Keep a saved strong start only if it is well formed. */
+export function readStart(raw: unknown): StartPlan | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: StartPlan = { title: str(r.title, 120), where: str(r.where, 400), happening: str(r.happening, 600), tie: str(r.tie, 400), choice: str(r.choice, 400), senses: str(r.senses, 400) };
+  return Object.values(out).some((v) => v.trim()) ? out : undefined;
+}
+
+export type StartTest = { key: "mid" | "last" | "spotlight" | "choice"; label: string; ok: boolean };
+
+/**
+ * The 4 tests every strong start should pass: starts mid-action, ties to last time, hooks a spotlight
+ * PC (any PC when none is picked), and puts a choice in front of the players.
+ */
+export function startTests(s: Partial<StartPlan>, ctx: { spotlight: string[]; pcs: string[]; threads: string[] }): StartTest[] {
+  const all = [s.where, s.happening, s.tie, s.choice].join(" ").toLowerCase();
+  const names = (ctx.spotlight.length ? ctx.spotlight : ctx.pcs).flatMap((n) => [n, n.split(/\s+/)[0]]).filter((n) => n.length > 2);
+  const mentions = (list: string[]) => list.some((n) => all.includes(n.toLowerCase()));
+  return [
+    { key: "mid", label: "Starts mid-action", ok: (s.happening ?? "").trim().length > 8 },
+    { key: "last", label: "Ties to last time", ok: (s.tie ?? "").trim().length > 3 || mentions(ctx.threads) },
+    { key: "spotlight", label: ctx.spotlight.length ? "Hooks a spotlight PC" : "Hooks a PC", ok: mentions(names) },
+    { key: "choice", label: "A choice in 2 minutes", ok: (s.choice ?? "").trim().length > 3 },
+  ];
+}
+
+/* ── Develop blocks: Look closer and Rewards (Carter's picks, Dec 7) ── */
+
+/** Checks for Look closer, in the order DMs reach for them. */
+export const CHECKS = ["Perception", "Investigation", "Insight", "Arcana", "History", "Nature", "Religion", "Survival", "Medicine", "Detect Magic"];
+
+/** Reward slots (Carter's pick A): any number in each, as long as they fit the story. */
+export const REWARD_SLOTS: { key: string; hint: string }[] = [
+  { key: "On defeated foes", hint: "What they carried: coin, gear, a letter, a key" },
+  { key: "Hidden", hint: "Found with a search. Give the DC: Investigation DC 15" },
+  { key: "Puzzle or challenge solved", hint: "What solving it opens or earns" },
+  { key: "Clever play", hint: "A favor, an ally, a shortcut, a goal step" },
+];
+
+/** Split a Rewards field into its slots; lines without a known slot go under "Other". */
+export function rewardSlots(text: string | undefined) {
+  const out: Record<string, string[]> = Object.fromEntries([...REWARD_SLOTS.map((s) => [s.key, [] as string[]]), ["Other", []]]);
+  for (const l of (text ?? "").split("\n").map((x) => x.trim()).filter(Boolean)) {
+    const slot = REWARD_SLOTS.find((s) => l.toLowerCase().startsWith(`${s.key.toLowerCase()}:`));
+    if (slot) out[slot.key].push(l.slice(slot.key.length + 1).trim());
+    else out.Other.push(l);
+  }
+  return out;
+}
+export const joinRewards = (slots: Record<string, string[]>) =>
+  [...REWARD_SLOTS.flatMap((s) => (slots[s.key] ?? []).map((t) => `${s.key}: ${t}`)), ...(slots.Other ?? [])].join("\n");
+
+/** "Perception DC 13: salt on the glass" → its parts; null when it doesn't follow the shape. */
+export function readDetail(line: string) {
+  const m = /^(.+?)\s+DC\s*(\d{1,2})\s*[:·-]\s*(.+)$/i.exec(line.trim());
+  return m ? { check: m[1].trim(), dc: Number(m[2]), text: m[3].trim() } : null;
+}
+

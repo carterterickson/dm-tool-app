@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryForwardSecrets, DEEPEN_FIELDS, deepenDone, DEFAULT_SECTIONS, LEGACY_SECTIONS, missing, passMinutes, PASSES, sectionReady, shownSections, stepParts, stepScore, pace, partyNotes, PREP_GOAL_MINUTES, prepScore, readPrep, seedPrep, seedPrepFromStory, STEP_GUIDE, stepMinutes, threadStatus, type StoryRow } from "@/features/sessions/prep";
+import { carryForwardSecrets, DEEPEN_FIELDS, deepenDone, partsFor, DEFAULT_SECTIONS, LEGACY_SECTIONS, missing, passMinutes, PASSES, sectionReady, shownSections, stepParts, stepScore, pace, partyNotes, PREP_GOAL_MINUTES, prepScore, readPrep, seedPrep, seedPrepFromStory, STEP_GUIDE, stepMinutes, threadStatus, type StoryRow } from "@/features/sessions/prep";
 import { CLOCK_START, formatClock, formatDuration } from "@/features/sessions/prep";
 
 const row = (id: string, type: string, status: string, fields: Record<string, string> = {}): StoryRow => ({
@@ -58,7 +58,7 @@ describe("prep", () => {
     expect(sectionReady(step("look_back"), p)).toBe(true);
     expect(sectionReady(step("characters"), p)).toBe(false);
     expect(stepParts(step("look_back"), p)).toEqual({ total: 1, done: 1 });
-    expect(stepParts(step("deepen"), p)).toEqual({ total: DEEPEN_FIELDS.length, done: 0 });
+    expect(stepParts(step("deepen"), p)).toEqual({ total: partsFor().length, done: 0 });
     // Only the Done mark counts, so "Not done yet" always reopens a step (ticked notes don't).
     step("characters").items.push({ id: "a", text: "Rook", done: true });
     expect(sectionReady(step("characters"), p)).toBe(false);
@@ -89,14 +89,17 @@ describe("prep", () => {
     p.blocks!.order = ids;
     expect(sectionReady(step("blocks"), p)).toBe(true);
     // Deepen: every item written or skipped, on every block tonight.
-    const all = DEEPEN_FIELDS.map((f) => f.key);
-    const fields = { [ids[0]]: Object.fromEntries(all.map((k) => [k, "text"])) };
-    expect(deepenDone(p, ids[0], fields).done).toHaveLength(6);
+    const all = partsFor().map((f) => f.key);
+    const fields = { [ids[0]]: Object.fromEntries(DEEPEN_FIELDS.map((f) => [f.key, "text"])) };
+    expect(deepenDone(p, ids[0], fields).done).toHaveLength(9);
     expect(sectionReady(step("deepen"), p, fields)).toBe(false);
     p.blocks!.deepen = { [ids[1]]: all, [ids[2]]: all };
     expect(sectionReady(step("deepen"), p, fields)).toBe(true);
-    expect(deepenDone(p, ids[1]).done).toHaveLength(6);
-    expect(stepParts(step("deepen"), p, fields)).toEqual({ total: 18, done: 18 });
+    expect(deepenDone(p, ids[1]).done).toHaveLength(9);
+    expect(stepParts(step("deepen"), p, fields)).toEqual({ total: 27, done: 27 });
+    // A fight block has a Foes part too; old field-key marks still count as their part.
+    expect(deepenDone({ blocks: { order: ids, spares: [] } }, ids[0], { [ids[0]]: { block_type: "fight" } }).total).toBe(10);
+    expect(readPrep({ blocks: { order: ids, spares: [], deepen: { [ids[0]]: ["npc_lines", "reward", "nope"] } } }).blocks?.deepen).toEqual({ [ids[0]]: ["people", "rewards"] });
     // Spares: a spare block.
     expect(sectionReady(step("freeze_kit"), p)).toBe(false);
     p.blocks!.spares = [ids[0]];

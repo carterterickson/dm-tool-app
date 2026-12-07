@@ -324,18 +324,21 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
       {[
         // The variant's own questions (e.g. a boss's arena and halfway twist), then the shared fields.
         ...(blockVariant(b.type, b.variant)?.questions ?? []).map((q) => [q.label, b.fields[questionKey(b.type, b.variant, q.key)]]),
+        ["What's going on", b.fields.situation],
+        ["Arriving", b.fields.arrival],
         ["Tension", b.fields.tension],
+        ["Look closer", b.fields.look_closer],
         ["Who's here", b.fields.cast],
-        ["Monsters", b.fields.foes],
+        ["Foes", b.fields.foes],
         ["Handout or puzzle", b.fields.handout],
-        ["Reward", b.fields.reward],
+        ["Rewards", b.fields.reward],
       ]
         .filter(([, v]) => v?.trim())
         .map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="font-medium text-muted">{k}</dt>
             <dd>
-              <Markdown text={v!} resolve={resolve} className="inline" />
+              <Markdown text={v!.includes("\n") ? v!.split("\n").map((l) => (!l.trim() ? "" : /^[-*] /.test(l.trim()) ? l.trim() : `- ${l.trim()}`)).join("\n") : v!} resolve={resolve} className={v!.includes("\n") ? "" : "inline"} />
             </dd>
           </div>
         ))}

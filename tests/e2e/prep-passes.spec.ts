@@ -28,17 +28,19 @@ test("prep: plan tonight's blocks, see the strong start, develop one, add a spar
   // Next goes to the strong start, which is tonight's first block.
   await page.getByRole("button", { name: "Next: Strong start" }).click();
   await expect(page.getByRole("heading", { name: "Strong start", level: 3 })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Strong start" })).toContainText("Fire at the Drowned Eel");
+  await expect(page.getByRole("region", { name: "Opening block" })).toContainText("Fire at the Drowned Eel");
 
   await steps.getByRole("button", { name: /^Develop blocks/ }).click();
-  const fire = page.getByRole("list", { name: "Blocks to deepen" }).getByRole("listitem").filter({ hasText: "Fire at the Drowned Eel" });
-  await expect(fire.getByLabel("2 of 6 done")).toBeVisible();
-  await fire.getByRole("textbox", { name: "Secret or lore tie, Fire at the Drowned Eel" }).fill("The fire was set to hide the cut lamp valve.");
-  await fire.getByRole("textbox", { name: "NPC lines, Fire at the Drowned Eel" }).click();
-  await expect(fire.getByLabel("3 of 6 done")).toBeVisible();
-  await fire.getByRole("button", { name: "Good enough" }).click();
-  await expect(fire).toContainText("✓ Deep");
-
+  const dev = page.getByRole("region", { name: "Develop Fire at the Drowned Eel" });
+  // A fight block has 10 parts; its read-aloud and tension are already written.
+  await expect(dev.getByLabel("2 of 10 parts done")).toBeVisible();
+  await expect(dev.getByRole("heading", { name: "Where", level: 4 })).toBeVisible();
+  await dev.getByRole("textbox", { name: "Arriving, Fire at the Drowned Eel" }).fill("The dock planks are hot underfoot; tar smoke, bells, a shutter banging.");
+  await dev.getByRole("button", { name: "Next: What's going on →" }).click();
+  await expect(dev.getByLabel("3 of 10 parts done")).toBeVisible();
+  await dev.getByRole("button", { name: "Skip" }).click();
+  await expect(dev).toContainText("Skipped for tonight.");
+  await expect(dev.getByLabel("4 of 10 parts done")).toBeVisible();
   await steps.getByRole("button", { name: /^Spares/ }).click();
   const spare = page.getByRole("region", { name: "Add a spare" });
   await expect(spare.getByRole("button", { name: "Add Squeeze Old Pell" })).toHaveCount(0);
@@ -142,4 +144,86 @@ test("prep: the reference for each step sits beside it on laptops and in a sheet
     await expect(side).toBeInViewport();
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Strong start: three openings with all five answers and the 4 tests, then a read-aloud on the first block", async ({ page }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  await page.getByRole("region", { name: "Your shelf" }).getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
+  await steps.getByRole("button", { name: /^Strong start/ }).click();
+
+  await page.getByRole("button", { name: "Pitch 3 openings" }).click();
+  const pitches = page.getByRole("list", { name: "Openings" }).locator(":scope > li");
+  await expect(pitches).toHaveCount(3);
+  const bell = pitches.filter({ hasText: "The bell at the window" });
+  for (const k of ["Where", "Happening", "Ties to", "First choice", "Senses"]) await expect(bell.getByText(k, { exact: true })).toBeVisible();
+  await expect(bell.getByRole("list", { name: "Tests for The bell at the window" }).getByText(": passes")).toHaveCount(4);
+
+  await bell.getByRole("button", { name: "Use this one" }).click();
+  const mine = page.getByRole("region", { name: "Your strong start" });
+  await expect(mine.getByRole("textbox", { name: "1. Where are they when it starts?" })).toHaveValue("The Drowned Eel's dock, as the boat ties up");
+  await expect(mine.getByRole("list", { name: "Strong start tests" }).getByText(": passes")).toHaveCount(4);
+  await mine.getByRole("textbox", { name: "4. What choice do they face in the first 2 minutes?" }).fill("");
+  await mine.getByRole("textbox", { name: "5. What do they see, hear or smell?" }).click();
+  await expect(mine.getByRole("list", { name: "Strong start tests" }).getByText(": passes")).toHaveCount(3);
+
+  await mine.getByRole("button", { name: "Draft from the answers" }).click();
+  await mine.getByRole("button", { name: /^Read aloud: second idea/ }).click();
+  await expect(mine.getByRole("textbox", { name: "Read aloud, Fire at the Drowned Eel" })).toHaveValue(/second idea/);
+});
+
+test("Develop blocks: one part per screen, Look closer with DCs, rewards in any slot, AI on each part", async ({ page }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  const shelf = page.getByRole("region", { name: "Your shelf" });
+  await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await shelf.getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
+  await steps.getByRole("button", { name: /^Develop blocks/ }).click();
+
+  // Talk block: 9 parts (no Foes). Switch blocks from the dropdown.
+  const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
+  await expect(pell.getByLabel("1 of 9 parts done")).toBeVisible();
+  await expect(pell.getByRole("list", { name: "Parts" }).getByRole("button")).toHaveCount(9);
+  await page.getByLabel("Block to develop").selectOption({ label: "Block 2: Fire at the Drowned Eel (2/10)" });
+  await expect(page.getByRole("region", { name: "Develop Fire at the Drowned Eel" })).toBeVisible();
+  await page.getByLabel("Block to develop").selectOption({ label: "Strong start: Squeeze Old Pell (1/9)" });
+
+  // Look closer: AI pick plus one typed with a check and DC.
+  await pell.getByRole("button", { name: "Look closer, not done" }).click();
+  await pell.getByRole("button", { name: "Suggest 3" }).click();
+  await pell.getByRole("button", { name: /^Perception DC 13: Lamp oil/ }).click();
+  const add = pell.getByRole("form", { name: "Add a detail" });
+  await add.getByLabel("Check").selectOption("Investigation");
+  await add.getByLabel("DC").fill("15");
+  await add.getByLabel("What they find").fill("A sawn shutter bar");
+  await add.getByRole("button", { name: "＋ Add a detail" }).click();
+  const details = pell.getByRole("list", { name: "Details in Squeeze Old Pell" });
+  await expect(details.getByRole("listitem")).toHaveCount(2);
+  await expect(details).toContainText("Investigation DC 15A sawn shutter bar");
+  await expect(pell.getByLabel("2 of 9 parts done")).toBeVisible();
+
+  // People: two boxes on one screen.
+  await pell.getByRole("button", { name: "Next: People →" }).click();
+  await expect(pell.getByRole("textbox", { name: "Who's here, Squeeze Old Pell" })).toBeVisible();
+  await expect(pell.getByRole("textbox", { name: "NPC lines, Squeeze Old Pell" })).toBeVisible();
+
+  // Rewards: any number per slot.
+  await pell.getByRole("button", { name: "Rewards, not done" }).click();
+  const foes = pell.getByRole("region", { name: "On defeated foes" });
+  await foes.getByRole("button", { name: "Suggest with AI" }).click();
+  await foes.getByRole("button", { name: /^A brass lamp key/ }).click();
+  await foes.getByRole("button", { name: /^25 gp/ }).click();
+  const hidden = pell.getByRole("region", { name: "Hidden" });
+  await hidden.getByLabel("Add a reward: Hidden").fill("Pell's stash: 40 gp under the net loft (Investigation DC 14)");
+  await hidden.getByRole("button", { name: "Add" }).click();
+  await expect(foes.getByRole("list", { name: "On defeated foes rewards" }).getByRole("listitem")).toHaveCount(2);
+  await expect(hidden.getByRole("list", { name: "Hidden rewards" }).getByRole("listitem")).toHaveCount(1);
+  await expect(pell.getByLabel("3 of 9 parts done")).toBeVisible();
+
+  // The last part moves to the next block.
+  await pell.getByRole("button", { name: "Handout or puzzle, not done" }).click();
+  await pell.getByRole("button", { name: "Next block: Fire at the Drowned Eel →" }).click();
+  await expect(page.getByRole("region", { name: "Develop Fire at the Drowned Eel" })).toBeVisible();
 });

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import type { StoryRow } from "@/features/sessions/prep";
 import { readPrep } from "@/features/sessions/prep";
-import { readTurn, recommendBlocks, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
+import { startPrompt } from "@/features/sessions/start-prompt";
+import { joinRewards, readDetail, readStart, readTurn, recommendBlocks, rewardSlots, startTests, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const block = (n: number, name: string, job: string, extra: Record<string, string> = {}): PrepBlock => ({ id: id(n), name, summary: "", type: "talk", variant: "", job, source: "world", fields: { job, ...extra } });
@@ -71,5 +72,41 @@ describe("world turn list", () => {
     expect(ev[0].effects).toEqual([{ kind: "tick", clock: id(300), by: 1 }]);
     expect(ev[1].effects).toEqual([{ kind: "portent", front: id(200) }]);
     expect(ev[2].source).toBe(id(30));
+  });
+});
+
+describe("strong start", () => {
+  const ctx = { spotlight: ["Rook Ashby"], pcs: ["Rook Ashby", "Tamsin Vale"], threads: ["The missing ledger"] };
+  it("checks the 4 tests from the five answers", () => {
+    expect(startTests({}, ctx).map((t) => t.ok)).toEqual([false, false, false, false]);
+    const t = startTests({ happening: "The inn is burning as they dock", tie: "Rook's sister is upstairs", choice: "Shutter, stair, or chase" }, ctx);
+    expect(t.map((x) => x.ok)).toEqual([true, true, true, true]);
+    // No spotlight picked: any PC counts.
+    expect(startTests({ happening: "Tamsin's old crew is here, armed" }, { ...ctx, spotlight: [] }).find((x) => x.key === "spotlight")).toMatchObject({ ok: true, label: "Hooks a PC" });
+  });
+  it("keeps only a well-formed saved start", () => {
+    expect(readStart(null)).toBeUndefined();
+    expect(readStart({ title: "", where: 3 })).toBeUndefined();
+    expect(readStart({ title: "Bells", happening: "x".repeat(900) })?.happening).toHaveLength(600);
+  });
+  it("asks the AI for three pitches tied to the campaign", () => {
+    const { system, prompt } = startPrompt({ block: { name: "Fire at the Drowned Eel", summary: "", kind: "fight" }, lastTime: ["They lost the ledger"], threads: ["The missing ledger"], spotlight: [{ name: "Rook", goal: "Find his sister", moment: "" }], world: [], previous: ["Bells"], related: "" });
+    expect(system).toContain("forces a choice");
+    expect(prompt).toContain("<first_block>");
+    expect(prompt).toContain("Rook: goal Find his sister");
+    expect(prompt).toContain("<already_offered>");
+  });
+});
+
+describe("develop parts", () => {
+  it("splits rewards into slots and back", () => {
+    const s = rewardSlots("On defeated foes: 3 gp each\nHidden: Signet ring (Investigation DC 15)\nOn defeated foes: a lamp lens\nA favor from Mara");
+    expect(s["On defeated foes"]).toEqual(["3 gp each", "a lamp lens"]);
+    expect(s.Other).toEqual(["A favor from Mara"]);
+    expect(joinRewards(s)).toBe("On defeated foes: 3 gp each\nOn defeated foes: a lamp lens\nHidden: Signet ring (Investigation DC 15)\nA favor from Mara");
+  });
+  it("reads a Look closer detail", () => {
+    expect(readDetail("Perception DC 13: salt on the glass")).toEqual({ check: "Perception", dc: 13, text: "salt on the glass" });
+    expect(readDetail("just a note")).toBeNull();
   });
 });

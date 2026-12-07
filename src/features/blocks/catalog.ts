@@ -404,15 +404,18 @@ export function sortedTypes(query = ""): { group: string; types: BlockType[] }[]
 /** The shared template every block has, after its variant's own questions. */
 export const SHARED_FIELDS: FieldDef[] = [
   { key: "location", label: "Where", kind: "link", linkTypes: ["location", "site", "room", "shop"] },
+  { key: "arrival", label: "Arriving", kind: "long", dm: true, hint: "What they notice first: one sight, one sound, one smell" },
+  { key: "situation", label: "What's going on", kind: "long", dm: true, hint: "What is already happening, who wants what, what happens if the PCs do nothing" },
   { key: "cast", label: "Who's here", kind: "long", hint: "@mention the NPCs and creatures" },
   { key: "goal", label: "The party's goal", kind: "text", hint: "What they're trying to do here" },
   { key: "tension", label: "Tension", kind: "text", hint: "What makes it hard or urgent: a clock, a rival, a cost" },
   { key: "read_aloud", label: "Read aloud", kind: "long", dm: true, hint: "Boxed text you read to the table" },
+  { key: "look_closer", label: "Look closer", kind: "long", dm: true, hint: "One per line: Perception DC 13: what they find" },
   { key: "npc_lines", label: "NPC lines", kind: "long", dm: true, hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", kind: "long", dm: true, hint: "What this block can reveal, and how it ties to your world" },
   { key: "outcomes", label: "Outcomes", kind: "long", dm: true, hint: "One per line: if they win, lose or skip it, where it leads next" },
   { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, hint: "A note, map, riddle or prop to hand the players" },
-  { key: "reward", label: "Reward", kind: "text", hint: "Treasure, a clue, an ally, a favor" },
+  { key: "reward", label: "Rewards", kind: "long", hint: "One per line: On defeated foes / Hidden / Puzzle solved / Clever play: the reward" },
   { key: "foes", label: "Monsters", kind: "long", dm: true, hint: "One group per line: 4 × Goblin Warrior — tactics", onlyFor: ["fight", "chase", "heist or sneak"] },
   // Scene kit (Stage 4): what one "Set the scene" tap in Run applies. Never automatic.
   { key: "scene_music", label: "Music mood", kind: "select", dm: true, options: MOODS, hint: "Plays your sounds saved under this mood" },

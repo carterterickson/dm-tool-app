@@ -5,6 +5,7 @@ import type { PrepBlock } from "@/features/blocks/catalog";
 import { TypeBadge } from "@/features/blocks/blocks-shelf";
 import { FieldAi } from "@/features/ai/field-ai";
 import { suggestFields } from "@/features/ai/field-suggest";
+import type { StartPitchInput, StartPitchResult } from "./start-ai";
 import { QuillIcon } from "@/features/create/rollers";
 import { applyWorldTurn } from "@/features/story/actions";
 import { input, select } from "@/components/ui/styles";
@@ -35,6 +36,8 @@ export type PlanData = {
   /** Where Apply writes the world turn; null on dev previews. */
   world: AiCtx;
   preview?: boolean;
+  /** Dev previews: stand-ins for the Strong start and Develop AI calls. */
+  fake?: { suggest: typeof suggestFields; pitch: (i: StartPitchInput) => Promise<StartPitchResult> };
 };
 
 // The PCs (pick C: "Who gets the spotlight?") --------------------------------------------

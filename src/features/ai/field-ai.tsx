@@ -14,6 +14,8 @@ type FieldAiProps = {
   cta?: string;
   /** Keep the list open after a pick (taking the picked one off), for adding several. */
   keepOpen?: boolean;
+  /** Stand-in for the server call (dev previews). */
+  call?: typeof suggestFields;
 };
 
 /**
@@ -21,7 +23,7 @@ type FieldAiProps = {
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keepOpen = false }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keepOpen = false, call = suggestFields }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -34,7 +36,7 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keep
     const base = input();
     const key = base.ask[0]?.key;
     start(async () => {
-      const r = await suggestFields({
+      const r = await call({
         ...base,
         count: 3,
         previous: options,

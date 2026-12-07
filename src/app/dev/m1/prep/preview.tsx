@@ -62,6 +62,32 @@ const blocks: PrepBlock[] = [
   block(75, "The harbor bell rings alone", "Mira's patron speaks through the bell.", "story moment", "vision", "breather"),
 ];
 
+/** Stand-in for field AI: three options shaped by the field asked for. */
+const fakeField: NonNullable<PlanData["fake"]>["suggest"] = async (i) => {
+  await new Promise((r) => setTimeout(r, 150));
+  const a = i.ask[0];
+  const opts =
+    a.key === "look_closer"
+      ? ["Perception DC 13: Lamp oil pooled under the back stair, though no lamp was lit.", "Investigation DC 15: The shutter bar was sawn through from outside.", "Insight DC 12: The cook keeps glancing at the cellar door."]
+      : a.key === "reward"
+        ? ["A brass lamp key stamped with the Fenmoor crest", "25 gp in mixed coin, wrapped in a Tide Guild handbill", "Brann Kettle owes them a room and a hot meal, any night"]
+        : [`${a.label}: first idea for ${i.name}.`, `${a.label}: second idea for ${i.name}.`, `${a.label}: third idea for ${i.name}.`];
+  return { ok: true, options: { [a.key]: opts } };
+};
+
+/** Stand-in for the strong-start pitches. */
+const fakePitch: NonNullable<PlanData["fake"]>["pitch"] = async () => {
+  await new Promise((r) => setTimeout(r, 150));
+  return {
+    ok: true,
+    pitches: [
+      { title: "The bell at the window", where: "The Drowned Eel's dock, as the boat ties up", happening: "The inn is burning and someone hammers on a shuttered upstairs window", tie: "Who cut the lamp valve? Rook's sister works the upstairs rooms", choice: "Break the shutter, run the stair, or chase the figure rowing away", senses: "Bells clang, tar smoke, heat on wet faces" },
+      { title: "Pell's last request", where: "The harbor steps at dusk", happening: "Old Pell staggers up the steps, soaked, clutching a lamp valve", tie: "The missing ledger: Pell says it went down with the valve", choice: "Hide Pell, call the watch, or row out to the rock now", senses: "Gulls, a cough full of seawater, cold brass" },
+      { title: "Guild notice on the door", where: "The Drowned Eel's front door, morning", happening: "Tide Guild thugs are nailing a strike notice over Brann Kettle's door", tie: "Tide Guild squeeze on Brann Kettle", choice: "Tear it down, pay the dues, or follow the thugs", senses: "Hammer blows, wet paper, fish guts" },
+    ],
+  };
+};
+
 export function PrepPreview({ prep, refs, top, reference, plan }: { prep: Prep; refs?: Record<string, React.ReactNode>; top?: React.ReactNode; reference?: Record<string, PrepReference>; plan?: PlanData }) {
   return (
     <PrepSheet
@@ -81,7 +107,7 @@ export function PrepPreview({ prep, refs, top, reference, plan }: { prep: Prep; 
       blockLinks={{ newHref: "/dev/m1/blocks/new", shelfHref: "/dev/m1/blocks" }}
       onBlocks={async () => ({})}
       onBlockField={async () => ({})}
-      plan={plan}
+      plan={plan && { ...plan, fake: { suggest: fakeField, pitch: fakePitch } }}
     />
   );
 }

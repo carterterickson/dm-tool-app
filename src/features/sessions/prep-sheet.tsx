@@ -8,7 +8,10 @@ import { makeResolver } from "@/features/lore/resolver";
 import { savePrep, setPrepBlocks, setPrepMeta } from "./actions";
 import { saveBlockField } from "@/features/blocks/actions";
 import type { PrepBlock } from "@/features/blocks/catalog";
-import { DeepenBlocks, SparePicker, TonightPicker, type SaveBlockField } from "./prep-blocks";
+import { SparePicker, TonightPicker, type SaveBlockField } from "./prep-blocks";
+import { DevelopBlocks } from "./prep-develop";
+import { StrongStartStep } from "./prep-start";
+import { pitchStrongStarts } from "./start-ai";
 import { PrepTimer } from "./clocks";
 import Link from "next/link";
 import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
@@ -262,7 +265,7 @@ const panel = "rounded-xl border border-border bg-surface";
  * what this step needs. On phones the reference opens from a button as a sheet.
  */
 /** Steps with their own tools (Carter's picks): no free-note box or generic Suggest there. */
-const PLAN_STEPS = new Set(["characters", "world_turn"]);
+const PLAN_STEPS = new Set(["characters", "world_turn", "strong_start"]);
 
 function StepsView({
   prep,
@@ -461,10 +464,47 @@ function StepsView({
             <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} ctx={plan ? { ...plan.ctx, spotlight: (prep.spotlight ?? []).map((x) => x.pc) } : undefined} />
           )}
           {sec.key === "deepen" && blocks && (
-            <DeepenBlocks blocks={blocks} value={prep.blocks} onChange={setBlocks} fields={fields} onField={writeField} worldId={worldId} index={index} />
+            <DevelopBlocks
+              blocks={blocks}
+              value={prep.blocks}
+              onChange={setBlocks}
+              fields={fields}
+              onField={writeField}
+              worldId={worldId}
+              index={index}
+              ai={plan?.fake ? { worldId, campaignId: worldId } : (plan?.ai ?? null)}
+              suggest={plan?.fake?.suggest}
+              context={tonightContext(prep, plan)}
+              secrets={(sections.find((s) => s.key === "secrets")?.items ?? []).map((i) => plain(i.text))}
+            />
           )}
           {sec.key === "freeze_kit" && blocks && <SparePicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
-          {sec.key === "strong_start" && blocks && <StrongStartBlock blocks={blocks} order={prep.blocks?.order ?? []} fields={fields} resolve={resolve} />}
+          {sec.key === "strong_start" && blocks && (() => {
+            const first = blocks.find((b) => b.id === prep.blocks?.order[0]);
+            const spot = (prep.spotlight ?? []).map((x) => ({ pick: x, pc: plan?.pcs.find((p) => p.id === x.pc) })).filter((x) => x.pc);
+            return (
+              <StrongStartStep
+                first={first}
+                value={prep.start}
+                onChange={(v) => update((p) => void (p.start = v))}
+                readAloud={first ? (fields[first.id]?.read_aloud ?? "") : ""}
+                onReadAloud={(t) => first && writeField(first.id, "read_aloud", t)}
+                ctx={{ spotlight: spot.map((x) => x.pc!.name), pcs: (plan?.pcs ?? []).map((p) => p.name), threads: plan?.ctx.threads ?? [] }}
+                pitchInput={() => ({
+                  block: first ? { name: first.name, summary: first.summary, kind: [first.type, first.variant].filter(Boolean).join(" · ") } : null,
+                  lastTime: (sections.find((s) => s.key === "look_back")?.items ?? []).map((i) => plain(i.text)).slice(0, 12),
+                  threads: (plan?.ctx.threads ?? []).slice(0, 12),
+                  spotlight: spot.map((x) => ({ name: x.pc!.name, goal: [x.pc!.goals.short, x.pc!.goals.mid].filter(Boolean).join("; "), moment: x.pick.text })),
+                  world: worldNews(prep, plan),
+                })}
+                pitch={plan?.fake?.pitch ?? (plan?.ai ? pitchStrongStarts : undefined)}
+                ai={plan?.fake ? { worldId, campaignId: worldId } : (plan?.ai ?? null)}
+                suggest={plan?.fake?.suggest}
+                worldId={worldId}
+                searchIndex={index}
+              />
+            );
+          })()}
           {sec.items.length > 0 && (
             <ul aria-label={`${sec.title} notes`} className="flex flex-col gap-1">
               {sec.items.map((it, ii) => (
@@ -591,17 +631,21 @@ function StepsView({
 }
 
 /** Strong start (until its own flow lands): the first block tonight, with its read-aloud if written. */
-function StrongStartBlock({ blocks, order, fields, resolve }: { blocks: PrepBlock[]; order: string[]; fields: BlockFieldMap; resolve: ReturnType<typeof makeResolver> }) {
-  const first = blocks.find((b) => b.id === order[0]);
-  if (!first) return <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">Pick tonight&rsquo;s blocks first. The first one is your strong start.</p>;
-  const ra = fields[first.id]?.read_aloud?.trim();
-  return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2">
-      <p className="text-xs font-semibold text-accent">Opening block</p>
-      <p className="font-semibold">{first.name}</p>
-      {ra ? <Markdown text={ra} resolve={resolve} className="story text-sm" /> : <p className="text-sm text-muted">No read-aloud yet. Write it in Develop blocks.</p>}
-    </div>
-  );
+/** This week's world turn as plain lines for the AI. */
+function worldNews(prep: Prep, plan?: PlanData) {
+  const moved = (plan?.tracked ?? []).filter((t) => (prep.turn?.moves[t.id] ?? 0) > 0).map((t) => `${t.name}: ${t.label} moves +${prep.turn!.moves[t.id]}`);
+  return [...moved, ...(prep.turn?.news ?? []).map((n) => n.text)].slice(0, 12);
+}
+
+/** Tonight's spotlight moments and strong start, for Develop's AI. */
+function tonightContext(prep: Prep, plan?: PlanData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const x of prep.spotlight ?? []) {
+    const pc = plan?.pcs.find((p) => p.id === x.pc);
+    if (pc && x.text.trim()) out[`Spotlight tonight: ${pc.name}`] = x.text.trim();
+  }
+  if (prep.start?.happening) out["Tonight's strong start"] = `${prep.start.title ? `${prep.start.title}: ` : ""}${prep.start.happening}`;
+  return out;
 }
 
 /** Printout: each block in order with what Deepen filled in. */

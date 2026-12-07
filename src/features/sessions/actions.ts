@@ -77,7 +77,7 @@ export async function saveSessionMeta(form: FormData) {
 export async function savePrep(sessionId: string, prep: Prep) {
   const id = uuid.parse(sessionId);
   const clean = readPrep(prep);
-  await patchPrep(id, { sections: clean.sections, done: clean.done ?? [], spotlight: clean.spotlight ?? [], turn: clean.turn ?? null });
+  await patchPrep(id, { sections: clean.sections, done: clean.done ?? [], spotlight: clean.spotlight ?? [], turn: clean.turn ?? null, start: clean.start ?? null });
   return { savedAt: new Date().toISOString() };
 }
 

@@ -8,21 +8,45 @@ import { newId, readPrep } from "@/features/sessions/prep";
 import { PACKS } from "@/features/systems";
 import { requireUser } from "@/features/worlds/data";
 import { GUIDE_TYPE } from "@/features/zero/zero";
-import { CADENCES, DAYS, firstSessionPrep, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "./start";
+import { CADENCES, DAYS, defaultCampaignName, firstSessionPrep, strongStartSection, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "./start";
 
 const uuid = z.uuid();
 const str = (n: number) => z.string().trim().max(n).catch("");
 
 /** Merge fields into the campaign guide, making it on first use (same entry session zero writes). */
-async function patchGuide(worldId: string, campaignId: string, patch: Record<string, string>, extra: { summary?: string } = {}) {
+async function patchGuide(worldId: string, campaignId: string, patch: Record<string, string>, extra: { summary?: string } = {}): Promise<string> {
   const { supabase } = await requireUser();
   const { data: cur } = await supabase.from("entities").select("id, fields").eq("campaign_id", campaignId).eq("type", GUIDE_TYPE).is("archived_at", null).order("created_at").limit(1).maybeSingle();
   const merged = { ...((cur?.fields ?? {}) as Record<string, string>) };
   for (const [k, v] of Object.entries(patch)) if (v) merged[k] = v;
   else delete merged[k];
-  const { error } = cur
-    ? await supabase.from("entities").update({ fields: merged, ...extra }).eq("id", cur.id)
-    : await supabase.from("entities").insert({ world_id: worldId, campaign_id: campaignId, type: GUIDE_TYPE, name: "Campaign guide", fields: merged, status: "shared", visibility: "party", ...extra });
+  if (cur) {
+    const { error } = await supabase.from("entities").update({ fields: merged, ...extra }).eq("id", cur.id);
+    if (error) throw new Error(error.message);
+    return cur.id;
+  }
+  const { data, error } = await supabase
+    .from("entities")
+    .insert({ world_id: worldId, campaign_id: campaignId, type: GUIDE_TYPE, name: "Campaign guide", fields: merged, status: "shared", visibility: "party", ...extra })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id;
+}
+
+/**
+ * The start situation is DM-only (it can hold secrets of the opening scene), so it lives in the
+ * guide's entity_secrets row, never in the party-visible fields the player wiki returns.
+ */
+async function saveStartSituation(worldId: string, campaignId: string, text: string) {
+  const id = await patchGuide(worldId, campaignId, {});
+  const { supabase } = await requireUser();
+  const { data: cur } = await supabase.from("entity_secrets").select("body").eq("entity_id", id).maybeSingle();
+  const body = (cur?.body ?? {}) as { md?: string; fields?: Record<string, string> };
+  const fields = { ...(body.fields ?? {}) };
+  if (text) fields.start_situation = text;
+  else delete fields.start_situation;
+  const { error } = await supabase.from("entity_secrets").upsert({ entity_id: id, world_id: worldId, body: { ...body, md: body.md ?? "", fields } });
   if (error) throw new Error(error.message);
 }
 
@@ -46,17 +70,24 @@ async function setWorldSystem(worldId: string, system: string) {
 export async function startCampaign(form: FormData) {
   const here = uuid.parse(form.get("worldId"));
   const pick = String(form.get("world") ?? here);
-  const name = str(120).parse(form.get("name")) || "Untitled campaign";
+  const typed = str(120).parse(form.get("name"));
   const path = readPath(form.get("path")) ?? "table";
   const { supabase } = await requireUser();
   let worldId = here;
+  let name = typed;
   if (pick === "new") {
-    const worldName = str(120).parse(form.get("newWorld")) || `${name} world`;
+    const worldName = str(120).parse(form.get("newWorld")) || (typed ? `${typed} world` : "New world");
+    // Naming is optional (Carter, card #334): a blank name becomes "New <world> campaign".
+    name ||= defaultCampaignName(worldName);
     const { data, error } = await supabase.from("worlds").insert({ name: worldName }).select("id").single();
     if (error) throw new Error(error.message);
     worldId = data.id;
   } else {
     worldId = uuid.parse(pick);
+    if (!name) {
+      const { data: w } = await supabase.from("worlds").select("name").eq("id", worldId).single();
+      name = defaultCampaignName(w?.name ?? "");
+    }
   }
   const { data: campaign, error } = await supabase.from("campaigns").insert({ world_id: worldId, name }).select("id").single();
   if (error) throw new Error(error.message);
@@ -87,17 +118,32 @@ export async function setStartPath(form: FormData) {
   revalidatePath(`/w/${worldId}/c/${campaignId}/start`);
 }
 
-/** Just me: the pitch goes on the campaign (and its guide), like the setup wizard's pitch. */
-export async function saveStartPitch(form: FormData) {
-  const worldId = uuid.parse(form.get("worldId"));
-  const campaignId = uuid.parse(form.get("campaignId"));
-  const pitch = str(300).parse(form.get("pitch"));
+/**
+ * Auto-save from the start page (Carter, card #334: no Save buttons). The pitch goes on the
+ * campaign and its guide (the player guide reads the guide), the start situation on the guide,
+ * so it's still there when you come back, and the name on the campaign.
+ */
+export async function saveStartText(input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name"; value: string }) {
+  const worldId = uuid.parse(input.worldId);
+  const campaignId = uuid.parse(input.campaignId);
   const { supabase } = await requireUser();
-  const { error } = await supabase.from("campaigns").update({ summary: pitch }).eq("id", campaignId).eq("world_id", worldId);
-  if (error) throw new Error(error.message);
-  // The player guide reads its pitch from the guide entry, so it gets the pitch too.
-  await patchGuide(worldId, campaignId, {}, { summary: pitch });
-  revalidatePath(`/w/${worldId}`, "layout");
+  if (input.key === "pitch") {
+    const pitch = str(300).parse(input.value);
+    const { error } = await supabase.from("campaigns").update({ summary: pitch }).eq("id", campaignId).eq("world_id", worldId);
+    if (error) throw new Error(error.message);
+    await patchGuide(worldId, campaignId, {}, { summary: pitch });
+  } else if (input.key === "start") {
+    await saveStartSituation(worldId, campaignId, str(4000).parse(input.value));
+  } else {
+    const name = str(120).parse(input.value);
+    if (!name) return;
+    const { error } = await supabase.from("campaigns").update({ name }).eq("id", campaignId).eq("world_id", worldId);
+    if (error) throw new Error(error.message);
+    // The campaign switcher in the world layout shows the name.
+    revalidatePath(`/w/${worldId}`, "layout");
+    return;
+  }
+  revalidatePath(`/w/${worldId}/c/${campaignId}/start`);
 }
 
 /**
@@ -109,6 +155,8 @@ export async function prepFirstSession(form: FormData) {
   const campaignId = uuid.parse(form.get("campaignId"));
   const start = str(4000).parse(form.get("start"));
   const { supabase } = await requireUser();
+  // Keep the start situation on the start page too, so coming back never asks for it again.
+  if (start) await saveStartSituation(worldId, campaignId, start);
   const { data: have } = await supabase.from("sessions").select("id, number, status, title").eq("campaign_id", campaignId).order("number");
   // Reuse an open play session, never a setup meeting left over from "With my players".
   const open = (have ?? []).find((s) => s.status !== "played" && !isMeetingTitle(s.title));
@@ -125,8 +173,10 @@ export async function prepFirstSession(form: FormData) {
     // An open session already exists: add the start situation to its strong start, once.
     const { data: row } = await supabase.from("sessions").select("prep").eq("id", id).single();
     const prep = readPrep(row?.prep);
-    const strong = prep.sections.find((x) => x.key === "strong_start");
-    if (strong && !strong.items.some((i) => i.text === start)) {
+    // Since Stage 3 a new sheet has no "Strong start" section; add it back (shown under Other notes).
+    let strong = prep.sections.find((x) => x.key === "strong_start");
+    if (!strong) prep.sections.push((strong = strongStartSection()));
+    if (!strong.items.some((i) => i.text === start)) {
       strong.items.push({ id: newId(), text: start, done: false });
       await patchPrep(id, { sections: prep.sections });
     }

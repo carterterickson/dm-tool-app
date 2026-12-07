@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { LeaveLink } from "@/features/start/leave-link";
 import { startCampaign } from "@/features/start/actions";
 import { Housekeeping } from "@/features/start/housekeeping";
 import { getPack, PACKS } from "@/features/systems";
@@ -34,9 +35,12 @@ async function Start({ params }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
       <BackLink href={`/w/${worldId}`} label={world.name} className="-mb-2" />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Start a campaign</h1>
-        <p className="text-sm text-muted">A minute of housekeeping, then the path that fits how you&apos;ll start.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Start a campaign</h1>
+          <p className="text-sm text-muted">A minute of housekeeping, then the path that fits how you&apos;ll start.</p>
+        </div>
+        <LeaveLink href={`/w/${worldId}`} label="Leave without starting a campaign" />
       </div>
       <Housekeeping
         worldId={worldId}

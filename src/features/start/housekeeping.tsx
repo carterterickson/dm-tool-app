@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { button, input, label, select } from "@/components/ui/styles";
-import { CADENCES, DAYS, PATHS, type StartPath } from "./start";
+import { CADENCES, DAYS, defaultCampaignName, PATHS, type StartPath } from "./start";
 
 type Option = { id: string; name: string };
 
@@ -27,6 +27,8 @@ export function Housekeeping({
 }) {
   const [world, setWorld] = useState(worldId);
   const [path, setPath] = useState<StartPath>("table");
+  const [newWorld, setNewWorld] = useState("");
+  const worldName = world === "new" ? newWorld : (worlds.find((w) => w.id === world)?.name ?? "");
   // A new world starts from this world's system; an existing world shows its own.
   const system = systemOf[world] ?? systemOf[worldId] ?? systems[0]?.id ?? "";
   return (
@@ -35,8 +37,11 @@ export function Housekeeping({
       <fieldset className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
         <legend className="eyebrow px-1">The basics</legend>
         <label className={label}>
-          Campaign name
-          <input name="name" maxLength={120} placeholder="Salt and Ash (you can change it later)" className={input} />
+          <span>
+            Campaign name <span className="font-normal text-muted">(optional)</span>
+          </span>
+          <input name="name" maxLength={120} placeholder={defaultCampaignName(worldName)} className={input} />
+          <span className="text-xs font-normal text-muted">Skip it for now and name it later, with your players if you like.</span>
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
@@ -53,7 +58,7 @@ export function Housekeeping({
           {world === "new" ? (
             <label className={label}>
               New world&apos;s name
-              <input name="newWorld" maxLength={120} placeholder="The Drowned Coast" className={input} />
+              <input name="newWorld" maxLength={120} placeholder="The Drowned Coast" value={newWorld} onChange={(e) => setNewWorld(e.target.value)} className={input} />
             </label>
           ) : (
             <label className={label}>

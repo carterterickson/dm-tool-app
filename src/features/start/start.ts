@@ -87,7 +87,19 @@ export function firstSessionPrep(start: string): Prep {
   const sections: Prep["sections"] = DEFAULT_SECTIONS.map((s) => ({ ...s, items: [] }));
   // Stage 3 retired "Strong start" from the default sheet; it still shows under
   // "Other notes" while it holds items, so the start situation lands there.
-  const legacy = LEGACY_SECTIONS.find((s) => s.key === "strong_start");
-  if (text && legacy) sections.push({ ...legacy, items: [{ id: newId(), text, done: false }] });
+  if (text) sections.push({ ...strongStartSection(), items: [{ id: newId(), text, done: false }] });
   return { sections };
+}
+
+/** The retired "Strong start" section, empty. */
+export function strongStartSection(): Prep["sections"][number] {
+  const legacy = LEGACY_SECTIONS.find((s) => s.key === "strong_start")!;
+  return { ...legacy, items: [] };
+}
+
+/** Naming is optional (Carter, card #334): "Sample: The Saltmarch" → "New Saltmarch campaign". */
+export function defaultCampaignName(worldName: string): string {
+  const short = worldName.replace(/^sample:\s*/i, "").replace(/^the\s+/i, "").trim();
+  // campaigns.name holds at most 120 characters.
+  return short ? `New ${short.slice(0, 120 - "New  campaign".length).trim()} campaign` : "New campaign";
 }

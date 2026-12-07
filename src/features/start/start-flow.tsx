@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { button, buttonQuiet, textarea } from "@/components/ui/styles";
+import { button, buttonQuiet } from "@/components/ui/styles";
 import { CopyButton } from "@/features/players/copy-button";
 import { PITCH_EXAMPLES } from "@/features/setup/wizard";
+import { NameField, PitchField, type SaveText, StartSituationField } from "./start-fields";
 import { isMeetingTitle, MEETING, PATHS, scheduleLine, type StartPath } from "./start";
 
 type Actions = {
   setStartPath?: (f: FormData) => Promise<void>;
-  saveStartPitch?: (f: FormData) => Promise<void>;
+  saveStartText?: SaveText;
   prepFirstSession?: (f: FormData) => Promise<void>;
   planMeeting?: (f: FormData) => Promise<void>;
   startInvite?: (f: FormData) => Promise<void>;
@@ -17,6 +18,10 @@ export type StartData = {
   worldId: string;
   campaignId: string;
   campaignName: string;
+  /** The name a blank name became ("New Saltmarch campaign"); the name step is done once it's changed. */
+  defaultName: string;
+  /** What was typed into Start situation, kept on the campaign guide. */
+  startSituation: string;
   path: StartPath;
   pitch: string;
   guide: Record<string, string>;
@@ -42,6 +47,13 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
   const when = scheduleLine(data.guide);
   const meeting = data.sessions.filter((s) => isMeetingTitle(s.title));
   const first = data.sessions.find((s) => !isMeetingTitle(s.title));
+  const auto = { worldId, campaignId, save: actions.saveStartText };
+  const nameStep = {
+    key: "name",
+    title: "Name it (optional)",
+    done: data.campaignName.trim() !== data.defaultName,
+    body: <NameField {...auto} initial={data.campaignName === data.defaultName ? "" : data.campaignName} placeholder={data.defaultName} />,
+  };
   const steps: { key: string; title: string; done: boolean; body: ReactNode }[] = [
     {
       key: "invite",
@@ -76,15 +88,7 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
             title: "Pitch it in one sentence",
             done: !!data.pitch.trim(),
             body: (
-              <form action={actions.saveStartPitch} className="flex flex-col gap-2">
-                {hidden}
-                <label htmlFor="start-pitch-text" className="sr-only">
-                  Pitch
-                </label>
-                <textarea id="start-pitch-text" name="pitch" rows={2} maxLength={300} defaultValue={data.pitch} placeholder={PITCH_EXAMPLES[0]} className={textarea} />
-                <p className="text-xs text-muted">Like: {PITCH_EXAMPLES.slice(1).join(" · ")}</p>
-                <button className={`${buttonQuiet} self-start`}>Save pitch</button>
-              </form>
+              <PitchField {...auto} initial={data.pitch} placeholder={PITCH_EXAMPLES[0]} examples={PITCH_EXAMPLES.slice(1)} />
             ),
           },
           {
@@ -97,7 +101,7 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
                 <label htmlFor="start-situation" className="text-sm text-muted">
                   Where are the characters when the story opens, and what just went wrong? It becomes session 1&apos;s strong start.
                 </label>
-                <textarea id="start-situation" name="start" rows={3} maxLength={4000} placeholder="The ferry sinks halfway across the bay. A stranger hands one PC a sealed letter and drowns." className={textarea} />
+                <StartSituationField {...auto} initial={data.startSituation} />
                 <div className="flex flex-wrap items-center gap-3">
                   <button className={button}>{first ? "Add it and open session prep" : "Make session 1 and prep it"}</button>
                   <Link href={`${c}/setup`} className="text-sm text-accent hover:underline">
@@ -107,6 +111,7 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
               </form>
             ),
           },
+          nameStep,
         ]
       : [
           {
@@ -162,6 +167,7 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
               </div>
             ),
           },
+          nameStep,
           {
             key: "run",
             title: "At the table",

@@ -386,6 +386,8 @@ export const WORLDBUILDING_TYPES: TypeDef[] = [
       { key: "conflicts", label: "Conflicts", kind: "long" },
       { key: "conflicts_picked", label: "Conflicts we start with", kind: "long" },
       { key: "session_one", label: "Conflict for session 1", kind: "text" },
+      // Written on Campaign start; DM-only so the opening scene's secrets stay out of the player wiki.
+      { key: "start_situation", label: "Start situation", kind: "long", dm: true, hint: "Where the story opens and what just went wrong" },
     ],
   },
 ];

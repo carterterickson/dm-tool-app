@@ -25,5 +25,5 @@ export default function Page(props: PageProps<"/dev/m1/blocks/new">) {
 
 async function Flow({ searchParams }: PageProps<"/dev/m1/blocks/new">) {
   const sp = await searchParams;
-  return <BlockFlow worldId={W} shelfHref="/dev/m1/blocks" start={startFromStarter(sp.starter)} preview />;
+  return <BlockFlow key={typeof sp.starter === "string" ? sp.starter : "new"} worldId={W} shelfHref="/dev/m1/blocks" start={startFromStarter(sp.starter)} preview />;
 }

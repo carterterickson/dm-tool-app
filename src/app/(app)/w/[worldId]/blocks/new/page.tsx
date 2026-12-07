@@ -25,7 +25,7 @@ async function Loader({ params, searchParams }: Props) {
   if (!world) notFound();
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-      <BlockFlow worldId={worldId} shelfHref={`/w/${worldId}/blocks`} start={startFromStarter(sp.starter)} />
+      <BlockFlow key={typeof sp.starter === "string" ? sp.starter : "new"} worldId={worldId} shelfHref={`/w/${worldId}/blocks`} start={startFromStarter(sp.starter)} />
     </main>
   );
 }

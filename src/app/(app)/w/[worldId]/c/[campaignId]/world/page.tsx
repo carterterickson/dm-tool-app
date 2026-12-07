@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StoryTabs } from "@/features/story/ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
@@ -30,6 +31,7 @@ async function Body({ params }: Props) {
     <>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">Living world</h1>
+        <StoryTabs ctx={ctx} active="world" />
         <WorldBoard ctx={ctx} rows={rows} aiFlavor={ai.ready} view="turn" />
       </main>
     </>

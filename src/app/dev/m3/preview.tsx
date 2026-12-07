@@ -24,8 +24,8 @@ export function M3Preview({ view }: { view: (typeof VIEWS)[number] }) {
   return (
     <ShellFrame worlds={worlds} worldId={W} campaignId={C} area="story" paletteIndex={index}>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{view === "world" ? "Living world" : "Story"}</h1>
-        {view !== "world" && <StoryTabs ctx={ctx} active={view} />}
+        <h1 className="text-2xl font-semibold tracking-tight">{({ world: "Living world", arcs: "Story arcs", characters: "Character Arcs", mysteries: "Mysteries" } as Record<string, string>)[view] ?? "Threads and secrets"}</h1>
+        <StoryTabs ctx={ctx} active={view} />
         {view === "arcs" && <ArcsBoard ctx={ctx} rows={rows} preview />}
         {view === "characters" && <CharactersBoard ctx={ctx} rows={rows} events={spotlightEvents} sessions={[1, 2, 3, 4]} links={links} />}
         {view === "mysteries" && <MysteriesBoard ctx={ctx} rows={rows} current={5} />}

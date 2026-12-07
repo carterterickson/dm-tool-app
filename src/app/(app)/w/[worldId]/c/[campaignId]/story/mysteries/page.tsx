@@ -29,7 +29,7 @@ async function Body({ params }: Props) {
   return (
     <>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Story</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Mysteries</h1>
         <StoryTabs ctx={ctx} active="mysteries" />
         <MysteriesBoard ctx={ctx} rows={rows} current={currentSession} />
       </main>

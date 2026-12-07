@@ -32,6 +32,21 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  // Next keeps a visited page's state when you come back to it, so a saved block would
+  // still be sitting here (and "Saving…") next time. Start over after every save (note #307).
+  const reset = () => {
+    setStep(ready ? 3 : 0);
+    setType(start?.type ?? "");
+    setVariant(start?.variant ?? "");
+    setJob(start?.job ?? "");
+    setName(start?.name ?? "");
+    setSummary(start?.summary ?? "");
+    setFields(start?.fields ?? {});
+    setQ("");
+    setSaving(false);
+    setError("");
+  };
+
   const t = blockType(type);
   const vr = blockVariant(type, variant);
   const groups = sortedTypes(q);
@@ -58,6 +73,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
         const prev = JSON.parse(sessionStorage.getItem(PREVIEW_KEY) ?? "[]") as BlockCard[];
         sessionStorage.setItem(PREVIEW_KEY, JSON.stringify([card, ...prev]));
       } catch {}
+      reset();
       router.push(`${shelfHref}?saved=${encodeURIComponent(label)}`);
       return;
     }
@@ -67,6 +83,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
       setError(res.error);
       return;
     }
+    reset();
     router.push(`${shelfHref}?saved=${encodeURIComponent(res.name)}`);
   }
 
@@ -94,7 +111,12 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
             </li>
           ))}
         </ol>
-        <button type="button" onClick={() => router.push(shelfHref)} className="min-h-9 shrink-0 rounded-md px-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text">
+        <button
+          type="button"
+          onClick={() => {
+            reset();
+            router.push(shelfHref);
+          }} className="min-h-9 shrink-0 rounded-md px-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text">
           Cancel
         </button>
       </div>

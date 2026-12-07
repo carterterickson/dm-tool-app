@@ -32,7 +32,7 @@ async function Story({ params }: Props) {
   return (
     <>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Story</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Threads and secrets</h1>
         <StoryTabs ctx={{ worldId, campaignId }} active="story" />
         <ClueWarnings ctx={{ worldId, campaignId }} rows={story} />
         <StoryBoard

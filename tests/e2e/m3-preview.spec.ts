@@ -456,7 +456,30 @@ test("world: each faction card has an Edit link and a goal clock picker (reviews
   await expect(form).toHaveCount(0);
 });
 
-test("story tabs name the Character Arcs sheet (reviews #199)", async ({ page }) => {
+test("story pages: laptops use the sidebar, phones get all six as tabs (reviews #199, #294)", async ({ page }) => {
   await page.goto("/dev/m3/characters");
-  await expect(page.getByRole("navigation", { name: "Story sections" }).getByRole("link", { name: "Character Arcs" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1, name: "Character Arcs" })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Story sections" });
+  if ((page.viewportSize()?.width ?? 1280) < 640) {
+    await expect(tabs.getByRole("link")).toHaveText(["Threads and secrets", "Character Arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
+    await expect(tabs.getByRole("link", { name: "Character Arcs" })).toHaveAttribute("aria-current", "page");
+  } else {
+    await expect(tabs).toBeHidden();
+    await expect(page.getByRole("list", { name: "Story pages" }).getByRole("link")).toHaveText(["Threads and secrets", "Character Arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
+  }
+});
+
+test("the sidebar stays put while the page scrolls, and scrolls itself to reach every item (note #306)", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 640, "laptop rail only");
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/dev/m3/characters");
+  const rail = page.locator("nav.rail");
+  const before = await rail.boundingBox();
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  expect((await rail.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  // Taller than the window: the rail scrolls on its own and the last item comes into view.
+  const settings = rail.getByRole("link", { name: "Settings", exact: true });
+  await settings.scrollIntoViewIfNeeded();
+  await expect(settings).toBeInViewport();
 });

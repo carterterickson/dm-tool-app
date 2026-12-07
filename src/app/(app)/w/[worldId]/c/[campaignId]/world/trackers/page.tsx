@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StoryTabs } from "@/features/story/ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
@@ -33,6 +34,7 @@ async function Body({ params }: Props) {
           <h1 className="text-2xl font-semibold tracking-tight">Factions and clocks</h1>
           <p className="text-sm text-muted">Everything that moves while the party is away. The world turn reads all of it.</p>
         </div>
+        <StoryTabs ctx={ctx} active="trackers" />
         <WorldBoard ctx={ctx} rows={rows} aiFlavor={ai.ready} view="trackers" />
       </main>
     </>

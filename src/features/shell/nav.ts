@@ -252,5 +252,7 @@ export function currentSub(items: SubItem[], pathname: string, search: string): 
   const sp = new URLSearchParams(search);
   const shelf = sp.get("shelf") ?? (sp.get("type") ? shelfFor(sp.get("type")!)?.key : undefined);
   if (shelf) return items.find((i) => i.href === `${pathname}?shelf=${shelf}`)?.href;
-  return items.find((i) => i.href === pathname)?.href;
+  // A sub link can point at a spot on its page (#factions-h); the page is what counts.
+  const path = (href: string) => href.split("#")[0];
+  return items.find((i) => path(i.href) === pathname)?.href;
 }

@@ -12,15 +12,20 @@ export const lore = (ctx: Ctx, id: string) => `/w/${ctx.worldId}/lore/${id}`;
 
 const TABS = [
   { key: "story", label: "Threads and secrets", path: "story" },
-  { key: "arcs", label: "Story arcs", path: "story/arcs" },
   { key: "characters", label: "Character Arcs", path: "story/characters" },
+  { key: "arcs", label: "Story arcs", path: "story/arcs" },
   { key: "mysteries", label: "Mysteries", path: "story/mysteries" },
+  { key: "world", label: "World turn", path: "world" },
+  { key: "trackers", label: "Factions and clocks", path: "world/trackers" },
 ] as const;
 
-/** Sub-navigation for the Story area. */
+/**
+ * Sub-navigation for the Story area, on phones only. Laptops use the sidebar's Story pages,
+ * which list the same six (note #294).
+ */
 export function StoryTabs({ ctx, active }: { ctx: Ctx; active: (typeof TABS)[number]["key"] }) {
   return (
-    <nav aria-label="Story sections" className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+    <nav aria-label="Story sections" className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] sm:hidden">
       {TABS.map((t) => (
         <Link
           key={t.key}

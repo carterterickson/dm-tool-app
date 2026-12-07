@@ -16,7 +16,7 @@ const ITEMS: { label: string; path: RegExp; heading?: RegExp }[] = [
   { label: "Wiki", path: new RegExp(`^/w/${W}/lore$`), heading: /^Wiki$/ },
   { label: "Inbox", path: new RegExp(`^/w/${W}/inbox$`), heading: /Capture/ },
   { label: "Prep", path: new RegExp(`^/w/${W}/c/${C}$`), heading: /Sample campaigns/ },
-  { label: "Story", path: new RegExp(`^/w/${W}/c/${C}/story$`), heading: /^Story$/ },
+  { label: "Story", path: new RegExp(`^/w/${W}/c/${C}/story$`), heading: /^Threads and secrets$/ },
     // The cockpit has no h1; the cockpit itself showing proves it opened.
   { label: "Run", path: new RegExp(`^/w/${W}/c/${C}/s/[^/]+/run$`) },
   { label: "After", path: new RegExp(`^/w/${W}/c/${C}/remember$`), heading: /after the session/i },

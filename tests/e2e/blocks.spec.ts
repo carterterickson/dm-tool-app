@@ -45,3 +45,23 @@ test("a starter block opens the flow at Details with its type, variant and job s
   await expect(page.getByLabel("Name")).toHaveValue("Bandits at the shop");
   await expect(page.getByLabel("Hidden where")).toBeVisible();
 });
+
+test("after saving a block, Use this on a starter opens that starter, and New block starts fresh (note #307)", async ({ page }) => {
+  await page.goto("/dev/m1/blocks/new");
+  await page.getByRole("button", { name: /^Talk/ }).click();
+  await page.getByRole("button", { name: /^Bargain/ }).click();
+  await page.getByRole("button", { name: /^Hook/ }).click();
+  await page.getByLabel("Name").fill("My first block");
+  await page.getByRole("button", { name: "Save block" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved My first block");
+
+  await page.getByRole("tab", { name: /Starter library/ }).click();
+  await page.getByRole("link", { name: "Use Bandits at the shop" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Bandits at the shop");
+  await expect(page.getByText("Fight · Ambush · Hook")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save block" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("link", { name: "New block" }).click();
+  await expect(page.getByRole("heading", { name: "What kind of block?" })).toBeVisible();
+});

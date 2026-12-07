@@ -53,6 +53,12 @@ describe("rail sub-pages", () => {
     expect(currentSub(subs, "/w/w1/lore/abc", "")).toBeUndefined();
   });
 
+  it("lights Factions and clocks on its page, though its link jumps to a spot on it (note #294)", () => {
+    const subs = subNav("story", "w1", "c1");
+    expect(currentSub(subs, "/w/w1/c/c1/world/trackers", "")).toBe("/w/w1/c/c1/world/trackers#factions-h");
+    expect(currentSub(subs, "/w/w1/c/c1/world", "")).toBe("/w/w1/c/c1/world");
+  });
+
   it("puts every Lore type on exactly one shelf", () => {
     const placed = LORE_SHELVES.flatMap((s) => s.types);
     expect([...placed].sort()).toEqual(LORE_TYPES.map((t) => t.key).sort());

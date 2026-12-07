@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { artTitle, matchArt, type PlacedEntry } from "@/features/library/art-match";
-import { avoidText, findArt, inLines } from "@/features/library/find-art";
+import { avoidText, findArt, inLines, TUNING } from "@/features/library/find-art";
 import type { LayerItem } from "@/features/library/layer-text";
 
 // Synthetic pages only: no book content lives in the repo.
@@ -47,6 +47,18 @@ describe("findArt", () => {
       expect(b.y + b.h).toBeGreaterThan(0.49);
       expect(b.y + b.h).toBeLessThan(0.55);
     }
+  });
+
+  it("takes in a faint chain hanging off a drawing", () => {
+    const p = page();
+    const words = text(p, 0.05, 0.05, 0.45, 0.95);
+    fill(p, 0.6, 0.1, 0.9, 0.4, paint);
+    // Two thin grey strands below the drawing: too faint for the normal bar.
+    for (const x of [0.6, 0.89]) fill(p, x, 0.4, x + 0.0035, 0.7, () => [120, 116, 108]);
+    const bottom = (t: typeof TUNING) => findArt(p, words, t).map((b) => b.y + b.h)[0];
+    expect(bottom({ ...TUNING, edge: 0 })).toBeLessThan(0.42);
+    // Widened past the edge, as far as a third of the drawing's own height.
+    expect(bottom(TUNING)).toBeGreaterThan(0.48);
   });
 
   it("finds nothing on a page of text, coloured headings included", () => {
@@ -108,13 +120,21 @@ describe("avoidText", () => {
   it("cuts a picture back from a paragraph printed over its corner", () => {
     const words = [0.6, 0.62, 0.64, 0.66].flatMap((y) => line(0.6, y, 6));
     // Cutting the bottom keeps more picture than cutting the side.
-    const b = avoidText({ x: 0, y: 0, w: 1, h: 0.7 }, words);
+    const area = (c: { w: number; h: number }) => c.w * c.h;
+    const b = avoidText({ x: 0, y: 0, w: 1, h: 0.7 }, words, area, 0.5);
     expect(b.y + b.h).toBeLessThan(0.6);
     expect(b.w).toBeCloseTo(1);
     // When the picture is mostly on the left, the side cut wins.
-    const left = avoidText({ x: 0, y: 0, w: 1, h: 0.7 }, words, (c) => Math.max(0, Math.min(c.x + c.w, 0.55) - c.x) * c.h);
+    const left = avoidText({ x: 0, y: 0, w: 1, h: 0.7 }, words, (c) => Math.max(0, Math.min(c.x + c.w, 0.55) - c.x) * c.h, 0.5);
     expect(left.x + left.w).toBeLessThan(0.6);
     expect(left.h).toBeCloseTo(0.7);
+  });
+
+  it("keeps the text in rather than cut away a big piece of the picture", () => {
+    // A heading printed over the art (the Balor, the Assassin): every cut loses more than a
+    // tenth of the picture, so by default the box stays whole.
+    const words = [0.6, 0.62, 0.64, 0.66].flatMap((y) => line(0.6, y, 6));
+    expect(avoidText({ x: 0, y: 0, w: 1, h: 0.7 }, words)).toEqual({ x: 0, y: 0, w: 1, h: 0.7 });
   });
 
   it("leaves a short label and scattered specks alone", () => {

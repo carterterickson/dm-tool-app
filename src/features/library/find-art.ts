@@ -40,10 +40,46 @@ const BARS = {
   withText: { dark: 45, share: 0.12 },
 };
 
+/** The finder's knobs, exported so the benchmark (scripts/book-art-accuracy.test.ts) can try others. */
+export type ArtTuning = {
+  hue: number;
+  blind: { dark: number; share: number };
+  withText: { dark: number; share: number };
+  /** Cells joined across gaps this wide (a chain, a thin edge). */
+  close: number;
+  /** Share of a box that must be art cells. */
+  minFill: number;
+  /** A crop that avoids printed text must keep this share of the picture, or the text stays in. */
+  keepAfterCut: number;
+  /** A second, lower bar for faint line drawings on pages with known text (off when null). */
+  low: { dark: number; share: number } | null;
+  /** A low-bar blob may replace a normal one it contains when at most this many times bigger. */
+  grow: number;
+  /** ...and only when the low bar finds at least this many times the art inside the normal box. */
+  faint: number;
+  /** Widen a box past an edge while the strip beyond still holds this share of art cells (off when 0). */
+  edge: number;
+  /** ...by at most this share of the box's own size on each side. */
+  reach: number;
+};
+export const TUNING: ArtTuning = {
+  hue: HUE,
+  blind: BARS.blind,
+  withText: BARS.withText,
+  close: 2,
+  minFill: 0.18,
+  keepAfterCut: 0.9,
+  low: { dark: 30, share: 0.12 },
+  grow: 2.2,
+  faint: 1.2,
+  edge: 0.04,
+  reach: 0.3,
+};
+
 export type ArtCells = { cols: number; rows: number; on: Uint8Array };
 
 /** Mark each cell as art (1) or not (0). */
-export function artCells(img: Rgba, bar = BARS.blind): ArtCells {
+export function artCells(img: Rgba, bar = BARS.blind, hue = HUE): ArtCells {
   const { width, height, data } = img;
   const cell = Math.max(1, Math.round(width / COLS));
   const cols = Math.ceil(width / cell);
@@ -94,7 +130,7 @@ export function artCells(img: Rgba, bar = BARS.blind): ArtCells {
       const dg = data[i + 1] - pg;
       const db = data[i + 2] - pb;
       const m = (dr + dg + db) / 3;
-      if (Math.max(Math.abs(dr - m), Math.abs(dg - m), Math.abs(db - m)) > HUE)
+      if (Math.max(Math.abs(dr - m), Math.abs(dg - m), Math.abs(db - m)) > hue)
         coloured[row + Math.floor(x / cell)]++;
     }
   }
@@ -142,14 +178,25 @@ function grow(
  * OCR), when known: a cell under a word is text, never art, which keeps coloured headings,
  * tinted tables and sidebars out.
  */
-export function findArt(img: Rgba, text?: readonly LayerItem[]): Box[] {
-  const words = text?.filter(isWord) ?? [];
-  // A page with real text known (40+ words) can use the lower bar.
-  const known = words.length >= 40;
-  const { cols, rows, on } = artCells(img, known ? BARS.withText : BARS.blind);
+type Found = { box: Box; artIn: (b: Box) => number };
+
+/** One sweep at one darkness bar: the picture-shaped blobs it finds. */
+function sweep(
+  img: Rgba,
+  bar: { dark: number; share: number },
+  words: readonly LayerItem[],
+  tune: ArtTuning,
+): Found[] {
+  const { cols, rows, on } = artCells(img, bar, tune.hue);
   if (words.length) clearText(on, cols, rows, words);
   // Close small gaps (a chain, a thin edge) without joining pictures far apart.
-  const closed = grow(grow(on, cols, rows, 2, 1), cols, rows, 2, 0);
+  const closed = grow(
+    grow(on, cols, rows, tune.close, 1),
+    cols,
+    rows,
+    tune.close,
+    0,
+  );
   const seen = new Int32Array(closed.length).fill(-1);
   const boxes: { box: Box; fill: number }[] = [];
   const stack: number[] = [];
@@ -231,7 +278,7 @@ export function findArt(img: Rgba, text?: readonly LayerItem[]): Box[] {
     if (w / h > 4 || h / w > 5) continue;
     // A picture fills much of its box; a ruled table or a frame line does not.
     const fill = raw / area;
-    if (count / area < 0.3 || fill < 0.18) continue;
+    if (count / area < 0.3 || fill < tune.minFill) continue;
     boxes.push({ box: { x: x0 / cols, y: y0 / rows, w, h }, fill });
   }
   // Art cells inside a box: how much picture a crop keeps.
@@ -245,9 +292,58 @@ export function findArt(img: Rgba, text?: readonly LayerItem[]): Box[] {
       for (let x = xa; x < xb; x++) k += on[y * cols + x];
     return k;
   };
-  return boxes
-    .map(({ box }) => ({
-      box: words.length ? avoidText(box, words, artIn) : box,
+  return boxes.map(({ box }) => ({ box, artIn }));
+}
+
+const areaOf = (b: Box) => b.w * b.h;
+const overlap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+export function findArt(
+  img: Rgba,
+  text?: readonly LayerItem[],
+  tune: ArtTuning = TUNING,
+): Box[] {
+  const words = text?.filter(isWord) ?? [];
+  // A page with real text known (40+ words) can use the lower bar.
+  const known = words.length >= 40;
+  let found = sweep(img, known ? tune.withText : tune.blind, words, tune);
+  if (known && tune.low) {
+    // Faint line drawings on white paper only clear a lower bar. That bar also lets page
+    // texture join a painting to its surroundings, so a low-bar blob is kept only where the
+    // normal sweep saw nothing, or where it grows a picture the normal sweep found by a
+    // modest amount (the faint edges of the same drawing).
+    const extra: Found[] = [];
+    for (const f of sweep(img, tune.low, words, tune)) {
+      const hits = found.filter((h) => overlap(h.box, f.box) > 0);
+      if (!hits.length) extra.push(f);
+      else if (
+        hits.length === 1 &&
+        overlap(hits[0].box, f.box) >= areaOf(hits[0].box) * 0.9 &&
+        areaOf(f.box) <= areaOf(hits[0].box) * tune.grow &&
+        // Only a faint drawing: inside the normal box the low bar sees clearly more art.
+        // A painting looks the same at both bars, and growing it only takes in page texture.
+        f.artIn(hits[0].box) >= hits[0].artIn(hits[0].box) * tune.faint
+      ) {
+        found = found.map((h) => (h === hits[0] ? f : h));
+      }
+    }
+    found = [...found, ...extra];
+  }
+  if (tune.edge > 0) {
+    const cells = artCells(img, known && tune.low ? tune.low : known ? tune.withText : tune.blind, tune.hue);
+    // Text cells: widening stops at print, so a crop never grows into a column or a table.
+    const inked = new Uint8Array(cells.on.length).fill(1);
+    if (words.length) {
+      clearText(cells.on, cells.cols, cells.rows, words);
+      clearText(inked, cells.cols, cells.rows, words);
+    }
+    found = found.map((f) => ({ ...f, box: widen(f.box, cells, inked, tune) }));
+  }
+  return found
+    .map(({ box, artIn }) => ({
+      box: words.length ? avoidText(box, words, artIn, tune.keepAfterCut) : box,
     }))
     .sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h)
     .map(({ box: b }) => {
@@ -260,6 +356,39 @@ export function findArt(img: Rgba, text?: readonly LayerItem[]): Box[] {
         h: Math.min(1, b.y + b.h + PAD) - y,
       };
     });
+}
+
+/**
+ * Thin outer parts of a drawing (a chain's links, a cord, a claw tip) can fall under the
+ * bar where the box ends. Push each side out one cell at a time while the strip just beyond
+ * it still holds art, up to `reach` of the box's size.
+ */
+function widen(box: Box, { cols, rows, on }: ArtCells, free: Uint8Array, tune: ArtTuning): Box {
+  let x0 = Math.max(0, Math.floor(box.x * cols));
+  let x1 = Math.min(cols - 1, Math.ceil((box.x + box.w) * cols) - 1);
+  let y0 = Math.max(0, Math.floor(box.y * rows));
+  let y1 = Math.min(rows - 1, Math.ceil((box.y + box.h) * rows) - 1);
+  const maxX = Math.ceil((x1 - x0 + 1) * tune.reach);
+  const maxY = Math.ceil((y1 - y0 + 1) * tune.reach);
+  // Share of art in a strip; 0 when the strip runs into printed words.
+  const share = (ax: number, ay: number, bx: number, by: number) => {
+    let k = 0;
+    for (let y = ay; y <= by; y++)
+      for (let x = ax; x <= bx; x++) {
+        if (!free[y * cols + x]) return 0;
+        k += on[y * cols + x];
+      }
+    return k / ((bx - ax + 1) * (by - ay + 1));
+  };
+  const moved = { l: 0, r: 0, t: 0, b: 0 };
+  for (let again = true; again; ) {
+    again = false;
+    if (x0 > 0 && moved.l < maxX && share(x0 - 1, y0, x0 - 1, y1) >= tune.edge) { x0--; moved.l++; again = true; }
+    if (x1 < cols - 1 && moved.r < maxX && share(x1 + 1, y0, x1 + 1, y1) >= tune.edge) { x1++; moved.r++; again = true; }
+    if (y0 > 0 && moved.t < maxY && share(x0, y0 - 1, x1, y0 - 1) >= tune.edge) { y0--; moved.t++; again = true; }
+    if (y1 < rows - 1 && moved.b < maxY && share(x0, y1 + 1, x1, y1 + 1) >= tune.edge) { y1++; moved.b++; again = true; }
+  }
+  return { x: x0 / cols, y: y0 / rows, w: (x1 - x0 + 1) / cols, h: (y1 - y0 + 1) / rows };
 }
 
 /** Turn off the cells that words sit on. Only real words count: an OCR layer reads specks in a
@@ -292,6 +421,7 @@ export function avoidText(
   box: Box,
   words: readonly LayerItem[],
   artIn: (b: Box) => number = (b) => b.w * b.h,
+  keep = TUNING.keepAfterCut,
 ): Box {
   const whole = artIn(box);
   let b = box;
@@ -316,7 +446,7 @@ export function avoidText(
     ].filter((o) => o.w > 0 && o.h > 0);
     // Keep the side with the most picture on it.
     const best = options.sort((p, q) => artIn(q) - artIn(p))[0];
-    if (!best || artIn(best) < whole * 0.5 || best.w < MIN_W || best.h < MIN_H)
+    if (!best || artIn(best) < whole * keep || best.w < MIN_W || best.h < MIN_H)
       break;
     b = best;
   }

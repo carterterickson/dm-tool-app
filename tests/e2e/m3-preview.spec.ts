@@ -485,3 +485,25 @@ test("the sidebar stays put while the page scrolls, and scrolls itself to reach 
   await settings.scrollIntoViewIfNeeded();
   await expect(settings).toBeInViewport();
 });
+
+test("homebrew: balance step shows Weak / Fair / Strong, a tip and the 3 closest official monsters (Stage 7)", async ({ page }) => {
+  await page.goto("/dev/m3/monsters");
+  const step = page.getByRole("region", { name: "Step 8: Balance" });
+  await expect(step).toContainText("Fill in Hit Points and at least one attack");
+  await page.getByLabel("Name", { exact: true }).fill("Bog Ogre");
+  await page.getByLabel("Type").fill("giant");
+  await page.getByLabel("Armor Class").fill("11");
+  await page.getByLabel("Hit Points").first().fill("68");
+  await page.getByLabel("Challenge rating").fill("2");
+  await page.getByLabel("Actions (on its turn)", { exact: true }).fill("Greatclub. Melee Attack Roll: +6, reach 5 ft. Hit: 13 (2d8 + 4) Bludgeoning damage.");
+  await expect(step.getByText("Fair for CR 2")).toBeVisible();
+  const table = step.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "Ogre", exact: true })).toBeVisible();
+  await expect(table.getByRole("columnheader")).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Step 9: Save" })).toBeVisible();
+  await step.screenshot({ path: `test-results/balance-fair-${test.info().project.name}.png` });
+
+  await page.getByLabel("Hit Points").first().fill("250");
+  await expect(step.getByText("Strong for CR 2")).toBeVisible();
+  await expect(step).toContainText("Cut its HP to about");
+});

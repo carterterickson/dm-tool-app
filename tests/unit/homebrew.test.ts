@@ -17,7 +17,7 @@ import {
   spellToForm,
 } from "@/features/compendium/homebrew";
 import type { MonsterData } from "@/features/compendium/monster";
-import { armorClass, saves } from "@/features/compendium/monster";
+import { abilityTitle, armorClass, saves } from "@/features/compendium/monster";
 import srd from "./fixtures/srd-monsters.json";
 
 const monsters = srd as unknown as Record<string, MonsterData>;
@@ -53,7 +53,7 @@ describe("homebrew monster form", () => {
       expect(back.challenge_rating).toBe(src.challenge_rating);
       expect(back.dexterity).toBe(src.dexterity);
       expect(saves(back)).toEqual(saves(src));
-      expect(back.actions?.map((a) => a.name)).toEqual(src.actions?.map((a) => a.name.replace(/\.$/, "")) ?? []);
+      expect(back.actions?.map((a) => a.name)).toEqual(src.actions?.map((a) => abilityTitle(a).replace(/\.$/, "")) ?? []);
     }
   });
 

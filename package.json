@@ -16,7 +16,8 @@
     "accuracy": "vitest run --config scripts/vitest.accuracy.config.ts",
     "art-accuracy": "vitest run --config scripts/vitest.art.config.ts",
     "test:e2e:fake": "playwright test --config playwright.fake.config.ts",
-    "local": "node scripts/copy-ocr-assets.mjs && node scripts/local/start.mjs"
+    "local": "node scripts/copy-ocr-assets.mjs && node scripts/local/start.mjs",
+    "srd-balance": "vitest run --config scripts/vitest.srd-balance.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

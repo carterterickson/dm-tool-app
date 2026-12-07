@@ -43,6 +43,7 @@ import { EarlierPictures, ShapePicker, type Earlier } from "@/features/ai/pictur
 import { searchPictures, type BookArt, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
+import { BalanceCheck } from "./balance-check";
 
 /** Dev previews search these instead of the database. */
 export type PreviewEntry = { id: string; kind: HomebrewKind; name: string; data: Record<string, unknown> };
@@ -743,7 +744,10 @@ export function MonsterEditor({ preview, copied, entries, ai }: { preview?: bool
               </div>
             </details>
           </Step>
-          <Step n={8} title="Save">
+          <Step n={8} title="Balance" hint="How its numbers compare with official monsters of the same CR. It updates as you type.">
+            <BalanceCheck monster={m} />
+          </Step>
+          <Step n={9} title="Save">
             <SaveBar problems={problems} name={m.name || "it"} onSave={() => run(!!preview, () => saveHomebrew("creature", m))} />
           </Step>
         </>

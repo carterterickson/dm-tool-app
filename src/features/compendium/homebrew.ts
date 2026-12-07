@@ -4,7 +4,7 @@
 
 import type { ItemCard, SpellCard } from "./entry";
 import { toItemCard, toSpellCard } from "./entry";
-import { ABILITIES, armorClass, saves, skills, type Ability, type MonsterData } from "./monster";
+import { ABILITIES, abilityTitle, armorClass, saves, skills, type Ability, type MonsterData } from "./monster";
 import { crRow } from "./scaling";
 
 export type MonsterForm = {
@@ -136,7 +136,8 @@ export function readAbilities(text: string): Ability[] {
     });
 }
 
-export const formatAbilities = (list: Ability[] | undefined) => (list ?? []).map((a) => `${a.name.replace(/\.$/, "")}. ${a.desc}`).join("\n\n");
+/** One paragraph per ability. Recharge and per-day limits kept only in `usage` go into the name ("Fire Breath (Recharge 5–6)") so a copy keeps them. */
+export const formatAbilities = (list: Ability[] | undefined) => (list ?? []).map((a) => `${abilityTitle(a).replace(/\.$/, "")}. ${a.desc}`).join("\n\n");
 
 const listText = (v: (string | { name: string })[] | undefined) => (v ?? []).map((x) => (typeof x === "string" ? x : x.name)).join(", ");
 const readList = (t: string) =>

@@ -21,6 +21,7 @@ export async function markNotDuplicate(raw: z.input<typeof pair>) {
   if (v.aId === v.bId) throw new Error("Pick two different entries.");
   await dismiss(v.worldId, v.aId, v.bId);
   revalidatePath(`/w/${v.worldId}/lore/duplicates`);
+  revalidatePath(`/w/${v.worldId}/lore`);
 }
 
 /** "Related, not duplicates": link them in Relationships (e.g. "sits beneath") and stop showing the pair. */
@@ -34,5 +35,6 @@ export async function markRelated(raw: z.input<typeof pair> & { label: string })
   // The relationship alone hides the pair; the dismissal keeps it hidden if that link is removed later.
   await dismiss(v.worldId, v.aId, v.bId).catch(() => {});
   revalidatePath(`/w/${v.worldId}/lore/duplicates`);
+  revalidatePath(`/w/${v.worldId}/lore`);
   revalidatePath(`/w/${v.worldId}/lore/graph`);
 }

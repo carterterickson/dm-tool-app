@@ -11,6 +11,7 @@ import { advanceText, campaignDate, staleCopies, stepLabel } from "./campaign-da
 import { campaignClock } from "./data";
 import { STARTER_PUZZLES } from "./puzzles";
 import { ARC_STAGES, ARC_TYPES } from "./arcs";
+import { approvedEvents } from "./world-turn-schema";
 
 const uuid = z.uuid();
 const M3_QUICK = ["arc", "beat", "moment", "conclusion", "foreshadow", "situation", "front", "clock", "event", "rumor", "clue", "thread"] as const;
@@ -313,16 +314,6 @@ export async function hearRumor(input: { worldId: string; campaignId: string; ru
   done(worldId);
 }
 
-const effect = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("tick"), clock: uuid, by: z.number().int().min(-12).max(12) }),
-  z.object({ kind: z.literal("portent"), front: uuid }),
-  z.object({ kind: z.literal("status"), entity: uuid, status: z.string().max(40) }),
-  // NPC agendas (F-07.06) may only touch their agenda fields.
-  z.object({ kind: z.literal("field"), entity: uuid, values: z.record(z.enum(["next_moves", "whereabouts", "mood"]), z.string().max(4000)) }),
-]);
-const approved = z.array(
-  z.object({ text: z.string().trim().min(1).max(200), source: uuid.nullable(), effects: z.array(effect).max(10), rumor: z.boolean(), secret: z.boolean().optional() }),
-).max(100);
 
 /**
  * Apply an approved world turn (T-07.04.02–04): each event becomes a World event entity tagged
@@ -333,7 +324,7 @@ export async function applyWorldTurn(input: { worldId: string; campaignId: strin
   const worldId = uuid.parse(input.worldId);
   const campaignId = uuid.parse(input.campaignId);
   const when = z.string().trim().max(120).parse(input.when);
-  const events = approved.parse(input.events);
+  const events = approvedEvents.parse(input.events);
   const { supabase } = await requireUser();
   const { data: prev } = await supabase.from("entities").select("fields").eq("campaign_id", campaignId).eq("type", "event");
   const turn = Math.max(0, ...(prev ?? []).map((e) => Number((e.fields as Record<string, string>)?.turn) || 0)) + 1;

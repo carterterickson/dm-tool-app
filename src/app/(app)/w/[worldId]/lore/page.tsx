@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { worldPortraits } from "@/features/assets/data";
 import { entityIndex, listEntities, tagCounts } from "@/features/lore/data";
-import { findDuplicates } from "@/features/lore/duplicates";
+import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
+import { settledPairs } from "@/features/lore/relations-data";
 import { LoreList } from "@/features/lore/lore-list";
 import { LORE_TYPES } from "@/features/lore/registry";
 import { shelfByKey } from "@/features/lore/shelves";
@@ -33,14 +34,16 @@ async function Lore({ params, searchParams }: Props) {
   const shelf = type ? undefined : shelfByKey(typeof sp.shelf === "string" ? sp.shelf : undefined);
   const world = await getWorld(worldId);
   if (!world) notFound();
-  const [all, index, portraits] = await Promise.all([
+  const [all, index, portraits, settled] = await Promise.all([
     listEntities(worldId, { types: LORE_TYPES.map((t) => t.key) }),
     type || tag || shelf ? Promise.resolve(undefined) : entityIndex(worldId),
     worldPortraits(worldId).catch(() => ({})),
+    settledPairs(worldId).catch(() => new Set<string>()),
   ]);
   const counts: Record<string, number> = {};
   for (const r of all) counts[r.type] = (counts[r.type] ?? 0) + 1;
-  const dupes = findDuplicates(all).length;
+  // Same count as the Possible duplicates page: pairs marked Not duplicates or Related don't count (#309).
+  const dupes = withoutSettled(findDuplicates(all), settled).length;
   const rows = all.filter((r) => (!type || r.type === type) && (!shelf || shelf.types.includes(r.type)) && (!tag || r.tags.includes(tag)));
   return (
     <>

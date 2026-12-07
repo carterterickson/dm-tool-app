@@ -516,6 +516,30 @@ export const ENTITIES: SampleEntity[] = [
     fields: { kind: "combat", goal: "Reach the altar", location: "place-chapel", read_aloud: "The water goes still. Then, between the pews, pale hands break the surface.", order: "3" },
   },
 
+  // ── Building blocks (features/blocks) ──────────────────────────────────────────────────
+  {
+    ref: "block-pell", type: "block", name: "Squeeze Old Pell", summary: "Pell saw who rowed out to the rock the night the lamp went dark.", status: "ready",
+    fields: {
+      block_type: "talk", variant: "interrogate", job: "reveal", location: "place-brinehold", cast: "@{npc-pell}",
+      talk_interrogate_knows: "He saw two men in Fenmoor livery row out to Lanternrock at dusk.",
+      talk_interrogate_lies: "\"I was asleep by sundown, same as every night.\"",
+      talk_interrogate_cracks: "Showing him the cut valve, or promising to keep his name out of it.",
+      goal: "Find out who was on the rock that night", tension: "Fenmoor's men drink at the next stall",
+      read_aloud: "Old Pell guts an eel without looking at it. His eyes follow you the whole way down the pier.",
+      outcomes: "He talks: points to @{npc-aldric}\nHe clams up: Fenmoor hears the party is asking questions",
+      reward: "A name and a night",
+    },
+  },
+  {
+    ref: "block-chapel", type: "block", name: "Ghouls rise in the nave", summary: "Pale hands break the water between the pews.", status: "ready",
+    fields: {
+      block_type: "fight", variant: "ambush", job: "showdown", location: "place-chapel",
+      fight_ambush_hidden: "Under the black water between the pews", fight_ambush_tipoff: "The water goes still and the frogs stop singing",
+      fight_ambush_wants: "Fresh meat, and to keep anyone from the altar", goal: "Reach the altar", tension: "The tide is rising",
+      foes: "4 × Ghoul — drag targets under the water", reward: "The bell-rope key on the altar",
+    },
+  },
+
   // ── PCs ───────────────────────────────────────────────────────────────────────────────
   {
     ref: "pc-brannoc", type: "pc", name: "Brannoc Ashby", summary: "Human fighter 3", status: "active", art: "pc-brannoc", party: true,

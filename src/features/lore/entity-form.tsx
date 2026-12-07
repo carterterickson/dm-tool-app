@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { hasFieldTable, hasLineRoll, randomField, randomLine, type CultureSample } from "@/features/create/generators";
 import { FieldRoll, NameRoller } from "@/features/create/rollers";
 import { button, buttonQuiet, input } from "@/components/ui/styles";
+import { fieldApplies } from "@/features/blocks/catalog";
 import { saveEntity } from "./actions";
 import { MentionTextarea } from "./mention-textarea";
 import { TYPES, typeDef, type FieldDef } from "./registry";
@@ -151,7 +152,7 @@ export function EntityForm({
       {def.fields.length > 0 && (
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="sr-only">{def.label} details</legend>
-          {def.fields.map((f) => (
+          {def.fields.filter((f) => fieldApplies(f, values)).map((f) => (
             <TemplateField key={`${type}-${f.key}`} f={f} type={type} value={values[f.key] ?? ""} index={index} worldId={worldId} />
           ))}
         </fieldset>

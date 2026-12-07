@@ -7,6 +7,7 @@ import { M3_TYPES } from "@/features/story/types";
 
 import { withWorldbuilding } from "@/features/worldbuilding/types";
 import { isFormula } from "@/lib/dice";
+import { blockFields } from "@/features/blocks/catalog";
 
 /**
  * Field types (T-01.02.01). Values are stored as strings in the entity's `fields`:
@@ -24,6 +25,8 @@ export type FieldDef = {
   options?: string[];
   /** For link fields: which entity types it can point to. */
   linkTypes?: string[];
+  /** Blocks only: the field belongs to these types or "type/variant" pairs (see features/blocks/catalog.ts). */
+  onlyFor?: string[];
 };
 
 export type TypeDef = {
@@ -273,6 +276,17 @@ export const TYPES: TypeDef[] = withWorldbuilding([
     ],
   },
   {
+    // Building blocks (features/blocks): reusable session pieces, shelved in Workshop → Blocks.
+    key: "block",
+    label: "Block",
+    plural: "Blocks",
+    badge: "Bk",
+    scope: "world",
+    statuses: ["ready", "draft", "used"],
+    summaryHint: "The block in one line",
+    fields: blockFields(),
+  },
+  {
     key: "inbox",
     label: "Idea",
     plural: "Inbox",
@@ -302,7 +316,7 @@ export function typeDef(key: string): TypeDef {
 }
 
 /** Lore types shown in the library (not story or inbox types). */
-export const LORE_TYPES = TYPES.filter((t) => t.scope === "world" && t.key !== "inbox");
+export const LORE_TYPES = TYPES.filter((t) => t.scope === "world" && t.key !== "inbox" && t.key !== "block");
 export const STORY_TYPES = TYPES.filter((t) => t.scope === "campaign");
 
 /** Lore types sorted into groups for the type dropdown. A type left out lands in "Other". */

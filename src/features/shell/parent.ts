@@ -51,6 +51,8 @@ const RULES: Rule[] = [
   [rx(`${W}/lore/[^/]+`), page],
   [rx(`${W}/build/systems`), (m) => ({ href: `/w/${m[1]}/settings`, label: "Settings" })],
   [rx(`${W}/build`), root], // Workshop
+  [rx(`${W}/blocks`), root],
+  [rx(`${W}/blocks/new`), (m) => ({ href: `/w/${m[1]}/blocks`, label: "Blocks" })],
   [rx(`${W}/build/.+`), (m) => ({ href: `/w/${m[1]}/build`, label: "Workshop" })],
   [rx(`${W}/(import|export|history)`), (m) => ({ href: `/w/${m[1]}/settings`, label: "Settings" })],
   [rx(`${W}/sites/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],

@@ -130,9 +130,10 @@ const AREAS: Area[] = [
     group: "world",
     href: ({ w }) => `${w}/build`,
     // Game system lives under Settings; the rest of Worldbuilding is made here.
-    world: [/^\/build(?!\/systems)(\/|$)/],
+    world: [/^\/build(?!\/systems)(\/|$)/, /^\/blocks(\/|$)/],
     app: [/^\/library\/monsters(\/|$)/],
     subs: ({ w }) => [
+      { label: "Blocks", href: `${w}/blocks` },
       { label: "Worldbuilding", href: `${w}/build` },
       { label: "Homebrew", href: "/library/monsters" },
       { label: "Calendar", href: `${w}/build/calendar` },

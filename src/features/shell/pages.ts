@@ -36,6 +36,8 @@ const DEFS: Def[] = [
   { label: "Places", area: "Wiki", path: "/lore?type=location", keywords: "places locations towns" },
   { label: "Relationships web", area: "Wiki", path: "/lore/graph", keywords: "relationships graph web links" },
   { label: "Possible duplicates", area: "Wiki", path: "/lore/duplicates", keywords: "duplicates merge copies" },
+  { label: "Blocks", area: "Workshop", path: "/blocks", keywords: "blocks building block encounter scene fight talk chase puzzle trap heist strong start hook" },
+  { label: "New block", area: "Workshop", path: "/blocks/new", keywords: "new block make create encounter scene" },
   { label: "Worldbuilding", area: "Workshop", path: "/build", keywords: "worldbuilding peoples pantheon gods magic economy cosmos" },
   { label: "Calendar", area: "Workshop", path: "/build/calendar", keywords: "calendar date months moons holidays" },
   { label: "Timeline", area: "Workshop", path: "/build/timeline", keywords: "timeline history ages" },

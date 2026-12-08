@@ -21,6 +21,12 @@ export type SetupApi = {
 type Saved = Partial<Record<StepKey, SetupResult | "skipped">>;
 type Stored = { draft: SetupDraft; saved: Saved; at: number };
 
+/** The step named in the URL's #step=<key>, or -1. */
+function hashStep(): number {
+  const m = window.location.hash.match(/step=([a-z]+)/);
+  return m ? STEPS.findIndex((s) => s.key === m[1]) : -1;
+}
+
 function load(key: string): Stored | null {
   try {
     const raw = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -53,9 +59,21 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
       setSaved(s.saved);
       setAt(Math.min(s.at, STEPS.length - 1));
     }
+    const fromHash = hashStep();
+    if (fromHash >= 0) setAt(fromHash);
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [key]);
+
+  // A link like …/setup#step=town opens that step (review cards link straight to it).
+  useEffect(() => {
+    const go = () => {
+      const i = hashStep();
+      if (i >= 0) setAt(i);
+    };
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
 
   useEffect(() => {
     if (!loaded) return;

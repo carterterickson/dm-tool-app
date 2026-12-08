@@ -101,3 +101,10 @@ test("campaign setup: the starting place AI fills the three people, and extra pi
   await page.getByRole("button", { name: "Remove truth 2" }).click();
   await expect(page.getByText("Creates 1 entry")).toBeVisible();
 });
+
+test("campaign setup: a #step= link opens that step", async ({ page }) => {
+  await page.goto("/dev/m2/setup#step=town");
+  await expect(page.getByRole("heading", { name: "3. Starting place" })).toBeVisible();
+  await page.evaluate(() => (window.location.hash = "step=fronts"));
+  await expect(page.getByRole("heading", { name: "5. Threats" })).toBeVisible();
+});

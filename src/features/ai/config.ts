@@ -213,7 +213,9 @@ export function jpegSize(b: Uint8Array): { width: number; height: number } | nul
 }
 
 /** The Assets name of an AI picture: the first words of what was asked for, plus "(AI)". */
-export function aiPictureName(subject: string): string {
+export function aiPictureName(subject: string, about?: { entity: string; shape: PictureShape }): string {
+  // Made from an entry: the entry's name reads better than the request, which is often an instruction ("Keep the armour…").
+  if (about?.entity.trim()) return `${about.entity.trim()}, ${PICTURE_SHAPES[about.shape].toLowerCase()} (AI)`;
   const s = subject.replace(/\s+/g, " ").trim();
   const short = s.length > 60 ? `${s.slice(0, 60).replace(/[ ,.;:]+\S*$/, "")}…` : s;
   return `${short.charAt(0).toUpperCase()}${short.slice(1)} (AI)`;

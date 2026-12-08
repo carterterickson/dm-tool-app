@@ -6,7 +6,7 @@ import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import { useDisplaySender } from "@/features/display/sender";
 import { matchEntities, type SearchEntry } from "@/features/lore/search";
 import type { AssetRow, AssetsApi, LinkRole } from "./api";
-import { formatBytes, FREE_STORAGE_BYTES, matchesQuery } from "./files";
+import { ASSET_GROUPS, assetGroup, formatBytes, FREE_STORAGE_BYTES, matchesQuery } from "./files";
 import { TokenMaker } from "./token-maker";
 import { AddAssets, type AddExtras } from "./add-assets";
 import type { UseAs } from "./folder";
@@ -17,6 +17,7 @@ import { tagGroups } from "@/components/ui/filter-groups";
 
 const small = buttonQuiet.replace("px-4", "px-3");
 const inputAuto = input.replace("w-full", "w-auto");
+const GROUP_PEEK = 8;
 const ROLES: LinkRole[] = ["portrait", "token", "map", "handout", "ambience", "other"];
 
 /**
@@ -82,6 +83,8 @@ export function AssetLibrary({
   const pool = shelf === "library" ? library : assets;
   const shown = pool.filter((a) => (kind === "all" || a.kind === kind) && (!tag || a.tags.includes(tag)) && (!q || matchesQuery(a, q)));
   const selected = pool.find((a) => a.id === selectedId) ?? null;
+  const filtering = kind !== "all" || !!tag || !!q;
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   function patch(id: string, p: Partial<AssetRow>) {
     setAssets((all) => all.map((a) => (a.id === id ? { ...a, ...p } : a)));
@@ -176,34 +179,57 @@ export function AssetLibrary({
       {view === "faces" && <Faces assets={assets} onPick={(id) => setSelectedId(id)} />}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <ul hidden={view === "faces"} className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" aria-label="Asset list">
-          {shown.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedId(a.id)}
-                aria-current={selectedId === a.id}
-                className={`flex w-full flex-col overflow-hidden rounded-lg border text-left ${selectedId === a.id ? "border-accent ring-2 ring-accent" : "border-border"} bg-surface`}
-              >
-                <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface-2">
-                  {a.kind === "image" && a.thumbUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs
-                    <img src={a.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
-                  ) : (
-                    <span className="font-mono text-xs uppercase text-muted">{a.kind}</span>
+        <div hidden={view === "faces"} className="flex flex-1 flex-col gap-6" aria-label="Asset list">
+          {ASSET_GROUPS.map((g) => {
+            const items = shown.filter((a) => assetGroup(a) === g);
+            if (!items.length) return null;
+            // Grouped from the start (Carter, #372): each type shows its newest few until opened, unless you're filtering.
+            const all = filtering || open.has(g);
+            return (
+              <section key={g} aria-label={g} className="flex flex-col gap-2">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-base font-semibold">
+                    {g} <span className="text-sm font-normal text-muted">{items.length}</span>
+                  </h2>
+                  {items.length > GROUP_PEEK && !filtering && (
+                    <button type="button" className="text-sm underline" onClick={() => setOpen((o) => new Set(o.has(g) ? [...o].filter((x) => x !== g) : [...o, g]))}>
+                      {all ? "Show fewer" : `Show all ${items.length}`}
+                    </button>
                   )}
                 </div>
-                <span className="truncate px-2 pt-1.5 text-sm font-medium">{a.name}</span>
-                <span className="truncate px-2 pb-2 text-xs text-muted">
-                  {a.world ? `${a.world} · ` : ""}
-                  {a.usedIn?.length ? `Used in ${a.usedIn.length} · ` : ""}
-                  {a.tags.length ? a.tags.slice(0, 3).join(", ") : formatBytes(a.bytes)}
-                </span>
-              </button>
-            </li>
-          ))}
-          {!shown.length && <li className="col-span-full">{pool.length ? <p className="text-sm text-muted">Nothing matches.</p> : shelf === "library" ? <EmptyState icon="image" title="Library is empty" hint="When you add assets, pick the shelf “Library” and they show in every world." /> : <EmptyState icon="image" title="No assets yet" hint="Press Add to bring in files or a whole folder." />}</li>}
-        </ul>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                  {(all ? items : items.slice(0, GROUP_PEEK)).map((a) => (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedId(a.id)}
+                        aria-current={selectedId === a.id}
+                        className={`flex w-full flex-col overflow-hidden rounded-lg border text-left ${selectedId === a.id ? "border-accent ring-2 ring-accent" : "border-border"} bg-surface`}
+                      >
+                        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface-2">
+                          {/* A 3D model's thumbUrl is its render; other non-images only have their own file URL. */}
+                          {a.thumbUrl && (a.kind === "image" || a.thumbUrl !== a.url) ? (
+                            // eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs
+                            <img src={a.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
+                          ) : (
+                            <span className="font-mono text-xs uppercase text-muted">{a.kind}</span>
+                          )}
+                        </div>
+                        <span className="truncate px-2 pt-1.5 text-sm font-medium">{a.name}</span>
+                        <span className="truncate px-2 pb-2 text-xs text-muted">
+                          {a.world ? `${a.world} · ` : ""}
+                          {a.usedIn?.length ? `Used in ${a.usedIn.length} · ` : ""}
+                          {a.tags.length ? a.tags.slice(0, 3).join(", ") : formatBytes(a.bytes)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          {!shown.length && (pool.length ? <p className="text-sm text-muted">Nothing matches.</p> : shelf === "library" ? <EmptyState icon="image" title="Library is empty" hint="When you add assets, pick the shelf “Library” and they show in every world." /> : <EmptyState icon="image" title="No assets yet" hint="Press Add to bring in files or a whole folder." />)}
+        </div>
 
         {selected && selected.world && (
           <aside aria-label={`Library asset ${selected.name}`} className={`${card} flex w-full flex-col gap-3 lg:sticky lg:top-16 lg:w-96`}>

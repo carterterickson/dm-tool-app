@@ -8,6 +8,22 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 ** 2;
 /** Long edge after conversion. Battle maps stay sharp on a 4K TV; everything else is smaller. */
 export const MAX_EDGE = { map: 6000, image: 2400, thumb: 360 } as const;
 
+/** The sections of the Assets page, in order. */
+export const ASSET_GROUPS = ["Maps", "Portraits and tokens", "Pictures", "3D models", "Handouts and PDFs", "Audio", "Other"] as const;
+export type AssetGroup = (typeof ASSET_GROUPS)[number];
+
+/** Which section an asset sits in, from its kind and tags. */
+export function assetGroup(a: { kind: string; tags: string[] }): AssetGroup {
+  const has = (t: string) => a.tags.includes(t);
+  if (has("3d")) return "3D models";
+  if (a.kind === "pdf" || has("handout")) return "Handouts and PDFs";
+  if (a.kind === "audio") return "Audio";
+  if (a.kind !== "image") return "Other";
+  if (has("map")) return "Maps";
+  if (has("portrait") || has("token") || has("full body")) return "Portraits and tokens";
+  return "Pictures";
+}
+
 export function kindFromMime(mime: string): AssetKind {
   if (mime.startsWith("image/")) return "image";
   if (mime === "application/pdf") return "pdf";

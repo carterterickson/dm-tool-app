@@ -101,7 +101,7 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   const bytes = Buffer.from(img, "base64");
   const mime = imageMime(bytes) ?? "image/jpeg";
   const size = imageSize(bytes);
-  const saved = await saveToAssets(bytes, mime, s.data, kind, worldId, PICTURE_MODELS[cf.model].label).catch((e) => {
+  const saved = await saveToAssets(bytes, mime, s.data, kind, worldId, PICTURE_MODELS[cf.model].label, worldUuid.safeParse(entityId).success ? entityId : undefined).catch((e) => {
     console.error("[picture-ai] save", e instanceof Error ? e.message : e);
     return null;
   });
@@ -137,10 +137,11 @@ async function targetWorld(worldId?: string): Promise<{ id: string; name: string
 }
 
 /** Puts the picture in the world's Assets (Storage + row), tagged "ai" and its shape. Storage RLS: DMs only. */
-async function saveToAssets(bytes: Buffer, mime: string, words: string, shape: PictureShape, worldId: string | undefined, modelLabel: string): Promise<{ id: string; world: string } | null> {
+async function saveToAssets(bytes: Buffer, mime: string, words: string, shape: PictureShape, worldId: string | undefined, modelLabel: string, entityId?: string): Promise<{ id: string; world: string } | null> {
   const world = await targetWorld(worldId);
   if (!world) return null;
   const { supabase } = await requireUser();
+  const { data: entity } = entityId ? await supabase.from("entities").select("name").eq("id", entityId).eq("world_id", world.id).maybeSingle() : { data: null };
   const size = imageSize(bytes);
   const id = crypto.randomUUID();
   const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
@@ -151,7 +152,7 @@ async function saveToAssets(bytes: Buffer, mime: string, words: string, shape: P
     id,
     world_id: world.id,
     kind: "image",
-    name: aiPictureName(words),
+    name: aiPictureName(words, entity?.name ? { entity: entity.name, shape } : undefined),
     path,
     thumb_path: null,
     mime,

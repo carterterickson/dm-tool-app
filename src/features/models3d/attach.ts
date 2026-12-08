@@ -13,8 +13,9 @@ export async function linkModel(supabase: Client, id: string, modelAssetId: stri
     const { error: le } = await supabase.from("asset_links").upsert(links, { ignoreDuplicates: true });
     if (le) throw new Error(le.message);
   }
-  await supabase.from("assets").update({ tags: ["3d", "model"], folder: "3D models" }).eq("id", modelAssetId);
-  if (renderAssetId) await supabase.from("assets").update({ tags: ["3d", "render"], folder: "3D models" }).eq("id", renderAssetId);
+  // Named after the request, not the uploaded file ("captain-orrin-galt-web.glb", "three-quarter.png").
+  await supabase.from("assets").update({ name: `${req.name} (3D model)`, tags: ["3d", "model"], folder: "3D models" }).eq("id", modelAssetId);
+  if (renderAssetId) await supabase.from("assets").update({ name: `${req.name} (3D render)`, tags: ["3d", "render"], folder: "3D models" }).eq("id", renderAssetId);
   const { error } = await supabase
     .from("model_requests")
     .update({ status: "done", model_asset_id: modelAssetId, render_asset_id: renderAssetId, done_at: new Date().toISOString() })

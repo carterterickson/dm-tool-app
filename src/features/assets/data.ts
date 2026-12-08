@@ -28,10 +28,14 @@ export async function listAssets(worldId: string): Promise<AssetRow[]> {
   const { data: ents } = ids.length ? await supabase.from("entities").select("id, name").in("id", ids) : { data: [] };
   const names = new Map((ents ?? []).map((e) => [e.id, e.name]));
   const urls = await sign(supabase, rows.flatMap((r) => [r.path, r.thumb_path ?? ""]));
-  const [{ data: onMaps }, { data: onHandouts }] = await Promise.all([
+  const [{ data: onMaps }, { data: onHandouts }, { data: models }] = await Promise.all([
     supabase.from("maps").select("id, name, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
     supabase.from("handouts").select("id, title, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
+    supabase.from("model_requests").select("model_asset_id, render_asset_id").eq("world_id", worldId).not("model_asset_id", "is", null).not("render_asset_id", "is", null),
   ]);
+  // A .glb has no picture of its own: its card shows the render that came with it.
+  const pathOf = new Map(rows.map((r) => [r.id, r.thumb_path ?? r.path]));
+  const renderOf = new Map((models ?? []).map((m) => [m.model_asset_id!, pathOf.get(m.render_asset_id!) ?? ""]));
   const usedIn = (id: string) => [
     ...(links ?? []).filter((l) => l.asset_id === id).map((l) => ({ label: `${names.get(l.entity_id) ?? "Lore"} · ${l.role}`, href: `/w/${worldId}/lore/${l.entity_id}` })),
     ...(onMaps ?? []).filter((m) => m.asset_id === id).map((m) => ({ label: `Map · ${m.name}`, href: `/w/${worldId}/maps/${m.id}` })),
@@ -52,7 +56,7 @@ export async function listAssets(worldId: string): Promise<AssetRow[]> {
     source: r.source,
     created_at: r.created_at,
     url: urls.get(r.path) ?? null,
-    thumbUrl: (r.thumb_path && urls.get(r.thumb_path)) || urls.get(r.path) || null,
+    thumbUrl: urls.get(renderOf.get(r.id) ?? "") || (r.thumb_path && urls.get(r.thumb_path)) || urls.get(r.path) || null,
     links: (links ?? [])
       .filter((l) => l.asset_id === r.id)
       .map((l) => ({ entityId: l.entity_id, name: names.get(l.entity_id) ?? "Unknown", role: l.role as LinkRole })),

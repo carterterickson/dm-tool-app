@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyCombat, reduce } from "@/features/combat/combat";
 import { tvInitiative, tvTokens } from "@/features/display/protocol";
-import { autoTags, fitWithin, formatBytes, gridFromName, kindFromMime, matchesQuery, niceName } from "@/features/assets/files";
+import { assetGroup, autoTags, fitWithin, formatBytes, gridFromName, kindFromMime, matchesQuery, niceName } from "@/features/assets/files";
 import { cellAt, defaultGrid, distanceFeet, fitGrid, inTemplate, readGrid, rectPoints, snapToken } from "@/features/maps/geometry";
 import { emptyMapState, hpBand, isRevealed, readMapState, reduceMap, tokensFromCombat, type FogOp, type MapState } from "@/features/maps/state";
 
@@ -142,6 +142,16 @@ describe("TV display stays player-safe", () => {
 });
 
 describe("asset files", () => {
+  it("groups assets by type", () => {
+    expect(assetGroup({ kind: "other", tags: ["3d", "model"] })).toBe("3D models");
+    expect(assetGroup({ kind: "image", tags: ["3d", "render"] })).toBe("3D models");
+    expect(assetGroup({ kind: "image", tags: ["map", "forest"] })).toBe("Maps");
+    expect(assetGroup({ kind: "image", tags: ["ai", "full body"] })).toBe("Portraits and tokens");
+    expect(assetGroup({ kind: "image", tags: ["ai", "scene"] })).toBe("Pictures");
+    expect(assetGroup({ kind: "pdf", tags: [] })).toBe("Handouts and PDFs");
+    expect(assetGroup({ kind: "audio", tags: [] })).toBe("Audio");
+  });
+
   it("tags from filenames", () => {
     expect(autoTags("Forest_Ambush-Map_30x20_night.jpg")).toEqual(["forest", "ambush", "map", "30x20", "night"]);
     expect(autoTags("OldInn copy FINAL.png")).toEqual(["old", "tavern"]);

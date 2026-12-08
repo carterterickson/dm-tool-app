@@ -91,6 +91,7 @@ describe("auto-saved AI pictures", () => {
     const long = aiPictureName("an old dwarf blacksmith with a burned beard standing in a smoky forge at night with sparks");
     expect(long.endsWith("… (AI)")).toBe(true);
     expect(long.length).toBeLessThan(70);
+    expect(aiPictureName("Keep the armour and sword exactly", { entity: "Captain Orrin Galt", shape: "body" })).toBe("Captain Orrin Galt, full body (AI)");
   });
 });
 

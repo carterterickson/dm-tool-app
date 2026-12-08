@@ -312,3 +312,12 @@ test("Prep steps: every step name reads in full and the groups line up (note #37
   const tops = await steps.locator(":scope > ol > li").evaluateAll((els) => els.map((e) => Math.round(e.querySelector("ol")!.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
 });
+
+// Review cards link straight to a step (Carter, Dec 8): …#step=<key> opens it.
+test("a #step= link opens that prep step", async ({ page }) => {
+  await page.goto("/dev/m1/prep#step=deepen", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await expect(steps.locator("[aria-current=step]")).toHaveAccessibleName(/^Develop blocks/);
+  await page.evaluate(() => (window.location.hash = "step=blocks"));
+  await expect(steps.locator("[aria-current=step]")).toHaveAccessibleName(/^Plan tonight/);
+});

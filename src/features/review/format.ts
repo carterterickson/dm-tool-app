@@ -130,17 +130,25 @@ export function stripFooter(text: string): string {
 }
 
 /**
- * Review text for the card: the Open buttons carry the app pages, so links read as words.
- * [Lore](https://…/lore) -> Lore, a bare app link -> its short page name. Other bare links stay.
+ * Review text for the card. Written links stay links, so the word itself opens the place:
+ * [Plan tonight](https://…/sample/s/4#step=blocks) -> [Plan tonight](/sample/s/4#step=blocks).
+ * A bare app link becomes its short page name. Other bare links stay.
  */
 export function tidyLinks(text: string): string {
   APP_LINK.lastIndex = 0;
+  const app = new RegExp(`^${APP_LINK.source}$`);
+  const links: string[] = [];
   return text
-    .replace(/(?<!!)\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, "$1")
+    .replace(/(?<!!)\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, label: string, url: string) => {
+      const path = url.match(app)?.[1];
+      links.push(`[${label}](${path ?? (app.test(url) ? "/" : url)})`);
+      return `\u0000${links.length - 1}\u0000`;
+    })
     .replace(APP_LINK, (_, path = "/") => {
       const clean = path.replace(/[.,;:!?]+$/, "") || "/";
       return `“${pageLabel(clean)}”${path.slice(clean.length)}`;
-    });
+    })
+    .replace(/\u0000(\d+)\u0000/g, (_, i: string) => links[Number(i)]);
 }
 
 /** A short name for a page path: ids dropped, e.g. /w/<id>/c/<id>/scenes -> "scenes". */

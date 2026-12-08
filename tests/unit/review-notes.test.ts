@@ -225,10 +225,12 @@ describe("review item pages", () => {
 
 describe("review text links", () => {
   const W = "dcbbef70-2ba6-561b-ab0f-d538bd02a5f6";
-  it("turns links into words, since the Open buttons carry the pages", () => {
-    expect(tidyLinks(`1. Open [Lore](https://dm-tool-three.vercel.app/w/${W}/lore).`)).toBe("1. Open Lore.");
+  it("keeps written links so the word opens the place, and names bare app links", () => {
+    expect(tidyLinks(`1. Open [Lore](https://dm-tool-three.vercel.app/w/${W}/lore).`)).toBe(`1. Open [Lore](/w/${W}/lore).`);
+    expect(tidyLinks("Open [**Plan tonight**](https://dm-tool-three.vercel.app/sample/s/4#step=blocks)")).toBe("Open [**Plan tonight**](/sample/s/4#step=blocks)");
+    expect(tidyLinks("[Home](https://dm-tool-three.vercel.app)")).toBe("[Home](/)");
     expect(tidyLinks(`Go to https://dm-tool-three.vercel.app/w/${W}/lore/graph.`)).toBe("Go to “lore / graph”.");
-    expect(tidyLinks("See [PR 94](https://github.com/x/y/pull/94) and https://claude.ai/code")).toBe("See PR 94 and https://claude.ai/code");
+    expect(tidyLinks("See [PR 94](https://github.com/x/y/pull/94) and https://claude.ai/code")).toBe("See [PR 94](https://github.com/x/y/pull/94) and https://claude.ai/code");
     expect(tidyLinks("![Shot](https://x/y.jpg)")).toBe("![Shot](https://x/y.jpg)");
   });
 });

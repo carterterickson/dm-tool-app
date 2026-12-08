@@ -346,6 +346,22 @@ function StepsView({
       if (top < 0) editor.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   };
+  // A link can open one step: …/s/<id>#step=blocks (review cards use it).
+  const goRef = useRef(go);
+  const keys = sections.map((s) => s.key).join(",");
+  useEffect(() => {
+    goRef.current = go;
+  });
+  useEffect(() => {
+    const open = () => {
+      const key = window.location.hash.match(/step=([\w-]+)/)?.[1];
+      const i = key ? keys.split(",").indexOf(key) : -1;
+      if (i >= 0) goRef.current(i);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [keys]);
   const prev = pos > 0 ? shown[pos - 1].i : null;
   const next = pos < shown.length - 1 ? shown[pos + 1].i : null;
   const pass = passOf(sec.key);

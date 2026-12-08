@@ -139,7 +139,7 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
         </nav>
       )}
       <div className="flex flex-col gap-4 p-4 @4xl:flex-row">
-        <div className="min-w-0 flex-1 text-sm">{item.text ? <Markdown text={item.text} /> : <p className="text-muted">No description.</p>}</div>
+        <div className="min-w-0 flex-1 text-sm">{item.text ? <Markdown text={item.text} links onLink={() => setPanelMode(window.innerWidth < 640 ? "peek" : "open")} /> : <p className="text-muted">No description.</p>}</div>
         {item.shots.length > 0 && (
           <div className="flex flex-col gap-3 @4xl:w-[58%]">
             {laptop.length > 0 && (

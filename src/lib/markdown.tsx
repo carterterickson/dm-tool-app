@@ -98,6 +98,10 @@ type Opts = {
   dice?: (formula: string, key: string) => ReactNode;
   /** Renders a `[[stat:Name]]` embed. Without it, embeds show as a labelled chip. */
   statBlock?: (name: string, key: string) => ReactNode;
+  /** Renders `[text](url)` as a link (review cards). Without it the text stays as written. */
+  links?: boolean;
+  /** Runs when an in-app link is followed. */
+  onLink?: () => void;
 };
 
 export const EMBED = /^\s*\[\[(stat|spell|item):\s*([^\]\n]{1,100}?)\s*\]\]\s*$/i;
@@ -206,7 +210,7 @@ export function parseBlocks(md: string): Block[] {
   return blocks;
 }
 
-const INLINE = /(@\[([^\]\n]{1,200})\]\(([0-9a-f-]{36})\))|(\[\[([^\]\n]{1,60})\]\])|(\*\*([^*\n]+)\*\*)|(`([^`\n]+)`)|(\*([^*\n]+)\*|_([^_\n]+)_)|(@\[([^\]\n]{1,200})\]\(lib:([0-9a-f-]{36})\))/g;
+const INLINE = /(@\[([^\]\n]{1,200})\]\(([0-9a-f-]{36})\))|(\[\[([^\]\n]{1,60})\]\])|(\*\*([^*\n]+)\*\*)|(`([^`\n]+)`)|(\*([^*\n]+)\*|_([^_\n]+)_)|(@\[([^\]\n]{1,200})\]\(lib:([0-9a-f-]{36})\))|(\[([^\]\n]{1,200})\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\))/g;
 
 export function renderInline(text: string, opts: Opts, keyBase = "i"): ReactNode[] {
   const out: ReactNode[] = [];
@@ -249,6 +253,22 @@ export function renderInline(text: string, opts: Opts, keyBase = "i"): ReactNode
           </span>,
         );
       else out.push(m[14]);
+    } else if (m[16]) {
+      const href = m[18];
+      if (!opts.links) out.push(m[16]);
+      else if (href.startsWith("/"))
+        // Client-side, so the Review panel's draft survives; Next keeps the #step=… part through the /sample redirect.
+        out.push(
+          <Link key={key} href={href} onClick={opts.onLink} className="text-accent underline underline-offset-2">
+            {renderInline(m[17], opts, key)}
+          </Link>,
+        );
+      else
+        out.push(
+          <a key={key} href={href} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">
+            {renderInline(m[17], opts, key)}
+          </a>,
+        );
     }
     last = m.index! + m[0].length;
   }
@@ -261,8 +281,8 @@ function withBreaks(text: string, opts: Opts, key: string) {
   return lines.flatMap((l, i) => (i ? [<br key={`${key}-br${i}`} />, ...renderInline(l, opts, `${key}-${i}`)] : renderInline(l, opts, `${key}-${i}`)));
 }
 
-export function Markdown({ text, resolve, resolveLib, dice, statBlock, embed, className = "" }: { text: string; className?: string } & Opts) {
-  const opts = { resolve, resolveLib, dice, statBlock, embed };
+export function Markdown({ text, resolve, resolveLib, dice, statBlock, embed, links, onLink, className = "" }: { text: string; className?: string } & Opts) {
+  const opts = { resolve, resolveLib, dice, statBlock, embed, links, onLink };
   const blocks = parseBlocks(text);
   return (
     <div className={`prose-lite ${className}`}>

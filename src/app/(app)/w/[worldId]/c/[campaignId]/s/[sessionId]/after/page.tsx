@@ -8,6 +8,10 @@ import { LiveAfter } from "@/features/after/live";
 import { debriefData } from "@/features/memory/data";
 import { SessionTabs } from "@/features/memory/views";
 import { pageTitle } from "@/lib/site";
+import { renownTracks } from "@/features/renown/data";
+import { readAutoRenown } from "@/features/renown/renown";
+import { RenownAuto } from "@/features/renown/renown-auto";
+import { requireUser } from "@/features/worlds/data";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 // The AI recap can read a long transcript.
@@ -27,7 +31,14 @@ export default function AfterPage(props: Props) {
 
 async function After({ params }: Props) {
   const { worldId, campaignId, sessionId } = await params;
-  const [data, ai, published] = await Promise.all([debriefData(worldId, sessionId), featureReady("recap"), publishedSecrets(campaignId)]);
+  const { supabase } = await requireUser();
+  const [data, ai, published, tracks, row] = await Promise.all([
+    debriefData(worldId, sessionId),
+    featureReady("recap"),
+    publishedSecrets(campaignId),
+    renownTracks(campaignId),
+    supabase.from("sessions").select("status, prep").eq("id", sessionId).maybeSingle(),
+  ]);
   if (!data || data.session.campaign_id !== campaignId) notFound();
   const { session } = data;
   const base = `/w/${worldId}/c/${campaignId}`;
@@ -42,6 +53,15 @@ async function After({ params }: Props) {
         <p className="text-sm text-muted">Cool down, write the recap, update the world, share it. About 15 minutes.</p>
       </div>
       <SessionTabs base={base} sessionId={session.id} current="after" />
+      {tracks.length > 0 && (
+        <RenownAuto
+          sessionId={session.id}
+          initial={readAutoRenown(((row.data?.prep ?? {}) as Record<string, unknown>).renown_auto)}
+          scores={Object.fromEntries(tracks.map((t) => [t.id, Number(t.fields.score) || 0]))}
+          runNow={row.data?.status === "played"}
+          worldHref={`${base}/world#renown`}
+        />
+      )}
       <LiveAfter sessionId={session.id} worldId={worldId} title={`Session ${session.number}`} pcs={data.pcs} index={data.index} ai={ai} sharedAt={session.recap_shared_at} {...props} />
     </main>
   );

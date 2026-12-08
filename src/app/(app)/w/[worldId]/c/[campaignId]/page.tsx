@@ -12,6 +12,9 @@ import { livingStory, spotlightEvents } from "@/features/story/data";
 import { spotlight } from "@/features/story/living";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
+import { renownTracks } from "@/features/renown/data";
+import { readAutoRenown } from "@/features/renown/renown";
+import { RenownAuto } from "@/features/renown/renown-auto";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Campaign") };
@@ -43,13 +46,17 @@ async function Campaign({ params }: Pick<Props, "params">) {
   // so Home shows the same "steps ready" count and next step as that page.
   const last = next ? sessions.find((s) => s.number < next.number) : sessions[0];
   const pcRows = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
-  const [nextSession, lastSession, lastEvents, events, blocks] = await Promise.all([
+  const played = sessions.find((s) => s.status === "played");
+  const [nextSession, lastSession, lastEvents, events, blocks, tracks, playedSession] = await Promise.all([
     next ? getSession(next.id) : null,
     last ? getSession(last.id) : null,
     next && last ? sessionEvents(last.id) : [],
     spotlightEvents(campaignId, pcRows.map((p) => p.id)).catch(() => []),
     next ? prepBlocks(world.id).catch(() => []) : [],
+    renownTracks(campaignId).catch(() => []),
+    played && played.id !== last?.id ? getSession(played.id) : null,
   ]);
+  const auto = readAutoRenown(((((playedSession ?? (played && played.id === last?.id ? lastSession : null))?.prep) ?? {}) as Record<string, unknown>).renown_auto);
   const lastNotes = lastEvents.filter((e) => ["note", "moment"].includes(e.kind));
   const nextPrep = next ? seedPrep(readPrep(nextSession?.prep), carryForwardSecrets(story), pcRows, lastNotes) : null;
   const visible = shownSections(nextPrep?.sections ?? []).filter((s) => !s.hidden);
@@ -72,6 +79,11 @@ async function Campaign({ params }: Pick<Props, "params">) {
       worldTurnReady={visible.some((s) => s.key === "world_turn" && ready(s))}
       waiting={waiting}
       cover={cover}
+      renown={
+        played && auto && auto.changes.length > 0 ? (
+          <RenownAuto sessionId={played.id} initial={auto} scores={Object.fromEntries(tracks.map((t) => [t.id, Number(t.fields.score) || 0]))} worldHref={`/w/${world.id}/c/${campaignId}/world#renown`} />
+        ) : undefined
+      }
     />
   );
 }

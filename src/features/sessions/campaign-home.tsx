@@ -97,6 +97,7 @@ export function CampaignHome({
   worldTurnReady,
   waiting,
   cover,
+  renown,
 }: {
   worldId: string;
   worldName: string;
@@ -112,6 +113,8 @@ export function CampaignHome({
   worldTurnReady: boolean;
   waiting: number;
   cover?: { src: string; mapId: string; name: string } | null;
+  /** Renown changes after the last session, with Undo and Change. */
+  renown?: ReactNode;
 }) {
   const base = `/w/${worldId}/c/${campaign.id}`;
   const next = [...sessions].reverse().find((s) => s.status !== "played");
@@ -304,6 +307,8 @@ export function CampaignHome({
           </div>
         </section>
       )}
+
+      {renown}
 
       <section aria-labelledby="all-h" className="flex flex-col gap-3">
         <h2 id="all-h" className="eyebrow">

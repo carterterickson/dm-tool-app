@@ -65,6 +65,7 @@ const blocks: PrepBlock[] = [
 /** Stand-in for field AI: three options shaped by the field asked for. */
 const fakeField: NonNullable<PlanData["fake"]>["suggest"] = async (i) => {
   await new Promise((r) => setTimeout(r, 150));
+  if (i.count === 1) return { ok: true, options: Object.fromEntries(i.ask.map((x) => [x.key, [`${x.label.split(":")[0]} for ${i.name}.`]])) };
   const a = i.ask[0];
   const opts =
     a.key === "look_closer"

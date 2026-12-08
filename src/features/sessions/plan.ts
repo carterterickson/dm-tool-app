@@ -187,6 +187,8 @@ export type Tracked = {
   segments: number;
   /** Owner id (faction for a clock), for attaching news. */
   owner?: string;
+  /** An NPC's agenda fields after its move: the move used up, and where it went. */
+  after?: { next_moves: string; whereabouts?: string };
 };
 
 /** Steps each kind can take: clocks +1/+2, a front its next portent, an NPC its next move. */
@@ -218,13 +220,14 @@ export function readTurn(raw: unknown): TurnPlan | undefined {
 
 /** The events applyWorldTurn saves for a plan: one per move, one per bit of news. */
 export function turnEvents(tracked: Tracked[], plan: TurnPlan, portentText: (t: Tracked) => string = (t) => t.label) {
-  const out: { text: string; source: string | null; effects: ({ kind: "tick"; clock: string; by: number } | { kind: "portent"; front: string })[]; rumor: boolean }[] = [];
+  const out: { text: string; source: string | null; effects: ({ kind: "tick"; clock: string; by: number } | { kind: "portent"; front: string } | { kind: "field"; entity: string; values: Record<string, string> })[]; rumor: boolean }[] = [];
   for (const t of tracked) {
     const by = plan.moves[t.id] ?? 0;
     if (!by) continue;
     if (t.kind === "clock") out.push({ text: `${t.name}: ${t.label} moves to ${Math.min(t.segments, t.filled + by)}/${t.segments}`.slice(0, 200), source: t.owner ?? t.id, effects: [{ kind: "tick", clock: t.id, by }], rumor: false });
     else if (t.kind === "front") out.push({ text: portentText(t).slice(0, 200), source: t.id, effects: [{ kind: "portent", front: t.id }], rumor: true });
-    else out.push({ text: `${t.name} acts: ${t.label.replace(/^Agenda: /, "")}`.slice(0, 200), source: t.id, effects: [], rumor: false });
+    // The move is used up (and the NPC goes where it took them), as the World page's own turn does.
+    else out.push({ text: `${t.name} acts: ${t.label.replace(/^Agenda: /, "")}`.slice(0, 200), source: t.id, effects: t.after ? [{ kind: "field", entity: t.id, values: t.after }] : [], rumor: false });
   }
   for (const n of plan.news) out.push({ text: n.text, source: n.source ?? null, effects: [], rumor: false });
   return out;
@@ -255,12 +258,24 @@ export function trackedFrom(rows: StoryRow[]): Tracked[] {
     const v = clockView(c);
     out.push({ id: c.id, kind: "clock", name: c.name, label: "Clock", filled: v.filled, segments: v.segments });
   }
-  for (const fr of of("front").map(frontView).filter((f) => f.next && f.status !== "resolved")) {
+  // Only active fronts advance, as in the World page's own world turn (proposeWorldTurn).
+  for (const fr of of("front").map(frontView).filter((f) => f.next && f.status === "active")) {
     out.push({ id: fr.id, kind: "front", name: `${fr.name} (front)`, label: `Portent: ${plainName(fr.next!)}`, filled: fr.done, segments: fr.portents.length });
   }
-  for (const n of of("npc").filter((n) => n.fields.agenda === "yes")) {
-    const next = (n.fields.next_moves ?? "").split("\n").map((x) => x.trim()).find(Boolean);
-    out.push({ id: n.id, kind: "npc", name: n.name, label: `Agenda: ${next ? plainName(next) : "acts on what they want"}`, filled: 0, segments: 1 });
+  const places = new Set(rows.filter((r) => ["location", "site", "room", "shop", "region"].includes(r.type)).map((r) => r.id));
+  for (const n of of("npc").filter((n) => n.fields.agenda === "yes" && !["dead", "gone"].includes(n.status))) {
+    const moves = (n.fields.next_moves ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const next = moves[0];
+    const to = next ? [...next.matchAll(/@\[[^\]\n]{1,200}\]\(([0-9a-f-]{36})\)/g)].map((m) => m[1]).find((id) => places.has(id)) : undefined;
+    out.push({
+      id: n.id,
+      kind: "npc",
+      name: n.name,
+      label: `Agenda: ${next ? plainName(next) : "acts on what they want"}`,
+      filled: 0,
+      segments: 1,
+      ...(next ? { after: { next_moves: moves.slice(1).join("\n"), ...(to ? { whereabouts: to } : {}) } } : {}),
+    });
   }
   return out;
 }
@@ -348,3 +363,81 @@ export function readDetail(line: string) {
   return m ? { check: m[1].trim(), dc: Number(m[2]), text: m[3].trim() } : null;
 }
 
+
+/* ── Handouts and puzzles (Carter's pick B: a proven type, reskinned to the block) ── */
+
+export type PuzzleType = { key: string; kind: "Puzzle" | "Handout"; label: string; blurb: string; minutes?: number; hints?: [string, string, string]; fail?: string; bypass?: string; voice?: string };
+
+/** Types that work at the table, with the hint ladder, cost and bypass pre-filled for a puzzle. */
+export const PUZZLE_TYPES: PuzzleType[] = [
+  { key: "riddle", kind: "Puzzle", label: "Riddle", blurb: "A question with one clever answer. 5-10 min. Best when the answer is something in the room.", minutes: 10, hints: ["Point at the object the answer names.", "Give the first letter, or a rhyme for the answer.", "An NPC or a carving all but says it."], fail: "A wrong answer costs something small: a jolt of damage, a door that seals for a minute.", bypass: "Force it: Strength DC 18, loud, and it breaks what's behind it." },
+  { key: "mechanism", kind: "Puzzle", label: "Mechanism", blurb: "Levers, dials or gears that must be set right. 10-15 min. Best when the parts can be touched and tested.", minutes: 15, hints: ["Show what one part moves when touched.", "A worn groove or scratch marks the right setting.", "Someone who built or used it explains half of it."], fail: "A wrong setting triggers a trap or makes noise that draws guards.", bypass: "Thieves' tools DC 18, or break it with Strength DC 20: loud and slow." },
+  { key: "sequence", kind: "Puzzle", label: "Sequence", blurb: "Do things in the right order. 10-20 min. Good when the order is written somewhere else in the world.", minutes: 20, hints: ["Remind them where they saw the order before.", "The first step glows, clicks or sounds right when done.", "A clue in the room spells out the order outright."], fail: "A wrong step resets it and costs a turn of noise or a small hazard.", bypass: "Skip it with a spell or a hard check (DC 18), at a cost: time, noise or a spent resource." },
+  { key: "logic", kind: "Puzzle", label: "Logic", blurb: "Clues that rule things out: who lies, which door. 15-20 min. Best for players who like to reason aloud.", minutes: 20, hints: ["Restate the clues as a short list.", "Rule out one wrong answer for them.", "Let an Intelligence check (DC 13) give the key deduction."], fail: "Choosing wrong opens the wrong door: a fight, a trap or a lost clue.", bypass: "Ask the one NPC who knows, for a price." },
+  { key: "cipher", kind: "Puzzle", label: "Cipher", blurb: "A coded message. 10-20 min. Best as a handout the players can hold and work on.", minutes: 20, hints: ["Point out a repeated symbol or word.", "Give the key to one letter or word.", "A found key or a scholar decodes half."], fail: "Time passes: the thing the message warns about happens first.", bypass: "Comprehend Languages, or a sage in town for coin and a day." },
+  { key: "matching", kind: "Puzzle", label: "Matching", blurb: "Put things with their pairs: statues to names, keys to locks. 10 min. Easy to run, easy to reskin.", minutes: 10, hints: ["Show one correct pair.", "Group the items by a visible trait.", "An inscription names most of the pairs."], fail: "A wrong pair locks one choice for the rest of the scene.", bypass: "Try every combination: it works, but takes an hour of game time." },
+  { key: "letter", kind: "Handout", label: "Letter", blurb: "A letter in a character's voice. Reveals a plan, a relationship or a secret. Found on a body, in a desk, handed over.", voice: "Who wrote it, to whom, and how they sound" },
+  { key: "journal", kind: "Handout", label: "Journal page", blurb: "A torn page from someone's diary. Good for backstory, a warning, or how someone died.", voice: "Whose journal, and how they felt that day" },
+  { key: "map", kind: "Handout", label: "Map", blurb: "A rough map with notes in the margin. Shows a route, a hidden room or where something was buried.", voice: "Who drew it, and what they marked" },
+  { key: "notice", kind: "Handout", label: "Notice", blurb: "A posted notice: a law, a reward, an announcement. Shows what the town thinks is happening.", voice: "Who posted it, and what they want people to do" },
+  { key: "wanted", kind: "Handout", label: "Wanted poster", blurb: "A face, a crime and a bounty. Hooks a fight, a chase or a moral choice.", voice: "Who is wanted, by whom, and the reward" },
+];
+
+export type HandoutPlan = { type: string; text: string; solution: string; hints: [string, string, string]; fail: string; bypass: string; time: string; from: string; reveal: string };
+export const emptyHandout = (): HandoutPlan => ({ type: "", text: "", solution: "", hints: ["", "", ""], fail: "", bypass: "", time: "", from: "", reveal: "" });
+
+const HANDOUT_LINES: [keyof HandoutPlan | "hint1" | "hint2" | "hint3", string][] = [
+  ["from", "From"],
+  ["reveal", "Revealed when"],
+  ["solution", "Solution"],
+  ["hint1", "Hint 1"],
+  ["hint2", "Hint 2"],
+  ["hint3", "Hint 3"],
+  ["fail", "If they fail"],
+  ["bypass", "Bypass"],
+  ["time", "Time cap"],
+];
+
+/** Separates the player-facing text from the DM's labelled lines, so text like "From: Mira" stays text. */
+const DM_LINES = "── For the DM ──";
+
+/** The block's Handout field as text: "Puzzle · Sequence", the text, a divider, then labelled lines. */
+export function writeHandout(h: HandoutPlan): string {
+  const t = PUZZLE_TYPES.find((x) => x.key === h.type);
+  const val = (k: (typeof HANDOUT_LINES)[number][0]) => (k === "hint1" ? h.hints[0] : k === "hint2" ? h.hints[1] : k === "hint3" ? h.hints[2] : (h[k] as string));
+  const meta = HANDOUT_LINES.filter(([k]) => val(k).trim()).map(([k, l]) => `${l}: ${val(k).trim().replace(/\s*\n\s*/g, " ")}`);
+  if (!t) return h.text.trim();
+  return [`${t.kind} · ${t.label}`, h.text.trim(), DM_LINES, ...meta].filter(Boolean).join("\n");
+}
+
+/** Read the Handout field back. Text written before types keeps working: it all becomes the text. */
+export function readHandout(raw: string | undefined): HandoutPlan {
+  const h = emptyHandout();
+  const rows = (raw ?? "").split("\n");
+  const head = /^(Puzzle|Handout) · (.+)$/.exec(rows[0]?.trim() ?? "");
+  const t = head && PUZZLE_TYPES.find((x) => x.kind === head[1] && x.label === head[2].trim());
+  if (!t) return { ...h, text: (raw ?? "").trim() };
+  h.type = t.key;
+  // Only lines after the last divider are the DM's; everything above it is the handout text as typed.
+  const cut = rows.map((r) => r.trim()).lastIndexOf(DM_LINES);
+  const text = cut > 0 ? rows.slice(1, cut) : rows.slice(1);
+  for (const r of cut > 0 ? rows.slice(cut + 1) : []) {
+    const hit = HANDOUT_LINES.find(([, l]) => r.startsWith(`${l}: `));
+    if (!hit) continue;
+    const v = r.slice(hit[1].length + 2).trim();
+    if (hit[0] === "hint1") h.hints[0] = v;
+    else if (hit[0] === "hint2") h.hints[1] = v;
+    else if (hit[0] === "hint3") h.hints[2] = v;
+    else (h as Record<string, unknown>)[hit[0]] = v;
+  }
+  h.text = text.join("\n").trim();
+  return h;
+}
+
+/** A fresh plan for a type, with the hint ladder, cost, bypass and time cap filled in. */
+export function handoutFor(type: string, keep?: HandoutPlan): HandoutPlan {
+  const t = PUZZLE_TYPES.find((x) => x.key === type);
+  const h = { ...emptyHandout(), text: keep?.text ?? "", type };
+  if (t?.kind === "Puzzle") return { ...h, solution: keep?.solution ?? "", hints: [...(t.hints ?? ["", "", ""])] as [string, string, string], fail: t.fail ?? "", bypass: t.bypass ?? "", time: `${t.minutes ?? 15} min` };
+  return { ...h, from: keep?.from ?? "", reveal: keep?.reveal ?? "" };
+}

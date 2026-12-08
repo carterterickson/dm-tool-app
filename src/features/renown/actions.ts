@@ -28,7 +28,7 @@ export async function changeRenown(input: { trackId: string; by: number; note?: 
     const fields = (data.fields ?? {}) as Record<string, string>;
     const track = { id: data.id, name: data.name, fields };
     // Another tab may have handled this consequence while we were retrying.
-    if (consequenceId && appliedIds(track).has(consequenceId)) return { score: fields.score ?? "0", attitude: null, fields };
+    if (consequenceId && appliedIds(track).has(consequenceId)) return { score: fields.score ?? "0", attitude: null, fields, delta: 0 };
     let next: Record<string, string>;
     if (by === 0) {
       const applied = appliedIds(track);
@@ -45,7 +45,9 @@ export async function changeRenown(input: { trackId: string; by: number; note?: 
     if (saveError) throw new Error(saveError.message);
     if (!saved) continue;
     revalidatePath(`/w/${data.world_id}`, "layout");
-    return { score: next.score ?? fields.score ?? "0", attitude: shift?.to ?? null, fields: { ...fields, ...next } };
+    // What this save actually moved (scores clamp at -10..10), measured inside the guarded update.
+    const delta = (Number(next.score ?? fields.score) || 0) - (Number(fields.score) || 0);
+    return { score: next.score ?? fields.score ?? "0", attitude: shift?.to ?? null, fields: { ...fields, ...next }, delta };
   }
   throw new Error("The score changed while saving. Refresh and try again.");
 }

@@ -491,11 +491,12 @@ function StepsView({
                 onReadAloud={(t) => first && writeField(first.id, "read_aloud", t)}
                 ctx={{ spotlight: spot.map((x) => x.pc!.name), pcs: (plan?.pcs ?? []).map((p) => p.name), threads: plan?.ctx.threads ?? [] }}
                 pitchInput={() => ({
-                  block: first ? { name: first.name, summary: first.summary, kind: [first.type, first.variant].filter(Boolean).join(" · ") } : null,
-                  lastTime: (sections.find((s) => s.key === "look_back")?.items ?? []).map((i) => plain(i.text)).slice(0, 12),
-                  threads: (plan?.ctx.threads ?? []).slice(0, 12),
-                  spotlight: spot.map((x) => ({ name: x.pc!.name, goal: [x.pc!.goals.short, x.pc!.goals.mid].filter(Boolean).join("; "), moment: x.pick.text })),
-                  world: worldNews(prep, plan),
+                  // Cut to the pitch's limits: notes and moments can be longer than a pitch reads.
+                  block: first ? { name: first.name.slice(0, 200), summary: first.summary.slice(0, 600), kind: [first.type, first.variant].filter(Boolean).join(" · ").slice(0, 120) } : null,
+                  lastTime: (sections.find((s) => s.key === "look_back")?.items ?? []).map((i) => plain(i.text).slice(0, 600)).slice(0, 12),
+                  threads: (plan?.ctx.threads ?? []).map((t) => t.slice(0, 200)).slice(0, 12),
+                  spotlight: spot.slice(0, 6).map((x) => ({ name: x.pc!.name.slice(0, 120), goal: [x.pc!.goals.short, x.pc!.goals.mid].filter(Boolean).join("; ").slice(0, 400), moment: x.pick.text.slice(0, 400) })),
+                  world: worldNews(prep, plan).map((w) => w.slice(0, 300)),
                 })}
                 pitch={plan?.fake?.pitch ?? (plan?.ai ? pitchStrongStarts : undefined)}
                 ai={plan?.fake ? { worldId, campaignId: worldId } : (plan?.ai ?? null)}

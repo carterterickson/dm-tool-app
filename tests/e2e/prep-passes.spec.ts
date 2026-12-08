@@ -227,3 +227,27 @@ test("Develop blocks: one part per screen, Look closer with DCs, rewards in any 
   await pell.getByRole("button", { name: "Next block: Fire at the Drowned Eel →" }).click();
   await expect(page.getByRole("region", { name: "Develop Fire at the Drowned Eel" })).toBeVisible();
 });
+
+test("Develop blocks: a puzzle from a proven type, reskinned to the block, with its hint ladder", async ({ page }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  await page.getByRole("region", { name: "Your shelf" }).getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await steps.getByRole("button", { name: /^Develop blocks/ }).click();
+  const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
+  await pell.getByRole("button", { name: "Handout or puzzle, not done" }).click();
+  await pell.getByLabel("Puzzle or handout type").selectOption("sequence");
+  await expect(pell).toContainText("Do things in the right order");
+  // Hint ladder, cost, bypass and time cap come pre-filled.
+  await expect(pell.getByLabel("Hint 1")).toHaveValue(/where they saw the order/);
+  await expect(pell.getByLabel("Time cap")).toHaveValue("20 min");
+  await pell.getByRole("button", { name: "Reskin for Squeeze Old Pell" }).click();
+  await expect(pell.getByLabel("The puzzle as they find it")).toHaveValue(/Sequence puzzle, as the players meet it here for Squeeze Old Pell/);
+  await expect(pell.getByLabel("Solution")).toHaveValue("Solution for Squeeze Old Pell.");
+  await expect(pell.getByLabel("1 of 9 parts done").or(pell.getByLabel("2 of 9 parts done"))).toBeVisible();
+
+  // A handout type asks who wrote it and when it's revealed instead.
+  await pell.getByLabel("Puzzle or handout type").selectOption("letter");
+  await expect(pell.getByLabel("From")).toBeVisible();
+  await expect(pell.getByLabel("Hint 1")).toHaveCount(0);
+});

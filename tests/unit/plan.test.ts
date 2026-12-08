@@ -3,7 +3,7 @@ import type { PrepBlock } from "@/features/blocks/catalog";
 import type { StoryRow } from "@/features/sessions/prep";
 import { readPrep } from "@/features/sessions/prep";
 import { startPrompt } from "@/features/sessions/start-prompt";
-import { joinRewards, readDetail, readStart, readTurn, recommendBlocks, rewardSlots, startTests, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
+import { handoutFor, joinRewards, readDetail, readHandout, readStart, writeHandout, readTurn, recommendBlocks, rewardSlots, startTests, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const block = (n: number, name: string, job: string, extra: Record<string, string> = {}): PrepBlock => ({ id: id(n), name, summary: "", type: "talk", variant: "", job, source: "world", fields: { job, ...extra } });
@@ -58,11 +58,14 @@ describe("world turn list", () => {
     row(302, "The King stirs", "clock", "running", { segments: "6", filled: "6" }),
     row(303, "Smuggler hunt", "clock", "paused", { segments: "6", filled: "0" }),
     row(200, "The Drowned King", "front", "active", { portents: "Fish die\nFog stays", portents_done: "1" }),
-    row(15, "Quell", "npc", "", { agenda: "yes", next_moves: "Raises the berth fees\nSigns the deed" }),
+    row(201, "The Sleeping Tide", "front", "dormant", { portents: "Bells ring", portents_done: "0" }),
+    row(15, "Quell", "npc", "", { agenda: "yes", next_moves: `Sails to @[Gull Rock](${id(40)})\nSigns the deed` }),
+    row(16, "Dead Pell", "npc", "dead", { agenda: "yes", next_moves: "Haunts the pier" }),
+    row(40, "Gull Rock", "location", "", {}),
   ];
   const tracked = trackedFrom(rows);
   it("lists faction goal clocks, fronts and agenda NPCs; full and paused clocks drop out", () => {
-    expect(tracked.map((t) => `${t.kind}:${t.name}:${t.label}`)).toEqual(["clock:The Tide Guild:Guild buys the berths", "front:The Drowned King (front):Portent: Fog stays", "npc:Quell:Agenda: Raises the berth fees"]);
+    expect(tracked.map((t) => `${t.kind}:${t.name}:${t.label}`)).toEqual(["clock:The Tide Guild:Guild buys the berths", "front:The Drowned King (front):Portent: Fog stays", "npc:Quell:Agenda: Sails to Gull Rock"]);
     expect(stepsFor(tracked[0])).toEqual([0, 1]);
   });
   it("turns moves and news into world-turn events", () => {
@@ -72,6 +75,9 @@ describe("world turn list", () => {
     expect(ev[0].effects).toEqual([{ kind: "tick", clock: id(300), by: 1 }]);
     expect(ev[1].effects).toEqual([{ kind: "portent", front: id(200) }]);
     expect(ev[2].source).toBe(id(30));
+    // An NPC's move is used up, and it goes where the move took it.
+    const npc = turnEvents(tracked, { moves: { [id(15)]: 1 }, news: [] });
+    expect(npc[0].effects).toEqual([{ kind: "field", entity: id(15), values: { next_moves: "Signs the deed", whereabouts: id(40) } }]);
   });
 });
 
@@ -108,5 +114,22 @@ describe("develop parts", () => {
   it("reads a Look closer detail", () => {
     expect(readDetail("Perception DC 13: salt on the glass")).toEqual({ check: "Perception", dc: 13, text: "salt on the glass" });
     expect(readDetail("just a note")).toBeNull();
+  });
+});
+
+describe("handouts and puzzles", () => {
+  it("writes and reads a typed puzzle, and keeps older free text", () => {
+    const h = { ...handoutFor("sequence"), text: "Nine bells hang in the cellar.", solution: "Ring them in hymn order" };
+    const text = writeHandout(h);
+    expect(text.split("\n")[0]).toBe("Puzzle · Sequence");
+    expect(text).toContain("Hint 1: ");
+    expect(readHandout(text)).toEqual(h);
+    expect(readHandout("A note from Pell")).toMatchObject({ type: "", text: "A note from Pell" });
+    expect(handoutFor("letter").time).toBe("");
+  });
+
+  it("keeps handout text that looks like a labelled line", () => {
+    const h = { ...handoutFor("letter"), text: "From: Captain Mira\nMeet at the docks.", from: "Mira, to her brother" };
+    expect(readHandout(writeHandout(h))).toEqual(h);
   });
 });

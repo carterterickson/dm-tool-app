@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import { blockMeta } from "@/features/blocks/blocks-shelf";
 import { useFieldAi } from "@/features/ai/field-ai";
@@ -10,7 +10,7 @@ import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
 import { buttonQuiet, input as inputCls, select } from "@/components/ui/styles";
 import { DEEPEN_FIELDS, deepenDone, partsFor, type BlockFieldMap, type DevelopPart, type PrepBlocks } from "./prep";
-import { CHECKS, joinRewards, readDetail, REWARD_SLOTS, rewardSlots } from "./plan";
+import { CHECKS, handoutFor, joinRewards, PUZZLE_TYPES, readDetail, readHandout, REWARD_SLOTS, rewardSlots, writeHandout, type HandoutPlan } from "./plan";
 import type { AiCtx } from "./prep-plan";
 
 const EMPTY: PrepBlocks = { order: [], spares: [] };
@@ -237,6 +237,7 @@ function PartBody({
   secrets: string[];
 }) {
   if (part.key === "look_closer") return <LookCloser text={f.look_closer} onSave={(t) => save("look_closer", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
+  if (part.key === "handout") return <HandoutPart text={f.handout} onSave={(t) => save("handout", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
   if (part.key === "rewards") return <Rewards text={f.reward} onSave={(t) => save("reward", t)} ai={ai} suggest={suggest} aiFor={aiFor} />;
   return (
     <div className="flex flex-col gap-3">
@@ -439,5 +440,125 @@ function RewardSlot({ slot, items, onSet, ai, suggest, aiFor }: { slot: (typeof 
         <button className={buttonQuiet}>Add</button>
       </form>
     </section>
+  );
+}
+
+/** Handout or puzzle (Carter's pick B): pick a proven type, reskin it to this block, then edit. */
+function HandoutPart({ text, onSave, ai, suggest, aiFor, blockName }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; blockName: string }) {
+  const [h, setH] = useState<HandoutPlan>(() => readHandout(text));
+  const [busy, start] = useTransition();
+  const [error, setError] = useState("");
+  const t = PUZZLE_TYPES.find((x) => x.key === h.type);
+  const puzzle = t?.kind === "Puzzle";
+  const save = (next: HandoutPlan) => {
+    if (writeHandout(next) !== (text ?? "").trim()) onSave(writeHandout(next));
+  };
+  const live = useRef(h);
+  useEffect(() => {
+    live.current = h;
+  });
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  useEffect(() => () => saveRef.current(live.current), []);
+  const set = (patch: Partial<HandoutPlan>) => setH((x) => ({ ...x, ...patch }));
+  const reskin = () => {
+    if (!t) return;
+    setError("");
+    const base = aiFor("text", "", "");
+    const ask = puzzle
+      ? [
+          { key: "text", label: `${t.label} puzzle, as the players meet it here`, hint: `${t.blurb} Two to four sentences, using this block's place, people and secret.`, secret: false, long: true },
+          { key: "solution", label: "Solution", hint: "The answer or the right steps, in one or two lines.", secret: true, long: false },
+          { key: "hint1", label: "Hint 1 (gentle)", hint: "A nudge that points at where to look.", secret: true, long: false },
+          { key: "hint2", label: "Hint 2 (clear)", hint: "Gives away half of it.", secret: true, long: false },
+          { key: "hint3", label: "Hint 3 (all but the answer)", hint: "Almost tells them.", secret: true, long: false },
+        ]
+      : [
+          { key: "text", label: `${t.label}: the handout's own words`, hint: `${t.blurb} Write it in the writer's voice, 40-120 words, as the players read it. It must carry one clue or secret from this block.`, secret: false, long: true },
+          { key: "from", label: "From", hint: t.voice ?? "Who wrote it", secret: false, long: false },
+          { key: "reveal", label: "Revealed when", hint: "How the players earn it in this block.", secret: true, long: false },
+        ];
+    start(async () => {
+      const r = await suggest({ ...base, ask, count: 1, previous: [] }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
+      if (!r.ok) return setError(r.error);
+      const o = (k: string) => r.options[k]?.[0] ?? "";
+      const next: HandoutPlan = puzzle
+        ? { ...h, text: o("text") || h.text, solution: o("solution") || h.solution, hints: [o("hint1") || h.hints[0], o("hint2") || h.hints[1], o("hint3") || h.hints[2]] }
+        : { ...h, text: o("text") || h.text, from: o("from") || h.from, reveal: o("reveal") || h.reveal };
+      setH(next);
+      save(next);
+    });
+  };
+  const field = (label: string, value: string, on: (v: string) => void, rows = 0) => (
+    <label className="flex flex-col gap-1 text-sm">
+      <span className="font-medium">{label}</span>
+      {rows ? <textarea value={value} onChange={(e) => on(e.target.value)} rows={rows} className={`${inputCls} h-auto py-2`} /> : <input value={value} onChange={(e) => on(e.target.value)} className={inputCls} />}
+    </label>
+  );
+  return (
+    <div className="flex flex-col gap-3" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && save(h)}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+          <span className="font-medium">Type</span>
+          <select
+            value={h.type}
+            onChange={(e) => {
+              const next = e.target.value ? handoutFor(e.target.value, h) : { ...h, type: "" };
+              setH(next);
+              save(next);
+            }}
+            aria-label="Puzzle or handout type"
+            className={select}
+          >
+            <option value="">Write it yourself</option>
+            {(["Puzzle", "Handout"] as const).map((k) => (
+              <optgroup key={k} label={k === "Puzzle" ? "Puzzles" : "Handouts"}>
+                {PUZZLE_TYPES.filter((x) => x.kind === k).map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {ai && t && (
+          <button type="button" onClick={reskin} disabled={busy} aria-busy={busy} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-md px-2 text-left text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60">
+            {busy ? "Thinking…" : `Reskin for ${blockName}`}
+          </button>
+        )}
+      </div>
+      {t && <p className="text-xs text-muted">{t.blurb}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      )}
+      {field(puzzle ? "The puzzle as they find it" : t ? "The handout's text" : "Handout or puzzle", h.text, (v) => set({ text: v }), 4)}
+      {puzzle && (
+        <>
+          {field("Solution", h.solution, (v) => set({ solution: v }))}
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">Hint ladder</legend>
+            {h.hints.map((x, i) => (
+              <textarea key={i} rows={2} value={x} onChange={(e) => set({ hints: h.hints.map((y, j) => (j === i ? e.target.value : y)) as HandoutPlan["hints"] })} aria-label={`Hint ${i + 1}`} className={`${inputCls} h-auto py-2`} />
+            ))}
+          </fieldset>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem]">
+            {field("If they fail", h.fail, (v) => set({ fail: v }), 3)}
+            {field("Bypass, at a price", h.bypass, (v) => set({ bypass: v }), 3)}
+            {field("Time cap", h.time, (v) => set({ time: v }))}
+          </div>
+        </>
+      )}
+      {t?.kind === "Handout" && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {field("From", h.from, (v) => set({ from: v }))}
+          {field("Revealed when", h.reveal, (v) => set({ reveal: v }))}
+        </div>
+      )}
+    </div>
   );
 }

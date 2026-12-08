@@ -6,7 +6,7 @@ import { buildProposals, improvisedIn, readDebrief } from "@/features/memory/deb
 import { SessionTabs } from "@/features/memory/views";
 import { pageTitle } from "@/lib/site";
 import { Frame, Head } from "../frame";
-import { AfterPreview } from "../preview";
+import { AfterPreview, RenownPreview } from "../preview";
 import { combatants, events, id, index as m2Index, S, story, W } from "../sample";
 
 export const metadata: Metadata = { title: pageTitle("After the session preview") };
@@ -47,6 +47,7 @@ export default function Page(props: PageProps<"/dev/m2/after">) {
     <Frame wide>
       <Head title="After the session · Session 5: Smoke over the mill" sub="Cool down, write the recap, update the world, share it. About 15 minutes." />
       <SessionTabs base="/dev/m2" sessionId={S} current="after" />
+      <RenownPreview />
       <Suspense>
         <Body {...props} />
       </Suspense>

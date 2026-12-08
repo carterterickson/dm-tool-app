@@ -33,8 +33,8 @@ export type PlanData = {
   ctx: PlanContext;
   /** AI help; null when AI is off. */
   ai: AiCtx;
-  /** Where Apply writes the world turn; null on dev previews. */
-  world: AiCtx;
+  /** Where Apply writes the world turn (and the session it marks applied); null on dev previews. */
+  world: (NonNullable<AiCtx> & { sessionId?: string }) | null;
   preview?: boolean;
   /** Dev previews: stand-ins for the Strong start and Develop AI calls. */
   fake?: { suggest: typeof suggestFields; pitch: (i: StartPitchInput) => Promise<StartPitchResult> };
@@ -192,7 +192,7 @@ export function WorldTurnList({
   /** Things news can be attached to: factions, NPCs, PCs, places, blocks. */
   attach: { id: string; name: string; group: string }[];
   ai: AiCtx;
-  world: AiCtx;
+  world: PlanData["world"];
   preview?: boolean;
 }) {
   const plan: TurnPlan = value ?? { moves: {}, news: [] };
@@ -249,7 +249,7 @@ export function WorldTurnList({
     if (preview) return onChange({ ...plan, applied: 1 });
     if (!world) return;
     startApply(async () => {
-      const r = await applyWorldTurn({ worldId: world.worldId, campaignId: world.campaignId, when: "", events });
+      const r = await applyWorldTurn({ worldId: world.worldId, campaignId: world.campaignId, when: "", events, ...(world.sessionId ? { session: { id: world.sessionId, plan } } : {}) });
       onChange({ ...plan, applied: r.turn });
     });
   };

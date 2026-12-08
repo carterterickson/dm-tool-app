@@ -219,7 +219,7 @@ async function SessionPrep({ params }: Props) {
       situations: [...ofType("situation").map((r) => r.name), ...(prep.sections.find((x) => x.key === "scenes")?.items.map((i) => i.text.replace(/@\[([^\]]+)\]\([^)]+\)/g, "$1")) ?? [])],
     },
     ai: prepAi.ready ? { worldId, campaignId } : null,
-    world: { worldId, campaignId },
+    world: { worldId, campaignId, sessionId },
   };
   const when = [session.play_date && new Date(`${session.play_date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), session.status === "live" ? "playing now" : session.status === "played" ? "played" : null]
     .filter(Boolean)

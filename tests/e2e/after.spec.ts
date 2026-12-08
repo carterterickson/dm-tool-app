@@ -62,3 +62,22 @@ test("after the session: cooldown → recap → one world update accepted → ba
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page).toHaveURL(/\/dev\/m2\/remember$/);
 });
+
+test("after: renown moves on its own after the session, each with why, and Undo or Change", async ({ page }) => {
+  await page.goto("/dev/m2/after");
+  const r = page.getByRole("region", { name: "Renown changes" });
+  const guild = r.getByRole("listitem", { name: "The Tide Guild" });
+  await expect(guild).toContainText("+1 after session 5");
+  await expect(guild).toContainText("They sided with the dockers");
+  await expect(guild).toContainText("+4 · known");
+  await guild.getByRole("button", { name: "Undo" }).click();
+  await expect(guild).toContainText("0 after session 5");
+  await expect(guild).toContainText("+3 · known");
+  await guild.getByRole("button", { name: "Redo" }).click();
+  await expect(guild).toContainText("+4 · known");
+  const fen = r.getByRole("listitem", { name: "House Fenmoor" });
+  await fen.getByRole("button", { name: "Change…" }).click();
+  await fen.getByLabel("Change House Fenmoor").selectOption("-2");
+  await expect(fen).toContainText("-2 after session 5");
+  await expect(fen).toContainText("-2 · distrusted");
+});

@@ -105,3 +105,55 @@ export function logAttitude(log: string | undefined, from: string | undefined, t
   const line = `${from || "unset"} → ${to}${why ? `: ${why}` : ""}`;
   return [line, ...(log ?? "").split("\n").filter(Boolean)].slice(0, 30).join("\n");
 }
+
+/** One change made on its own after a session (Carter's pick A, Dec 7): why, plus Undo or Change. */
+export type AutoChange = { id: string; trackId: string; name: string; by: number; why: string; state: "auto" | "undone" | "changed"; now?: number };
+export type AutoRenown = {
+  at: string;
+  session: number;
+  changes: AutoChange[];
+  /** "running" while the run is in progress (a claim); a run older than a few minutes can be resumed. */
+  state?: "running" | "done";
+  /** The AI's judged changes, saved before they're applied so a resumed run never asks or applies twice. */
+  pending?: { trackId: string; name: string; by: number; why: string }[];
+  aiDone?: boolean;
+};
+
+/** Keep a saved auto-renown record only if it is well formed. */
+export function readAutoRenown(raw: unknown): AutoRenown | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.at !== "string" || typeof r.session !== "number") return null;
+  const changes = (Array.isArray(r.changes) ? r.changes : [])
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+    .map((c) => ({
+      id: String(c.id ?? ""),
+      trackId: String(c.trackId ?? ""),
+      name: String(c.name ?? "").slice(0, 200),
+      by: Number(c.by) || 0,
+      why: String(c.why ?? "").slice(0, 300),
+      state: (["auto", "undone", "changed"].includes(String(c.state)) ? c.state : "auto") as AutoChange["state"],
+      ...(typeof c.now === "number" ? { now: c.now } : {}),
+    }))
+    .filter((c) => c.id && c.trackId && c.by);
+  const pending = (Array.isArray(r.pending) ? r.pending : [])
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === "object")
+    .map((c) => ({ trackId: String(c.trackId ?? ""), name: String(c.name ?? "").slice(0, 200), by: Number(c.by) || 0, why: String(c.why ?? "").slice(0, 300) }))
+    .filter((c) => c.trackId && c.by)
+    .slice(0, 8);
+  return {
+    at: r.at,
+    session: r.session,
+    changes,
+    // Records saved before states existed were only written once finished.
+    state: r.state === "running" ? "running" : "done",
+    ...(pending.length ? { pending } : {}),
+    ...(r.aiDone === true ? { aiDone: true } : {}),
+  };
+}
+
+/** What a change counts as now: its first move, or what Change set it to, or nothing once undone. */
+export const netOf = (c: AutoChange) => (c.state === "undone" ? 0 : c.state === "changed" ? (c.now ?? c.by) : c.by);
+
+/** "+1 after session 3" */
+export const autoLine = (c: AutoChange, session: number) => `${netOf(c) > 0 ? "+" : ""}${netOf(c)} after session ${session}`;

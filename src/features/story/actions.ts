@@ -12,6 +12,8 @@ import { campaignClock } from "./data";
 import { STARTER_PUZZLES } from "./puzzles";
 import { ARC_STAGES, ARC_TYPES } from "./arcs";
 import { approvedEvents } from "./world-turn-schema";
+import { readTurn } from "@/features/sessions/plan";
+import { patchPrep } from "@/features/sessions/patch-prep";
 import { frontImpulse } from "./front-kinds";
 
 const uuid = z.uuid();
@@ -357,12 +359,20 @@ export async function hearRumor(input: { worldId: string; campaignId: string; ru
  * with the turn number, clocks tick (full clocks fire), portents advance, and chosen events
  * also become unheard rumors.
  */
-export async function applyWorldTurn(input: { worldId: string; campaignId: string; when: string; events: unknown }) {
+export async function applyWorldTurn(input: { worldId: string; campaignId: string; when: string; events: unknown; /** Prep's World turn step: the session whose plan this is, so it's marked applied with the turn. */ session?: { id: string; plan: unknown } }) {
   const worldId = uuid.parse(input.worldId);
   const campaignId = uuid.parse(input.campaignId);
   const when = z.string().trim().max(120).parse(input.when);
   const events = approvedEvents.parse(input.events);
   const { supabase } = await requireUser();
+  const sessionId = input.session ? uuid.parse(input.session.id) : null;
+  if (sessionId) {
+    // Never apply one session's plan twice (a reload before autosave, a second tab).
+    const { data: row } = await supabase.from("sessions").select("prep, campaign_id").eq("id", sessionId).single();
+    if (!row || row.campaign_id !== campaignId) throw new Error("That session isn't in this campaign.");
+    const was = readTurn(((row.prep ?? {}) as Record<string, unknown>).turn);
+    if (was?.applied) return { turn: was.applied, count: 0 };
+  }
   const { data: prev } = await supabase.from("entities").select("fields").eq("campaign_id", campaignId).eq("type", "event");
   const turn = Math.max(0, ...(prev ?? []).map((e) => Number((e.fields as Record<string, string>)?.turn) || 0)) + 1;
   for (const e of events) {
@@ -390,6 +400,10 @@ export async function applyWorldTurn(input: { worldId: string; campaignId: strin
         await patch(fx.entity, {}, fx.status);
       }
     }
+  }
+  if (sessionId) {
+    const plan = readTurn(input.session!.plan) ?? { moves: {}, news: [] };
+    await patchPrep(sessionId, { turn: { ...plan, applied: turn } });
   }
   done(worldId);
   return { turn, count: events.length };

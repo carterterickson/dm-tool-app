@@ -7,6 +7,7 @@ import { listModelRequests } from "@/features/models3d/data";
 import { EntryPicker } from "@/features/models3d/entry-picker";
 import { entryGroups } from "@/features/models3d/groups";
 import { ModelQueue } from "@/features/models3d/queue";
+import { tripoAccount, worldTries } from "@/features/models3d/tripo/data";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -27,7 +28,9 @@ async function Models({ params }: Props) {
   const { worldId } = await params;
   const world = await getWorld(worldId);
   if (!world) notFound();
-  const [rows, index] = await Promise.all([listModelRequests(worldId), entityIndex(worldId)]);
+  const [rows, index, account, tries] = await Promise.all([listModelRequests(worldId), entityIndex(worldId), tripoAccount(), worldTries(worldId, 60)]);
+  const LABEL = { sending: "Waiting its turn", queued: "Queued at Tripo", running: "Tripo is building", saving: "Saving" } as const;
+  const working = Object.fromEntries(tries.flatMap((t) => (t.status in LABEL ? [[t.request_id, `${LABEL[t.status as keyof typeof LABEL]}${t.status === "running" ? ` ${t.progress}%` : ""}`]] : [])));
   const waiting = rows.filter((r) => r.status === "waiting").length;
   return (
     <>
@@ -36,11 +39,11 @@ async function Models({ params }: Props) {
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">3D models</h1>
           <p className="max-w-prose text-sm text-muted">
-            Requests from you and your players. Approve one and it joins the build list; Claude builds it in Blender on your Mac, and the finished model shows on the entry, in the players’ wiki once they know it, and on the TV.
+            Requests from you and your players. Approve one and it joins the build list; Tripo or Claude in Blender builds it, and the finished model shows on the entry, in the players’ wiki once they know it, and on the TV.
           </p>
         </header>
         <EntryPicker groups={entryGroups(index)} href={`/w/${worldId}/assets/models/new?entity={id}`} />
-        <ModelQueue worldId={worldId} rows={rows} />
+        <ModelQueue worldId={worldId} rows={rows} tripo={{ account, working }} />
       </div>
     </>
   );

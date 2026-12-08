@@ -112,7 +112,7 @@ export function RequestFlow({
           {QUICK_CARDS.map((c) => (
             <div key={c.key} className="flex flex-col gap-2">
               {c.fields.filter((f) => fieldShown(f, a)).map((f) => (
-                <FieldInput key={f.key} field={f} value={a[f.key] ?? ""} onChange={(v) => set(f.key, v)} />
+                <FieldInput key={f.key} field={f} value={a[f.key] ?? ""} onChange={(v) => set(f.key, v)} worldId={worldId} />
               ))}
             </div>
           ))}
@@ -150,7 +150,7 @@ export function RequestFlow({
                       {c.dmOnly ? (
                         <FieldInput field={c.fields[0]} value={hidden} onChange={setHidden} />
                       ) : (
-                        c.fields.filter((f) => fieldShown(f, a)).map((f) => <FieldInput key={f.key} field={f} value={a[f.key] ?? ""} onChange={(v) => set(f.key, v)} />)
+                        c.fields.filter((f) => fieldShown(f, a)).map((f) => <FieldInput key={f.key} field={f} value={a[f.key] ?? ""} onChange={(v) => set(f.key, v)} worldId={worldId} />)
                       )}
                       <div className="flex gap-2">
                         <button type="button" className={buttonQuiet} onClick={() => setOpen(detail[detail.indexOf(c) + 1]?.key ?? null)}>

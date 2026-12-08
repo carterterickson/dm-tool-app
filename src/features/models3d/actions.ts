@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import type { Json } from "@/lib/supabase/types";
-import { cleanAnswers, KINDS, missingToSend, type ModelKind } from "./catalog";
+import { cleanAnswers, KINDS, missingToSend, refPictures, type ModelKind } from "./catalog";
+import { linkModel } from "./attach";
 import { briefText, entryForRequest } from "./data";
 
 const uuid = z.uuid();
@@ -56,6 +57,10 @@ const saveInput = z.object({
 export async function saveModelRequest(input: z.input<typeof saveInput>): Promise<{ id: string }> {
   const p = saveInput.parse(input);
   const answers = cleanAnswers(p.answers, p.kind);
+  // Reference pictures must be in this world's refs/ folder.
+  const pics = refPictures(answers, p.worldId).join("\n");
+  if (pics) answers.ref_pics = pics;
+  else delete answers.ref_pics;
   const missing = missingToSend(answers);
   if (missing) fail(missing);
   const { supabase } = await requireUser();
@@ -157,21 +162,7 @@ export async function attachModel(input: { id: string; modelAssetId: string; ren
   const modelAssetId = uuid.parse(input.modelAssetId);
   const renderAssetId = input.renderAssetId ? uuid.parse(input.renderAssetId) : null;
   const { supabase } = await requireUser();
-  const { data: req } = await supabase.from("model_requests").select("world_id, campaign_id, entity_id, name").eq("id", id).maybeSingle();
-  if (!req) fail("Request not found");
-  if (req.entity_id) {
-    const links = [{ asset_id: modelAssetId, entity_id: req.entity_id, world_id: req.world_id, role: "other" as const }];
-    if (renderAssetId) links.push({ asset_id: renderAssetId, entity_id: req.entity_id, world_id: req.world_id, role: "other" as const });
-    const { error: le } = await supabase.from("asset_links").upsert(links, { ignoreDuplicates: true });
-    if (le) fail(le.message);
-  }
-  await supabase.from("assets").update({ tags: ["3d", "model"], folder: "3D models" }).eq("id", modelAssetId);
-  if (renderAssetId) await supabase.from("assets").update({ tags: ["3d", "render"], folder: "3D models" }).eq("id", renderAssetId);
-  const { error } = await supabase
-    .from("model_requests")
-    .update({ status: "done", model_asset_id: modelAssetId, render_asset_id: renderAssetId, done_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) fail(error.message);
+  const req = await linkModel(supabase, id, modelAssetId, renderAssetId);
   refresh(req.world_id, req.campaign_id, req.entity_id);
 }
 

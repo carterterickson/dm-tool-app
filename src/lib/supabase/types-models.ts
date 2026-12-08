@@ -41,9 +41,49 @@ export type ModelRequestSecretRow = {
   updated_at: string;
 };
 
+export type GenerationStatus = "sending" | "queued" | "running" | "saving" | "done" | "failed" | "cancelled" | "expired";
+
+/** One try at Tripo (migration 20261208010000_model_generations.sql). DM-only. */
+export type ModelGenerationRow = {
+  id: string;
+  request_id: string;
+  world_id: string;
+  provider: "studio" | "api";
+  preset: "draft" | "good" | "best";
+  model_version: string;
+  source: "text" | "image";
+  prompt: string;
+  negative: string;
+  credits_estimate: number;
+  credits_used: number | null;
+  task_id: string | null;
+  status: GenerationStatus;
+  progress: number;
+  error: string;
+  model_asset_id: string | null;
+  render_asset_id: string | null;
+  created_by: string | null;
+  created_by_name: string;
+  created_at: string;
+  finished_at: string | null;
+};
+
+/** The DM's Tripo Studio sign-in. Readable only by its owner; tokens sealed on the server. */
+export type TripoConnectionRow = {
+  user_id: string;
+  client_id: string;
+  redirect_uri: string;
+  tokens: string;
+  expires_at: string | null;
+  connected_at: string | null;
+  updated_at: string;
+};
+
 export type ModelTables = {
   model_requests: T<ModelRequestRow, "world_id" | "name" | "kind">;
   model_request_secrets: T<ModelRequestSecretRow, "request_id">;
+  model_generations: T<ModelGenerationRow, "request_id" | "provider" | "preset" | "model_version" | "source" | "prompt" | "credits_estimate">;
+  tripo_connections: T<TripoConnectionRow, "client_id" | "redirect_uri">;
 };
 
 export type ModelFunctions = {

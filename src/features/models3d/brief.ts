@@ -1,6 +1,6 @@
 // The brief Claude reads in Blender (pick 6 C: spec sheet + build plan + checks + data block).
 // Built from the answers alone, no AI, so it is free and the same every time. Pure and tested.
-import { kindLabel, LEVEL_OPTIONS, type Answers, type ModelKind } from "./catalog";
+import { kindLabel, LEVEL_OPTIONS, refPictures, type Answers, type ModelKind } from "./catalog";
 
 export type BriefInput = {
   name: string;
@@ -182,7 +182,7 @@ export function buildBrief(input: BriefInput, opts: { forPlayer?: boolean } = {}
   sec("Pose or state", a.pose);
   sec("Light and effects", a.mood);
   sec("Must not", list(a.avoid));
-  sec("References", [input.picture ? `- The entry's picture (Storage: assets/${input.picture})` : "- No picture on the entry yet", ...list(a.refs)]);
+  sec("References", [input.picture ? `- The entry's picture (Storage: assets/${input.picture})` : "- No picture on the entry yet", ...refPictures(a).map((p, i) => `- Reference picture ${i + 1} (Storage: assets/${p})`), ...list(a.refs)]);
   if (!opts.forPlayer && input.hidden?.trim()) sec("Hidden details (DM only, never in players' copy)", input.hidden.trim());
 
   // Build plan, checks and files: what Claude does in Blender.

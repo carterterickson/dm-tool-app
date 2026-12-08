@@ -6,7 +6,7 @@ import type { ModelKind, ModelStatus } from "@/lib/supabase/types-models";
 export type { ModelKind, ModelStatus };
 
 /** chips: 2-3 options only (Carter's rule); select: a dropdown for longer lists. */
-export type FieldKind = "text" | "long" | "chips" | "select" | "colors";
+export type FieldKind = "text" | "long" | "chips" | "select" | "colors" | "pictures";
 
 export type Field = {
   key: string;
@@ -107,8 +107,11 @@ export const DETAIL_CARDS: Card[] = [
   {
     key: "refs",
     title: "Reference pictures",
-    why: "The page's picture is always included. Add links to anything else it should look like.",
-    fields: [{ key: "refs", label: "Other references", kind: "long", hint: "One per line: a link, or “like the armour in the Ravenloft cover”" }],
+    why: "The page's picture is always included. Add photos or drawings, and links to anything else it should look like.",
+    fields: [
+      { key: "ref_pics", label: "Pictures", kind: "pictures", hint: "From your photo library, camera or files. Up to 6." },
+      { key: "refs", label: "Other references", kind: "long", hint: "One per line: a link, or “like the armour in the Ravenloft cover”" },
+    ],
   },
   {
     key: "size",
@@ -251,6 +254,16 @@ export const HIDDEN_CARD: Card = {
 export type Answers = Record<string, string>;
 
 /** Answers kept from untrusted JSON: known keys only, strings only, trimmed and capped. */
+/** Reference pictures live in the world's folder under refs/; anything else is dropped. */
+export const REF_PATH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/refs\/[0-9a-f-]{36}\.(webp|jpg|png)$/;
+export const MAX_REF_PICS = 6;
+export const refPictures = (a: Answers, worldId?: string) =>
+  (a.ref_pics ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => REF_PATH.test(l) && (!worldId || l.startsWith(`${worldId}/`)))
+    .slice(0, MAX_REF_PICS);
+
 export function cleanAnswers(raw: unknown, kind: ModelKind): Answers {
   const allowed = new Set([...QUICK_CARDS, ...DETAIL_CARDS, KIND_CARDS[kind]].flatMap((c) => c.fields.map((f) => f.key)));
   const out: Answers = {};
@@ -259,6 +272,11 @@ export function cleanAnswers(raw: unknown, kind: ModelKind): Answers {
     if (!allowed.has(k) || typeof v !== "string") continue;
     const t = v.replace(/\r\n/g, "\n").trim().slice(0, 4000);
     if (t) out[k] = t;
+  }
+  if (out.ref_pics) {
+    const pics = refPictures(out).join("\n");
+    if (pics) out.ref_pics = pics;
+    else delete out.ref_pics;
   }
   return out;
 }

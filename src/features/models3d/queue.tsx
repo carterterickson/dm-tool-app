@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { button, buttonQuiet } from "@/components/ui/styles";
 import { DM_STATUS_LABEL, kindLabel, STATUS_LABEL, type ModelStatus } from "./catalog";
 import { moveModelRequest } from "./actions";
 import type { ModelRequest } from "./data";
+import { generateManyWithTripo } from "./tripo-actions";
+import { TRIPO_PRESETS, type TripoPreset } from "./tripo-prompt";
+import type { TripoAccount } from "./tripo/data";
+import { PRESET_KEYS, TripoConnect, TripoNotice, useTripoPoll } from "./tripo-ui";
+
+export type QueueTripo = { account: TripoAccount; /** Requests Tripo is working on now, with the try's status label. */ working: Record<string, string> };
 
 const GROUPS: { title: string; statuses: ModelStatus[]; empty?: string }[] = [
   { title: "Waiting for you", statuses: ["waiting"], empty: "Nothing waiting. Players' requests land here." },
@@ -28,10 +36,41 @@ export function StatusChip({ status, dm = false }: { status: ModelStatus; dm?: b
 }
 
 /** The DM's 3D models tab: waiting first, then the build list in order, then the rest. */
-export function ModelQueue({ worldId, rows }: { worldId: string; rows: ModelRequest[] }) {
+export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: ModelRequest[]; tripo: QueueTripo }) {
+  const router = useRouter();
   const [pending, start] = useTransition();
+  const [picked, setPicked] = useState<Record<string, TripoPreset>>({});
+  const [error, setError] = useState("");
+  const pollError = useTripoPoll(worldId, Object.keys(tripo.working).length > 0);
+  const canTripo = tripo.account.ready && tripo.account.connected;
+  const ticked = Object.entries(picked);
+  const total = ticked.reduce((n, [, p]) => n + TRIPO_PRESETS[p].credits, 0);
+  const send = () =>
+    start(async () => {
+      setError("");
+      const r = await generateManyWithTripo({ worldId, items: ticked.map(([requestId, preset]) => ({ requestId, preset })) });
+      if (!r.ok) return setError(r.error);
+      setPicked({});
+      router.refresh();
+    });
   return (
     <div className="flex flex-col gap-6">
+      <TripoNotice />
+      {tripo.account.ready && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+          {canTripo ? (
+            <span>
+              Tripo this month: <b className="tabular-nums">{tripo.account.monthCredits.toLocaleString()}</b> credits ·{" "}
+              <Link href={`/w/${worldId}/assets/models/tripo`} className="text-accent hover:underline">
+                Log
+              </Link>
+            </span>
+          ) : (
+            <span className="text-muted">Connect Tripo to generate models from the build list.</span>
+          )}
+          <TripoConnect account={tripo.account} compact />
+        </div>
+      )}
       {GROUPS.map((g) => {
         const list = rows.filter((r) => g.statuses.includes(r.status));
         if (!list.length && !g.empty) return null;
@@ -46,7 +85,24 @@ export function ModelQueue({ worldId, rows }: { worldId: string; rows: ModelRequ
             ) : (
               <ol className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
                 {list.map((r, i) => (
-                  <li key={r.id} className="flex items-center gap-3 border-t border-border px-3 py-2 first:border-t-0">
+                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0 sm:flex-nowrap">
+                    {ordered && canTripo && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Generate ${r.name} with Tripo`}
+                        disabled={!!tripo.working[r.id]}
+                        checked={!!picked[r.id]}
+                        onChange={(e) =>
+                          setPicked((p) => {
+                            const n = { ...p };
+                            if (e.target.checked) n[r.id] = "good";
+                            else delete n[r.id];
+                            return n;
+                          })
+                        }
+                        className="size-5 shrink-0 accent-[var(--accent)]"
+                      />
+                    )}
                     {ordered && <span className="w-5 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>}
                     {r.renderUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- signed URL
@@ -62,7 +118,21 @@ export function ModelQueue({ worldId, rows }: { worldId: string; rows: ModelRequ
                         {kindLabel(r.kind)} · {r.campaign_id ? r.author_name : "You"}
                       </span>
                     </Link>
-                    <StatusChip status={r.status} dm />
+                    {tripo.working[r.id] ? <span className="shrink-0 text-xs font-semibold text-accent">{tripo.working[r.id]}</span> : <StatusChip status={r.status} dm />}
+                    {picked[r.id] && (
+                      <select
+                        aria-label={`Quality for ${r.name}`}
+                        value={picked[r.id]}
+                        onChange={(e) => setPicked((p) => ({ ...p, [r.id]: e.target.value as TripoPreset }))}
+                        className="min-h-11 shrink-0 rounded-md border border-border bg-surface px-2 text-sm sm:min-h-8"
+                      >
+                        {PRESET_KEYS.map((k) => (
+                          <option key={k} value={k}>
+                            {TRIPO_PRESETS[k].label} · {TRIPO_PRESETS[k].credits}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     {ordered && (
                       <span className="flex shrink-0 gap-1">
                         <button type="button" disabled={pending || i === 0} aria-label={`Move ${r.name} up`} onClick={() => start(() => moveModelRequest({ id: r.id, dir: -1 }))} className="min-h-11 min-w-9 rounded-md border border-border text-sm disabled:opacity-40 sm:min-h-8">
@@ -80,6 +150,26 @@ export function ModelQueue({ worldId, rows }: { worldId: string; rows: ModelRequ
           </section>
         );
       })}
+      {ticked.length > 0 && (
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent bg-surface px-3 py-2 shadow-lg">
+          <span className="text-sm">
+            {ticked.length} ticked · <b className="tabular-nums">{total}</b> credits · sent one at a time
+          </span>
+          <span className="flex gap-2">
+            <button type="button" className={buttonQuiet} onClick={() => setPicked({})}>
+              Clear
+            </button>
+            <button type="button" className={button} disabled={pending} onClick={send}>
+              {pending ? "Sending…" : `Generate ${ticked.length} with Tripo · ${total}`}
+            </button>
+          </span>
+        </div>
+      )}
+      {(error || pollError) && (
+        <p role="alert" className="text-sm text-bad">
+          {error || pollError}
+        </p>
+      )}
     </div>
   );
 }

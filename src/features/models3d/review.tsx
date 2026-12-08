@@ -11,11 +11,15 @@ import { kindLabel } from "./catalog";
 import type { ModelRequest } from "./data";
 import { ModelCard } from "./model-card";
 import { StatusChip } from "./queue";
+import type { TripoAccount, TripoTry } from "./tripo/data";
+import { GenerateButton, isActive, TripoHistory, TripoNotice } from "./tripo-ui";
+
+export type TripoPanel = { account: TripoAccount; tries: TripoTry[]; prompt: string; hasHidden: boolean; hasPortrait: boolean };
 
 const MAX_MODEL_BYTES = 15 * 1024 ** 2;
 
 /** The DM's page for one request: decide, hand it to the Mac, and bring the model back. */
-export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worldId: string; req: ModelRequest; brief: string; entryHref: string | null; modelUrl: string | null }) {
+export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }: { worldId: string; req: ModelRequest; brief: string; entryHref: string | null; modelUrl: string | null; tripo: TripoPanel }) {
   const router = useRouter();
   const noteId = useId();
   const [note, setNote] = useState(req.dm_note);
@@ -49,6 +53,7 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worl
     URL.revokeObjectURL(url);
   };
   const deciding = req.status === "waiting" || req.status === "changes";
+  const busy = tripo.tries.some((t) => isActive(t.status));
   const building = req.status === "approved" || req.status === "building";
 
   return (
@@ -71,6 +76,8 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worl
             )}
           </p>
         </header>
+
+        <TripoNotice />
 
         {deciding && (
           <section aria-label="Decide" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
@@ -101,28 +108,37 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worl
 
         {building && (
           <section aria-label="Build it" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-            <h2 className="text-base font-semibold">Build it on your Mac</h2>
-            <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
-              <li>Open Blender and connect MCP for Blender (sidebar tab “MCP for Blender”).</li>
-              <li>
-                In Claude with your Mac connected, say <b>“Build the next 3D request”</b>. It saves this brief and the pictures into <code className="text-xs">{`${MAC_FOLDER}/${slug(req.name)}/`}</code>, then builds.
-              </li>
-              <li>When it’s done, add the .glb and one render below.</li>
-            </ol>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="text-base font-semibold">Build it</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} hasPortrait={tripo.hasPortrait} busy={busy} again={tripo.tries.length > 0} />
               <button type="button" className={buttonQuiet} onClick={copy}>
                 {copied ? "Copied" : "Copy brief"}
-              </button>
-              <button type="button" className={buttonQuiet} onClick={download}>
-                Download brief
-              </button>
-              <button type="button" className={buttonQuiet} disabled={pending} onClick={() => run(() => setModelBuilding({ id: req.id, building: req.status !== "building" }))}>
-                {req.status === "building" ? "Back to ready" : "Mark as building"}
               </button>
               <Link href={`/w/${worldId}/assets/models/${req.id}/edit`} className={buttonQuiet}>
                 Edit
               </Link>
             </div>
+            <p className="text-sm text-muted">Tripo makes the model from the {tripo.hasPortrait ? "entry’s portrait" : "request"} and saves it here. Or build it yourself:</p>
+            <details className="rounded-md border border-border">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Build it on your Mac in Blender</summary>
+              <div className="flex flex-col gap-3 px-3 pb-3">
+                <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+                  <li>Open Blender and connect MCP for Blender (sidebar tab “MCP for Blender”).</li>
+                  <li>
+                    In Claude with your Mac connected, say <b>“Build the next 3D request”</b>. It saves this brief and the pictures into <code className="text-xs">{`${MAC_FOLDER}/${slug(req.name)}/`}</code>, then builds.
+                  </li>
+                  <li>When it’s done, add the .glb and one render below.</li>
+                </ol>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={buttonQuiet} onClick={download}>
+                    Download brief
+                  </button>
+                  <button type="button" className={buttonQuiet} disabled={pending} onClick={() => run(() => setModelBuilding({ id: req.id, building: req.status !== "building" }))}>
+                    {req.status === "building" ? "Back to ready" : "Mark as building"}
+                  </button>
+                </div>
+              </div>
+            </details>
           </section>
         )}
 
@@ -131,9 +147,10 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worl
         {building && <AddModel req={req} onDone={() => router.refresh()} onError={setError} />}
         {req.status === "done" && (
           <details className="rounded-lg border border-border bg-surface">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Replace the model, or copy the brief</summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Try again with Tripo, replace the model, or copy the brief</summary>
             <div className="flex flex-col gap-3 px-4 pb-4">
               <div className="flex flex-wrap gap-2">
+                <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} hasPortrait={tripo.hasPortrait} busy={busy} again />
                 <button type="button" className={buttonQuiet} onClick={copy}>
                   {copied ? "Copied" : "Copy brief"}
                 </button>
@@ -145,6 +162,8 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl }: { worl
             </div>
           </details>
         )}
+
+        <TripoHistory worldId={worldId} tries={tripo.tries} />
 
         {req.dm_note && !deciding && <p className="text-sm text-muted">Your note: {req.dm_note}</p>}
 

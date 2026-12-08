@@ -3,9 +3,10 @@
 import { useId } from "react";
 import { input, select, textarea } from "@/components/ui/styles";
 import type { Field } from "./catalog";
+import { RefPictures } from "./ref-pictures";
 
 /** One field of a card. Chips for 2-3 options, a dropdown for more (Carter's rule). */
-export function FieldInput({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
+export function FieldInput({ field, value, onChange, worldId }: { field: Field; value: string; onChange: (v: string) => void; worldId?: string }) {
   const id = useId();
   const label = (
     <label htmlFor={id} className="text-sm font-medium">
@@ -52,6 +53,7 @@ export function FieldInput({ field, value, onChange }: { field: Field; value: st
     );
   }
   if (field.kind === "colors") return <ColorRows field={field} value={value} onChange={onChange} />;
+  if (field.kind === "pictures") return worldId ? <RefPictures field={field} value={value} onChange={onChange} worldId={worldId} /> : null;
   return (
     <div className="flex flex-col gap-1">
       {label}
@@ -70,7 +72,8 @@ const parse = (v: string): Row[] =>
     .split("\n")
     .map((l) => l.match(/^(#[0-9a-f]{6})\s*(.*)$/i))
     .flatMap((m) => (m ? [{ hex: m[1].toLowerCase(), where: m[2] }] : []));
-const print = (rows: Row[]) => rows.map((r) => `${r.hex} ${r.where}`.trim()).join("\n");
+// Keep the text as typed (a trailing space included), or a space can never be typed.
+const print = (rows: Row[]) => rows.map((r) => (r.where ? `${r.hex} ${r.where}` : r.hex)).join("\n");
 
 /** Up to five colour swatches, each with where it goes. Saved as "#hex where" lines. */
 function ColorRows({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {

@@ -19,7 +19,7 @@ export function fieldPrompt(p: FieldPromptInput): { system: string; prompt: stri
   const system = `The DM is filling in a form in their campaign notes and asked you to write ${one ? "one field" : "the empty fields"} for them.
 - Everything must agree with what the DM already wrote on this form and with the campaign brief. Never contradict a given; build on it.
 - Tie each answer to the campaign: use an existing name, place, faction, thread or player character by its exact name wherever it fits naturally. Where a player character's goal or struggle fits, aim the answer at it.
-- Follow each field's label and hint exactly. A short field gets a phrase or one sentence. A long field gets two to four short sentences or lines the DM can read at a glance mid-game.
+- Follow each field's label and hint exactly. A short field gets a phrase or one sentence. A long field opens with one summary sentence under 15 words (the app shows it as the one-line version), then one to three short sentences of detail the DM can read at a glance mid-game.
 - Fields marked [secret] are for the DM only: put the real truth there, the thing the players will uncover.
 - Write in the campaign's tone and naming style. Concrete nouns and verbs, no filler, no "perhaps".
 ${

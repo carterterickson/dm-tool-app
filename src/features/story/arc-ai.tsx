@@ -22,6 +22,7 @@ export function ArcAi({
   campaignId,
   pc,
   missing,
+  preview = false,
 }: {
   worldId: string;
   campaignId: string;
@@ -32,6 +33,8 @@ export function ArcAi({
     fields: Record<string, string>;
   };
   missing: "obstacle" | "struggle";
+  /** Dev previews: canned options instead of the server, and no save. */
+  preview?: boolean;
 }) {
   const [saving, start] = useTransition();
   const [error, setError] = useState("");
@@ -40,7 +43,9 @@ export function ArcAi({
   const t = f.arc_type && f.arc_type in ARC_TYPES ? ARC_TYPES[f.arc_type as ArcType] : null;
   const ai = useFieldAi({
     label: ask.label,
-    cta: `Suggest ${missing === "obstacle" ? "an obstacle" : "a struggle"} with AI`,
+    cta: "Suggest with AI",
+    ctaLabel: `Suggest ${missing === "obstacle" ? "an obstacle" : "a struggle"} for ${pc.name} with AI`,
+    ...(preview ? { call: fakeArcOptions } : {}),
     input: () => ({
       worldId,
       campaignId,
@@ -75,6 +80,7 @@ export function ArcAi({
     }),
     onPick: (text) => {
       setError("");
+      if (preview) return;
       start(async () => {
         try {
           await setArcText({ id: pc.id, field: missing, value: text });
@@ -84,9 +90,10 @@ export function ArcAi({
       });
     },
   });
+  // Sits in the empty Obstacle or Struggle cell (note on #344), with its options right under it.
   return (
-    <div className="flex basis-full flex-col gap-1">
-      {saving ? <span className="text-xs text-muted">Saving…</span> : ai.wide}
+    <div className="flex flex-col gap-1">
+      {saving ? <span className="text-xs text-muted">Saving…</span> : <span className="-ml-2 flex">{ai.wide}</span>}
       {ai.list}
       {error && (
         <p role="alert" className="text-xs text-bad">
@@ -95,4 +102,23 @@ export function ArcAi({
       )}
     </div>
   );
+}
+
+/** Canned options for the dev preview, long like the real ones. */
+async function fakeArcOptions(input: { ask: { key: string }[] }) {
+  await new Promise((r) => setTimeout(r, 200));
+  const key = input.ask[0].key;
+  const options =
+    key === "obstacle"
+      ? [
+          "Captain Maren Holt of the Tide Guild holds the debt on her mother's house. She offers to forgive it if Seraphine maps the Drowned Stair for the guild, and she has already sent two crews who never came back.",
+          "The Salt Choir wants the bell she carries. Its singers follow her through the Saltmarch at low tide, and every night they sing a little closer to the inn where the party sleeps.",
+          "Her patron, the Grey Lady, has gone silent. Someone in Duskport is using her sigil to sign orders that send smugglers to the gallows.",
+        ]
+      : [
+          "Guilt over the crew she left on the reef. She tells herself she had no choice.",
+          "She doesn't trust anyone who is kind to her for free.",
+          "Pride: asking for help feels like losing.",
+        ];
+  return { ok: true as const, options: { [key]: options } };
 }

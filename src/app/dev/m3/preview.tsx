@@ -27,7 +27,7 @@ export function M3Preview({ view }: { view: (typeof VIEWS)[number] }) {
         <h1 className="text-2xl font-semibold tracking-tight">{({ world: "Living world", arcs: "Story arcs", characters: "Character Arcs", mysteries: "Mysteries" } as Record<string, string>)[view] ?? "Threads and secrets"}</h1>
         <StoryTabs ctx={ctx} active={view} />
         {view === "arcs" && <ArcsBoard ctx={ctx} rows={rows} preview />}
-        {view === "characters" && <CharactersBoard ctx={ctx} rows={rows} events={spotlightEvents} sessions={[1, 2, 3, 4]} links={links} />}
+        {view === "characters" && <CharactersBoard ctx={ctx} rows={rows} events={spotlightEvents} sessions={[1, 2, 3, 4]} links={links} preview />}
         {view === "mysteries" && <MysteriesBoard ctx={ctx} rows={rows} current={5} />}
         {view === "world" && <WorldBoard ctx={ctx} rows={rows} preview />}
       </main>

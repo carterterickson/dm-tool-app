@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { QuillIcon } from "@/features/create/rollers";
 import { button, buttonQuiet, input, label, textarea } from "@/components/ui/styles";
 import { typeDef } from "@/features/lore/registry";
 import type { SetupSuggestInput, SetupSuggestResult } from "@/features/ai/setup-suggest";
-import { splitOption, type SetupKind } from "@/features/ai/setup-suggest-kinds";
+import { parseTown, splitOption, type SetupKind } from "@/features/ai/setup-suggest-kinds";
+import { AiOption } from "@/features/ai/field-ai";
 import type { SetupResult } from "./actions";
 import { randomName, randomPitch } from "./random";
 import { AGENDA, createsFor, emptyDraft, LATER, lines, PITCH_EXAMPLES, progress, readDraft, STEPS, type SetupDraft, type StepKey } from "./wizard";
@@ -169,22 +170,12 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
 
           {step.key === "truths" && (
             <>
-            <label className={label}>
-              Truths, one per line
-              <textarea
-                className={textarea}
-                rows={6}
-                maxLength={8000}
-                value={draft.truths}
-                onChange={(e) => patch({ truths: e.target.value })}
-                placeholder={"The sea rises a hand's width every year.\nThe Tide Guild owns every dock.\nMagic is rare and feared."}
-              />
-              <span className="text-xs font-normal text-muted">
+              <TruthRows value={draft.truths} onChange={(truths) => patch({ truths })} />
+              <span className="text-xs text-muted">
                 {lines(draft.truths).length} {lines(draft.truths).length === 1 ? "truth" : "truths"}. Each becomes a lore note tagged #truth.
                 {lines(draft.truths).length > 7 && " Only the first 7 are saved."}
               </span>
-            </label>
-            <Helpers what="truth" suggest={ai("truth")} onPick={(o) => patch({ truths: [...lines(draft.truths), o.trim()].join("\n") })} />
+              <Helpers what="truth" multi suggest={ai("truth")} onPick={(o) => patch({ truths: [...lines(draft.truths), o.trim()].join("\n") })} />
             </>
           )}
 
@@ -207,7 +198,8 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
               <fieldset className="flex flex-col gap-4 sm:gap-2">
                 <legend className="mb-1 text-sm font-medium">Three people the party will meet</legend>
                 {draft.town.npcs.map((n, i) => (
-                  <div key={i} className="flex flex-col gap-2 sm:flex-row">
+                  <div key={i} className="flex gap-2">
+                    <div className="flex flex-1 flex-col gap-2 sm:flex-row">
                     <input
                       aria-label={`Person ${i + 1} name`}
                       className={`${input} sm:w-48`}
@@ -222,15 +214,27 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                       placeholder={["Harbormaster who owes the guild", "Innkeeper who hears everything", "Ferryman who knows the old channels"][i]}
                       onChange={(e) => patch({ town: { ...draft.town, npcs: draft.town.npcs.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)) } })}
                     />
+                    </div>
+                    <RemoveButton
+                      label={`Remove person ${i + 1}`}
+                      hidden={!n.name && !n.note}
+                      onClick={() => patch({ town: { ...draft.town, npcs: draft.town.npcs.map((x, j) => (j === i ? { name: "", note: "" } : x)) } })}
+                    />
                   </div>
                 ))}
               </fieldset>
+              {(draft.town.name || draft.town.aspects || draft.town.npcs.some((n) => n.name || n.note)) && (
+                <button type="button" className={`${buttonQuiet} self-start`} onClick={() => patch({ town: emptyDraft().town })}>
+                  Clear starting place
+                </button>
+              )}
               <Helpers
                 what="starting place"
                 suggest={ai("town")}
+                format={townText}
                 onPick={(o) => {
-                  const [name, rest = ""] = splitOption(o);
-                  patch({ town: { ...draft.town, name, aspects: rest.split(/;\s*/).map((x) => x.trim()).filter(Boolean).join("\n") } });
+                  const t = parseTown(o);
+                  patch({ town: { name: t.name, aspects: t.aspects.join("\n"), npcs: [0, 1, 2].map((i) => t.npcs[i] ?? draft.town.npcs[i] ?? { name: "", note: "" }) } });
                 }}
               />
             </>
@@ -241,7 +245,8 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
             <fieldset className="flex flex-col gap-4 sm:gap-2">
               <legend className="sr-only">Adventure sites</legend>
               {draft.sites.map((s, i) => (
-                <div key={i} className="flex flex-col gap-2 sm:flex-row">
+                <div key={i} className="flex gap-2">
+                  <div className="flex flex-1 flex-col gap-2 sm:flex-row">
                   <input
                     aria-label={`Site ${i + 1} name`}
                     className={`${input} sm:w-48`}
@@ -256,11 +261,14 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                     placeholder={["Smoke rises from it every night", "The keeper stopped lighting the lamp", "Children hear singing below"][i]}
                     onChange={(e) => patch({ sites: draft.sites.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)) })}
                   />
+                  </div>
+                  <RemoveButton label={`Remove site ${i + 1}`} hidden={!s.name && !s.note} onClick={() => patch({ sites: draft.sites.map((x, j) => (j === i ? { name: "", note: "" } : x)) })} />
                 </div>
               ))}
             </fieldset>
             <Helpers
               what="site"
+              multi
               suggest={ai("site")}
               onPick={(o) => {
                 const [name, note = ""] = splitOption(o);
@@ -279,6 +287,19 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                 return (
                   <fieldset key={i} className="flex flex-col gap-2 rounded-md border border-border p-3">
                     <legend className="px-1 text-sm font-medium">Threat {i + 1}</legend>
+                    {(draft.fronts.length > 1 || f.name || f.goal || f.doom) && (
+                      <button
+                        type="button"
+                        className="-mt-1 self-end text-xs font-medium text-muted hover:text-bad hover:underline min-h-9"
+                        aria-label={`Remove threat ${i + 1}`}
+                        onClick={() => {
+                          const rest = draft.fronts.filter((_, j) => j !== i);
+                          patch({ fronts: rest.length ? rest : [{ name: "", goal: "", doom: "" }] });
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
                     <input aria-label={`Threat ${i + 1} name`} className={input} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="The Tide Guild" />
                     <input aria-label={`Threat ${i + 1} goal`} className={input} value={f.goal} onChange={(e) => set({ goal: e.target.value })} placeholder="Goal: own the last dry land" />
                     <textarea
@@ -299,6 +320,7 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
               )}
               <Helpers
                 what="threat"
+                multi
                 suggest={ai("threat")}
                 onPick={(o) => {
                   const [name, goal = "", doom = ""] = splitOption(o);
@@ -440,8 +462,97 @@ function brief(d: SetupDraft): SetupSuggestInput["draft"] {
   };
 }
 
+/** A starting-place option as two lines: the place, then who the party meets. */
+function townText(o: string): string {
+  const t = parseTown(o);
+  const place = [t.name, t.aspects.join("; ")].filter(Boolean).join(" — ");
+  return t.npcs.length ? `${place}\nMeets: ${t.npcs.map((n) => (n.note ? `${n.name} (${n.note})` : n.name)).join("; ")}` : place;
+}
+
+/** The × that empties or removes one entry (note on #344: undo an extra AI pick). */
+function RemoveButton({ label: name, onClick, hidden = false }: { label: string; onClick: () => void; hidden?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={name}
+      title={name}
+      onClick={onClick}
+      className={`grid size-11 shrink-0 place-items-center rounded-md text-lg leading-none text-muted hover:bg-surface-2 hover:text-bad sm:size-9 ${hidden ? "invisible" : ""}`}
+    >
+      <span aria-hidden>×</span>
+    </button>
+  );
+}
+
+/** Truths as one box each, so any of them (an extra AI pick, say) can be removed with ×. Enter adds the next one. */
+function TruthRows({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const rows = value === "" ? [""] : value.split(/\r?\n/);
+  const box = useRef<(HTMLInputElement | null)[]>([]);
+  const [focusAt, setFocusAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusAt === null) return;
+    box.current[focusAt]?.focus();
+    setFocusAt(null); // eslint-disable-line react-hooks/set-state-in-effect -- one-shot focus after adding a row
+  }, [focusAt]);
+  const set = (next: string[]) => onChange(next.length === 1 && next[0] === "" ? "" : next.join("\n"));
+  const placeholders = ["The sea rises a hand's width every year.", "The Tide Guild owns every dock.", "Magic is rare and feared."];
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium">Truths everyone knows</legend>
+      {rows.map((r, i) => (
+        <div key={i} className="flex gap-2">
+          <input
+            ref={(el) => {
+              box.current[i] = el;
+            }}
+            aria-label={`Truth ${i + 1}`}
+            className={input}
+            maxLength={300}
+            value={r}
+            placeholder={placeholders[i] ?? "Another truth"}
+            onChange={(e) => set(rows.map((x, j) => (j === i ? e.target.value.replace(/\r?\n/g, " ") : x)))}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              set([...rows.slice(0, i + 1), "", ...rows.slice(i + 1)]);
+              setFocusAt(i + 1);
+            }}
+          />
+          <RemoveButton label={`Remove truth ${i + 1}`} hidden={rows.length === 1 && !r} onClick={() => set(rows.filter((_, j) => j !== i))} />
+        </div>
+      ))}
+      <button
+        type="button"
+        className={`${buttonQuiet} self-start`}
+        onClick={() => {
+          set([...rows, ""]);
+          setFocusAt(rows.length);
+        }}
+      >
+        Add a truth
+      </button>
+    </fieldset>
+  );
+}
+
 /** Random and AI helpers for a text field (note on #232): roll one, or pick one of three. */
-function Helpers({ what, onRandom, suggest, onPick }: { what: string; onRandom?: () => void; suggest?: () => Promise<SetupSuggestResult>; onPick: (o: string) => void }) {
+function Helpers({
+  what,
+  onRandom,
+  suggest,
+  onPick,
+  multi = false,
+  format,
+}: {
+  what: string;
+  onRandom?: () => void;
+  suggest?: () => Promise<SetupSuggestResult>;
+  onPick: (o: string) => void;
+  /** Steps that add an entry per pick (truths, sites, threats): a picked option leaves the list so it isn't added twice. */
+  multi?: boolean;
+  /** How an option reads in the list; the raw option is what gets picked. */
+  format?: (o: string) => string;
+}) {
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -478,13 +589,18 @@ function Helpers({ what, onRandom, suggest, onPick }: { what: string; onRandom?:
         <ul aria-label={`Suggested ${what}s`} className="flex flex-col gap-1">
           {options.map((o) => (
             <li key={o}>
-              <button type="button" onClick={() => onPick(o)} className="w-full rounded-md border border-border px-3 py-2 text-left text-sm hover:border-accent hover:bg-surface-2">
-                {o}
-              </button>
+              <AiOption
+                text={format ? format(o) : o}
+                onPick={() => {
+                  onPick(o);
+                  if (multi) setOptions((list) => list.filter((x) => x !== o));
+                }}
+              />
             </li>
           ))}
         </ul>
       )}
+      {multi && options.length > 0 && <p className="text-xs text-muted">Each pick adds one. Took one too many? Press × next to it.</p>}
     </div>
   );
 }

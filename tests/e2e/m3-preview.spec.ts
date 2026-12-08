@@ -501,3 +501,22 @@ test("homebrew: balance step shows Weak / Fair / Strong, a tip and the 3 closest
   await expect(step.getByText("Strong for CR 2")).toBeVisible();
   await expect(step).toContainText("Cut its HP to about");
 });
+
+test("characters: AI sits in the empty arc cell and shows one-line options (note on #344)", async ({ page }) => {
+  await page.goto("/dev/m3/characters");
+  const tamsin = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Tamsin" });
+  const cell = tamsin.getByRole("cell").filter({ hasText: "Internal struggle" });
+  await cell.getByRole("button", { name: "Suggest a struggle for Tamsin with AI" }).click();
+  const list = cell.getByRole("group", { name: "AI suggestions" });
+  await expect(list.getByRole("button", { name: /^Guilt over the crew she left on the reef\.$/ })).toBeVisible();
+  await expect(list).not.toContainText("She tells herself");
+  await list.getByRole("button", { name: "Read all" }).first().click();
+  await expect(list).toContainText("She tells herself she had no choice.");
+
+  // A long saved obstacle reads as one line; More opens the whole text.
+  const mira = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Mira" });
+  await expect(mira.getByText("Her patron, the thing beneath Duskport, wants the Lantern lit.", { exact: true })).toBeVisible();
+  await expect(mira.getByText(/Midsummer vote/)).toBeHidden();
+  await mira.getByText("More", { exact: true }).click();
+  await expect(mira.getByText(/Midsummer vote/)).toBeVisible();
+});

@@ -21,6 +21,7 @@ describe("fieldPrompt", () => {
     expect(prompt).toContain("Name: The Bishop's Vault");
     expect(prompt).toContain("- The party's goal: Get the reliquary out unseen");
     expect(prompt).toContain("q_heist_plan_guards: Who guards it (Two or three named guards) [long]");
+    expect(system).toContain("opens with one summary sentence");
   });
 
   it("asks for one answer per field when filling several", () => {

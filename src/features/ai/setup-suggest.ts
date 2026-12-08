@@ -23,14 +23,14 @@ const input = z.object({
     sites: z.array(z.string().max(300)).max(6).default([]),
     threats: z.array(z.string().max(200)).max(3),
   }),
-  previous: z.array(z.string().max(400)).max(6).optional(),
+  previous: z.array(z.string().max(1200)).max(6).optional(),
 });
 export type SetupSuggestInput = z.input<typeof input>;
 export type SetupSuggestResult = { ok: true; options: string[] } | { ok: false; error: string };
 
 const resultSchema = z.object({ options: z.array(z.string().describe("One option on one line, in the exact shape asked for, nothing else")) });
 
-const MAX: Record<SetupKind, number> = { pitch: 300, name: 120, truth: 300, town: 600, site: 300, threat: 400 };
+const MAX: Record<SetupKind, number> = { pitch: 300, name: 120, truth: 300, town: 1200, site: 300, threat: 400 };
 
 /** Three options for one setup wizard step (DM only). Picking one fills the step; nothing is saved here. */
 export async function suggestSetup(raw: SetupSuggestInput): Promise<SetupSuggestResult> {

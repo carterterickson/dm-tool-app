@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { QuillIcon } from "@/features/create/rollers";
 import { suggestFields, type FieldSuggestInput } from "./field-suggest";
+import { gist, hasMore } from "./gist";
 
 type FieldAiProps = {
   /** Read when pressed, so it sees what the DM typed so far. One field in `ask`. */
@@ -12,6 +13,8 @@ type FieldAiProps = {
   label: string;
   /** The wide button's words before the first ask; default "Suggest with AI". */
   cta?: string;
+  /** Screen-reader name for the wide button when several sit on one page. */
+  ctaLabel?: string;
   /** Keep the list open after a pick (taking the picked one off), for adding several. */
   keepOpen?: boolean;
   /** Stand-in for the server call (dev previews). */
@@ -23,7 +26,7 @@ type FieldAiProps = {
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keepOpen = false, call = suggestFields }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, call = suggestFields }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -69,6 +72,7 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keep
       onClick={ask}
       disabled={busy}
       aria-busy={busy}
+      aria-label={!busy && !options.length ? ctaLabel : undefined}
       className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60"
     >
       <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
@@ -87,18 +91,15 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", keep
         )}
         {!busy &&
           options.map((o) => (
-            <button
+            <AiOption
               key={o}
-              type="button"
-              onClick={() => {
+              text={o}
+              onPick={() => {
                 onPick(o);
                 if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
                 else setOpen(false);
               }}
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-left text-sm whitespace-pre-line text-text hover:border-accent hover:bg-surface-2"
-            >
-              {o}
-            </button>
+            />
           ))}
         {!busy && options.length > 0 && (
           <span className="flex gap-3 text-xs">
@@ -123,6 +124,32 @@ export function FieldAi(props: FieldAiProps) {
     <div className="flex flex-col gap-2">
       {wide}
       {list}
+    </div>
+  );
+}
+
+/**
+ * One AI option as a one-line summary (note on #344). Pressing it picks the whole text;
+ * "Read all" opens the rest first. The full text is what gets saved.
+ */
+export function AiOption({ text, onPick }: { text: string; onPick: () => void }) {
+  const [all, setAll] = useState(false);
+  const more = hasMore(text);
+  return (
+    <div className="flex items-start gap-1 rounded-md border border-border bg-surface hover:border-accent">
+      <button type="button" onClick={onPick} className="min-h-9 flex-1 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-2">
+        <span className={all ? "whitespace-pre-line" : ""}>{more && !all ? gist(text) : text}</span>
+      </button>
+      {more && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+          className="min-h-9 shrink-0 rounded-md px-2 text-xs font-medium whitespace-nowrap text-accent hover:bg-surface-2"
+        >
+          {all ? "Less" : "Read all"}
+        </button>
+      )}
     </div>
   );
 }

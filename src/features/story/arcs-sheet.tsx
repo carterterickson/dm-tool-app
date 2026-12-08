@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { StoryRow } from "@/features/sessions/prep";
 import { setArcField } from "./actions";
 import { ARC_STAGES, ARC_TYPES, arcView, GLOSSARY, plainMentions } from "./arcs";
+import { gist, hasMore } from "@/features/ai/gist";
 import { ArcAi } from "./arc-ai";
 import { AutoSelect } from "./auto-select";
 import { QuestionRoller } from "./question-roller";
@@ -11,7 +12,7 @@ const cell = "flex flex-col gap-0.5 text-sm";
 const label = "text-xs font-semibold text-muted uppercase md:hidden";
 
 /** The Character Arcs sheet: every PC's obstacle, struggle and stage on one page. */
-export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]; needsMoment: Set<string> }) {
+export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx; pcs: StoryRow[]; needsMoment: Set<string>; preview?: boolean }) {
   if (pcs.length === 0) return <Empty>No PCs yet. Add them in Lore.</Empty>;
   const views = pcs.map(arcView);
   return (
@@ -26,6 +27,15 @@ export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]
         </div>
         {views.map((a) => {
           const t = a.type ? ARC_TYPES[a.type] : null;
+          const aiFor = (missing: "obstacle" | "struggle") => (
+            <ArcAi
+              worldId={ctx.worldId}
+              campaignId={ctx.campaignId}
+              pc={{ id: a.pc.id, name: a.pc.name, summary: a.pc.summary ?? "", fields: a.pc.fields as Record<string, string> }}
+              missing={missing}
+              preview={preview}
+            />
+          );
           return (
             <div
               key={a.pc.id}
@@ -51,23 +61,35 @@ export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]
               </div>
               <div role="cell" className={cell}>
                 <span className={label}>External obstacle</span>
-                {a.obstacle ? <span>{plainMentions(a.obstacle)}</span> : <span className="text-muted">Not set</span>}
+                {a.obstacle ? (
+                  <OneLine text={plainMentions(a.obstacle)} />
+                ) : (
+                  <>
+                    <span className="text-muted">Not set</span>
+                    {aiFor("obstacle")}
+                  </>
+                )}
               </div>
               <div role="cell" className={cell}>
                 <span className={label}>Internal struggle</span>
                 {a.struggle ? (
-                  <span>{plainMentions(a.struggle)}</span>
-                ) : t ? (
-                  <details className="text-xs">
-                    <summary className="cursor-pointer text-muted">Not set · struggles that fit</summary>
-                    <ul className="mt-1 list-disc pl-4">
-                      {t.struggles.map((s) => (
-                        <li key={s}>{s}</li>
-                      ))}
-                    </ul>
-                  </details>
+                  <OneLine text={plainMentions(a.struggle)} />
                 ) : (
-                  <span className="text-muted">Not set</span>
+                  <>
+                    {t ? (
+                      <details className="text-xs">
+                        <summary className="cursor-pointer text-muted">Not set · struggles that fit</summary>
+                        <ul className="mt-1 list-disc pl-4">
+                          {t.struggles.map((s) => (
+                            <li key={s}>{s}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : (
+                      <span className="text-muted">Not set</span>
+                    )}
+                    {aiFor("struggle")}
+                  </>
                 )}
               </div>
               <div role="cell" className={cell}>
@@ -91,12 +113,6 @@ export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]
                   <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit`} className="min-h-9 text-xs font-medium text-accent underline-offset-2 hover:underline">
                     Edit arc
                   </Link>
-                  <ArcAi
-                    worldId={ctx.worldId}
-                    campaignId={ctx.campaignId}
-                    pc={{ id: a.pc.id, name: a.pc.name, summary: a.pc.summary ?? "", fields: a.pc.fields as Record<string, string> }}
-                    missing={a.missing === "struggle" ? "struggle" : "obstacle"}
-                  />
                 </div>
               )}
             </div>
@@ -116,5 +132,20 @@ export function ArcsSheet({ ctx, pcs, needsMoment }: { ctx: Ctx; pcs: StoryRow[]
         <p className="mt-2 text-xs text-muted">Revisit arcs with your players every 3 or 4 sessions. Ideas from the GM&rsquo;s Handbook of Proactive Roleplaying.</p>
       </details>
     </div>
+  );
+}
+
+/** A long obstacle or struggle as one line; the whole text opens underneath (note on #344). */
+function OneLine({ text }: { text: string }) {
+  if (!hasMore(text)) return <span>{text}</span>;
+  return (
+    <details className="group">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span className="group-open:hidden">{gist(text)}</span>{" "}
+        <span className="text-xs font-medium whitespace-nowrap text-accent group-open:hidden">More</span>
+        <span className="hidden text-xs font-medium text-accent group-open:inline">Less</span>
+      </summary>
+      <p className="whitespace-pre-line">{text}</p>
+    </details>
   );
 }

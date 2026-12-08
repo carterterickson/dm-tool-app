@@ -66,11 +66,28 @@ export function ImportPreview({ existing, empty }: { existing: { id: string; nam
 }
 
 let fakeId = 0;
-export function SetupPreview(props: Omit<ComponentProps<typeof SetupWizard>, "api">) {
+
+/** Canned setup AI options for /dev/m2/setup-ai, shaped like the real ones. */
+async function fakeSetupSuggest({ kind }: { kind: string }) {
+  await wait();
+  const options: Record<string, string[]> = {
+    truth: ["The sea rises a hand's width every year.", "Only the Tide Guild may light a lamp after dark.", "The drowned speak once, on the night they're found."],
+    town: [
+      "Duskport — houses on stilts over black water; bells toll for every drowned sailor; the low docks flood a little more each night | Ysolde Varn: harbormaster who owes the Tide Guild and wants out | Brann Kettle: innkeeper who hears everything and sells it | Old Pell: ferryman who knows the channels under the town",
+      "Gullhaven — a lighthouse with no lamp; the smell of tar and smoke; fishers vanish on calm nights | Mother Rook: keeper's widow hiding the keeper's last log | Tam Ashby: young guard who saw something and won't say | Sister Vell: healer running out of medicine",
+      "Saltreach — salt flats white as bone; wind that never stops whistling; the wells taste of blood | Corran Fisk: mayor selling water rights | Ida Thorne: smuggler who needs a crew | Pip: orphan who sleeps in the old chapel",
+    ],
+    site: ["The flooded mill — smoke rises from it every night, though nobody lives there", "Gull's Rest lighthouse — the keeper stopped lighting the lamp", "The salt caves — children hear singing below"],
+    threat: ["The Tide Guild | own the last dry land | they flood the low town and sell the high ground", "The Salt Choir | wake the drowned god | the tide stops going out"],
+  };
+  return { ok: true as const, options: options[kind] ?? ["An idea"] };
+}
+export function SetupPreview({ fakeAi = false, ...props }: Omit<ComponentProps<typeof SetupWizard>, "api"> & { fakeAi?: boolean }) {
   return (
     <SetupWizard
       {...props}
       api={{
+        ...(fakeAi ? { suggest: fakeSetupSuggest } : {}),
         applySetupStep: async ({ step, draft }) => {
           await wait();
           if (step === "zero") return { created: [], sessionId: "00000000-0000-4000-8000-000000000003" };

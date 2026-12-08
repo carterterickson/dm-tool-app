@@ -29,7 +29,9 @@ export function When({ iso }: { iso: string }) {
 export function useTripoPoll(worldId: string, running: boolean) {
   const router = useRouter();
   const [error, setError] = useState("");
-  const last = useRef("");
+  // Null until the first answer: an empty first answer (every try already finished or failed)
+  // must still refresh the page, or it keeps showing "Waiting its turn".
+  const last = useRef<string | null>(null);
   useEffect(() => {
     if (!running) return;
     let live = true;

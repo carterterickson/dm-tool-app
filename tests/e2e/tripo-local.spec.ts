@@ -107,11 +107,29 @@ test("tick several on the build list, each with its own quality", async ({ page 
   await expect(progress.getByRole("checkbox")).toHaveCount(0);
   await expect(progress.getByText(/Waiting its turn|Queued at Tripo|Tripo is building/).first()).toBeVisible();
   await expect(page.getByRole("region", { name: /Build list/ }).getByRole("listitem").filter({ hasText: "Ilse" })).toHaveCount(0);
+  // Each try comes back on its own and In progress empties: nothing stays on "Waiting its turn".
+  await expect(progress).toHaveCount(0, { timeout: 60_000 });
 
   await page.goto(`${models}/tripo`);
   await expect(page.getByRole("heading", { name: "Tripo log" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(6);
   await expect(page.getByText("Captain Orrin Galt").first()).toBeVisible();
+});
+
+test("two sends that both fail leave nothing stuck on Waiting its turn", async ({ page, request }) => {
+  await newRequest(page, "Ilse");
+  await newRequest(page, "Mara Vey");
+  await request.get("http://127.0.0.1:54410/_fail?on=1");
+  try {
+    await page.goto(models);
+    const build = page.getByRole("region", { name: /Build list/ });
+    for (const name of ["Ilse", "Mara Vey"]) await build.getByRole("listitem").filter({ hasText: name }).first().getByRole("checkbox").check();
+    await page.getByRole("button", { name: /Generate 2 with Tripo/ }).click();
+    await expect(build.getByText("Last try failed: Stand-in refuses every model right now.")).toHaveCount(2, { timeout: 30_000 });
+    await expect(page.getByRole("region", { name: /In progress/ })).toHaveCount(0);
+  } finally {
+    await request.get("http://127.0.0.1:54410/_fail?on=0");
+  }
 });
 
 test("review #342: add reference pictures, and type spaces in the colour box", async ({ page }) => {

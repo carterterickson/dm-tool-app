@@ -42,10 +42,13 @@ const body = (req) => new Promise((r) => { const parts = []; req.on("data", (d) 
 const json = (res, code, o, headers = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(o)); };
 const text = (o) => ({ content: [{ type: "text", text: JSON.stringify(o) }] });
 
+let failCreates = false;
+
 function tool(name, args) {
   log.push({ name, args });
   if (name === "tripo_create_image_upload_grant") return text({ upload_grant: { upload_url: `${BASE}/upload/abc`, required_headers: {}, object_key: "obj-key-1", expire_time: "2099-01-01T00:00:00Z" } });
   if (name === "tripo_text_to_model" || name === "tripo_image_to_model") {
+    if (failCreates) return { isError: true, ...text({ message: "Stand-in refuses every model right now.", action: "correct_input" }) };
     if (typeof args.prompt_text === "string" && args.prompt_text.includes("FAILME")) return { isError: true, ...text({ message: "Content moderation: try different words.", action: "correct_input" }) };
     const id = `task-${tasks.size + 1}`;
     tasks.set(id, { polls: 0, kind: name, failed: /FAILTASK/.test(args.prompt_text ?? "") });
@@ -67,6 +70,8 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, BASE);
   const raw = await body(req);
   if (url.pathname === "/_log") return json(res, 200, { log, tasks: [...tasks.keys()] });
+  // Test switch: /_fail?on=1 makes every new model refuse at once, like a server that turns all sends down.
+  if (url.pathname === "/_fail") { failCreates = url.searchParams.get("on") === "1"; return json(res, 200, { failCreates }); }
   if (url.pathname === "/oauth2/register") return json(res, 201, { client_id: "standin-client", ...JSON.parse(raw.toString() || "{}") });
   if (url.pathname === "/oauth2/auth") {
     const back = new URL(url.searchParams.get("redirect_uri"));

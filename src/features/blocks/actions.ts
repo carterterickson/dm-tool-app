@@ -7,19 +7,23 @@ import { typeDef } from "@/features/lore/registry";
 import { requireUser } from "@/features/worlds/data";
 import { DEEPEN_FIELDS } from "@/features/sessions/prep";
 import { BLOCK_TYPE_KEY } from "./catalog";
+import { readScene, SCENE_MAX, writeScene } from "./scene";
 
 const input = z.object({
   blockId: z.uuid(),
   key: z.enum(DEEPEN_FIELDS.map((f) => f.key) as [string, ...string[]]),
-  value: z.string().max(4000),
-});
+  value: z.string().max(SCENE_MAX),
+}).refine((v) => v.key === "scene" || v.value.length <= 4000, { message: "Too long" });
 
 /**
  * One Deepen field written from the prep page straight onto the block (Stage 3), so Run and
  * the next session that reuses the block see it. DM-only fields go to entity_secrets.
  */
 export async function saveBlockField(raw: { blockId: string; key: string; value: string }) {
-  const { blockId, key, value } = input.parse(raw);
+  const parsed = input.parse(raw);
+  const { blockId, key } = parsed;
+  // The scene is JSON: keep only what readScene accepts.
+  const value = key === "scene" ? writeScene(readScene(parsed.value)) : parsed.value;
   const { supabase } = await requireUser();
   const { data: e, error } = await supabase.from("entities").select("id, world_id, type, body, fields").eq("id", blockId).maybeSingle();
   if (error) throw new Error(error.message);

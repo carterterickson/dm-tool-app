@@ -39,15 +39,15 @@ test("prep: plan tonight's blocks, see the strong start, develop one, add a spar
 
   await steps.getByRole("button", { name: /^Develop blocks/ }).click();
   const dev = page.getByRole("region", { name: "Develop Fire at the Drowned Eel" });
-  // A fight block has 10 parts; its read-aloud and tension are already written.
-  await expect(dev.getByLabel("2 of 10 parts done")).toBeVisible();
+  // A fight block has 11 parts; its read-aloud and tension are already written.
+  await expect(dev.getByLabel("2 of 11 parts done")).toBeVisible();
   await expect(dev.getByRole("heading", { name: "Where", level: 4 })).toBeVisible();
   await dev.getByRole("textbox", { name: "Arriving, Fire at the Drowned Eel" }).fill("The dock planks are hot underfoot; tar smoke, bells, a shutter banging.");
   await dev.getByRole("button", { name: "Next: What's going on →" }).click();
-  await expect(dev.getByLabel("3 of 10 parts done")).toBeVisible();
+  await expect(dev.getByLabel("3 of 11 parts done")).toBeVisible();
   await dev.getByRole("button", { name: "Skip" }).click();
   await expect(dev).toContainText("Skipped for tonight.");
-  await expect(dev.getByLabel("4 of 10 parts done")).toBeVisible();
+  await expect(dev.getByLabel("4 of 11 parts done")).toBeVisible();
   await steps.getByRole("button", { name: /^Spares/ }).click();
   const spare = page.getByRole("region", { name: "Add a spare" });
   await expect(spare.getByRole("button", { name: "Add Squeeze Old Pell" })).toHaveCount(0);
@@ -189,13 +189,13 @@ test("Develop blocks: one part per screen, Look closer with DCs, rewards in any 
   await shelf.getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
   await steps.getByRole("button", { name: /^Develop blocks/ }).click();
 
-  // Talk block: 9 parts (no Foes). Switch blocks from the dropdown.
+  // Talk block: 10 parts (no Foes). Switch blocks from the dropdown.
   const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
-  await expect(pell.getByLabel("1 of 9 parts done")).toBeVisible();
-  await expect(pell.getByRole("list", { name: "Parts" }).getByRole("button")).toHaveCount(9);
-  await page.getByLabel("Block to develop").selectOption({ label: "Block 2: Fire at the Drowned Eel (2/10)" });
+  await expect(pell.getByLabel("1 of 10 parts done")).toBeVisible();
+  await expect(pell.getByRole("list", { name: "Parts" }).getByRole("button")).toHaveCount(10);
+  await page.getByLabel("Block to develop").selectOption({ label: "Block 2: Fire at the Drowned Eel (2/11)" });
   await expect(page.getByRole("region", { name: "Develop Fire at the Drowned Eel" })).toBeVisible();
-  await page.getByLabel("Block to develop").selectOption({ label: "Strong start: Squeeze Old Pell (1/9)" });
+  await page.getByLabel("Block to develop").selectOption({ label: "Strong start: Squeeze Old Pell (1/10)" });
 
   // Look closer: AI pick plus one typed with a check and DC.
   await pell.getByRole("button", { name: "Look closer, not done" }).click();
@@ -209,7 +209,7 @@ test("Develop blocks: one part per screen, Look closer with DCs, rewards in any 
   const details = pell.getByRole("list", { name: "Details in Squeeze Old Pell" });
   await expect(details.getByRole("listitem")).toHaveCount(2);
   await expect(details).toContainText("Investigation DC 15A sawn shutter bar");
-  await expect(pell.getByLabel("2 of 9 parts done")).toBeVisible();
+  await expect(pell.getByLabel("2 of 10 parts done")).toBeVisible();
 
   // People: two boxes on one screen.
   await pell.getByRole("button", { name: "Next: People →" }).click();
@@ -227,7 +227,7 @@ test("Develop blocks: one part per screen, Look closer with DCs, rewards in any 
   await hidden.getByRole("button", { name: "Add" }).click();
   await expect(foes.getByRole("list", { name: "On defeated foes rewards" }).getByRole("listitem")).toHaveCount(2);
   await expect(hidden.getByRole("list", { name: "Hidden rewards" }).getByRole("listitem")).toHaveCount(1);
-  await expect(pell.getByLabel("3 of 9 parts done")).toBeVisible();
+  await expect(pell.getByLabel("3 of 10 parts done")).toBeVisible();
 
   // The last part moves to the next block.
   await pell.getByRole("button", { name: "Handout or puzzle, not done" }).click();
@@ -251,7 +251,7 @@ test("Develop blocks: a puzzle from a proven type, reskinned to the block, with 
   await pell.getByRole("button", { name: "Reskin for Squeeze Old Pell" }).click();
   await expect(pell.getByLabel("The puzzle as they find it")).toHaveValue(/Sequence puzzle, as the players meet it here for Squeeze Old Pell/);
   await expect(pell.getByLabel("Solution")).toHaveValue("Solution for Squeeze Old Pell.");
-  await expect(pell.getByLabel("1 of 9 parts done").or(pell.getByLabel("2 of 9 parts done"))).toBeVisible();
+  await expect(pell.getByLabel("1 of 10 parts done").or(pell.getByLabel("2 of 10 parts done"))).toBeVisible();
 
   // A handout type asks who wrote it and when it's revealed instead.
   await pell.getByLabel("Puzzle or handout type").selectOption("letter");

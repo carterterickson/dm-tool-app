@@ -156,7 +156,8 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   // Laptop block mode fits the screen: measure where the body starts so it ends at the bottom edge.
   const fit = blockMode && wide;
   const { ref: fitRef, top: fitTop } = useFitTop(fit);
-  const split = useSplit();
+  // Scene-like blocks (#400) carry a map and sections: give the card more room until the DM drags the divider.
+  const split = useSplit(p.run?.blocks.some((b) => b.fields.scene?.trim()) ? 0.66 : 0.6);
   const endCombat = async () => {
     const defeated = combat.combatants.filter((c) => c.side === "foe" && (c.hp <= 0 || c.dead)).map((c) => c.name);
     const id = await api.saveCombat({ sessionId: session.id, combatId, state: combat, active: false });
@@ -718,8 +719,8 @@ const SPLIT_KEY = "dmt-run-split";
 const clampSplit = (v: number) => Math.min(0.8, Math.max(0.3, v));
 
 /** How much of the middle column the block card takes on a laptop, remembered on this device. */
-function useSplit() {
-  const [value, setValue] = useState(0.6);
+function useSplit(initial = 0.6) {
+  const [value, setValue] = useState(initial);
   useEffect(() => {
     const v = Number(localStorage.getItem(SPLIT_KEY));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration

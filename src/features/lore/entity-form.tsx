@@ -154,7 +154,11 @@ export function EntityForm({
       {def.fields.length > 0 && (
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="sr-only">{def.label} details</legend>
-          {def.fields.filter((f) => fieldApplies(f, values)).map((f) => (
+          {/* Hidden fields (a block's scene map) have their own editor: keep them as they are. */}
+          {def.fields.filter((f) => f.hidden && values[f.key]).map((f) => (
+            <input key={`${type}-${f.key}`} type="hidden" name={`f_${f.key}`} value={values[f.key]} />
+          ))}
+          {def.fields.filter((f) => !f.hidden && fieldApplies(f, values)).map((f) => (
             <TemplateField key={`${type}-${f.key}`} f={f} type={type} value={values[f.key] ?? ""} index={index} worldId={worldId} />
           ))}
         </fieldset>

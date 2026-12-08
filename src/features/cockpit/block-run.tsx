@@ -22,6 +22,8 @@ import {
   type SceneKit,
 } from "./run-blocks";
 import type { Reskin, TableAiResult, TableIdea } from "./table-ai";
+import { readScene, sceneText } from "@/features/blocks/scene";
+import { SceneSections } from "./scene-run";
 
 /** What Run reads for blocks: tonight's blocks and spares, taps so far, and tonight's reskins. */
 export type RunData = {
@@ -102,7 +104,7 @@ const label = (b: Pick<RunBlock, "type" | "variant" | "job">) =>
 /** The block as text for the AI: everything Run knows about it, DM notes included. */
 export function blockText(b: RunBlock | null): string {
   if (!b) return "";
-  const lines = [`${b.name} (${label(b)})`, b.summary, ...Object.entries(b.fields).filter(([k, v]) => v.trim() && !["block_type", "variant", "job"].includes(k)).map(([k, v]) => `${k}: ${v}`)];
+  const lines = [`${b.name} (${label(b)})`, b.summary, ...Object.entries(b.fields).filter(([k, v]) => v.trim() && !["block_type", "variant", "job"].includes(k)).map(([k, v]) => (k === "scene" ? `sections:\n${sceneText(readScene(v))}` : `${k}: ${v}`))];
   return lines.filter(Boolean).join("\n").slice(0, 6000);
 }
 
@@ -171,6 +173,7 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
   const i = s.tonight.findIndex((x) => x.id === b.id);
   const outcomes = parseOutcomes(b.fields.outcomes, b.id, s.tonight);
   const lines = parseNpcLines(b.fields.npc_lines);
+  const scene = readScene(b.fields.scene);
   const tapsHere = s.taps.filter((t) => t.blockId === b.id);
 
   const tap = async (outcome: string, next: string | null) => {
@@ -445,6 +448,23 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
         {t === "lines" && npc}
         {t === "secret" && secret}
         {details}
+        {nav}
+      </article>
+    );
+  }
+  if (scene.sections.length) {
+    // Scene-like block (#400): map on top, read-aloud under it, then the sections to move through.
+    return (
+      <article aria-label="Block in play" className={shell} data-look="a" data-scene>
+        {header}
+        {body(<>
+          {twistPanel}
+          <SceneSections key={b.id} scene={scene} readAloud={readAloud} fit={fit} openEntry={(id) => s.ctx.openView(`/w/${s.ctx.worldId}/lore/${id}`)} />
+          {npc}
+          {secret}
+          {details}
+        </>)}
+        {outs}
         {nav}
       </article>
     );

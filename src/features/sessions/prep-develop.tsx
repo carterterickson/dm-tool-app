@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { PrepBlock } from "@/features/blocks/catalog";
+import { readScene, sceneText } from "@/features/blocks/scene";
 import { blockMeta } from "@/features/blocks/blocks-shelf";
 import { useFieldAi } from "@/features/ai/field-ai";
 import { QuillIcon } from "@/features/create/rollers";
 import { suggestFields } from "@/features/ai/field-suggest";
+import { draftScene } from "@/features/blocks/scene-ai";
+import { ScenePart } from "./prep-scene";
 import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
 import { buttonQuiet, input as inputCls, select } from "@/components/ui/styles";
@@ -52,6 +55,7 @@ export function DevelopBlocks({
   index,
   ai,
   suggest = suggestFields,
+  sceneDraft = draftScene,
   context = {},
   secrets = [],
 }: {
@@ -64,6 +68,8 @@ export function DevelopBlocks({
   index: SearchEntry[];
   ai: AiCtx;
   suggest?: FieldAiCall;
+  /** The AI's sections-and-map draft (a fake on the /dev preview). */
+  sceneDraft?: typeof draftScene;
   /** Tonight's context for the AI (spotlight moments, the strong start), label → text. */
   context?: Record<string, string>;
   /** Secrets from the prep notes, offered on the Secret part. */
@@ -124,7 +130,7 @@ export function DevelopBlocks({
   const known = (except: string[]): Record<string, string> => ({
     ...context,
     ...Object.fromEntries(
-      DEEPEN_FIELDS.filter((x) => !except.includes(x.key) && f[x.key]?.trim()).map((x) => [x.label, f[x.key]] as const),
+      DEEPEN_FIELDS.filter((x) => !except.includes(x.key) && f[x.key]?.trim()).map((x) => [x.label, x.key === "scene" ? sceneText(readScene(f[x.key])).slice(0, 2000) : f[x.key]] as const),
     ),
   });
   const aiFor = (key: string, label: string, hint: string, secret = false, long = true) => ({
@@ -214,7 +220,7 @@ export function DevelopBlocks({
         {skipped ? (
           <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-muted">Skipped for tonight.</p>
         ) : (
-          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} aside={aside} rewardsInput={rewardsInput} />
+          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} aside={aside} rewardsInput={rewardsInput} sceneDraft={sceneDraft} />
         )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
@@ -263,6 +269,7 @@ function PartBody({
   secrets,
   aside,
   rewardsInput,
+  sceneDraft,
 }: {
   part: DevelopPart;
   f: Record<string, string>;
@@ -276,7 +283,22 @@ function PartBody({
   secrets: string[];
   aside: Aside;
   rewardsInput: RewardsInput;
+  sceneDraft: typeof draftScene;
 }) {
+  if (part.key === "sections")
+    return (
+      <ScenePart
+        value={f.scene}
+        onSave={(t) => save("scene", t)}
+        index={index}
+        blockName={blockName}
+        draft={ai ? sceneDraft : undefined}
+        draftInput={() => {
+          const a = aiFor("scene", "Sections and map", "");
+          return { worldId: a.worldId, campaignId: a.campaignId, name: a.name, summary: a.summary, known: a.known, people: index.filter((e) => e.type === "npc").map((e) => e.name).slice(0, 80) };
+        }}
+      />
+    );
   if (part.key === "look_closer") return <LookCloser text={f.look_closer} onSave={(t) => save("look_closer", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} aside={aside} />;
   if (part.key === "handout") return <HandoutPart text={f.handout} onSave={(t) => save("handout", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
   if (part.key === "rewards") return <Rewards text={f.reward} onSave={(t) => save("reward", t)} ai={ai} suggest={suggest} aiFor={aiFor} aside={aside} rewardsInput={rewardsInput} />;

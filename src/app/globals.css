@@ -687,3 +687,55 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   opacity: 0.45;
   pointer-events: none;
 }
+
+/* Scene maps on blocks (#400): a top-down sketch map. Muted map colors that read in both themes. */
+.scene-map {
+  --m-g-grass: #d7dfba; --m-g-dirt: #dccdab; --m-g-stone: #d6d2c9; --m-g-wood: #dcc49b; --m-g-sand: #ecdfba; --m-g-snow: #eef1f2; --m-g-cave: #c4baa9;
+  --m-water: #a7cbd6; --m-water-line: #6f9fae;
+  --m-roof: #b98f6c; --m-roof-line: #7a573c;
+  --m-floor: #e8dcc3; --m-floor-line: #c7b590;
+  --m-road: #e3d2ab; --m-road-line: #b9a578;
+  --m-wood: #c49c6c; --m-wood-line: #84603a;
+  --m-leaf: #86ab6f; --m-leaf-dark: #5f8a52; --m-leaf-light: #a9c98d; --m-pine: #4f7a4c; --m-trunk: #6d4d30;
+  --m-rock: #aaa59b; --m-rock-line: #77726a; --m-stone: #cdc7bb;
+  --m-sand: #e8d6a4; --m-sand-dot: #b9a26a;
+  --m-ink: #4c4238; --m-bone: #ece3cf;
+  --m-fire: #e3833a; --m-fire-core: #f4cc58;
+  --m-cloth: #b8573f; --m-cloth-light: #f0e3c6;
+  --m-npc: #8b62b8; --m-foe: #b8493a; --m-object: #b08a1f; --m-token-line: #fffaf0; --m-token-text: #fffaf0;
+  --m-spot: #fffaf0; --m-spot-line: #4c4238; --m-spot-text: #2a231a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scene-map {
+    --m-g-grass: #3a4630; --m-g-dirt: #463b2c; --m-g-stone: #3d3a35; --m-g-wood: #4a3a27; --m-g-sand: #50462f; --m-g-snow: #5b6164; --m-g-cave: #2f2a24;
+    --m-water: #2c5866; --m-water-line: #6fa4b3;
+    --m-roof: #7a5a40; --m-roof-line: #c39a74;
+    --m-floor: #574a36; --m-floor-line: #6e5f46;
+    --m-road: #5c4d36; --m-road-line: #8a7756;
+    --m-wood: #7c5c3a; --m-wood-line: #b38b5d;
+    --m-leaf: #4f7a43; --m-leaf-dark: #36592f; --m-leaf-light: #6f9a5c; --m-pine: #2f5530; --m-trunk: #8a6644;
+    --m-rock: #6f6a62; --m-rock-line: #9a958b; --m-stone: #6a655c;
+    --m-sand: #6d5f3e; --m-sand-dot: #9c8a5c;
+    --m-ink: #d8cbb2; --m-bone: #ddd2bb;
+    --m-fire: #e07a35; --m-fire-core: #f2c64f;
+    --m-cloth: #a24a35; --m-cloth-light: #6e604a;
+    --m-npc: #9c74c9; --m-foe: #c95a48; --m-object: #b99328; --m-token-line: #1f1912; --m-token-text: #fffaf0;
+    --m-spot: #f0e6d2; --m-spot-line: #1f1912; --m-spot-text: #1f1912;
+  }
+}
+:root[data-theme="dark"] .scene-map {
+  --m-g-grass: #3a4630; --m-g-dirt: #463b2c; --m-g-stone: #3d3a35; --m-g-wood: #4a3a27; --m-g-sand: #50462f; --m-g-snow: #5b6164; --m-g-cave: #2f2a24;
+  --m-water: #2c5866; --m-water-line: #6fa4b3;
+  --m-roof: #7a5a40; --m-roof-line: #c39a74;
+  --m-floor: #574a36; --m-floor-line: #6e5f46;
+  --m-road: #5c4d36; --m-road-line: #8a7756;
+  --m-wood: #7c5c3a; --m-wood-line: #b38b5d;
+  --m-leaf: #4f7a43; --m-leaf-dark: #36592f; --m-leaf-light: #6f9a5c; --m-pine: #2f5530; --m-trunk: #8a6644;
+  --m-rock: #6f6a62; --m-rock-line: #9a958b; --m-stone: #6a655c;
+  --m-sand: #6d5f3e; --m-sand-dot: #9c8a5c;
+  --m-ink: #d8cbb2; --m-bone: #ddd2bb;
+  --m-fire: #e07a35; --m-fire-core: #f2c64f;
+  --m-cloth: #a24a35; --m-cloth-light: #6e604a;
+  --m-npc: #9c74c9; --m-foe: #c95a48; --m-object: #b99328; --m-token-line: #1f1912; --m-token-text: #fffaf0;
+  --m-spot: #f0e6d2; --m-spot-line: #1f1912; --m-spot-text: #1f1912;
+}

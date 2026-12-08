@@ -33,6 +33,10 @@ export type FieldDef = {
   linkTypes?: string[];
   /** Blocks only: the field belongs to these types or "type/variant" pairs (see features/blocks/catalog.ts). */
   onlyFor?: string[];
+  /** Kept and saved, but edited by its own tool (a block's scene map), never as a form box. */
+  hidden?: boolean;
+  /** Longest saved value; 4000 when not set. */
+  max?: number;
 };
 
 export type TypeDef = {
@@ -362,7 +366,7 @@ export function splitFields(type: string, values: Record<string, string>) {
   for (const f of def.fields) {
     const v = normalizeField(f, values[f.key] ?? "");
     if (!v) continue;
-    (f.dm ? dm : open)[f.key] = v.slice(0, 4000);
+    (f.dm ? dm : open)[f.key] = v.slice(0, f.max ?? 4000);
   }
   return { open, dm };
 }

@@ -2,6 +2,8 @@
 // Pure data. `@{ref}` in text becomes an @-mention, `@{lib:ref}` a Library mention, and a link
 // field's value is the ref of the entity it points to. build.ts turns this into database rows.
 
+import { SAMPLE_SCENES } from "./scenes";
+
 export type SampleEntity = {
   ref: string;
   type: string;
@@ -538,6 +540,7 @@ export const ENTITIES: SampleEntity[] = [
   {
     ref: "block-pell", type: "block", name: "Squeeze Old Pell", summary: "Pell saw who rowed out to the rock the night the lamp went dark.", status: "ready",
     fields: {
+      scene: JSON.stringify(SAMPLE_SCENES["block-pell"]),
       block_type: "talk", variant: "interrogate", job: "reveal", location: "place-brinehold", cast: "@{npc-pell}",
       talk_interrogate_knows: "He saw two men in Fenmoor livery row out to Lanternrock at dusk.",
       talk_interrogate_lies: "\"I was asleep by sundown, same as every night.\"",
@@ -551,6 +554,7 @@ export const ENTITIES: SampleEntity[] = [
   {
     ref: "block-chapel", type: "block", name: "Ghouls rise in the nave", summary: "Pale hands break the water between the pews.", status: "ready",
     fields: {
+      scene: JSON.stringify(SAMPLE_SCENES["block-chapel"]),
       block_type: "fight", variant: "ambush", job: "showdown", location: "place-chapel",
       fight_ambush_hidden: "Under the black water between the pews", fight_ambush_tipoff: "The water goes still and the frogs stop singing",
       fight_ambush_wants: "Fresh meat, and to keep anyone from the altar", goal: "Reach the altar", tension: "The tide is rising",
@@ -561,6 +565,7 @@ export const ENTITIES: SampleEntity[] = [
   {
     ref: "block-tide", type: "block", name: "Race the tide to Lanternrock", summary: "The causeway floods in minutes, and Fenmoor's boat is already rowing out.", status: "ready",
     fields: {
+      scene: JSON.stringify(SAMPLE_SCENES["block-tide"]),
       block_type: "chase", variant: "race", job: "hook", location: "place-lanternrock",
       chase_race_rival: "Fenmoor's men in a longboat, with the current behind them",
       chase_race_shortcut: "The broken sea wall: half the distance, slick weed and a ten-foot drop",

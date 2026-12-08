@@ -102,7 +102,7 @@ export function BlockFlow({
       const k = questionKey(type, variant, x.key);
       if (k !== skip && fields[k]?.trim()) known[x.label] = fields[k].slice(0, 2000);
     }
-    for (const f of SHARED_FIELDS) if (f.key !== skip && f.kind !== "link" && fields[f.key]?.trim()) known[f.label] = fields[f.key].slice(0, 2000);
+    for (const f of SHARED_FIELDS) if (!f.hidden && f.key !== skip && f.kind !== "link" && fields[f.key]?.trim()) known[f.label] = fields[f.key].slice(0, 2000);
     return { worldId, kind: t && vr ? `Block (a reusable scene piece): ${t.label}, ${vr.label}` : "Block", name, summary, known };
   };
 
@@ -350,10 +350,10 @@ export function BlockFlow({
                 <input value={fields[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} placeholder={f.hint} className={input} />
               </label>
             ))}
-            <details className="rounded-lg border border-border p-3" open={SHARED_FIELDS.some((f) => !UP_FRONT.has(f.key) && fields[f.key])}>
+            <details className="rounded-lg border border-border p-3" open={SHARED_FIELDS.some((f) => !f.hidden && !UP_FRONT.has(f.key) && fields[f.key])}>
               <summary className="cursor-pointer text-sm font-semibold">Deepen now (optional)</summary>
               <div className="mt-3 flex flex-col gap-3">
-                {SHARED_FIELDS.filter((f) => !UP_FRONT.has(f.key) && f.kind !== "link" && fieldApplies(f, { block_type: type, variant })).map((f) => (
+                {SHARED_FIELDS.filter((f) => !f.hidden && !UP_FRONT.has(f.key) && f.kind !== "link" && fieldApplies(f, { block_type: type, variant })).map((f) => (
                   <label key={f.key} className="flex flex-col gap-1 text-sm font-medium">
                     {f.label}
                     {f.kind === "long" ? (

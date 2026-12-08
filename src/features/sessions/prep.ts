@@ -105,6 +105,7 @@ export const DEEPEN_FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "arrival", label: "Arriving", hint: "Where it happens, and what they notice first: one sight, one sound, one smell." },
   { key: "situation", label: "What's going on", hint: "What is already happening here, who wants what, and what happens if the PCs do nothing." },
   { key: "read_aloud", label: "Read aloud", hint: "Up to 4 sentences. End where the players react; never say what they feel or do." },
+  { key: "scene", label: "Sections and map", hint: "The areas the party moves through, what they see in each, and who and what is there." },
   { key: "look_closer", label: "Look closer", hint: "One detail per line: Perception DC 13: what they find." },
   { key: "cast", label: "Who's here", hint: "One per line: @[NPC]: what they want, what makes them say yes, how they sound." },
   { key: "npc_lines", label: "NPC lines", hint: "One per line. @[NPC]: line" },
@@ -123,6 +124,8 @@ export const DEVELOP_PARTS: DevelopPart[] = [
   { key: "where", label: "Where", hint: "Where it happens and what they notice as they arrive.", fields: ["arrival"] },
   { key: "situation", label: "What's going on", hint: "What is already happening when the PCs get there.", fields: ["situation"] },
   { key: "read_aloud", label: "Read aloud", hint: "Up to 4 sentences. End where the players react.", fields: ["read_aloud"] },
+  // Scene-like blocks (#400): sections to move through, NPC and object cards, and a top-down map.
+  { key: "sections", label: "Sections and map", hint: "Split the place into 2 to 4 areas. Each says what the players can see, and who and what is there. The map keeps everyone in the same spot all night.", fields: ["scene"] },
   { key: "look_closer", label: "Look closer", hint: "What a search, a perceptive eye or a spell can find, each with its DC.", fields: ["look_closer"] },
   { key: "people", label: "People", hint: "Who's here, what they want, how they sound, and their big-moment lines.", fields: ["cast", "npc_lines"] },
   { key: "secret", label: "Secret or lore tie", hint: "What this block can reveal, and how it ties to your world.", fields: ["secret"] },

@@ -164,8 +164,8 @@ export function EntityView({
         return <span>{renderInline(v, { resolve, resolveLib })}</span>;
     }
   };
-  const openFields = def.fields.filter((f) => !f.dm && entity.fields[f.key]);
-  const dmFields = def.fields.filter((f) => f.dm && dm.fields?.[f.key]);
+  const openFields = def.fields.filter((f) => !f.hidden && !f.dm && entity.fields[f.key]);
+  const dmFields = def.fields.filter((f) => !f.hidden && f.dm && dm.fields?.[f.key]);
   const grouped = new Map<string, EntityViewData["backlinks"]>();
   for (const b of data.backlinks) grouped.set(b.type, [...(grouped.get(b.type) ?? []), b]);
 

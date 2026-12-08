@@ -91,14 +91,14 @@ describe("prep", () => {
     // Deepen: every item written or skipped, on every block tonight.
     const all = partsFor().map((f) => f.key);
     const fields = { [ids[0]]: Object.fromEntries(DEEPEN_FIELDS.map((f) => [f.key, "text"])) };
-    expect(deepenDone(p, ids[0], fields).done).toHaveLength(9);
+    expect(deepenDone(p, ids[0], fields).done).toHaveLength(10);
     expect(sectionReady(step("deepen"), p, fields)).toBe(false);
     p.blocks!.deepen = { [ids[1]]: all, [ids[2]]: all };
     expect(sectionReady(step("deepen"), p, fields)).toBe(true);
-    expect(deepenDone(p, ids[1]).done).toHaveLength(9);
-    expect(stepParts(step("deepen"), p, fields)).toEqual({ total: 27, done: 27 });
+    expect(deepenDone(p, ids[1]).done).toHaveLength(10);
+    expect(stepParts(step("deepen"), p, fields)).toEqual({ total: 30, done: 30 });
     // A fight block has a Foes part too; old field-key marks still count as their part.
-    expect(deepenDone({ blocks: { order: ids, spares: [] } }, ids[0], { [ids[0]]: { block_type: "fight" } }).total).toBe(10);
+    expect(deepenDone({ blocks: { order: ids, spares: [] } }, ids[0], { [ids[0]]: { block_type: "fight" } }).total).toBe(11);
     expect(readPrep({ blocks: { order: ids, spares: [], deepen: { [ids[0]]: ["npc_lines", "reward", "nope"] } } }).blocks?.deepen).toEqual({ [ids[0]]: ["people", "rewards"] });
     // Spares: a spare block.
     expect(sectionReady(step("freeze_kit"), p)).toBe(false);

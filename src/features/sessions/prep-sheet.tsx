@@ -1,5 +1,6 @@
 "use client";
 
+import { readScene, sceneText } from "@/features/blocks/scene";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
@@ -739,7 +740,7 @@ function PrintBlocks({ ids, blocks, fields, resolve, spare }: { ids: string[]; b
           {DEEPEN_FIELDS.filter((f) => fields[b.id]?.[f.key]?.trim()).map((f) => (
             <div key={f.key} className="pl-3">
               <span className="text-xs font-semibold">{f.label}: </span>
-              <Markdown text={fields[b.id][f.key]} resolve={resolve} />
+              <Markdown text={f.key === "scene" ? sceneText(readScene(fields[b.id][f.key])) : fields[b.id][f.key]} resolve={resolve} />
             </div>
           ))}
         </li>

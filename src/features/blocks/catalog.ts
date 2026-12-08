@@ -4,6 +4,7 @@
 
 import type { FieldDef } from "@/features/lore/registry";
 import { MOODS } from "@/features/worldbuilding/types";
+import { SCENE_MAX } from "./scene";
 
 export type BlockQuestion = { key: string; label: string; hint: string };
 export type BlockVariant = { key: string; label: string; blurb: string; questions: BlockQuestion[] };
@@ -421,6 +422,8 @@ export const SHARED_FIELDS: FieldDef[] = [
   { key: "scene_music", label: "Music mood", kind: "select", dm: true, options: MOODS, hint: "Plays your sounds saved under this mood" },
   { key: "scene_sound", label: "Ambient sound", kind: "text", dm: true, hint: "A link: YouTube, Tabletop Audio or an audio file" },
   { key: "scene_picture", label: "TV picture or map", kind: "text", dm: true, hint: "A picture link for the TV, or a map page link from this app" },
+  // Scene-like blocks (#400): sections, their NPCs and objects, and a top-down map, as JSON. Prep's Sections part edits it.
+  { key: "scene", label: "Sections and map", kind: "long", dm: true, hidden: true, max: SCENE_MAX, hint: "The areas the party moves through, what they see in each, and a small map" },
 ];
 
 /** The scene kit's field keys, in the order Run shows them. */

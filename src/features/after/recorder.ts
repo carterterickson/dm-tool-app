@@ -108,6 +108,6 @@ export function clock(ms: number) {
 
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (e) => {
-    if (state.on) e.preventDefault();
+    if (state.on || state.saving) e.preventDefault();
   });
 }

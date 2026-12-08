@@ -38,7 +38,13 @@ export type PreviewInfo = {
   label: string;
   /** Everyone the DM can switch to. */
   people: { userId: string; label: string }[];
+  /** Previewing as a character nobody plays yet (Carter, on #390): its sheet shows as "my character". */
+  pcId?: string;
 };
+
+/** Preview id for a character with no player: "pc:<entity id>". */
+export const pcPreviewId = (entityId: string) => `pc:${entityId}`;
+const PC_RE = /^pc:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 const rosterLabel = (r: { display_name: string; pcs: { name: string }[] }) => {
   const pcs = r.pcs.map((p) => p.name).join(", ");
@@ -62,13 +68,20 @@ export const playerCampaign = cache(async (campaignId: string) => {
   const isDm = campaign.world.owner_id === user.id;
   let preview: PreviewInfo | null = null;
   const asked = isDm ? (await cookies()).get(PREVIEW_COOKIE)?.value : undefined;
-  if (asked && uuidRe.test(asked)) {
-    const { data: people } = await supabase.rpc("campaign_roster", { p_campaign: campaignId });
+  if (asked && (uuidRe.test(asked) || PC_RE.test(asked))) {
+    const [{ data: people }, open] = await Promise.all([supabase.rpc("campaign_roster", { p_campaign: campaignId }), unplayedPcs(campaignId)]);
     const rows = (people ?? []).filter((r) => (r.role === "player" || r.role === "viewer") && r.user_id !== user.id);
     const me = rows.find((r) => r.user_id === asked);
-    const choices = [{ userId: NEW_PLAYER, label: NEW_PLAYER_LABEL }, ...rows.map((r) => ({ userId: r.user_id, label: rosterLabel(r) }))];
+    const pc = open.find((x) => pcPreviewId(x.id) === asked);
+    const choices = [
+      ...open.map((x) => ({ userId: pcPreviewId(x.id), label: `${x.name} (no player yet)` })),
+      { userId: NEW_PLAYER, label: NEW_PLAYER_LABEL },
+      ...rows.map((r) => ({ userId: r.user_id, label: rosterLabel(r) })),
+    ];
     if (me) preview = { userId: me.user_id, label: rosterLabel(me), people: choices };
     else if (asked === NEW_PLAYER) preview = { userId: NEW_PLAYER, label: NEW_PLAYER_LABEL, people: choices };
+    // Nobody plays this character, so the preview is a party member with no private shares, holding its sheet.
+    else if (pc) preview = { userId: NEW_PLAYER, label: pc.name, people: choices, pcId: pc.id };
   }
   return {
     id: campaign.id,
@@ -81,6 +94,17 @@ export const playerCampaign = cache(async (campaignId: string) => {
     preview,
   };
 });
+
+/** The campaign's characters that no player is linked to yet (the DM can preview as one). */
+export async function unplayedPcs(campaignId: string): Promise<{ id: string; name: string }[]> {
+  const { supabase } = await requireUser();
+  const [{ data: pcs }, { data: links }] = await Promise.all([
+    supabase.from("entities").select("id, name").eq("campaign_id", campaignId).eq("type", "pc").is("archived_at", null).order("name"),
+    supabase.from("pc_players").select("entity_id").eq("campaign_id", campaignId),
+  ]);
+  const taken = new Set((links ?? []).map((l) => l.entity_id));
+  return (pcs ?? []).filter((p) => !taken.has(p.id));
+}
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -135,11 +159,10 @@ export type SheetView = {
 export async function mySheets(campaignId: string, asUserArg?: string): Promise<SheetView[]> {
   const { supabase, user } = await requireUser();
   const asUser = asUserArg ?? (await previewing(campaignId)) ?? undefined;
-  const { data: links, error } = await supabase
-    .from("pc_players")
-    .select("entity_id")
-    .eq("campaign_id", campaignId)
-    .eq("user_id", asUser ?? user.id);
+  const pcId = asUserArg ? undefined : (await playerCampaign(campaignId).catch(() => null))?.preview?.pcId;
+  const { data: links, error } = pcId
+    ? { data: [{ entity_id: pcId }], error: null }
+    : await supabase.from("pc_players").select("entity_id").eq("campaign_id", campaignId).eq("user_id", asUser ?? user.id);
   if (error) throw new Error(error.message);
   const ids = links.map((l) => l.entity_id);
   if (!ids.length) return [];

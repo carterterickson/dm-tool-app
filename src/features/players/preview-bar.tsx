@@ -11,7 +11,8 @@ const pill = "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semi
  */
 export function PreviewBar({ campaignId, preview }: { campaignId: string; preview: PreviewInfo }) {
   const go = (q: string) => `/play/${campaignId}/preview?${q}`;
-  const others = preview.people.filter((p) => p.userId !== preview.userId);
+  const current = preview.pcId ? `pc:${preview.pcId}` : preview.userId;
+  const others = preview.people.filter((p) => p.userId !== current);
   return (
     <div role="status" className="border-b border-dm-only-line bg-dm-only-soft text-dm-only">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 lg:px-8">
@@ -36,7 +37,7 @@ export function PreviewBar({ campaignId, preview }: { campaignId: string; previe
               <ul className="flex w-64 flex-col">
                 {others.map((p) => (
                   <li key={p.userId}>
-                    <a href={go(`as=${p.userId}`)} className="flex min-h-11 items-center rounded-md px-3 hover:bg-surface-2">
+                    <a href={go(`as=${encodeURIComponent(p.userId)}`)} className="flex min-h-11 items-center rounded-md px-3 hover:bg-surface-2">
                       {p.label}
                     </a>
                   </li>

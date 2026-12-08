@@ -145,7 +145,7 @@ export function PlayersAdmin({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Works before anyone joins: "A new player" sees only what the whole party sees (note on #343). */}
-          <a id="preview" href={`/play/${campaignId}/preview?as=new`} className={buttonQuiet} title="Browse the players' portal as a player sees it. Nothing you do there is saved.">
+          <a id="preview" href={`/play/${campaignId}/preview?as=pc`} className={buttonQuiet} title="Browse the players' portal as a player sees it. Nothing you do there is saved.">
             Preview as a player
           </a>
           {firstLink && <CopyButton text={firstLink} label="Copy invite link" />}
@@ -190,7 +190,13 @@ export function PlayersAdmin({
                 {owner ? (
                   <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">joined</span>
                 ) : (
-                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-muted">{data.people.length ? "no player linked" : "nobody has joined yet"}</span>
+                  <>
+                    <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-semibold text-muted">{data.people.length ? "no player linked" : "nobody has joined yet"}</span>
+                    {/* See this character's portal before anyone plays it (note on #390). */}
+                    <a href={`/play/${campaignId}/preview?as=${encodeURIComponent(`pc:${pc.id}`)}`} className="text-sm font-semibold text-accent hover:underline">
+                      Preview as {pc.name} →
+                    </a>
+                  </>
                 )}
                 {owner && (
                   <>

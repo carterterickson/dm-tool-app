@@ -15,6 +15,9 @@ test("Run fits the screen, Off script is always there, spares can be swapped in"
   const off = page.getByRole("region", { name: "Off script!" });
   await expect(off).toBeVisible();
   await expect(page.getByRole("button", { name: "Off-script!" })).toHaveCount(0);
+  // Blocks are the scenes (note on #400): no Scene tab, no second Spares list.
+  await expect(page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: /^Scene/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Spares", exact: true })).toHaveCount(0);
 
   // Instant details: every label stays inside its button.
   await off.getByRole("tab", { name: "Instant details" }).click();
@@ -41,18 +44,22 @@ test("Run fits the screen, Off script is always there, spares can be swapped in"
   await expect(card.getByRole("heading", { name: "Follow the wet footprints" })).toBeVisible();
 });
 
-test("Preview as a player works from Players and Settings before anyone joins", async ({ page }) => {
+test("Preview as a player works from Players and Settings before anyone joins, with a character sheet", async ({ page }) => {
   await page.goto("/worlds");
   await page.getByRole("button", { name: /Load sample world|Reset sample world/ }).click();
   await page.waitForURL(/\/w\/[^/]+\/c\//, { timeout: 60_000 });
 
   await page.goto("/sample/c/players");
   await page.getByRole("link", { name: "Preview as a player" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "A new player" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Previewing as" })).toBeVisible();
   await page.getByRole("link", { name: /Exit/ }).click();
   await expect(page).toHaveURL(/\/players$/);
 
+  // Settings previews as a sample character nobody plays yet, so its sheet shows (note on #390).
   await page.goto("/sample/w/settings");
   await page.getByRole("region", { name: "Players" }).getByRole("link", { name: "Preview" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "A new player" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Brannoc Ashby" })).toBeVisible();
+  await page.getByRole("link", { name: "Character" }).first().click();
+  await expect(page.getByRole("heading", { name: "Brannoc Ashby" }).first()).toBeVisible();
+  await expect(page.getByLabel("What they want most right now")).toHaveValue("Clear his father's name");
 });

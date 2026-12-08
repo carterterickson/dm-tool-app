@@ -54,7 +54,10 @@ const NO_SCENES: NonNullable<CockpitProps["scenes"]> = [];
 
 export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   const { session, worldId } = p;
-  const [tab, setTab] = useState<Tab>(p.combat?.state.combatants.length ? "combat" : "scene");
+  // Block mode has no Scene tab (blocks are the scenes, note on #400), so it opens on Agenda.
+  const hasBlocks = (p.run?.plan.order.length ?? 0) > 0;
+  const tabs = hasBlocks ? TABS.filter(([k]) => k !== "scene") : TABS;
+  const [tab, setTab] = useState<Tab>(p.combat?.state.combatants.length ? "combat" : hasBlocks ? "agenda" : "scene");
   const [prep, setPrep] = useState(p.prep);
   const wide = useWide();
   const rail = useRail();
@@ -106,9 +109,10 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
       const n = Number(e.key);
-      if (n >= 1 && n <= TABS.length) {
+      const keys = hasBlocks ? TABS.filter(([k]) => k !== "scene") : TABS;
+      if (n >= 1 && n <= keys.length) {
         e.preventDefault();
-        setTab(TABS[n - 1][0]);
+        setTab(keys[n - 1][0]);
         return;
       }
       if (e.key !== "/") return;
@@ -118,7 +122,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [hasBlocks]);
 
   // Autosave the fight (debounced).
   useEffect(() => {
@@ -407,7 +411,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             {!wide && !blockMode && lifeline}
 
             <nav aria-label="Cockpit panes" className={`${fit ? "shrink-0" : "sticky top-[61px] z-[4]"} -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5`}>
-              {TABS.map(([k, label], i) => (
+              {tabs.map(([k, label], i) => (
                 <button
                   key={k}
                   type="button"

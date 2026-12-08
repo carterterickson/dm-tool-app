@@ -106,7 +106,7 @@ export function blockText(b: RunBlock | null): string {
   return lines.filter(Boolean).join("\n").slice(0, 6000);
 }
 
-/** Left column on a laptop: tonight's blocks in order, then the spares. */
+/** Left column on a laptop: tonight's blocks in order. Spares are in Off script → Spare blocks. */
 export function TonightList({ s }: { s: BlockRunState }) {
   const tapped = new Set(s.taps.map((t) => t.blockId));
   return (
@@ -137,21 +137,7 @@ export function TonightList({ s }: { s: BlockRunState }) {
           })}
         </ol>
       </section>
-      <section className="flex flex-col gap-1.5">
-        <h2 className="eyebrow">Spares</h2>
-        {s.spares.length === 0 ? (
-          <p className="text-xs text-muted">No spare blocks. Add 1 or 2 in Prep for when the table goes sideways.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {s.spares.map((b) => (
-              <li key={b.id} className="rounded-lg border border-dashed border-border px-2.5 py-2 text-sm">
-                <span className="font-medium">{b.name}</span>
-                <span className="block truncate text-xs text-muted">{label(b)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* Spares live in Off script's Spare blocks tab, right below (note on #400). */}
     </nav>
   );
 }

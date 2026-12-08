@@ -166,7 +166,10 @@ export async function checkGeneration(supabase: Client, userId: string, id: stri
     if (!req) throw new Error("Request not found");
     const modelAssetId = await saveAsset(supabase, req.world_id, `${req.name} (Tripo ${gen.preset}).glb`, glb, "model/gltf-binary", "glb", ["3d", "model", "tripo"]);
     let renderAssetId: string | null = null;
-    const previewUrl = findString(asset, "rendered_image_url", "preview_url", "thumbnail_url", "cover_url") ?? findString(task, "rendered_image_url", "preview_url");
+    const previewUrl =
+      findString(asset, "rendered_image_url", "preview_url", "thumbnail_url", "cover_url", "render_url", "preview_image_url", "image_url") ?? findString(task, "rendered_image_url", "preview_url", "thumbnail_url", "render_url");
+    // Field names only (no links), so a missing picture can be matched to Tripo's answer later.
+    if (!previewUrl) console.info(`[tripo] no picture in the model answer; fields: ${fieldNames(asset)} | task: ${fieldNames(task)}`);
     if (previewUrl) {
       const pic = await download(previewUrl, 5 * 1024 ** 2).catch(() => null);
       if (pic && pic !== "too-big") renderAssetId = await saveAsset(supabase, req.world_id, `${req.name} (Tripo render).webp`, pic, sniffImage(pic), null, ["3d", "render", "tripo"]).catch(() => null);
@@ -240,4 +243,13 @@ export async function pollWorld(supabase: Client, userId: string, worldId: strin
   }
   const { data: after } = await supabase.from("model_generations").select("*").eq("world_id", worldId).in("status", [...ACTIVE]).order("created_at");
   return after ?? [];
+}
+
+/** Dotted field names of an answer, two levels deep, for the server log. Never values. */
+function fieldNames(o: unknown, prefix = "", depth = 0): string {
+  if (!o || typeof o !== "object" || Array.isArray(o) || depth > 1) return "";
+  return Object.entries(o as Record<string, unknown>)
+    .map(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) && depth < 1 ? fieldNames(v, `${prefix}${k}.`, depth + 1) : `${prefix}${k}`))
+    .join(", ")
+    .slice(0, 800);
 }

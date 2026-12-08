@@ -54,6 +54,8 @@ test("connect, generate from the portrait, log it, try again and pick", async ({
   await expect(history.getByText("In use")).toBeVisible();
   await expect(history).toContainText("45 credits");
   await expect(page.locator("model-viewer")).toBeVisible();
+  // Tripo's files are meshopt-compressed: the viewer must actually load the model, not just show a box.
+  await expect.poll(() => page.locator("model-viewer").first().evaluate((el) => (el as HTMLElement & { loaded: boolean }).loaded), { timeout: 20_000 }).toBe(true);
 
   // A second try waits beside the first until the DM picks it.
   await page.getByText("Try again with Tripo, replace the model, or copy the brief").click();

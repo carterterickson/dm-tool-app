@@ -12,31 +12,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const tasks = new Map(); // task_id -> { polls, kind, failed }
 const log = [];
 
-/** A tiny valid .glb: one coloured tetrahedron. */
-function glb() {
-  const pos = new Float32Array([0, 1, 0, -1, -1, 1, 1, -1, 1, 0, -1, -1]);
-  const idx = new Uint16Array([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2]);
-  const bin = Buffer.concat([Buffer.from(pos.buffer), Buffer.from(idx.buffer)]);
-  const json = {
-    asset: { version: "2.0", generator: "tripo-standin" },
-    scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
-    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, material: 0 }] }],
-    materials: [{ pbrMetallicRoughness: { baseColorFactor: [0.16, 0.41, 0.35, 1], metallicFactor: 0, roughnessFactor: 0.8 } }],
-    buffers: [{ byteLength: bin.length }],
-    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 48 }, { buffer: 0, byteOffset: 48, byteLength: 24 }],
-    accessors: [
-      { bufferView: 0, componentType: 5126, count: 4, type: "VEC3", min: [-1, -1, -1], max: [1, 1, 1] },
-      { bufferView: 1, componentType: 5123, count: 12, type: "SCALAR" },
-    ],
-  };
-  let j = Buffer.from(JSON.stringify(json));
-  j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 0x20)]);
-  const b = Buffer.concat([bin, Buffer.alloc((4 - (bin.length % 4)) % 4)]);
-  const head = Buffer.alloc(12);
-  head.write("glTF", 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + j.length + 8 + b.length, 8);
-  const ch = (len, type) => { const c = Buffer.alloc(8); c.writeUInt32LE(len, 0); c.write(type, 4); return c; };
-  return Buffer.concat([head, ch(j.length, "JSON"), j, ch(b.length, "BIN\0"), b]);
-}
 
 const body = (req) => new Promise((r) => { const parts = []; req.on("data", (d) => parts.push(d)); req.on("end", () => r(Buffer.concat(parts))); });
 const json = (res, code, o, headers = {}) => { res.writeHead(code, { "content-type": "application/json", ...headers }); res.end(JSON.stringify(o)); };
@@ -93,7 +68,8 @@ http.createServer(async (req, res) => {
     res.writeHead(200); return res.end();
   }
   if (url.pathname === "/files/render.webp") { res.writeHead(200, { "content-type": "image/webp" }); return res.end(fs.readFileSync(path.join(HERE, "../../../src/features/sample/art/item-compass.webp"))); }
-  if (url.pathname.startsWith("/files/")) { res.writeHead(200, { "content-type": "model/gltf-binary" }); return res.end(glb()); }
+  // Like Tripo's real files: the .glb uses EXT_meshopt_compression (made with gltf-transform meshopt).
+  if (url.pathname.startsWith("/files/")) { res.writeHead(200, { "content-type": "model/gltf-binary" }); return res.end(fs.readFileSync(path.join(HERE, "tripo-meshopt.glb"))); }
   if (url.pathname === "/mcp") {
     if (req.headers.authorization !== "Bearer standin-access") return json(res, 401, { error: "unauthorized" });
     const msg = JSON.parse(raw.toString());

@@ -10,31 +10,44 @@ import { storageReason } from "./parse";
 
 type Result = { ok: true; body: Buffer } | { ok: false; status: number; why: string; tooBig?: boolean };
 
-function h2(url: URL, method: "GET" | "PUT", headers: Record<string, string>, body: Buffer | null, max: number): Promise<Result> {
+/** One transfer over HTTP/2. Exported for tests. */
+export function h2(url: URL, method: "GET" | "PUT", headers: Record<string, string>, body: Buffer | null, max: number, timeoutMs = 45_000): Promise<Result> {
   return new Promise((resolve) => {
     const session = http2.connect(url.origin);
+    let req: http2.ClientHttp2Stream | null = null;
+    let settled = false;
+    // Settles once, and always tears the stream and connection down (a stalled one too).
     const done = (r: Result) => {
-      session.close();
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (req && !req.closed) req.close(http2.constants.NGHTTP2_CANCEL);
+      session.destroy();
       resolve(r);
     };
+    const timer = setTimeout(() => done({ ok: false, status: 0, why: "timed out" }), timeoutMs);
     session.on("error", (e) => done({ ok: false, status: 0, why: e.message }));
-    session.setTimeout(45_000, () => done({ ok: false, status: 0, why: "timed out" }));
-    const req = session.request({ ":method": method, ":path": url.pathname + url.search, ...headers, ...(body ? { "content-length": String(body.length) } : {}) });
+    req = session.request({ ":method": method, ":path": url.pathname + url.search, ...headers, ...(body ? { "content-length": String(body.length) } : {}) });
     let status = 0;
+    let expected: number | null = null;
     const parts: Buffer[] = [];
     let size = 0;
-    req.on("response", (h) => (status = Number(h[":status"]) || 0));
+    req.on("response", (h) => {
+      status = Number(h[":status"]) || 0;
+      const len = Number(h["content-length"]);
+      expected = Number.isFinite(len) && len >= 0 ? len : null;
+    });
     req.on("data", (c: Buffer) => {
       size += c.length;
-      if (size > max) {
-        req.close();
-        return done({ ok: false, status, why: "too big", tooBig: true });
-      }
+      if (size > max) return done({ ok: false, status, why: "too big", tooBig: true });
       parts.push(c);
     });
     req.on("end", () => {
       const all = Buffer.concat(parts);
-      done(status >= 200 && status < 300 ? { ok: true, body: all } : { ok: false, status, why: storageReason(all.toString("utf8", 0, 4000)) });
+      // A stream reset or a short body means the transfer broke off: never save partial bytes.
+      const broken = (req?.rstCode ?? 0) !== http2.constants.NGHTTP2_NO_ERROR || (expected != null && all.length !== expected);
+      if (status >= 200 && status < 300 && !broken) return done({ ok: true, body: all });
+      done({ ok: false, status, why: broken ? "the transfer broke off" : storageReason(all.toString("utf8", 0, 4000)) });
     });
     req.on("error", (e) => done({ ok: false, status, why: e.message }));
     req.end(body ?? undefined);

@@ -2,6 +2,8 @@
 
 import { createElement, useEffect, useState } from "react";
 
+const MESHOPT_DECODER = "/model-viewer/meshopt_decoder.js";
+
 /**
  * A 3D model you can turn with a finger or a mouse (Google's <model-viewer>, loaded only on
  * pages that show one). `turntable` spins it slowly on its own, for the TV.
@@ -12,7 +14,12 @@ export function ModelStage({ src, poster, alt, turntable = false, className = ""
   useEffect(() => {
     let live = true;
     import("@google/model-viewer").then(
-      () => live && setReady(true),
+      (mv) => {
+        // Tripo's .glb files use meshopt compression; without a decoder the viewer shows nothing.
+        // The decoder is served from this app (public/model-viewer), not a CDN.
+        mv.ModelViewerElement.meshoptDecoderLocation = MESHOPT_DECODER;
+        if (live) setReady(true);
+      },
       () => live && setFailed(true),
     );
     return () => {

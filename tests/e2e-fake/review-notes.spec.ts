@@ -74,6 +74,27 @@ test("the Review list shows waiting items with screenshots, and Approve and Need
   expect(Buffer.from(gh.files[pic!], "base64").subarray(0, 2).toString("hex")).toBe("ffd8");
 });
 
+test("Skip sets a card aside with an optional reason, and Unskip brings it back", async ({ page }) => {
+  await page.goto("/review");
+  const check = page.getByRole("article", { name: "Relationships: add a link from an NPC page" });
+  await check.getByRole("textbox").fill("Waiting on the Tripo fix.");
+  await check.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Waiting (1)" })).toBeVisible();
+  await page.getByRole("tab", { name: "Skipped (1)" }).click();
+  const skipped = page.getByRole("article", { name: "Relationships: add a link from an NPC page" });
+  await expect(skipped).toContainText("Skipped for now");
+  let gh = await ghState();
+  const card = () => gh.issues.find((i) => i.number === 151)!;
+  expect(card().labels.map((l) => l.name)).toContain("skipped");
+  expect(card().state).toBe("open");
+  expect(gh.comments.find((c) => c.issue === 151)?.body).toContain("Waiting on the Tripo fix.");
+
+  await skipped.getByRole("button", { name: "Unskip" }).click();
+  await expect(page.getByRole("tab", { name: "Waiting (2)" })).toBeVisible();
+  gh = await ghState();
+  expect(card().labels.map((l) => l.name)).not.toContain("skipped");
+});
+
 test("My notes lists notes and whether they're done", async ({ page }) => {
   await page.goto("/review");
   await page.getByRole("tab", { name: /My notes/ }).click();

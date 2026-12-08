@@ -15,7 +15,7 @@ export async function NoteGate() {
   let waiting = 0;
   try {
     const open = await github(cfg).listIssues(LABELS.review, "open", 100);
-    waiting = open.filter((i) => !i.pull_request && !i.labels.some((l) => [LABELS.changes, LABELS.blocked].includes((typeof l === "string" ? l : l.name) as never))).length;
+    waiting = open.filter((i) => !i.pull_request && !i.labels.some((l) => [LABELS.changes, LABELS.blocked, LABELS.skipped].includes((typeof l === "string" ? l : l.name) as never))).length;
   } catch {
     waiting = 0;
   }

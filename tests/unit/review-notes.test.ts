@@ -150,6 +150,24 @@ describe("review list", () => {
     expect(gh.calls.find((c) => c.path === "/issues/94/labels")?.body).toEqual({ labels: ["carter-changes"] });
   });
 
+  it("Skip sets the card aside with its reason and leaves the PR alone", async () => {
+    const gh = fakeGitHub({ issues: { 7: issue(7, { body }) } });
+    const r = await decideReview(cfg, { issue: 7, decision: "skip", note: "Waiting on the Tripo fix." }, { fetcher: gh.fetcher });
+    expect(r.state).toBe("skipped");
+    expect(gh.calls.find((c) => c.path === "/issues/7/labels")?.body).toEqual({ labels: ["skipped"] });
+    expect(String(gh.calls.find((c) => c.path === "/issues/7/comments")?.body?.body)).toMatch(/Skipped for now[\s\S]*Waiting on the Tripo fix\./);
+    expect(gh.calls.some((c) => c.path.startsWith("/issues/94"))).toBe(false);
+    expect(gh.calls.some((c) => c.method === "PATCH")).toBe(false);
+  });
+
+  it("Unskip puts a skipped card back where it was", async () => {
+    const gh = fakeGitHub({ issues: { 7: issue(7, { labels: ["review", "skipped"] }), 8: issue(8, { labels: ["review", "needs-changes", "skipped"] }) } });
+    expect(parseReview(issue(7, { labels: ["review", "skipped"] }), REPO).state).toBe("skipped");
+    expect((await decideReview(cfg, { issue: 7, decision: "unskip", note: "" }, { fetcher: gh.fetcher })).state).toBe("waiting");
+    expect((await decideReview(cfg, { issue: 8, decision: "unskip", note: "" }, { fetcher: gh.fetcher })).state).toBe("changes");
+    expect(gh.calls.some((c) => c.method === "DELETE" && c.path === "/issues/7/labels/skipped")).toBe(true);
+  });
+
   it("puts screenshots attached to an answer on the shots branch and in the comment", async () => {
     const gh = fakeGitHub({ branchExists: true, issues: { 8: issue(8) } });
     await decideReview(

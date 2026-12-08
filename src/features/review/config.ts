@@ -24,6 +24,8 @@ export const LABELS = {
   changes: "needs-changes",
   /** Waiting on other work (e.g. a PR); kept out of the Waiting list. */
   blocked: "blocked",
+  /** Carter can't test it yet (e.g. waiting on another fix); set aside, still open. */
+  skipped: "skipped",
   prApproved: "carter-approved",
   prChanges: "carter-changes",
 } as const;

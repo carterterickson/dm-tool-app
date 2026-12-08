@@ -7,7 +7,7 @@ import { button, buttonQuiet, textarea } from "@/components/ui/styles";
 import { decide } from "./actions";
 import { captureViewport } from "./capture";
 import { fileToJpeg } from "./image";
-import { type NoteItem, type ReviewItem } from "./format";
+import { type Decision, type NoteItem, type ReviewItem } from "./format";
 import { setPanelMode } from "./panel-state";
 
 const shotSrc = (path: string) => `/api/review/shot?path=${encodeURIComponent(path)}`;
@@ -38,6 +38,7 @@ export function ReviewList({
   const waiting = items.filter((i) => i.state === "waiting");
   const changes = items.filter((i) => i.state === "changes");
   const blocked = items.filter((i) => i.state === "blocked");
+  const skipped = items.filter((i) => i.state === "skipped");
   const decided = [...items.filter((i) => i.state === "approved"), ...done];
   const update = (n: number, state: ReviewItem["state"]) => {
     const next = items.map((i) => (i.number === n ? { ...i, state } : i));
@@ -65,6 +66,7 @@ export function ReviewList({
       tabs={[
         { key: "waiting", label: `Waiting (${waiting.length})`, content: list(waiting, "Nothing waiting on you.") },
         { key: "changes", label: `Sent back (${changes.length})`, content: list(changes, "Nothing sent back for changes.") },
+        ...(skipped.length ? [{ key: "skipped", label: `Skipped (${skipped.length})`, content: list(skipped, "") }] : []),
         ...(blocked.length ? [{ key: "blocked", label: `Blocked (${blocked.length})`, content: list(blocked, "") }] : []),
         { key: "done", label: "Done", content: list(decided, "Nothing approved yet.") },
         { key: "notes", label: `My notes (${notes.filter((n) => n.open).length})`, content: <NoteList notes={notes} /> },
@@ -94,13 +96,18 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
   const laptop = item.shots.filter((s) => !s.phone);
   const phone = item.shots.filter((s) => s.phone);
 
-  function act(decision: "approve" | "changes") {
+  function act(decision: Decision) {
     if (decision === "changes" && !note.trim() && !pics.length) return setError("Say what needs to change.");
     setError(null);
     start(async () => {
+      // Skip's note is its optional reason, e.g. "waiting on the Tripo fix".
       const r = await decide({ issue: item.number, decision, note, shots: pics });
       if (!r.ok) return setError(r.error);
-      onDecided(item.number, decision === "approve" ? "approved" : "changes");
+      if (decision === "skip" || decision === "unskip") {
+        setNote("");
+        setPics([]);
+      }
+      onDecided(item.number, r.state as ReviewItem["state"]);
     });
   }
 
@@ -149,7 +156,11 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
       ) : (
         <footer className="flex flex-col gap-2 border-t border-border px-4 py-3 @xl:flex-row @xl:items-end">
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
-            <label htmlFor={`note-${item.number}`}>{item.state === "changes" ? "Sent back. Add more, or approve now:" : "Note (needed for Needs changes)"}</label>
+            <label htmlFor={`note-${item.number}`}>{item.state === "skipped"
+                ? "Skipped for now. Unskip when you can test it, or answer now:"
+                : item.state === "changes"
+                  ? "Sent back. Add more, or approve now:"
+                  : "Note"}</label>
             <div className="relative">
               <textarea
                 id={`note-${item.number}`}
@@ -164,7 +175,7 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
                   }
                 }}
                 className={`${textarea} w-full pr-12`}
-                placeholder="What should change? The camera adds a picture of the screen."
+                placeholder="What should change? (For Skip: why, if you like.)"
               />
             <button
               type="button"
@@ -200,6 +211,15 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
             )}
           </div>
           <div className="flex gap-2">
+            <button
+              type="button"
+              className={`${buttonQuiet} flex-1`}
+              disabled={pending}
+              onClick={() => act(item.state === "skipped" ? "unskip" : "skip")}
+              title={item.state === "skipped" ? "Put it back in Waiting" : "Can't test this yet: set it aside"}
+            >
+              {item.state === "skipped" ? "Unskip" : "Skip"}
+            </button>
             <button type="button" className={`${buttonQuiet} flex-1`} disabled={pending} onClick={() => act("changes")}>
               {item.kind === "decision" ? "Something else" : "Needs changes"}
             </button>

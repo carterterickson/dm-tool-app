@@ -53,7 +53,7 @@ export function noteBody(n: NoteInput & { shot?: string | null; repo: string; br
 // ---- Review items -------------------------------------------------------------------------
 
 export type ReviewKind = "pr" | "check" | "decision";
-export type ReviewState = "waiting" | "approved" | "changes" | "blocked";
+export type ReviewState = "waiting" | "approved" | "changes" | "blocked" | "skipped";
 
 export type Shot = { label: string; path: string; phone: boolean };
 
@@ -198,7 +198,9 @@ export function parseReview(issue: GhIssue, repo: string): ReviewItem {
   const state: ReviewState =
     issue.state === "closed" || names.includes(LABELS.approved)
       ? "approved"
-      : names.includes(LABELS.changes)
+      : names.includes(LABELS.skipped)
+        ? "skipped"
+        : names.includes(LABELS.changes)
         ? "changes"
         : names.includes(LABELS.blocked)
           ? "blocked"
@@ -230,12 +232,19 @@ export function parseNote(issue: GhIssue): NoteItem {
 
 /** Waiting items first (oldest first, so nothing starves), then needs-changes. */
 export function sortReviews(items: ReviewItem[]): ReviewItem[] {
-  const rank = { waiting: 0, changes: 1, blocked: 2, approved: 3 } as const;
+  const rank = { waiting: 0, changes: 1, blocked: 2, skipped: 3, approved: 4 } as const;
   return [...items].sort((a, b) => rank[a.state] - rank[b.state] || a.updatedAt.localeCompare(b.updatedAt));
 }
 
-export function decisionComment(decision: "approve" | "changes", note: string, issue?: number): string {
-  const head = decision === "approve" ? "✅ **Approved** by Carter in the app." : "🔧 **Needs changes**, from Carter in the app.";
+export type Decision = "approve" | "changes" | "skip" | "unskip";
+
+export function decisionComment(decision: Decision, note: string, issue?: number): string {
+  const head = {
+    approve: "✅ **Approved** by Carter in the app.",
+    changes: "🔧 **Needs changes**, from Carter in the app.",
+    skip: "⏭️ **Skipped for now** by Carter in the app: he can't test this yet.",
+    unskip: "↩️ **Back on the list**: Carter can test this now.",
+  }[decision];
   const ref = issue ? ` (review #${issue})` : "";
   return [head + ref, note.trim()].filter(Boolean).join("\n\n");
 }

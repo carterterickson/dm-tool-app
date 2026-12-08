@@ -2,7 +2,7 @@
 // who is asking first. Takes fetch and the clock as arguments so tests can stand in.
 
 import { LABELS, type ReviewConfig } from "./config";
-import { blobUrl, decisionComment, noteBody, noteTitle, parseNote, parseReview, shotPath, sortReviews, type NoteInput } from "./format";
+import { blobUrl, decisionComment, type Decision, noteBody, noteTitle, parseNote, parseReview, shotPath, sortReviews, type NoteInput } from "./format";
 import { github } from "./github";
 
 export const MAX_SHOT_BYTES = 2_500_000;
@@ -38,11 +38,12 @@ export async function fileNote(
 
 export async function decideReview(
   cfg: ReviewConfig,
-  d: { issue: number; decision: "approve" | "changes"; note: string; shots?: string[] },
+  d: { issue: number; decision: Decision; note: string; shots?: string[] },
   deps: { fetcher?: typeof fetch; now?: Date; rand?: () => string } = {},
 ) {
   const gh = github(cfg, deps.fetcher);
-  const item = parseReview(await gh.getIssue(d.issue), cfg.repo);
+  const raw = await gh.getIssue(d.issue);
+  const item = parseReview(raw, cfg.repo);
   // Screenshots Carter attached to his answer go on the shots branch and into the comment.
   const now = deps.now ?? new Date();
   const rand = deps.rand ?? (() => Math.random().toString(36).slice(2, 10));
@@ -58,6 +59,17 @@ export async function decideReview(
   const note = [d.note.trim(), ...pics].filter(Boolean).join("\n\n");
   d = { ...d, note };
   await gh.comment(d.issue, decisionComment(d.decision, d.note));
+  // Skip only sets the card aside: the PR's thread isn't told, and nothing else changes.
+  if (d.decision === "skip") {
+    await gh.addLabels(d.issue, [LABELS.skipped]);
+    return { ...item, state: "skipped" as const };
+  }
+  if (d.decision === "unskip") {
+    await gh.removeLabel(d.issue, LABELS.skipped);
+    const rest = raw.labels.filter((l) => (typeof l === "string" ? l : l.name) !== LABELS.skipped);
+    return parseReview({ ...raw, labels: rest }, cfg.repo);
+  }
+  await gh.removeLabel(d.issue, LABELS.skipped);
   if (d.decision === "approve") {
     await gh.removeLabel(d.issue, LABELS.changes);
     await gh.addLabels(d.issue, [LABELS.approved]);

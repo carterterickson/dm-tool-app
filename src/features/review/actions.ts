@@ -45,12 +45,12 @@ export async function sendNote(input: z.input<typeof noteInput>): Promise<Result
 
 const decisionInput = z.object({
   issue: z.number().int().positive(),
-  decision: z.enum(["approve", "changes"]),
+  decision: z.enum(["approve", "changes", "skip", "unskip"]),
   note: z.string().max(5000),
   shots: z.array(z.string().max(4_000_000)).max(4).optional(),
 });
 
-/** Approve or Needs changes on a review item. Needs changes must say what. */
+/** Approve, Needs changes, or Skip (set aside, reason optional) on a review item. Needs changes must say what. */
 export async function decide(input: z.input<typeof decisionInput>): Promise<Result<{ state: string }>> {
   return attempt(async () => {
     const cfg = await reviewer();

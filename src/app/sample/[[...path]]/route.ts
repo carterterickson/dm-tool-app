@@ -22,5 +22,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const path = samplePath((await params).path ?? [], {
     worldId: world.id, campaignId, sessions: sessions.data ?? [], entities: entities.data ?? [], maps: maps.data ?? [],
   });
-  return go(path ?? `/w/${world.id}/c/${campaignId}?sample_missing=1`);
+  // ?step=… comes along, so a link can still open one step (lib/step-link.ts).
+  const step = request.nextUrl.searchParams.get("step");
+  return go(path ? (step ? `${path}?step=${encodeURIComponent(step)}#step=${encodeURIComponent(step)}` : path) : `/w/${world.id}/c/${campaignId}?sample_missing=1`);
 }

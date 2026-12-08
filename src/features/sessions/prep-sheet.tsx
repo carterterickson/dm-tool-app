@@ -10,6 +10,9 @@ import { saveBlockField } from "@/features/blocks/actions";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import { SparePicker, TonightPicker, type SaveBlockField } from "./prep-blocks";
 import { DevelopBlocks } from "./prep-develop";
+import { linkStep } from "@/lib/step-link";
+import { StepListener } from "@/lib/step-listener";
+import { useFitViewport } from "@/lib/use-fit-viewport";
 import { StrongStartStep } from "./prep-start";
 import { pitchStrongStarts } from "./start-ai";
 import { PrepTimer } from "./clocks";
@@ -338,6 +341,8 @@ function StepsView({
   const sheet = useRef<HTMLDialogElement>(null);
   const setBlocks = (b: PrepBlocks) => update((p) => void (p.blocks = b));
   const steps = stepScore(prep, fields);
+  const side = useRef<HTMLElement>(null);
+  useFitViewport(side);
 
   const go = (i: number) => {
     setOpen(i);
@@ -346,7 +351,7 @@ function StepsView({
       if (top < 0) editor.current?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   };
-  // A link can open one step: …/s/<id>#step=blocks (review cards use it).
+  // A link can open one step: …/s/<id>#step=blocks or ?step=blocks (review cards use it).
   const goRef = useRef(go);
   const keys = sections.map((s) => s.key).join(",");
   useEffect(() => {
@@ -354,7 +359,7 @@ function StepsView({
   });
   useEffect(() => {
     const open = () => {
-      const key = window.location.hash.match(/step=([\w-]+)/)?.[1];
+      const key = linkStep(window.location);
       const i = key ? keys.split(",").indexOf(key) : -1;
       if (i >= 0) goRef.current(i);
     };
@@ -412,6 +417,12 @@ function StepsView({
 
   return (
     <div className="flex flex-col gap-4">
+      <StepListener
+        onStep={(k) => {
+          const i = keys.split(",").indexOf(k);
+          if (i >= 0) goRef.current(i);
+        }}
+      />
       {top}
       <nav aria-label="Prep steps" className="print:hidden">
         {/* Each step is at least as wide as its name, so every name reads in full and the group
@@ -636,7 +647,7 @@ function StepsView({
           </div>
         </section>
 
-        <aside aria-label="For this step" className={`${panel} hidden flex-col gap-3 bg-surface-2 p-4 shadow-none print:hidden lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto`}>
+        <aside ref={side} aria-label="For this step" className={`${panel} hidden flex-col gap-3 bg-surface-2 p-4 shadow-none print:hidden lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto`}>
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold">For this step</h3>
             <span className="text-xs text-muted">{sec.title}</span>

@@ -6,6 +6,7 @@
 // (T-01.03.06), `[[spell:Fireball]]`, `[[item:Bag of Holding]]`.
 
 import Link from "next/link";
+import { keepStep } from "./step-link";
 import type { ReactNode } from "react";
 
 export const MENTION = /@\[([^\]\n]{1,200})\]\(([0-9a-f-]{36})\)/g;
@@ -257,9 +258,10 @@ export function renderInline(text: string, opts: Opts, keyBase = "i"): ReactNode
       const href = m[18];
       if (!opts.links) out.push(m[16]);
       else if (href.startsWith("/"))
-        // Client-side, so the Review panel's draft survives; Next keeps the #step=… part through the /sample redirect.
+        // Client-side, so the Review panel's draft survives. A client-side redirect drops the #step=…
+        // part, so /sample links carry it as ?step=… (see lib/step-link.ts).
         out.push(
-          <Link key={key} href={href} onClick={opts.onLink} className="text-accent underline underline-offset-2">
+          <Link key={key} href={keepStep(href)} onClick={opts.onLink} className="text-accent underline underline-offset-2">
             {renderInline(m[17], opts, key)}
           </Link>,
         );

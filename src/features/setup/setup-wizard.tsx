@@ -11,6 +11,8 @@ import { AiOption } from "@/features/ai/field-ai";
 import type { SetupResult } from "./actions";
 import { randomName, randomPitch } from "./random";
 import { AGENDA, createsFor, emptyDraft, LATER, lines, PITCH_EXAMPLES, progress, readDraft, STEPS, type SetupDraft, type StepKey } from "./wizard";
+import { linkStep } from "@/lib/step-link";
+import { StepListener } from "@/lib/step-listener";
 
 export type SetupApi = {
   applySetupStep: (input: { worldId: string; campaignId: string; step: string; draft: unknown }) => Promise<SetupResult>;
@@ -21,10 +23,10 @@ export type SetupApi = {
 type Saved = Partial<Record<StepKey, SetupResult | "skipped">>;
 type Stored = { draft: SetupDraft; saved: Saved; at: number };
 
-/** The step named in the URL's #step=<key>, or -1. */
+/** The step named in the URL's #step=<key> or ?step=<key>, or -1. */
 function hashStep(): number {
-  const m = window.location.hash.match(/step=([a-z]+)/);
-  return m ? STEPS.findIndex((s) => s.key === m[1]) : -1;
+  const key = linkStep(window.location);
+  return key ? STEPS.findIndex((s) => s.key === key) : -1;
 }
 
 function load(key: string): Stored | null {
@@ -117,6 +119,12 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
 
   return (
     <div className="flex flex-col gap-4">
+      <StepListener
+        onStep={(k) => {
+          const i = STEPS.findIndex((s) => s.key === k);
+          if (i >= 0) setAt(i);
+        }}
+      />
       <div className="flex flex-col gap-1">
         <p className="text-sm text-muted">Set up {saved.name && saved.name !== "skipped" && draft.name.trim() ? draft.name.trim() : campaignName}</p>
         <h1 className="text-2xl font-semibold tracking-tight">Start small, grow as you play</h1>

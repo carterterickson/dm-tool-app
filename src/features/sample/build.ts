@@ -104,7 +104,7 @@ export function buildSample(ids: SampleIds): Batch[] {
     sessions.push({
       id: sid, campaign_id: campaignId, number: s.number, title: s.title, status: s.status, play_date: iso(s.daysAgo).slice(0, 10), in_world_date: s.date,
       location_id: idOf(s.location),
-      prep: { ...prep, ...(played || s.number === 4 ? { attendance: s.number === 4 ? { [pcs[2]]: "absent" } : attendance } : {}), ...(played ? { prepSeconds: 45 * 60, clock: (s.number * 2 + 1) * 1440 + 20 * 60 } : s.number === 4 ? { prepSeconds: 38 * 60 } : {}) },
+      prep: { ...prep, ...(played || s.number === 4 ? { attendance: s.number === 4 ? { [pcs[2]]: "absent" } : attendance } : {}), ...(played ? { prepSeconds: 45 * 60, clock: (s.number * 2 + 1) * 1440 + 20 * 60 } : s.number === 4 ? { prepSeconds: 38 * 60 } : {}), ...(s.number === 3 ? { renown_auto: renown3(uuid(), idOf("renown")!, iso(s.daysAgo, 22 * 60 + 15)) } : {}) },
       recap: "recap" in s ? text(s.recap) : "",
       started_at: start, ended_at: played ? iso(s.daysAgo, 22 * 60) : null,
       debrief: played ? { decisions: {}, improvised: {}, world_changes: "", spotlight: Object.fromEntries(pcs.map((p) => [p, true])), seeds: "seeds" in s ? [...s.seeds] : [], end_location_id: idOf(s.location), end_date: s.date } : {},
@@ -243,6 +243,11 @@ export function complete(rows: Row[]): Row[] {
   for (const r of rows) for (const k of Object.keys(r)) if (!keys.has(k)) keys.set(k, null);
   const blank = (k: string, sample: unknown) => (k.endsWith("_id") || k.endsWith("_at") || typeof sample !== "string" ? (Array.isArray(sample) ? [] : null) : "");
   return rows.map((r) => Object.fromEntries([...keys].map(([k, sample]) => [k, k in r && r[k] !== undefined ? r[k] : blank(k, sample)])));
+}
+
+/** Session 3's renown, already moved on its own (as After does), so Home and After show it with Undo and Change. */
+function renown3(id: string, trackId: string, at: string) {
+  return { at, session: 3, state: "done", aiDone: true, changes: [{ id, trackId, name: "Standing with the Tide Guild", by: 1, why: "Bought a round for the dock crew after the chapel", state: "auto" }] };
 }
 
 /** Session 4's prep checklist, with ids and the 8 default sections filled in. */

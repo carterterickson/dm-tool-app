@@ -155,9 +155,19 @@ export function DevelopBlocks({
             <p className="truncate font-semibold">{b.name}</p>
             <p className="truncate text-xs text-muted">{[m.kind, m.job].filter(Boolean).join(" · ") || "Block"}</p>
           </div>
-          <span className={`text-xs font-medium tabular-nums ${d.done.length === d.total ? "text-good" : "text-muted"}`} aria-label={`${d.done.length} of ${d.total} parts done`}>
-            {d.done.length === d.total ? "✓ Developed" : `Part ${pi + 1} of ${parts.length}`}
-          </span>
+          {/* Parts by name, so any part (Handout or puzzle, Foes…) is one pick away; the bar below shows progress. */}
+          <div className="flex items-center gap-2">
+            <select value={pi} onChange={(e) => setPart(Number(e.target.value))} aria-label="Part" className={`${select} h-9 max-w-56 text-sm`}>
+              {parts.map((p, i) => (
+                <option key={p.key} value={i}>
+                  {`${i + 1}. ${p.label}${d.done.includes(p.key) ? " ✓" : ""}`}
+                </option>
+              ))}
+            </select>
+            <span className={`text-xs font-medium tabular-nums ${d.done.length === d.total ? "text-good" : "text-muted"}`} aria-label={`${d.done.length} of ${d.total} parts done`}>
+              {d.done.length === d.total ? "✓ Developed" : `${d.done.length}/${d.total} done`}
+            </span>
+          </div>
         </div>
         <ol aria-label="Parts" className="flex gap-1">
           {parts.map((p, i) => {

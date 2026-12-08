@@ -89,6 +89,22 @@ const fakePitch: NonNullable<PlanData["fake"]>["pitch"] = async () => {
   };
 };
 
+/** "Make one for me" in Plan tonight: three fixed ideas; Use this one keeps the block in the browser only. */
+const fakeBlockIdeas: NonNullable<NonNullable<PlanData["fake"]>["blockIdeas"]> = {
+  ideas: async () => {
+    await new Promise((r) => setTimeout(r, 150));
+    return {
+      ok: true,
+      ideas: [
+        { name: "Smugglers in the sea cave", type: "heist or sneak", variant: "infiltrate", summary: "Orrin's crew loads stolen lamp oil in the cave under the lighthouse. Get in, see who pays them, get out before the tide.", why: "Who is putting out the light?" },
+        { name: "The governor's bargain", type: "talk", variant: "bargain", summary: "Governor Vey offers to clear Brannoc's debt if the party hands over Orrin's chart.", why: "Brannoc's goal: pay off his father's debts" },
+        { name: "Wreckers on the cliff road", type: "fight", variant: "ambush", summary: "Fenmoor's wreckers wait above the cliff road with lanterns and crossbows.", why: "Fenmoor wrecks ships for salvage" },
+      ],
+    };
+  },
+  save: async ({ idea }) => ({ ok: true, id: `preview-${crypto.randomUUID()}`, name: idea.name }),
+};
+
 export function PrepPreview({ prep, refs, top, reference, plan }: { prep: Prep; refs?: Record<string, React.ReactNode>; top?: React.ReactNode; reference?: Record<string, PrepReference>; plan?: PlanData }) {
   return (
     <PrepSheet
@@ -108,7 +124,7 @@ export function PrepPreview({ prep, refs, top, reference, plan }: { prep: Prep; 
       blockLinks={{ newHref: "/dev/m1/blocks/new", shelfHref: "/dev/m1/blocks" }}
       onBlocks={async () => ({})}
       onBlockField={async () => ({})}
-      plan={plan && { ...plan, fake: { suggest: fakeField, pitch: fakePitch } }}
+      plan={plan && { ...plan, fake: { suggest: fakeField, pitch: fakePitch, blockIdeas: fakeBlockIdeas } }}
     />
   );
 }

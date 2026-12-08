@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** Plan tonight: open "Add another block" on its "From your shelf" tab (note #375). */
+async function openShelf(page: Page) {
+  await page.getByRole("button", { name: "Add another block" }).click();
+  await page.getByRole("region", { name: "Add a block" }).getByRole("tab", { name: "From shelf" }).click();
+  return page.getByRole("region", { name: "Your shelf" });
+}
 
 // Prep rework (Carter, Dec 7): 8 steps in three groups, one chunked bar, no checkboxes.
 test("prep: plan tonight's blocks, see the strong start, develop one, add a spare", async ({ page }) => {
@@ -10,7 +17,7 @@ test("prep: plan tonight's blocks, see the strong start, develop one, add a spar
   const before = Number(await progress.getAttribute("aria-valuenow"));
 
   await steps.getByRole("button", { name: /^Plan tonight/ }).click();
-  const shelf = page.getByRole("region", { name: "Your shelf" });
+  const shelf = await openShelf(page);
   await shelf.getByRole("searchbox", { name: "Find a block" }).fill("pell");
   await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
   await shelf.getByRole("searchbox", { name: "Find a block" }).fill("");
@@ -73,7 +80,7 @@ test("The PCs: pick who gets the spotlight, the kind of moment, and the block it
   const steps = page.getByRole("navigation", { name: "Prep steps" });
   // Put two blocks on tonight's list first, so the moment has somewhere to go.
   await steps.getByRole("button", { name: /^Plan tonight/ }).click();
-  const shelf = page.getByRole("region", { name: "Your shelf" });
+  const shelf = await openShelf(page);
   await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
   await shelf.getByRole("button", { name: "Add Ghouls rise in the nave" }).click();
   await steps.getByRole("button", { name: /^The PCs/ }).click();
@@ -150,7 +157,7 @@ test("Strong start: three openings with all five answers and the 4 tests, then a
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
   const steps = page.getByRole("navigation", { name: "Prep steps" });
   await steps.getByRole("button", { name: /^Plan tonight/ }).click();
-  await page.getByRole("region", { name: "Your shelf" }).getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
+  await (await openShelf(page)).getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
   await steps.getByRole("button", { name: /^Strong start/ }).click();
 
   await page.getByRole("button", { name: "Pitch 3 openings" }).click();
@@ -177,7 +184,7 @@ test("Develop blocks: one part per screen, Look closer with DCs, rewards in any 
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
   const steps = page.getByRole("navigation", { name: "Prep steps" });
   await steps.getByRole("button", { name: /^Plan tonight/ }).click();
-  const shelf = page.getByRole("region", { name: "Your shelf" });
+  const shelf = await openShelf(page);
   await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
   await shelf.getByRole("button", { name: "Add Fire at the Drowned Eel" }).click();
   await steps.getByRole("button", { name: /^Develop blocks/ }).click();
@@ -232,7 +239,7 @@ test("Develop blocks: a puzzle from a proven type, reskinned to the block, with 
   await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
   const steps = page.getByRole("navigation", { name: "Prep steps" });
   await steps.getByRole("button", { name: /^Plan tonight/ }).click();
-  await page.getByRole("region", { name: "Your shelf" }).getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await (await openShelf(page)).getByRole("button", { name: "Add Squeeze Old Pell" }).click();
   await steps.getByRole("button", { name: /^Develop blocks/ }).click();
   const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
   await pell.getByRole("button", { name: "Handout or puzzle, not done" }).click();
@@ -250,4 +257,58 @@ test("Develop blocks: a puzzle from a proven type, reskinned to the block, with 
   await pell.getByLabel("Puzzle or handout type").selectOption("letter");
   await expect(pell.getByLabel("From")).toBeVisible();
   await expect(pell.getByLabel("Hint 1")).toHaveCount(0);
+});
+
+test("Plan tonight: Add another block opens here, the AI makes one, or build it step by step (note #375)", async ({ page, isMobile }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  await expect(page.getByRole("link", { name: "New block" })).toHaveCount(0);
+  const tonight = page.getByRole("region", { name: "Tonight's blocks", exact: true });
+
+  // The AI pitches three for the open slot; Use this one puts it on tonight's list.
+  await page.getByRole("button", { name: "Add another block" }).click();
+  const add = page.getByRole("region", { name: "Add a block" });
+  await expect(add).toContainText("For the strong start");
+  // The campaign reference stays beside it on a laptop.
+  if (!isMobile) await expect(page.getByRole("complementary", { name: "For this step" })).toBeVisible();
+  await add.getByRole("button", { name: "Pitch 3 blocks" }).click();
+  const ideas = add.getByRole("list", { name: "Block ideas" });
+  await expect(ideas.getByRole("listitem")).toHaveCount(3);
+  await expect(ideas.getByRole("listitem", { name: "The governor's bargain" })).toContainText("Talk · Bargain");
+  await ideas.getByRole("button", { name: "Use The governor's bargain" }).click();
+  await expect(tonight.getByRole("listitem").first()).toContainText("The governor's bargain");
+  await expect(add).toHaveCount(0);
+
+  // Build it here: the full new-block flow, inline, and the block joins tonight.
+  await page.getByRole("button", { name: "Add another block" }).click();
+  await add.getByRole("tab", { name: "Build it" }).click();
+  const flow = add.getByRole("region", { name: "Make a block" });
+  await flow.getByLabel("Type to find a block type").fill("tal");
+  await flow.getByRole("button", { name: /^Talk/ }).click();
+  await flow.getByRole("button", { name: /^Interrogate/ }).click();
+  await flow.getByRole("button", { name: /^Reveal/ }).click();
+  await flow.getByLabel("Name").fill("Grill the lamplighter");
+  await flow.getByLabel("Tension", { exact: true }).fill("The lamplighter's ship sails at dawn");
+  await flow.getByRole("button", { name: "Save block" }).click();
+  await expect(tonight.getByRole("listitem").nth(1)).toContainText("Grill the lamplighter");
+  await expect(page).toHaveURL(/\/dev\/m1\/prep/);
+
+  // What was typed in Build it shows in Develop blocks at once.
+  await steps.getByRole("button", { name: /^Develop blocks/ }).click();
+  const pick = page.getByLabel("Block to develop");
+  await pick.selectOption((await pick.locator("option", { hasText: "Grill the lamplighter" }).getAttribute("value"))!);
+  const grill = page.getByRole("region", { name: "Develop Grill the lamplighter" });
+  await grill.getByRole("button", { name: /^Tension, done/ }).click();
+  await expect(grill.getByRole("textbox").first()).toHaveValue("The lamplighter's ship sails at dawn");
+});
+
+test("Prep steps: every step name reads in full and the groups line up (note #373)", async ({ page, isMobile }) => {
+  test.skip(!!isMobile, "Step names show from tablet width up.");
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  const cut = await steps.locator("button span.text-xs").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+  expect(cut).toEqual([]);
+  const tops = await steps.locator(":scope > ol > li").evaluateAll((els) => els.map((e) => Math.round(e.querySelector("ol")!.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
 });

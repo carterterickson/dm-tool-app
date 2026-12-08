@@ -30,8 +30,26 @@ const UP_FRONT = new Set(["goal", "tension"]);
  * Make a block: pick the type (a sorted list you can scroll or type into), then the variant,
  * then the job, then answer the variant's own questions. A starter block skips to Details.
  */
-export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worldId: string; shelfHref: string; start?: BlockStart; preview?: boolean }) {
+export function BlockFlow({
+  worldId,
+  shelfHref,
+  start,
+  preview = false,
+  onSaved,
+  onCancel,
+}: {
+  worldId: string;
+  shelfHref: string;
+  start?: BlockStart;
+  preview?: boolean;
+  /** Inline use (Prep's Plan tonight): hand the saved block back instead of going to the shelf. */
+  onSaved?: (b: BlockCard, fields: Record<string, string>) => void;
+  onCancel?: () => void;
+}) {
   const router = useRouter();
+  const inline = !!onSaved;
+  const H = inline ? "h3" : "h1";
+  const head = inline ? "text-lg font-semibold tracking-tight" : "text-xl font-semibold tracking-tight sm:text-2xl";
   const ready = Boolean(start?.type && start.variant && start.job);
   const [step, setStep] = useState(ready ? 3 : 0);
   const [type, setType] = useState(start?.type ?? "");
@@ -120,6 +138,10 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
     const values = { ...Object.fromEntries(Object.entries(fields).filter(([k, val]) => allowed.has(k) && val.trim())), block_type: type, variant, job };
     if (preview) {
       const card: BlockCard = { id: `preview-${crypto.randomUUID()}`, name: label, summary: summary.trim(), type, variant, job, source: "world" };
+      if (onSaved) {
+        reset();
+        return onSaved(card, values);
+      }
       try {
         const prev = JSON.parse(sessionStorage.getItem(PREVIEW_KEY) ?? "[]") as BlockCard[];
         sessionStorage.setItem(PREVIEW_KEY, JSON.stringify([card, ...prev]));
@@ -135,6 +157,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
       return;
     }
     reset();
+    if (onSaved) return onSaved({ id: res.id, name: res.name, summary: summary.trim(), type, variant, job, source: "world" }, values);
     router.push(`${shelfHref}?saved=${encodeURIComponent(res.name)}`);
   }
 
@@ -166,16 +189,17 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
           type="button"
           onClick={() => {
             reset();
-            router.push(shelfHref);
+            if (onCancel) onCancel();
+            else router.push(shelfHref);
           }} className="min-h-9 shrink-0 rounded-md px-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text">
           Cancel
         </button>
       </div>
 
-      <div className="flex min-h-[22rem] flex-col gap-4 px-4 py-5 sm:px-6">
+      <div className={`flex flex-col gap-4 px-4 ${inline ? "py-4" : "min-h-[22rem] py-5 sm:px-6"}`}>
         {step === 0 && (
           <>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">What kind of block?</h1>
+            <H className={head}>What kind of block?</H>
             <input
               autoFocus
               value={q}
@@ -216,7 +240,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
 
         {step === 1 && t && (
           <>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">What kind of {t.label.toLowerCase()}?</h1>
+            <H className={head}>What kind of {t.label.toLowerCase()}?</H>
             <p className="text-sm text-muted">This picks the questions you&apos;ll answer next.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {t.variants.map((x) => (
@@ -241,7 +265,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
 
         {step === 2 && t && vr && (
           <>
-            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">What&apos;s its job in the session?</h1>
+            <H className={head}>What&apos;s its job in the session?</H>
             <div className="grid gap-2 sm:grid-cols-2">
               {BLOCK_JOBS.map((j) => (
                 <button
@@ -275,7 +299,7 @@ export function BlockFlow({ worldId, shelfHref, start, preview = false }: { worl
               <p className="text-sm text-muted">
                 {t.label} · {vr.label} · {BLOCK_JOBS.find((j) => j.key === job)?.label}
               </p>
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Fill in what you know. Skip anything.</h1>
+              <H className={head}>Fill in what you know. Skip anything.</H>
             </div>
             <label className="flex flex-col gap-1 text-sm font-medium">
               Name

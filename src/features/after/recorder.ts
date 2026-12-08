@@ -7,9 +7,11 @@ import { listParts, putPart } from "./recording-store";
 export const PART_MS = 10 * 60 * 1000;
 const BITRATE = 32_000; // speech-quality Opus: about 14 MB an hour
 
-export type RecState = { sessionId: string | null; on: boolean; startedAt: number; parts: number; error: string | null };
+export type RecState = { sessionId: string | null; on: boolean; startedAt: number; parts: number; error: string | null; saving?: boolean };
 
 let state: RecState = { sessionId: null, on: false, startedAt: 0, parts: 0, error: null };
+/** The last part's save to IndexedDB; Stop waits for it, so leaving the page can't lose that part. */
+let lastSave: Promise<void> = Promise.resolve();
 const listeners = new Set<() => void>();
 let stream: MediaStream | null = null;
 let rec: MediaRecorder | null = null;
@@ -41,16 +43,18 @@ function startPart(sessionId: string) {
   const began = Date.now();
   const n = next++;
   r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  r.onstop = async () => {
-    if (chunks.length) {
+  r.onstop = () => {
+    const ms = Date.now() - began;
+    if (state.on && state.sessionId === sessionId) startPart(sessionId);
+    lastSave = (async () => {
+      if (!chunks.length) return;
       try {
-        await putPart({ sessionId, n, blob: new Blob(chunks, { type: r.mimeType || type }), startedAt: new Date(began).toISOString(), ms: Date.now() - began });
+        await putPart({ sessionId, n, blob: new Blob(chunks, { type: r.mimeType || type }), startedAt: new Date(began).toISOString(), ms });
         set({ parts: state.parts + 1 });
       } catch {
         set({ error: "This browser ran out of room to keep the recording." });
       }
-    }
-    if (state.on && state.sessionId === sessionId) startPart(sessionId);
+    })();
   };
   r.start();
   rec = r;
@@ -76,15 +80,17 @@ export async function startRecording(sessionId: string) {
 
 export async function stopRecording() {
   if (!state.on) return;
-  set({ on: false });
+  set({ on: false, saving: true });
   if (timer) clearTimeout(timer);
   const r = rec;
   rec = null;
-  // Wait for the last part to be saved before letting go of the microphone.
+  // Wait until the last part is really in IndexedDB (not just stopped) before saying it's done.
   if (r && r.state !== "inactive") await new Promise<void>((res) => {
-    r.addEventListener("stop", () => setTimeout(res, 50), { once: true });
+    r.addEventListener("stop", () => res(), { once: true });
     r.stop();
   });
+  await lastSave;
+  set({ saving: false });
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   await wake?.release().catch(() => {});

@@ -103,6 +103,8 @@ export function PrepSheet({
   plan?: PlanData;
 }) {
   const [own, setOwn] = useState(initial);
+  // Blocks made on this page (Add another block), shown before the server's list catches up.
+  const [made, setMade] = useState<PrepBlock[]>([]);
   const [fields, setFields] = useState<BlockFieldMap>(() => Object.fromEntries((blocks ?? []).map((b) => [b.id, b.fields])));
   const savedBlocks = useRef(JSON.stringify(initial.blocks ?? null));
   const runSuggest: Suggest | undefined =
@@ -111,6 +113,11 @@ export function PrepSheet({
   const runNpcAi: NpcCardAiCall | undefined = npcAi ?? (ai?.ready ? (req) => npcCardAi({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
   const prep = value ?? own;
   const setPrep = onChange ?? setOwn;
+  // The prep as last rendered, for saves that finish after the DM has moved on (Add another block).
+  const latestPrep = useRef(prep);
+  useEffect(() => {
+    latestPrep.current = prep;
+  });
   const [status, setStatus] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [, start] = useTransition();
   const first = useRef(true);
@@ -175,10 +182,19 @@ export function PrepSheet({
         reference={reference}
         npcs={npcs}
         npcAi={runNpcAi}
-        blocks={blocks}
+        blocks={blocks && [...blocks, ...made.filter((m) => !blocks.some((b) => b.id === m.id))]}
         blockLinks={blockLinks ?? { newHref: `/w/${worldId}/blocks/new`, shelfHref: `/w/${worldId}/blocks` }}
         fields={fields}
         writeField={writeField}
+        addFields={(b) => {
+          setMade((m) => [...m, b]);
+          setFields((m) => ({ ...m, [b.id]: { ...b.fields, ...(m[b.id] ?? {}) } }));
+          // A save can finish after the DM moved on: add it to tonight's list as it is now.
+          setStatus("dirty");
+          const p = latestPrep.current;
+          const was = p.blocks ?? { order: [], spares: [] };
+          setPrep({ ...p, blocks: { ...was, order: [...was.order.filter((x) => x !== b.id), b.id], spares: was.spares.filter((x) => x !== b.id) } });
+        }}
         plan={plan}
       />
     );
@@ -286,6 +302,7 @@ function StepsView({
   blockLinks,
   fields,
   writeField,
+  addFields,
   plan,
 }: {
   prep: Prep;
@@ -306,6 +323,8 @@ function StepsView({
   blockLinks: { newHref: string; shelfHref: string };
   fields: BlockFieldMap;
   writeField: (blockId: string, key: string, text: string) => void;
+  /** A block made on this page: it joins the list, tonight's order and the field map (from the latest prep). */
+  addFields: (b: PrepBlock) => void;
   plan?: PlanData;
 }) {
   const sections = prep.sections;
@@ -379,10 +398,12 @@ function StepsView({
     <div className="flex flex-col gap-4">
       {top}
       <nav aria-label="Prep steps" className="print:hidden">
-        <ol className="flex flex-wrap gap-x-4 gap-y-3 sm:flex-nowrap">
+        {/* Each step is at least as wide as its name, so every name reads in full and the group
+            names sit on one line (note #373); groups wrap to a second row only when they can't fit. */}
+        <ol className="flex flex-wrap gap-x-4 gap-y-3">
           {groups.map((g) => (
-            <li key={g.key} className="flex min-w-0 flex-col gap-1.5" style={{ flexGrow: g.rows.reduce((n, { s }) => n + Math.min(9, stepParts(s, prep, fields).total), 0), flexBasis: 0 }}>
-              <span className="text-xs font-semibold text-muted">{g.title}</span>
+            <li key={g.key} className="flex min-w-0 flex-col gap-1.5 sm:min-w-max" style={{ flexGrow: g.rows.reduce((n, { s }) => n + Math.min(9, stepParts(s, prep, fields).total), 0), flexBasis: 0 }}>
+              <span className="whitespace-nowrap text-xs font-semibold text-muted">{g.title}</span>
               <ol className="flex gap-1.5">
                 {g.rows.map(({ s, i }) => {
                   const parts = stepParts(s, prep, fields);
@@ -390,7 +411,7 @@ function StepsView({
                   const lit = parts.total ? Math.round((parts.done / parts.total) * n) : 0;
                   const current = i === si;
                   return (
-                    <li key={s.key} className="min-w-0" style={{ flexGrow: n, flexBasis: 0 }}>
+                    <li key={s.key} className="min-w-0 sm:min-w-max" style={{ flexGrow: n, flexBasis: 0 }}>
                       <button
                         type="button"
                         onClick={() => go(i)}
@@ -403,7 +424,7 @@ function StepsView({
                             <span key={k} className={`flex-1 rounded-[3px] ${k < lit ? "bg-accent" : "bg-border group-hover:bg-muted/40"}`} />
                           ))}
                         </span>
-                        <span className={`hidden truncate text-xs sm:block ${current ? "font-semibold text-text" : "text-muted group-hover:text-text"}`}>{s.title}</span>
+                        <span className={`hidden whitespace-nowrap text-xs sm:block ${current ? "font-semibold text-text" : "text-muted group-hover:text-text"}`}>{s.title}</span>
                       </button>
                     </li>
                   );
@@ -461,7 +482,18 @@ function StepsView({
             <WorldTurnList tracked={plan.tracked} value={prep.turn} onChange={(v) => update((p) => void (p.turn = v))} attach={plan.attach} ai={plan.ai} world={plan.world} preview={plan.preview} />
           )}
           {sec.key === "blocks" && blocks && (
-            <TonightPicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} ctx={plan ? { ...plan.ctx, spotlight: (prep.spotlight ?? []).map((x) => x.pc) } : undefined} />
+            <TonightPicker
+              blocks={blocks}
+              value={prep.blocks}
+              onChange={setBlocks}
+              {...blockLinks}
+              ctx={plan ? { ...plan.ctx, spotlight: (prep.spotlight ?? []).map((x) => x.pc) } : undefined}
+              worldId={worldId}
+              ai={plan?.fake ? { worldId, campaignId: worldId } : (plan?.ai ?? null)}
+              ideaApi={plan?.fake?.blockIdeas}
+              preview={!!plan?.preview}
+              onMade={addFields}
+            />
           )}
           {sec.key === "deepen" && blocks && (
             <DevelopBlocks

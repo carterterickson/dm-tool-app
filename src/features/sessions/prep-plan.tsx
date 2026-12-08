@@ -1,5 +1,6 @@
 "use client";
 
+import type { BlockIdeaApi } from "./prep-add-block";
 import { useState, useTransition } from "react";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import { TypeBadge } from "@/features/blocks/blocks-shelf";
@@ -37,7 +38,7 @@ export type PlanData = {
   world: (NonNullable<AiCtx> & { sessionId?: string }) | null;
   preview?: boolean;
   /** Dev previews: stand-ins for the Strong start and Develop AI calls. */
-  fake?: { suggest: typeof suggestFields; pitch: (i: StartPitchInput) => Promise<StartPitchResult> };
+  fake?: { suggest: typeof suggestFields; pitch: (i: StartPitchInput) => Promise<StartPitchResult>; blockIdeas?: BlockIdeaApi };
 };
 
 // The PCs (pick C: "Who gets the spotlight?") --------------------------------------------

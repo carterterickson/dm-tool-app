@@ -20,7 +20,28 @@ test("record in Run, then transcribe on this laptop in After", async ({ page }) 
 
   await page.goto("/dev/m2/after");
   const rec = page.getByRole("region", { name: "Recording on this laptop" });
-  await expect(rec).toContainText("1 part");
+  // This step fails now and then on the CI phone run only. On failure, say what the page showed
+  // and what IndexedDB held, so the cause can be found instead of guessed.
+  await expect(rec)
+    .toContainText("1 part", { timeout: 10_000 })
+    .catch(async (e) => {
+      const box = await page.locator("main").innerText().catch(() => "(no main)");
+      const stored = await page.evaluate(
+        () =>
+          new Promise<string>((res) => {
+            const open = indexedDB.open("dm-tool-recordings");
+            open.onerror = () => res("open failed");
+            open.onsuccess = () => {
+              const db = open.result;
+              if (!db.objectStoreNames.contains("parts")) return res("no parts store");
+              const all = db.transaction("parts").objectStore("parts").getAll();
+              all.onsuccess = () => res(JSON.stringify(all.result.map((p: { sessionId: string; n: number; ms: number; blob: Blob }) => ({ s: p.sessionId, n: p.n, ms: p.ms, bytes: p.blob.size }))));
+              all.onerror = () => res("read failed");
+            };
+          }),
+      );
+      throw new Error(`${(e as Error).message}\n--- page text ---\n${box.slice(0, 1500)}\n--- IndexedDB parts ---\n${stored}`);
+    });
   await rec.getByRole("button", { name: "Transcribe on this laptop" }).click();
   await expect(rec.getByText("Transcript ready.")).toBeVisible();
   await expect(page.getByLabel(/^Transcript/)).toHaveValue(/DM: \(preview\) [2-4] seconds of table talk\./);

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BLOCK_TYPES, blockJob, type PrepBlock } from "@/features/blocks/catalog";
 import { blockMeta, TypeBadge } from "@/features/blocks/blocks-shelf";
 import { buttonQuiet, input, select } from "@/components/ui/styles";
 import { MIN_BLOCKS, type PrepBlocks } from "./prep";
 import { DEFAULT_HOURS, hm, minutesFor, PLAY_LENGTHS, recommendBlocks, sessionShape, type PlanContext } from "./plan";
-import { IdeaRow } from "./prep-plan";
+import { AddBlock, type BlockIdeaApi } from "./prep-add-block";
+import { IdeaRow, type AiCtx } from "./prep-plan";
 
 const EMPTY: PrepBlocks = { order: [], spares: [] };
 const panel = "rounded-lg border border-border";
@@ -29,7 +30,7 @@ function BlockRow({ b, label, children }: { b: PrepBlock; label?: string; childr
 }
 
 /** Search and type filter over the shelf; Add puts a block on the list. Long lists scroll inside the box. */
-function AddFromShelf({ blocks, taken, onAdd, label, newHref, shelfHref }: { blocks: PrepBlock[]; taken: Set<string>; onAdd: (id: string) => void; label: string; newHref: string; shelfHref: string }) {
+function AddFromShelf({ blocks, taken, onAdd, label, newHref, shelfHref, bare = false }: { blocks: PrepBlock[]; taken: Set<string>; onAdd: (id: string) => void; label: string; newHref?: string; shelfHref: string; bare?: boolean }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const left = useMemo(() => {
@@ -38,13 +39,15 @@ function AddFromShelf({ blocks, taken, onAdd, label, newHref, shelfHref }: { blo
   }, [blocks, taken, q, type]);
   const types = BLOCK_TYPES.filter((t) => blocks.some((b) => b.type === t.key));
   return (
-    <section aria-label={label} className={`${panel} flex flex-col gap-2 p-3`}>
+    <section aria-label={label} className={bare ? "flex flex-col gap-2" : `${panel} flex flex-col gap-2 p-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{label}</h4>
+        <h4 className={bare ? "sr-only" : "text-sm font-semibold"}>{label}</h4>
         <span className="flex gap-3 text-sm">
-          <Link href={newHref} className="font-medium text-accent underline-offset-2 hover:underline">
-            New block
-          </Link>
+          {newHref && (
+            <Link href={newHref} className="font-medium text-accent underline-offset-2 hover:underline">
+              New block
+            </Link>
+          )}
           <Link href={shelfHref} className="font-medium text-accent underline-offset-2 hover:underline">
             Starter library
           </Link>
@@ -97,11 +100,42 @@ function move<T>(a: T[], i: number, j: number) {
  * start, obstacle, reveal, showdown). The next open slot shows three blocks from the campaign,
  * each with why; the whole shelf stays below.
  */
-export function TonightPicker({ blocks, value, onChange, newHref, shelfHref, ctx }: { blocks: PrepBlock[]; value?: PrepBlocks; onChange: (b: PrepBlocks) => void; newHref: string; shelfHref: string; ctx?: PlanContext }) {
+export function TonightPicker({
+  blocks: saved,
+  value,
+  onChange,
+  shelfHref,
+  ctx,
+  worldId,
+  ai = null,
+  ideaApi,
+  preview = false,
+  onMade,
+}: {
+  /** A block made here (AI or Build it): the page adds it to tonight and to its field map. */
+  onMade?: (b: PrepBlock) => void;
+  blocks: PrepBlock[];
+  value?: PrepBlocks;
+  onChange: (b: PrepBlocks) => void;
+  newHref?: string;
+  shelfHref: string;
+  ctx?: PlanContext;
+  worldId: string;
+  ai?: AiCtx;
+  ideaApi?: BlockIdeaApi;
+  preview?: boolean;
+}) {
+  // Blocks made here show at once, before the page's server data catches up.
+  const [made, setMade] = useState<PrepBlock[]>([]);
+  const blocks = useMemo(() => [...saved, ...made.filter((m) => !saved.some((b) => b.id === m.id))], [saved, made]);
   const v = value ?? EMPTY;
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const order = v.order.filter((id) => byId.has(id));
   const set = (next: string[]) => onChange({ ...v, order: next, spares: v.spares.filter((s) => !next.includes(s)) });
+  const latest = useRef({ v, order, onChange });
+  useEffect(() => {
+    latest.current = { v, order, onChange };
+  });
   const hours = v.hours ?? DEFAULT_HOURS;
   const shape = sessionShape(hours);
   const planned = order.reduce((m, id) => m + minutesFor(byId.get(id)!.type), 0);
@@ -166,14 +200,36 @@ export function TonightPicker({ blocks, value, onChange, newHref, shelfHref, ctx
                     ))}
                   </div>
                 ) : (
-                  <p className="px-3 pb-2 text-sm text-muted">{i === nextOpen ? "Add a block from your shelf below, or make a new one." : "Open"}</p>
+                  <p className="px-3 pb-2 text-sm text-muted">{i === nextOpen ? "Add a block below: the AI can make one, or build it yourself." : "Open"}</p>
                 )}
               </li>
             );
           })}
         </ol>
       </section>
-      <AddFromShelf blocks={blocks} taken={new Set(order)} onAdd={(id) => set([...order, id])} label="Your shelf" newHref={newHref} shelfHref={shelfHref} />
+      <AddBlock
+        worldId={worldId}
+        shelfHref={shelfHref}
+        job={nextOpen >= 0 ? shape.jobs[nextOpen] : "obstacle"}
+        slotLabel={nextOpen === 0 ? "the strong start" : nextOpen > 0 ? `block ${nextOpen + 1}, ${jobOf(nextOpen)?.toLowerCase()}` : `block ${order.length + 1}, an extra`}
+        ai={ai}
+        api={ideaApi}
+        preview={preview}
+        context={{
+          tonight: order.map((id) => { const b = byId.get(id)!; return `${b.name} (${[b.type, b.variant, b.job].filter(Boolean).join(", ")})`.slice(0, 240); }).slice(0, 12),
+          threads: (ctx?.threads ?? []).map((t) => t.slice(0, 200)).slice(0, 12),
+          spotlight: (ctx?.spotlight ?? []).map((id) => ctx?.pcs.find((p) => p.id === id)?.name ?? "").filter(Boolean).map((n) => n.slice(0, 400)).slice(0, 6),
+          situations: (ctx?.situations ?? []).map((t) => t.slice(0, 200)).slice(0, 12),
+        }}
+        shelf={<AddFromShelf blocks={blocks} taken={new Set(order)} onAdd={(id) => set([...order, id])} label="Your shelf" shelfHref={shelfHref} bare />}
+        onAdded={(b) => {
+          setMade((m) => [...m, b]);
+          // The page adds it to tonight from its latest state (this step may be gone by the time a save ends).
+          if (onMade) return onMade(b);
+          const now = latest.current;
+          now.onChange({ ...now.v, order: [...now.order, b.id], spares: now.v.spares.filter((s) => s !== b.id) });
+        }}
+      />
     </div>
   );
 }

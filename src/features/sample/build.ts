@@ -99,7 +99,8 @@ export function buildSample(ids: SampleIds): Batch[] {
     const played = s.status === "played";
     const start = played ? iso(s.daysAgo, 18 * 60) : null;
     const attendance = Object.fromEntries(pcs.map((p, i) => [p, played && s.number === 2 && i === 2 ? "absent" : played && s.number === 3 && i === 2 ? "late" : "present"]));
-    const prep: Prep = s.number === 4 ? prep4(text) : readPrep(null);
+    // Session 4 is planned around blocks with two spares, so Run's block mode and Off script can be tested.
+    const prep: Prep = s.number === 4 ? { ...prep4(text), blocks: { order: ["block-pell", "block-tide", "block-chapel"].map((r) => idOf(r)!), spares: ["block-footprints", "block-festival"].map((r) => idOf(r)!) } } : readPrep(null);
     sessions.push({
       id: sid, campaign_id: campaignId, number: s.number, title: s.title, status: s.status, play_date: iso(s.daysAgo).slice(0, 10), in_world_date: s.date,
       location_id: idOf(s.location),

@@ -569,6 +569,33 @@ export const ENTITIES: SampleEntity[] = [
     },
   },
 
+  // Spares for session 4 (note on #343: Run had no spare blocks to test Swap in and Reskin).
+  {
+    ref: "block-footprints", type: "block", name: "Follow the wet footprints", summary: "Someone came up from the water and walked straight through town.", status: "ready",
+    fields: {
+      block_type: "investigate", variant: "trail", job: "obstacle", location: "place-tavern",
+      investigate_trail_leads: "From the slipway, past the Gull & Anchor, to the cellar door of Fenmoor's warehouse.",
+      investigate_trail_signs: "Salt-crusted bootprints, a torn scrap of Fenmoor livery, a dropped tidecraft charm.",
+      investigate_trail_cold: "Old Pell saw which door they used, for the price of a drink.",
+      goal: "Find out who came ashore", tension: "The prints dry out within the hour",
+      read_aloud: "The rain has stopped, but the cobbles still shine. Across them runs a line of wet bootprints, far too fresh, leading away from the sea.",
+      npc_lines: "@{npc-mara}: Those aren't fishermen's boots. Fishermen don't walk that straight.\n@{npc-pell}: I saw nothing. Buy me a drink and I'll see it again.",
+      outcomes: "They follow it to the warehouse: Fenmoor's men are loading lamp oil\nThey lose the trail: a watchman asks what they're doing out so late",
+    },
+  },
+  {
+    ref: "block-festival", type: "block", name: "Lamp Night on the quay", summary: "The whole town lights candles for the drowned, and someone uses the crowd.", status: "ready",
+    fields: {
+      block_type: "downtime", variant: "festival", job: "breather", location: "place-brinehold",
+      downtime_festival_festival: "Paper lamps floated out for everyone the sea has taken, with music and hot cider.",
+      downtime_festival_contest: "The greased-pole climb for a silver lantern, and a sea-shanty duel at the Gull & Anchor.",
+      downtime_festival_undercurrent: "A pickpocket working the crowd is lifting tidecraft charms for Fenmoor.",
+      goal: "Rest, meet the town, and notice the thief", tension: "The thief only needs one more charm",
+      read_aloud: "Hundreds of paper lamps drift out over the black water. Someone starts a shanty, and the whole quay picks it up.",
+      outcomes: "They catch the thief: she points to @{npc-aldric}\nThey enjoy the night: Mara owes them a favor",
+    },
+  },
+
   // ── PCs ───────────────────────────────────────────────────────────────────────────────
   {
     ref: "pc-brannoc", type: "pc", name: "Brannoc Ashby", summary: "Human fighter 3", status: "active", art: "pc-brannoc", party: true,

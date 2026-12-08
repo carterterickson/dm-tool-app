@@ -24,6 +24,13 @@ export async function myTables() {
 
 /** Cookie that holds the player id the DM is previewing as. Scoped to /play/<campaign>, so DM pages never see it. */
 export const PREVIEW_COOKIE = "dmt-preview";
+/**
+ * "A new player": previewing as someone in the party with no character and nothing shared with them
+ * alone (Carter, Dec 8: Preview had to work before anyone has joined). Not a real user, so it only
+ * ever sees party-wide things; player_wiki allows any id for the campaign's DM.
+ */
+export const NEW_PLAYER = "00000000-0000-0000-0000-000000000000";
+export const NEW_PLAYER_LABEL = "A new player";
 
 export type PreviewInfo = {
   userId: string;
@@ -59,7 +66,9 @@ export const playerCampaign = cache(async (campaignId: string) => {
     const { data: people } = await supabase.rpc("campaign_roster", { p_campaign: campaignId });
     const rows = (people ?? []).filter((r) => (r.role === "player" || r.role === "viewer") && r.user_id !== user.id);
     const me = rows.find((r) => r.user_id === asked);
-    if (me) preview = { userId: me.user_id, label: rosterLabel(me), people: rows.map((r) => ({ userId: r.user_id, label: rosterLabel(r) })) };
+    const choices = [{ userId: NEW_PLAYER, label: NEW_PLAYER_LABEL }, ...rows.map((r) => ({ userId: r.user_id, label: rosterLabel(r) }))];
+    if (me) preview = { userId: me.user_id, label: rosterLabel(me), people: choices };
+    else if (asked === NEW_PLAYER) preview = { userId: NEW_PLAYER, label: NEW_PLAYER_LABEL, people: choices };
   }
   return {
     id: campaign.id,

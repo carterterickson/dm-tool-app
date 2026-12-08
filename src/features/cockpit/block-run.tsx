@@ -173,8 +173,9 @@ export function TonightPicker({ s }: { s: BlockRunState }) {
 }
 
 /** The block in play, big: read-aloud, NPC lines, secret and outcomes that move to the next block. */
-export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resolve: ReturnType<typeof makeResolver>; look?: BlockLook }) {
+export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; resolve: ReturnType<typeof makeResolver>; look?: BlockLook; /** Laptop: fill the given height, scroll the middle, keep outcomes in view. */ fit?: boolean }) {
   const b = s.block;
+  const [twists, setTwists] = useState<{ busy: boolean; ideas: TableIdea[]; error: string; open: boolean; for?: string }>({ busy: false, ideas: [], error: "", open: false });
   const [note, setNote] = useState<{ at: string; text: string; saved: boolean } | null>(null);
   const [msg, setMsg] = useState("");
   const [tab, setTab] = useState<"lines" | "secret" | "outcomes">("outcomes");
@@ -215,11 +216,41 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
           Block {i + 1} of {s.tonight.length}
           <span className="rounded-full bg-surface/70 px-2 py-0.5 font-medium text-text">{label(b)}</span>
           {s.reskins[b.id] && <span className="font-normal text-muted italic">reskinned for tonight</span>}
+          {fit && (
+            <span className="flex items-center gap-1">
+              <button type="button" aria-label="Back a block" title="Back a block" disabled={i <= 0} onClick={() => s.setCurrent(s.tonight[i - 1]?.id ?? null)} className="grid size-7 place-items-center rounded-md border border-border bg-surface text-text hover:border-accent disabled:opacity-40">
+                ←
+              </button>
+              <button type="button" aria-label="Skip ahead" title="Skip ahead" disabled={i >= s.tonight.length - 1} onClick={() => s.setCurrent(s.tonight[i + 1]?.id ?? null)} className="grid size-7 place-items-center rounded-md border border-border bg-surface text-text hover:border-accent disabled:opacity-40">
+                →
+              </button>
+            </span>
+          )}
+          {fit && kitOn && <AmbientPlayer kit={kitOn.kit} onStop={() => setKitOn(null)} />}
         </p>
-        <h2 className="text-2xl leading-tight font-semibold text-balance sm:text-3xl">{b.name}</h2>
+        <h2 className={`text-2xl leading-tight font-semibold text-balance ${fit ? "" : "sm:text-3xl"}`}>{b.name}</h2>
         {(b.fields.goal || b.summary) && <p className="max-w-prose text-base text-muted">{b.fields.goal || b.summary}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
+        {/* Twist lives on the block itself so it's found at a glance (note on #343). Linkable as #twist. */}
+        <button
+          id="twist"
+          type="button"
+          className="inline-flex min-h-11 shrink-0 scroll-mt-24 items-center gap-1.5 rounded-md bg-lifeline px-3 text-sm font-semibold text-lifeline-text hover:opacity-90 disabled:opacity-60 sm:min-h-9"
+          disabled={twists.busy}
+          title="3 reveals or complications for this block, from your secrets and open threads"
+          onClick={async () => {
+            if (!s.aiReady) return setTwists({ busy: false, ideas: [], error: "", open: true, for: b.id });
+            setTwists({ busy: true, ideas: [], error: "", open: true, for: b.id });
+            const r = await s.ctx.api.twistIdeas({ worldId: s.ctx.worldId, campaignId: s.ctx.campaignId, block: blockText(s.block) });
+            setTwists(r.ok ? { busy: false, ideas: r.ideas, error: "", open: true, for: b.id } : { busy: false, ideas: [], error: r.error, open: true, for: b.id });
+          }}
+        >
+          <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="currentColor">
+            <path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z" />
+          </svg>
+          {twists.busy ? "Finding twists…" : "Twist"}
+        </button>
         {hasKit(kit) && (
           <button type="button" className={button} onClick={setScene} title={kitTitle(kit)}>
             <svg aria-hidden viewBox="0 0 16 16" className="mr-1.5 size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -235,7 +266,7 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
   const readAloud = b.fields.read_aloud?.trim() ? (
     <section aria-label="Read aloud" className="flex flex-col gap-1">
       <h3 className="eyebrow">Read aloud</h3>
-      <blockquote className="max-w-prose border-l-2 border-accent/50 pl-4 font-display text-lg leading-relaxed text-pretty sm:text-xl">
+      <blockquote className={`max-w-prose border-l-2 border-accent/50 pl-4 font-display text-lg leading-relaxed text-pretty ${fit ? "" : "sm:text-xl"}`}>
         <Markdown text={b.fields.read_aloud} resolve={resolve} />
       </blockquote>
     </section>
@@ -345,7 +376,7 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
     </dl>
   );
 
-  const nav = (
+  const nav = !fit && (
     <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-sm">
       <button type="button" className={buttonQuiet} disabled={i <= 0} onClick={() => s.setCurrent(s.tonight[i - 1]?.id ?? null)}>
         ← Back a block
@@ -357,11 +388,38 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
     </div>
   );
 
-  const shell = "flex flex-col gap-4 rounded-xl border border-accent/25 bg-accent-soft p-4 sm:p-5";
+  const twistPanel = twists.open && twists.for === b.id && !twists.busy && (
+    <section aria-label="Twists" className="flex flex-col gap-2 rounded-lg border border-lifeline/40 bg-surface p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="eyebrow text-lifeline">Twists for this block</h3>
+        <button type="button" onClick={() => setTwists((t) => ({ ...t, open: false }))} className="min-h-8 rounded-md px-2 text-xs text-muted hover:bg-surface-2">
+          Close
+        </button>
+      </div>
+      {!s.aiReady && (
+        <p className="text-sm">
+          Twist uses the AI assistant, which is off.{" "}
+          <a href="/ai" className="font-medium text-accent underline">
+            Turn it on
+          </a>
+          , then press Twist again.
+        </p>
+      )}
+      {twists.error && <p role="alert" className="text-xs text-bad">{twists.error}</p>}
+      {twists.ideas.length > 0 && <Ideas ideas={twists.ideas} s={s} />}
+    </section>
+  );
+
+  const shell = `flex flex-col rounded-xl border border-accent/25 bg-accent-soft p-4 ${fit ? "h-full min-h-0 gap-3 overflow-y-auto overscroll-contain" : "gap-4 sm:p-5"}`;
+  // On a laptop the card fills its share of the screen: the middle scrolls, outcomes stay in view.
+  // On a short screen the middle keeps at least 7rem and the whole card scrolls instead.
+  const body = (children: ReactNode) => (fit ? <div className="relative -mx-1 flex min-h-28 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-1">{children}</div> : children);
   if (look === "b") {
     return (
       <article aria-label="Block in play" className={shell} data-look="b">
         {header}
+        {body(<>
+        {twistPanel}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             {readAloud}
@@ -372,6 +430,7 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
             {details}
           </div>
         </div>
+        </>)}
         {outs}
         {nav}
       </article>
@@ -387,6 +446,7 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
     return (
       <article aria-label="Block in play" className={shell} data-look="c">
         {header}
+        {twistPanel}
         {readAloud}
         <div role="tablist" aria-label="Block parts" className="flex gap-1 border-b border-border">
           {tabs.map(([k, l]) => (
@@ -406,10 +466,13 @@ export function BlockFocus({ s, resolve, look = "a" }: { s: BlockRunState; resol
   return (
     <article aria-label="Block in play" className={shell} data-look="a">
       {header}
-      {readAloud}
-      {npc}
-      {secret}
-      {details}
+      {body(<>
+        {twistPanel}
+        {readAloud}
+        {npc}
+        {secret}
+        {details}
+      </>)}
       {outs}
       {nav}
     </article>
@@ -447,7 +510,7 @@ function AmbientPlayer({ kit, onStop }: { kit: SceneKit; onStop: () => void }) {
   );
 }
 
-/** Lore moments (right rail): planned reveals first, then 2–3 fitting links, then Twist. */
+/** Lore moments (right rail): planned reveals first, then 2–3 fitting links. Twist is on the block card. */
 export function LoreMoments({ s, index, events, onSecretTold }: { s: BlockRunState; index: SearchEntry[]; events: EventRow[]; onSecretTold: (r: PlannedReveal) => Promise<void> }) {
   const done = useMemo(() => {
     const out = new Set<string>();
@@ -459,7 +522,6 @@ export function LoreMoments({ s, index, events, onSecretTold }: { s: BlockRunSta
   }, [events, s.plan.reveals]);
   const due = dueReveals(s.plan.reveals, s.plan.order, s.current, done);
   const links = s.block ? fittingLinks(s.block, index) : [];
-  const [twists, setTwists] = useState<{ busy: boolean; ideas: TableIdea[]; error: string }>({ busy: false, ideas: [], error: "" });
   const name = (id?: string) => (id ? index.find((e) => e.id === id)?.name : undefined);
 
   return (
@@ -496,24 +558,15 @@ export function LoreMoments({ s, index, events, onSecretTold }: { s: BlockRunSta
           ))}
         </ul>
       )}
-      {!due.length && !links.length && <p className="text-xs text-muted">Nothing linked to this block yet. Twist can still find one.</p>}
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          className={buttonQuiet}
-          disabled={!s.aiReady || twists.busy}
-          title={s.aiReady ? "3 reveals or complications from your secrets and open threads" : "Turn on AI in Settings to use Twist"}
-          onClick={async () => {
-            setTwists({ busy: true, ideas: [], error: "" });
-            const r = await s.ctx.api.twistIdeas({ worldId: s.ctx.worldId, campaignId: s.ctx.campaignId, block: blockText(s.block) });
-            setTwists(r.ok ? { busy: false, ideas: r.ideas, error: "" } : { busy: false, ideas: [], error: r.error });
-          }}
-        >
-          {twists.busy ? "Finding twists…" : "Twist"}
-        </button>
-        {twists.error && <p role="alert" className="text-xs text-bad">{twists.error}</p>}
-        {twists.ideas.length > 0 && <Ideas ideas={twists.ideas} s={s} />}
-      </div>
+      {!due.length && !links.length && (
+        <p className="text-xs text-muted">
+          Nothing linked to this block yet. Try{" "}
+          <a href="#twist" className="font-medium text-lifeline underline">
+            Twist
+          </a>{" "}
+          on the block card.
+        </p>
+      )}
     </section>
   );
 }
@@ -618,7 +671,7 @@ export function OffScriptPanel({ s, details, onLog }: { s: BlockRunState; detail
     <div className="flex flex-col gap-3">
       <div role="tablist" aria-label="Off script" className="grid grid-cols-3 gap-1 rounded-lg bg-surface-2 p-1">
         {TABS.map(([k, l]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 rounded-md px-1.5 text-xs font-medium ${tab === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"}`}>
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 min-w-0 rounded-md px-1 py-1 text-xs leading-tight font-medium text-balance ${tab === k ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text"}`}>
             {l}
           </button>
         ))}

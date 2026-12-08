@@ -108,9 +108,10 @@ export function Lifeline({
       )}
       {open && (
         <div className="flex flex-col gap-2 rounded-lg border border-lifeline/40 bg-surface p-2">
-          <div className="grid grid-cols-3 gap-1 sm:grid-cols-5">
+          {/* Fills by the box's own width, not the screen's, so labels never spill out of a narrow column (note on #343). */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-1">
             {KINDS.map(([k, label]) => (
-              <button key={k} type="button" onClick={() => roll(k)} className={`min-h-9 rounded-md border px-1 text-xs font-medium ${card?.kind === k ? "border-lifeline bg-lifeline/10" : "border-border"}`}>
+              <button key={k} type="button" onClick={() => roll(k)} className={`min-h-9 min-w-0 rounded-md border px-1.5 py-1 text-xs leading-tight font-medium break-words ${card?.kind === k ? "border-lifeline bg-lifeline/10" : "border-border"}`}>
                 {label}
               </button>
             ))}

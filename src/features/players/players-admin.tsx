@@ -144,6 +144,10 @@ export function PlayersAdmin({
           <p className={small}>Your table at a glance: who plays whom, who has joined, and what they can see.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {/* Works before anyone joins: "A new player" sees only what the whole party sees (note on #343). */}
+          <a id="preview" href={`/play/${campaignId}/preview?as=new`} className={buttonQuiet} title="Browse the players' portal as a player sees it. Nothing you do there is saved.">
+            Preview as a player
+          </a>
           {firstLink && <CopyButton text={firstLink} label="Copy invite link" />}
           {liveHref && (
             <a href={liveHref} target="dm-tool-phones" className={button}>

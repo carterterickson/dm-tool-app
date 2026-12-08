@@ -149,6 +149,10 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   // Run around blocks (Stage 4): when Prep picked blocks for tonight, the block in play is the centre.
   const runBlocks = useBlockRun(p.run, { worldId, campaignId: p.campaignId, sessionId: session.id, api: api.blocks ?? NO_BLOCK_API, onEvent: addEvent, onSecretRevealed: (id) => setStory((all) => all.map((x) => (x.id === id ? { ...x, status: "revealed" } : x))), log: async (text) => addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text })), openView: viewer.open, preview: p.preview });
   const blockMode = runBlocks.enabled;
+  // Laptop block mode fits the screen: measure where the body starts so it ends at the bottom edge.
+  const fit = blockMode && wide;
+  const { ref: fitRef, top: fitTop } = useFitTop(fit);
+  const split = useSplit();
   const endCombat = async () => {
     const defeated = combat.combatants.filter((c) => c.side === "foe" && (c.hp <= 0 || c.dead)).map((c) => c.name);
     const id = await api.saveCombat({ sessionId: session.id, combatId, state: combat, active: false });
@@ -213,15 +217,11 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
       />
     </PaneBoundary>
   );
-  // In block mode the lifeline is the "Instant details" tab of one Off script! panel.
+  // In block mode the lifeline is the "Instant details" tab of one Off script! panel. It's always
+  // open in the left column on a laptop, under the block on a phone (note on #343: no button, no right panel).
   const offScriptPanel = blockMode ? (
-    <section aria-label="Off script" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 className="eyebrow text-lifeline">Off script!</h2>
-        <button type="button" onClick={() => setOffScript(false)} className="min-h-9 rounded-md px-2 text-xs text-muted hover:bg-surface-2">
-          Close
-        </button>
-      </div>
+    <section aria-labelledby="off-script-h" id="off-script" className="flex scroll-mt-24 flex-col gap-2">
+      <h2 id="off-script-h" className="eyebrow text-lifeline">Off script!</h2>
       <OffScriptPanel s={runBlocks} details={lifeline} onLog={async (text) => addEvent(await api.logEvent({ sessionId: session.id, kind: "improvised", text }))} />
     </section>
   ) : (
@@ -332,7 +332,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
           )}
           <span className="relative ml-auto flex items-center gap-1">
             <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
-            <OffScriptButton open={offScript} onClick={() => setOffScript((o) => !o)} />
+            {!blockMode && <OffScriptButton open={offScript} onClick={() => setOffScript((o) => !o)} />}
             <button
               type="button"
               onClick={() => {
@@ -353,21 +353,32 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
         <PartyStrip pcs={pcs} combat={combat} />
       </div>
 
-      <div className="flex-1">
+      <div className="flex-1" ref={fitRef}>
         <div
-          className={`mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 lg:items-start lg:gap-6 ${blockMode ? "lg:grid-cols-[14rem_minmax(0,1fr)_var(--rail)]" : "lg:grid-cols-[minmax(0,1fr)_var(--rail)]"}`}
-          style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px` } as React.CSSProperties}
+          className={`mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 ${fit ? "lg:gap-5 lg:overflow-hidden" : "lg:items-start lg:gap-6"} ${blockMode ? "lg:grid-cols-[15rem_minmax(0,1fr)_var(--rail)]" : "lg:grid-cols-[minmax(0,1fr)_var(--rail)]"}`}
+          style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px`, ...(fit ? { height: `calc(100dvh - ${fitTop}px)` } : {}) } as React.CSSProperties}
+          data-fit={fit ? "" : undefined}
         >
+          {/* Laptop, block mode: everything fits the screen; each column scrolls on its own only if it must (note on #343). */}
           {blockMode && wide && (
-            <div className="sticky top-[77px] max-h-[calc(100dvh-93px)] overflow-y-auto">
+            <div className="relative -mr-2 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-2" data-testid="run-left">
               <TonightList s={runBlocks} />
+              <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-3">{offScriptPanel}</div>
             </div>
           )}
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className={`flex min-w-0 flex-col gap-4 ${fit ? "min-h-0" : ""}`}>
             {blockMode ? (
               <PaneBoundary name="The block">
                 {!wide && <TonightPicker s={runBlocks} />}
-                <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} />
+                {fit ? (
+                  <div className="flex flex-col" style={{ flex: "0 0 auto", height: `${Math.round(split.value * 100)}%`, minHeight: "15rem" }}>
+                    <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} fit />
+                  </div>
+                ) : (
+                  <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} />
+                )}
+                {fit && <SplitHandle value={split.value} onChange={split.set} />}
+                {!wide && <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-4">{offScriptPanel}</div>}
                 {!wide && (
                   <details className="rounded-xl border border-border bg-surface p-4">
                     <summary className="cursor-pointer text-sm font-semibold">Lore moments and wiki</summary>
@@ -393,9 +404,9 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               />
             </PaneBoundary>
             )}
-            {!wide && (blockMode ? offScript && <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-4">{offScriptPanel}</div> : lifeline)}
+            {!wide && !blockMode && lifeline}
 
-            <nav aria-label="Cockpit panes" className="sticky top-[61px] z-[4] -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5">
+            <nav aria-label="Cockpit panes" className={`${fit ? "shrink-0" : "sticky top-[61px] z-[4]"} -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5`}>
               {TABS.map(([k, label], i) => (
                 <button
                   key={k}
@@ -403,7 +414,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                   aria-pressed={tab === k}
                   title={`${label} (${i + 1})`}
                   onClick={() => setTab(k)}
-                  className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm transition-colors ${tab === k ? "bg-accent font-semibold text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+                  className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg ${fit ? "px-2.5" : "px-3.5"} text-sm transition-colors ${tab === k ? "bg-accent font-semibold text-accent-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
                 >
                   {label}
                   {!!count[k] && (
@@ -415,23 +426,32 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               ))}
             </nav>
 
+            <div className={fit ? "relative -mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pr-2 @container" : "contents"} data-testid={fit ? "run-panes" : undefined}>
             <div className={`${pane("scene")} flex-col gap-4`}>
               <SceneList worldId={worldId} campaignId={p.campaignId} scenes={p.scenes ?? NO_SCENES} index={index} preview={p.preview} compact />
             </div>
 
-            <div aria-label="Agenda pane" role="group" className={`${pane("agenda", true)} flex-col gap-4 xl:grid-cols-2 xl:items-start`}>
-              <Panel title="Tonight's plan" hint="Tick items off as they happen" fit>
+            <div
+              aria-label="Agenda pane"
+              role="group"
+              className={
+                fit
+                  ? `${tab !== "agenda" ? "hidden" : "grid"} h-full min-h-[12rem] grid-cols-2 gap-3 ${p.storyTools ? "grid-rows-2" : "grid-rows-1"} @3xl:grid-cols-3 @3xl:grid-rows-1`
+                  : `${pane("agenda", true)} flex-col gap-4 xl:grid-cols-2 xl:items-start`
+              }
+            >
+              <Panel title="Tonight's plan" hint="Tick items off as they happen" fit={!fit} fill={fit} className={fit && p.storyTools ? "row-span-2 @3xl:row-span-1" : ""}>
                 <PaneBoundary name="The agenda">
                   <PrepSheet sessionId={session.id} worldId={worldId} initial={p.prep} value={prep} onChange={setPrep} index={index} compact onSave={api.savePrep} onMeta={api.setPrepMeta} />
                 </PaneBoundary>
               </Panel>
-              <div className="flex flex-col gap-4">
+              <div className={fit ? "contents" : "flex flex-col gap-4"}>
                 <PaneBoundary name="Story tools">
-                  <Panel title="Secrets, clues and threads" hint="Mark what the party learns" fit={!p.storyTools}>
+                  <Panel title="Secrets, clues and threads" hint="Mark what the party learns" fit={!fit && !p.storyTools} fill={fit}>
                     <StoryActions api={api} sessionId={session.id} story={story} setStory={setStory} onEvent={addEvent} sessionNumber={session.number} worldId={worldId} />
                   </Panel>
                   {p.storyTools && (
-                    <Panel title="The living world" hint="Date, clocks and rumors" fit>
+                    <Panel title="The living world" hint="Date, clocks and rumors" fit={!fit} fill={fit}>
                       {p.storyTools}
                     </Panel>
                   )}
@@ -501,13 +521,14 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                 </Panel>
               </PaneBoundary>
             </div>
+            </div>
           </div>
 
           {wide && (
-            <div className="sticky top-[77px]">
+            <div className={fit ? "relative min-h-0" : "sticky top-[77px]"}>
             {/* Drag the left edge to resize; collapse to a strip with the timer (note #248). */}
             {!tucked && <RailHandle width={rail.width} onWidth={rail.setWidth} />}
-            <aside aria-label="Quick tools" className="flex max-h-[calc(100dvh-93px)] flex-col gap-4 overflow-y-auto">
+            <aside aria-label="Quick tools" className={`relative flex flex-col gap-4 overflow-y-auto overscroll-contain ${fit ? "h-full" : "max-h-[calc(100dvh-93px)]"}`}>
               <button
                 type="button"
                 onClick={() => rail.setCollapsed(!tucked)}
@@ -521,7 +542,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                 </svg>
                 {!tucked && "Hide"}
               </button>
-              <div className={offScript && !tucked ? railCard : "hidden"}>{offScriptPanel}</div>
+              {!blockMode && <div className={offScript && !tucked ? railCard : "hidden"}>{offScriptPanel}</div>}
               {blockMode && <div className={tucked ? "hidden" : railCard}>{wikiPop}</div>}
               {blockMode && <div className={tucked ? "hidden" : railCard}>{loreMoments}</div>}
               {blockMode && !!p.extras?.sounds.length && (
@@ -546,16 +567,16 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
  * `fit` caps it at the screen height on wide screens and scrolls inside, so a long list
  * doesn't run far past its neighbor.
  */
-function Panel({ title, hint, fit, children }: { title?: string; hint?: string; fit?: boolean; children: ReactNode }) {
+function Panel({ title, hint, fit, fill, className = "", children }: { title?: string; hint?: string; fit?: boolean; /** Fill the grid cell and scroll inside it (laptop Run, block mode). */ fill?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm" data-panel={title}>
+    <div className={`flex min-w-0 flex-col rounded-xl border border-border bg-surface shadow-sm ${fill ? "min-h-0" : ""} ${className}`} data-panel={title}>
       {title && (
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border px-4 py-2.5">
           <h2 className="text-sm font-semibold">{title}</h2>
-          {hint && <p className="text-xs text-muted">{hint}</p>}
+          {hint && !fill && <p className="text-xs text-muted">{hint}</p>}
         </div>
       )}
-      <div className={`flex flex-col gap-4 p-4 ${fit ? "xl:max-h-[calc(100dvh-10rem)] xl:overflow-y-auto xl:overscroll-contain" : ""}`}>{children}</div>
+      <div className={`flex flex-col gap-4 p-4 ${fill ? "relative min-h-0 flex-1 overflow-y-auto overscroll-contain" : fit ? "xl:max-h-[calc(100dvh-10rem)] xl:overflow-y-auto xl:overscroll-contain" : ""}`}>{children}</div>
     </div>
   );
 }
@@ -665,6 +686,89 @@ function RailHandle({ width, onWidth }: { width: number; onWidth: (w: number) =>
       className="group absolute top-0 bottom-0 -left-3 z-[5] flex w-3 cursor-col-resize justify-center focus-visible:outline-none"
     >
       <span className="h-full w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
+    </div>
+  );
+}
+
+/** Where an element starts on the page, kept up to date as the header above it wraps or resizes. */
+function useFitTop(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(160);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    const measure = () => setTop(Math.round(el.getBoundingClientRect().top + window.scrollY));
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (el.previousElementSibling) ro.observe(el.previousElementSibling);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [on]);
+  return { ref, top };
+}
+
+const SPLIT_KEY = "dmt-run-split";
+const clampSplit = (v: number) => Math.min(0.8, Math.max(0.3, v));
+
+/** How much of the middle column the block card takes on a laptop, remembered on this device. */
+function useSplit() {
+  const [value, setValue] = useState(0.6);
+  useEffect(() => {
+    const v = Number(localStorage.getItem(SPLIT_KEY));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+    if (v) setValue(clampSplit(v));
+  }, []);
+  return {
+    value,
+    set: (v: number) => {
+      const next = clampSplit(v);
+      setValue(next);
+      try {
+        localStorage.setItem(SPLIT_KEY, String(next));
+      } catch {
+        /* convenience only */
+      }
+    },
+  };
+}
+
+/** Between the block card and the tabs: drag up or down, or focus it and use the arrow keys. */
+function SplitHandle({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Resize the block card"
+      aria-valuemin={30}
+      aria-valuemax={80}
+      aria-valuenow={Math.round(value * 100)}
+      tabIndex={0}
+      title="Drag to give the block card more or less room"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowUp") onChange(value - 0.05);
+        else if (e.key === "ArrowDown") onChange(value + 0.05);
+        else return;
+        e.preventDefault();
+      }}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        const col = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+        const move = (ev: PointerEvent) => onChange((ev.clientY - col.top) / col.height);
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          document.body.style.cursor = "";
+        };
+        document.body.style.cursor = "row-resize";
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }}
+      className="group -my-3 flex h-4 shrink-0 cursor-row-resize items-center justify-center focus-visible:outline-none"
+    >
+      <span className="h-1 w-12 rounded-full bg-border transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
     </div>
   );
 }

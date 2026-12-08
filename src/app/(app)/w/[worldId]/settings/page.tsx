@@ -62,6 +62,32 @@ async function Settings({ params }: Props) {
         </ul>
       </section>
 
+      {world.campaigns.some((c) => !c.archived_at) && (
+        <section aria-labelledby="players-h" className="flex flex-col gap-2">
+          <h2 id="players-h" className="eyebrow">Players</h2>
+          <ul className="flex flex-col gap-2">
+            {world.campaigns
+              .filter((c) => !c.archived_at)
+              .map((c) => (
+                <li key={c.id} className={`${card} flex flex-wrap items-center justify-between gap-3 py-3`}>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium">Preview as a player{world.campaigns.length > 1 ? `: ${c.name}` : ""}</span>
+                    <span className="text-sm text-muted">See the players&apos; portal and wiki the way a player sees it. Nothing you do there is saved.</span>
+                  </span>
+                  <span className="flex shrink-0 flex-wrap gap-2">
+                    <Link href={`/w/${world.id}/c/${c.id}/players`} className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm hover:bg-surface-2">
+                      Players page
+                    </Link>
+                    <a href={`/play/${c.id}/preview?as=new`} className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 text-sm font-semibold text-accent-text hover:opacity-90">
+                      Preview
+                    </a>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="danger-h" className="flex flex-col gap-3">
         <h2 id="danger-h" className="eyebrow">Archive or delete</h2>
         <form action={setWorldArchived} className={`${card} flex items-center justify-between gap-3 py-3`}>

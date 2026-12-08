@@ -80,6 +80,15 @@ describe("sample world", () => {
     for (const e of rows("session_events")) expect(kinds).toContain(e.kind);
   });
 
+  it("plans session 4 around blocks with spares, so Run's Off script can swap one in (note on #343)", () => {
+    const s4 = rows("sessions").find((s) => s.number === 4)!;
+    const blocks = (s4.prep as { blocks?: { order: string[]; spares: string[] } }).blocks!;
+    const ents = new Map(rows("entities").map((e) => [e.id, e]));
+    expect(blocks.order).toHaveLength(3);
+    expect(blocks.spares).toHaveLength(2);
+    for (const id of [...blocks.order, ...blocks.spares]) expect(ents.get(id)?.type).toBe("block");
+  });
+
   it("gives every picture a file and every map an image", () => {
     for (const a of Object.keys(ART)) expect(existsSync(join(process.cwd(), "src/features/sample/art", `${a}.webp`)), a).toBe(true);
     for (const m of rows("maps")) expect(m.asset_id).toBeTruthy();

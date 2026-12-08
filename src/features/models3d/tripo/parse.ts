@@ -97,3 +97,83 @@ export function modelIds(task: unknown): string[] {
   const one = findString(task, "model_id");
   return one ? [one] : [];
 }
+
+/** Tripo's own words from a refused HTTP answer: a JSON-RPC error, a JSON error field, or short text. */
+export function errorText(body: string, contentType = ""): string {
+  const pick = (j: unknown): string | null => {
+    if (!j || typeof j !== "object") return null;
+    const o = j as Record<string, unknown>;
+    const e = o.error;
+    if (e && typeof e === "object") {
+      const eo = e as Record<string, unknown>;
+      const msg = typeof eo.message === "string" ? eo.message : null;
+      const data = eo.data && typeof eo.data === "object" ? (eo.data as Record<string, unknown>) : null;
+      const detail = data ? (typeof data.message === "string" ? data.message : typeof data.detail === "string" ? data.detail : null) : null;
+      return [msg, detail && detail !== msg ? detail : null].filter(Boolean).join(": ") || null;
+    }
+    if (typeof e === "string") return typeof o.message === "string" ? `${e}: ${o.message}` : e;
+    if (typeof o.message === "string") return o.message;
+    if (typeof o.detail === "string") return o.detail;
+    return null;
+  };
+  const text = body.trim();
+  if (!text) return "";
+  if (contentType.includes("text/event-stream")) {
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      try {
+        const got = pick(JSON.parse(line.slice(5).trim()));
+        if (got) return got.slice(0, 400);
+      } catch {
+        /* skip */
+      }
+    }
+  }
+  try {
+    const got = pick(JSON.parse(text));
+    if (got) return got.slice(0, 400);
+  } catch {
+    /* plain text */
+  }
+  return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
+type Schema = { properties?: Record<string, { enum?: unknown[]; type?: string | string[] }>; required?: string[]; additionalProperties?: unknown };
+
+/**
+ * Fits our arguments to the tool's published input schema: drops fields the tool doesn't list
+ * and optional values outside its allowed list. Returns what was dropped so it can be logged.
+ * Required fields are kept as they are, so Tripo's own error explains a real mismatch.
+ */
+export function fitArgs(args: Record<string, unknown>, schema: unknown): { args: Record<string, unknown>; dropped: string[] } {
+  const s = (schema && typeof schema === "object" ? schema : {}) as Schema;
+  const props = s.properties;
+  if (!props || !Object.keys(props).length) return { args, dropped: [] };
+  const required = new Set(s.required ?? []);
+  const out: Record<string, unknown> = {};
+  const dropped: string[] = [];
+  for (const [k, v] of Object.entries(args)) {
+    const p = props[k];
+    if (!p) {
+      if (s.additionalProperties === false || !required.has(k)) {
+        dropped.push(k);
+        continue;
+      }
+    }
+    if (p?.enum && !p.enum.includes(v) && !required.has(k)) {
+      dropped.push(`${k}=${String(v)}`);
+      continue;
+    }
+    out[k] = v;
+  }
+  return { args: out, dropped };
+}
+
+/** Short summary of a tool schema for the server log: field names, required marks, allowed values. */
+export function schemaSummary(schema: unknown): string {
+  const s = (schema && typeof schema === "object" ? schema : {}) as Schema;
+  const req = new Set(s.required ?? []);
+  return Object.entries(s.properties ?? {})
+    .map(([k, p]) => `${k}${req.has(k) ? "*" : ""}${p.enum ? `[${p.enum.join("|")}]` : ""}`)
+    .join(", ");
+}

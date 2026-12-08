@@ -85,6 +85,21 @@ http.createServer(async (req, res) => {
     const msg = JSON.parse(raw.toString());
     if (msg.method === "initialize") return json(res, 200, { jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "tripo-standin", version: "1" } } }, { "mcp-session-id": "s1" });
     if (!("id" in msg)) { res.writeHead(202); return res.end(); }
+    if (msg.method === "tools/list") {
+      const model = { family: { type: "string", enum: ["hd", "smart_mesh"] }, model_version: { type: "string" }, texture: { type: "boolean" }, pbr: { type: "boolean" }, texture_quality: { type: "string", enum: ["standard", "detailed"] }, geometry_quality: { type: "string", enum: ["standard", "detailed"] }, face_limit: { type: "integer" }, idempotency_key: { type: "string" } };
+      const tools = [
+        { name: "tripo_create_image_upload_grant", inputSchema: { type: "object", properties: { content_type: { type: "string" }, size_bytes: { type: "integer" } }, required: ["content_type", "size_bytes"] } },
+        { name: "tripo_text_to_model", inputSchema: { type: "object", properties: { ...model, prompt_text: { type: "string" }, negative_prompt_text: { type: "string" } }, required: ["prompt_text", "family", "model_version", "texture"] } },
+        { name: "tripo_image_to_model", inputSchema: { type: "object", properties: { ...model, image_key: { type: "string" } }, required: ["image_key", "family", "model_version", "texture"] } },
+        { name: "tripo_get_model_task", inputSchema: { type: "object", properties: { task_id: { type: "string" } }, required: ["task_id"] } },
+        { name: "tripo_get_model_asset", inputSchema: { type: "object", properties: { model_id: { type: "string" } }, required: ["model_id"] } },
+      ];
+      return json(res, 200, { jsonrpc: "2.0", id: msg.id, result: { tools } });
+    }
+    if (msg.method === "tools/call" && /BAD400/.test(msg.params.arguments?.prompt_text ?? "")) {
+      // Like a strict server: a bad argument is an HTTP 400 carrying a JSON-RPC error.
+      return json(res, 400, { jsonrpc: "2.0", id: msg.id, error: { code: -32602, message: "Invalid params", data: { message: "face_limit must be at most 20000" } } });
+    }
     if (msg.method === "tools/call") {
       // Answer as an event stream, like a real Streamable HTTP server can.
       res.writeHead(200, { "content-type": "text/event-stream" });

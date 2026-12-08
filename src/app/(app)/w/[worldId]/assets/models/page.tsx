@@ -6,7 +6,7 @@ import { AssetTabs } from "@/features/models3d/asset-tabs";
 import { listModelRequests } from "@/features/models3d/data";
 import { EntryPicker } from "@/features/models3d/entry-picker";
 import { entryGroups } from "@/features/models3d/groups";
-import { ModelQueue } from "@/features/models3d/queue";
+import { ModelQueue, type QueueTripo } from "@/features/models3d/queue";
 import { tripoAccount, worldTries } from "@/features/models3d/tripo/data";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
@@ -30,7 +30,16 @@ async function Models({ params }: Props) {
   if (!world) notFound();
   const [rows, index, account, tries] = await Promise.all([listModelRequests(worldId), entityIndex(worldId), tripoAccount(), worldTries(worldId, 60)]);
   const LABEL = { sending: "Waiting its turn", queued: "Queued at Tripo", running: "Tripo is building", saving: "Saving" } as const;
-  const working = Object.fromEntries(tries.flatMap((t) => (t.status in LABEL ? [[t.request_id, `${LABEL[t.status as keyof typeof LABEL]}${t.status === "running" ? ` ${t.progress}%` : ""}`]] : [])));
+  const working: QueueTripo["working"] = {};
+  const failed: QueueTripo["failed"] = {};
+  const seen = new Set<string>();
+  // Tries come newest first: the newest try per request decides what the list shows.
+  for (const t of tries) {
+    if (seen.has(t.request_id)) continue;
+    seen.add(t.request_id);
+    if (t.status in LABEL) working[t.request_id] = { label: LABEL[t.status as keyof typeof LABEL], progress: t.status === "running" ? t.progress : null, preset: t.preset };
+    else if (t.status === "failed") failed[t.request_id] = t.error ?? "Tripo didn't say why.";
+  }
   const waiting = rows.filter((r) => r.status === "waiting").length;
   return (
     <>
@@ -43,7 +52,7 @@ async function Models({ params }: Props) {
           </p>
         </header>
         <EntryPicker groups={entryGroups(index)} href={`/w/${worldId}/assets/models/new?entity={id}`} />
-        <ModelQueue worldId={worldId} rows={rows} tripo={{ account, working }} />
+        <ModelQueue worldId={worldId} rows={rows} tripo={{ account, working, failed }} />
       </div>
     </>
   );

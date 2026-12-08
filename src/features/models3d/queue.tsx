@@ -12,14 +12,23 @@ import { TRIPO_PRESETS, type TripoPreset } from "./tripo-prompt";
 import type { TripoAccount } from "./tripo/data";
 import { PRESET_KEYS, TripoConnect, TripoNotice, useTripoPoll } from "./tripo-ui";
 
-export type QueueTripo = { account: TripoAccount; /** Requests Tripo is working on now, with the try's status label. */ working: Record<string, string> };
+export type QueueTripo = {
+  account: TripoAccount;
+  /** Requests with a try out at Tripo now: what it's doing, its progress, and the quality picked. */
+  working: Record<string, { label: string; progress: number | null; preset: TripoPreset }>;
+  /** Requests whose newest try failed, with Tripo's reason. */
+  failed: Record<string, string>;
+};
 
-const GROUPS: { title: string; statuses: ModelStatus[]; empty?: string }[] = [
-  { title: "Waiting for you", statuses: ["waiting"], empty: "Nothing waiting. Players' requests land here." },
-  { title: "Build list", statuses: ["approved", "building"], empty: "Approve a request and it joins the build list, in order." },
-  { title: "Changes asked", statuses: ["changes"] },
-  { title: "Done", statuses: ["done"] },
-  { title: "Not this time", statuses: ["declined"] },
+type Group = { key: string; title: string; statuses: ModelStatus[]; empty?: string; hint?: string };
+
+const GROUPS: Group[] = [
+  { key: "waiting", title: "Waiting for you", statuses: ["waiting"], empty: "Nothing waiting. Players' requests land here." },
+  { key: "progress", title: "In progress", statuses: ["approved", "building"], hint: "Out at Tripo. Leave this page open and each one comes back on its own." },
+  { key: "build", title: "Build list", statuses: ["approved", "building"], empty: "Approve a request and it joins the build list, in order." },
+  { key: "changes", title: "Changes asked", statuses: ["changes"] },
+  { key: "done", title: "Done", statuses: ["done"] },
+  { key: "declined", title: "Not this time", statuses: ["declined"] },
 ];
 
 const tone: Record<ModelStatus, string> = {
@@ -72,79 +81,102 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
         </div>
       )}
       {GROUPS.map((g) => {
-        const list = rows.filter((r) => g.statuses.includes(r.status));
+        const out = (r: ModelRequest) => !!tripo.working[r.id];
+        const list = rows.filter((r) => g.statuses.includes(r.status) && (g.key === "progress" ? out(r) : g.key === "build" ? !out(r) : true));
         if (!list.length && !g.empty) return null;
-        const ordered = g.title === "Build list";
+        const ordered = g.key === "build";
         return (
-          <section key={g.title} aria-labelledby={`g-${g.statuses[0]}`} className="flex flex-col gap-2">
-            <h2 id={`g-${g.statuses[0]}`} className="text-base font-semibold">
+          <section key={g.key} aria-labelledby={`g-${g.key}`} className="flex flex-col gap-2">
+            <h2 id={`g-${g.key}`} className="text-base font-semibold">
               {g.title} <span className="font-normal text-muted">{list.length || ""}</span>
             </h2>
+            {g.hint && <p className="-mt-1 text-sm text-muted">{g.hint}</p>}
             {!list.length ? (
               <p className="text-sm text-muted">{g.empty}</p>
             ) : (
               <ol className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
-                {list.map((r, i) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0 sm:flex-nowrap">
-                    {ordered && canTripo && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Generate ${r.name} with Tripo`}
-                        disabled={!!tripo.working[r.id]}
-                        checked={!!picked[r.id]}
-                        onChange={(e) =>
-                          setPicked((p) => {
-                            const n = { ...p };
-                            if (e.target.checked) n[r.id] = "good";
-                            else delete n[r.id];
-                            return n;
-                          })
-                        }
-                        className="size-5 shrink-0 accent-[var(--accent)]"
-                      />
-                    )}
-                    {ordered && <span className="w-5 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>}
-                    {r.renderUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- signed URL
-                      <img src={r.renderUrl} alt="" className="size-10 shrink-0 rounded object-cover" />
-                    ) : (
-                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded bg-surface-2 text-muted">
-                        ◇
-                      </span>
-                    )}
-                    <Link href={`/w/${worldId}/assets/models/${r.id}`} className="flex min-w-0 flex-1 flex-col hover:underline">
-                      <span className="truncate font-medium">{r.name}</span>
-                      <span className="truncate text-xs text-muted">
-                        {kindLabel(r.kind)} · {r.campaign_id ? r.author_name : "You"}
-                      </span>
-                    </Link>
-                    {tripo.working[r.id] ? <span className="shrink-0 text-xs font-semibold text-accent">{tripo.working[r.id]}</span> : <StatusChip status={r.status} dm />}
-                    {picked[r.id] && (
-                      <select
-                        aria-label={`Quality for ${r.name}`}
-                        value={picked[r.id]}
-                        onChange={(e) => setPicked((p) => ({ ...p, [r.id]: e.target.value as TripoPreset }))}
-                        className="min-h-11 shrink-0 rounded-md border border-border bg-surface px-2 text-sm sm:min-h-8"
-                      >
-                        {PRESET_KEYS.map((k) => (
-                          <option key={k} value={k}>
-                            {TRIPO_PRESETS[k].label} · {TRIPO_PRESETS[k].credits}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {ordered && (
-                      <span className="flex shrink-0 gap-1">
-                        <button type="button" disabled={pending || i === 0} aria-label={`Move ${r.name} up`} onClick={() => start(() => moveModelRequest({ id: r.id, dir: -1 }))} className="min-h-11 min-w-9 rounded-md border border-border text-sm disabled:opacity-40 sm:min-h-8">
-                          ↑
-                        </button>
-                        <button type="button" disabled={pending || i === list.length - 1} aria-label={`Move ${r.name} down`} onClick={() => start(() => moveModelRequest({ id: r.id, dir: 1 }))} className="min-h-11 min-w-9 rounded-md border border-border text-sm disabled:opacity-40 sm:min-h-8">
-                          ↓
-                        </button>
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {list.map((r, i) => {
+                  const w = tripo.working[r.id];
+                  const fail = ordered ? tripo.failed[r.id] : undefined;
+                  return (
+                    <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0 sm:flex-nowrap">
+                      {ordered && canTripo && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Generate ${r.name} with Tripo`}
+                          checked={!!picked[r.id]}
+                          onChange={(e) =>
+                            setPicked((p) => {
+                              const n = { ...p };
+                              if (e.target.checked) n[r.id] = "good";
+                              else delete n[r.id];
+                              return n;
+                            })
+                          }
+                          className="size-5 shrink-0 accent-[var(--accent)]"
+                        />
+                      )}
+                      {ordered && <span className="w-5 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>}
+                      {r.renderUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- signed URL
+                        <img src={r.renderUrl} alt="" className="size-10 shrink-0 rounded object-cover" />
+                      ) : (
+                        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded bg-surface-2 text-muted">
+                          ◇
+                        </span>
+                      )}
+                      <Link href={`/w/${worldId}/assets/models/${r.id}`} className="flex min-w-40 flex-1 flex-col hover:underline">
+                        <span className="truncate font-medium">{r.name}</span>
+                        <span className="truncate text-xs text-muted">
+                          {kindLabel(r.kind)} · {r.campaign_id ? r.author_name : "You"}
+                          {w ? ` · ${TRIPO_PRESETS[w.preset].label}` : ""}
+                        </span>
+                        {fail && (
+                          <span className="whitespace-normal text-xs text-bad">
+                            Last try failed: {fail}
+                          </span>
+                        )}
+                      </Link>
+                      {w ? (
+                        <span className="flex w-full shrink-0 flex-col gap-1 text-xs font-semibold text-accent sm:w-40">
+                          <span>
+                            {w.label}
+                            {w.progress != null ? ` · ${w.progress}%` : ""}
+                          </span>
+                          <span className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`${r.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={w.progress ?? 0}>
+                            <span className="block h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.max(4, w.progress ?? 0)}%` }} />
+                          </span>
+                        </span>
+                      ) : (
+                        <StatusChip status={r.status} dm />
+                      )}
+                      {picked[r.id] && (
+                        <select
+                          aria-label={`Quality for ${r.name}`}
+                          value={picked[r.id]}
+                          onChange={(e) => setPicked((p) => ({ ...p, [r.id]: e.target.value as TripoPreset }))}
+                          className="min-h-11 shrink-0 rounded-md border border-border bg-surface px-2 text-sm sm:min-h-8"
+                        >
+                          {PRESET_KEYS.map((k) => (
+                            <option key={k} value={k}>
+                              {TRIPO_PRESETS[k].label} · {TRIPO_PRESETS[k].credits}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {ordered && (
+                        <span className="flex shrink-0 gap-1">
+                          <button type="button" disabled={pending || i === 0} aria-label={`Move ${r.name} up`} onClick={() => start(() => moveModelRequest({ id: r.id, dir: -1 }))} className="min-h-11 min-w-9 rounded-md border border-border text-sm disabled:opacity-40 sm:min-h-8">
+                            ↑
+                          </button>
+                          <button type="button" disabled={pending || i === list.length - 1} aria-label={`Move ${r.name} down`} onClick={() => start(() => moveModelRequest({ id: r.id, dir: 1 }))} className="min-h-11 min-w-9 rounded-md border border-border text-sm disabled:opacity-40 sm:min-h-8">
+                            ↓
+                          </button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </section>

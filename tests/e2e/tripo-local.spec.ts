@@ -78,6 +78,15 @@ test("a refused prompt is logged as failed with no charge", async ({ page }) => 
   const history = page.getByRole("region", { name: "Tripo history" });
   await expect(history).toContainText("Failed");
   await expect(history).toContainText("0 credits");
+
+  // A strict 400 from Tripo shows which step and Tripo's own reason, not just a status code.
+  await page.getByRole("button", { name: /Generate (again )?with Tripo/ }).first().click();
+  const told = dialog.getByLabel("What Tripo is told");
+  if (!(await told.isVisible())) await dialog.getByText("See or edit the prompt").click();
+  await told.fill("BAD400 a statue");
+  await dialog.getByRole("button", { name: /^Generate · / }).click();
+  await expect(dialog.getByRole("alert")).toContainText("the model from the words (400): Invalid params: face_limit must be at most 20000");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
 test("tick several on the build list, each with its own quality", async ({ page }) => {
@@ -87,15 +96,21 @@ test("tick several on the build list, each with its own quality", async ({ page 
   await row.getByRole("checkbox").check();
   await row.getByLabel(/Quality for/).selectOption("best");
   const mara = page.getByRole("listitem").filter({ hasText: "Mara Vey" });
+  await expect(mara).toContainText("Last try failed: Tripo turned down the model from the words (400)");
   await mara.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Generate 2 with Tripo · 115" })).toBeVisible();
   await page.getByRole("button", { name: "Generate 2 with Tripo · 115" }).click();
   await expect(page.getByRole("button", { name: /Generate 2 with Tripo/ })).toHaveCount(0);
-  await expect(page.getByText(/Waiting its turn|Queued at Tripo|Tripo is building/).first()).toBeVisible();
+  // Sent tries leave the build list for In progress, with no tick box.
+  const progress = page.getByRole("region", { name: /In progress/ });
+  await expect(progress.getByRole("listitem")).toHaveCount(2);
+  await expect(progress.getByRole("checkbox")).toHaveCount(0);
+  await expect(progress.getByText(/Waiting its turn|Queued at Tripo|Tripo is building/).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: /Build list/ }).getByRole("listitem").filter({ hasText: "Ilse" })).toHaveCount(0);
 
   await page.goto(`${models}/tripo`);
   await expect(page.getByRole("heading", { name: "Tripo log" })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(6);
   await expect(page.getByText("Captain Orrin Galt").first()).toBeVisible();
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, findNumber, findString, modelIds, readRpc, taskState, toolData } from "@/features/models3d/tripo/parse";
+import { find, findNumber, findString, modelIds, readRpc, taskState, toolData, errorText, fitArgs, schemaSummary } from "@/features/models3d/tripo/parse";
 
 describe("Tripo MCP answers", () => {
   it("reads JSON and event-stream answers by id", () => {
@@ -33,5 +33,41 @@ describe("Tripo MCP answers", () => {
     expect(taskState("finalizing")).toBe("running");
     expect(taskState("admitting")).toBe("pending");
     expect(taskState("something_new")).toBe("pending");
+  });
+});
+
+describe("errorText", () => {
+  it("reads a JSON-RPC error with detail", () => {
+    expect(errorText(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32602, message: "Invalid params", data: { message: "face_limit too high" } } }), "application/json")).toBe("Invalid params: face_limit too high");
+  });
+  it("reads plain JSON errors and event streams", () => {
+    expect(errorText('{"error":"origin_denied"}')).toBe("origin_denied");
+    expect(errorText('{"detail":"Bad session"}')).toBe("Bad session");
+    expect(errorText('event: message\ndata: {"jsonrpc":"2.0","id":2,"error":{"message":"No session"}}\n\n', "text/event-stream")).toBe("No session");
+  });
+  it("trims text and HTML, and is empty for no body", () => {
+    expect(errorText("<html><body><h1>Bad Request</h1></body></html>")).toBe("Bad Request");
+    expect(errorText("")).toBe("");
+  });
+});
+
+describe("fitArgs", () => {
+  const schema = {
+    properties: { prompt_text: { type: "string" }, family: { enum: ["hd", "smart_mesh"] }, texture_quality: { enum: ["standard", "detailed"] }, face_limit: { type: "integer" } },
+    required: ["prompt_text", "family"],
+  };
+  it("drops fields the tool doesn't list and optional values it doesn't allow", () => {
+    const r = fitArgs({ prompt_text: "a ship", family: "hd", texture_quality: "2k", pbr: true, face_limit: 5000 }, schema);
+    expect(r.args).toEqual({ prompt_text: "a ship", family: "hd", face_limit: 5000 });
+    expect(r.dropped).toEqual(["texture_quality=2k", "pbr"]);
+  });
+  it("keeps required values so Tripo's own error explains them", () => {
+    expect(fitArgs({ prompt_text: "x", family: "nope" }, schema).args.family).toBe("nope");
+  });
+  it("passes everything through without a schema", () => {
+    expect(fitArgs({ a: 1 }, undefined)).toEqual({ args: { a: 1 }, dropped: [] });
+  });
+  it("summarises a schema for the log", () => {
+    expect(schemaSummary(schema)).toBe("prompt_text*, family*[hd|smart_mesh], texture_quality[standard|detailed], face_limit");
   });
 });

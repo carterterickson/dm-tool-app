@@ -1,6 +1,6 @@
 import "server-only";
 import { tripoHosts } from "./config";
-import { readRpc, toolData, type McpToolResult } from "./parse";
+import { errorText, fitArgs, readRpc, schemaSummary, toolData, type McpToolResult } from "./parse";
 
 // A small MCP client for Tripo Studio over Streamable HTTP: initialize, then call tools.
 // One session per server action; Tripo's tool descriptions and schemas are the contract.
@@ -14,11 +14,22 @@ export class TripoError extends Error {
   }
 }
 
+/** Plain words for each step, used in errors the DM reads. */
+const STEP: Record<string, string> = {
+  initialize: "the connection",
+  "tools/list": "the tool list",
+  tripo_create_image_upload_grant: "the picture upload",
+  tripo_image_to_model: "the model from the picture",
+  tripo_text_to_model: "the model from the words",
+  tripo_get_model_task: "the progress check",
+  tripo_get_model_asset: "the model download",
+};
+
 export async function tripoSession(token: string) {
   const url = tripoHosts().mcp;
   let session = "";
   let id = 0;
-  const send = async (method: string, params: unknown, notify = false) => {
+  const send = async (method: string, params: unknown, notify = false, step = method) => {
     const msg = notify ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id: ++id, method, params };
     const res = await fetch(url, {
       method: "POST",
@@ -33,24 +44,51 @@ export async function tripoSession(token: string) {
       signal: AbortSignal.timeout(40_000),
     });
     session = res.headers.get("mcp-session-id") ?? session;
-    if (res.status === 401 || res.status === 403) throw new TripoError("Tripo turned the sign-in down. Connect Tripo again.", { status: res.status });
     if (notify) return null;
     const body = await res.text();
-    if (!res.ok) throw new TripoError(`Tripo answered ${res.status}.`, { status: res.status });
+    if (!res.ok) {
+      const why = errorText(body, res.headers.get("content-type") ?? "");
+      // Server log only: the step, status and Tripo's words. No token, no signed links.
+      console.warn(`[tripo] ${step} -> HTTP ${res.status}: ${why || "(no body)"}`);
+      if (res.status === 401) throw new TripoError("Tripo turned the sign-in down. Connect Tripo again.", { status: res.status });
+      throw new TripoError(`Tripo turned down ${STEP[step] ?? step} (${res.status})${why ? `: ${why}` : "."}`, { status: res.status });
+    }
     const rpc = readRpc(body, res.headers.get("content-type") ?? "", id);
     if (!rpc) throw new TripoError("Tripo's answer couldn't be read.");
-    if (rpc.error) throw new TripoError(rpc.error.message || "Tripo turned that down.");
+    if (rpc.error) {
+      console.warn(`[tripo] ${step} -> RPC error: ${rpc.error.message ?? "(no message)"}`);
+      throw new TripoError(`Tripo turned down ${STEP[step] ?? step}: ${rpc.error.message || "no reason given"}`);
+    }
     return rpc.result;
   };
   await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "dm-tool", version: "1" } });
   await send("notifications/initialized", {}, true);
+  // The connected tool list is the contract: read it once, then fit each call to its schema.
+  let schemas: Map<string, unknown> | null = null;
+  const schemaFor = async (name: string) => {
+    if (!schemas) {
+      schemas = new Map();
+      try {
+        const list = (await send("tools/list", {}, false, "tools/list")) as { tools?: { name: string; inputSchema?: unknown }[] } | null;
+        for (const t of list?.tools ?? []) schemas.set(t.name, t.inputSchema);
+      } catch (e) {
+        console.warn(`[tripo] tools/list failed: ${e instanceof Error ? e.message : e}`);
+      }
+    }
+    return schemas.get(name);
+  };
   return {
     /** Calls a Tripo tool and returns its JSON answer. Tool errors throw with Tripo's message. */
-    async call(name: string, args: Record<string, unknown>) {
-      const r = (await send("tools/call", { name, arguments: args })) as McpToolResult;
+    async call(name: string, raw: Record<string, unknown>) {
+      const schema = await schemaFor(name);
+      if (schemas?.size && !schemas.has(name)) throw new TripoError(`Tripo's connection doesn't offer ${STEP[name] ?? name} right now.`);
+      const { args, dropped } = fitArgs(raw, schema);
+      if (schema && !name.startsWith("tripo_get_")) console.info(`[tripo] ${name} schema: ${schemaSummary(schema)}${dropped.length ? ` | dropped: ${dropped.join(", ")}` : ""}`);
+      const r = (await send("tools/call", { name, arguments: args }, false, name)) as McpToolResult;
       const data = toolData(r ?? {});
       if (r?.isError) {
         const msg = typeof data.message === "string" ? data.message : typeof data.error === "string" ? data.error : "Tripo turned that down.";
+        console.warn(`[tripo] ${name} -> tool error: ${msg.slice(0, 300)}`);
         throw new TripoError(msg.slice(0, 500), data);
       }
       return data;

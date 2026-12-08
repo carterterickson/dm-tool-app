@@ -1,14 +1,13 @@
 import "server-only";
-import { readCapped } from "@/lib/read-capped";
 import type { requireUser } from "@/features/worlds/data";
 import type { ModelGenerationRow } from "@/lib/supabase/types-models";
 import { linkModel } from "../attach";
 import { cleanAnswers, refPictures, type ModelKind } from "../catalog";
 import { TRIPO_PRESETS, tripoPrompt, TRIPO_PROMPT_MAX, type TripoPreset } from "../tripo-prompt";
-import { allowInsecureTripo } from "./config";
 import { tripoSession } from "./mcp";
 import { accessToken } from "./oauth";
-import { find, findNumber, findString, modelIds, taskState } from "./parse";
+import { find, findNumber, findString, modelIds, taskState, uploadHeaders } from "./parse";
+import { getFromTripo, putToTripo } from "./transfer";
 
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
@@ -84,10 +83,8 @@ export async function sendGeneration(supabase: Client, userId: string, gen: Mode
       const uploadUrl = findString(grant, "upload_url");
       const key = findString(grant, "object_key");
       if (!uploadUrl || !key) throw new Error("Tripo didn't give an upload slot for the picture.");
-      const required = find(grant, "required_headers");
-      const headers = required && typeof required === "object" ? (required as Record<string, string>) : {};
-      const put = await fetch(uploadUrl, { method: "PUT", headers: { "content-type": picture.type, ...headers }, body: new Uint8Array(picture.bytes), redirect: "error", signal: AbortSignal.timeout(30_000) });
-      if (!put.ok) throw new Error(`The picture upload to Tripo failed (${put.status}).`);
+      const put = await putToTripo(uploadUrl, uploadHeaders(find(grant, "required_headers"), picture.type), picture.bytes);
+      if (!put.ok) throw new Error(`Tripo's storage turned the picture down (${put.status || "no answer"})${put.why ? `: ${put.why}` : "."}`);
       out = await s.call("tripo_image_to_model", { ...common, image_key: key });
     } else {
       out = await s.call("tripo_text_to_model", { ...common, prompt_text: gen.prompt, ...(gen.negative ? { negative_prompt_text: gen.negative } : {}) });
@@ -128,12 +125,9 @@ async function refPicture(supabase: Client, path: string | undefined): Promise<{
 }
 
 async function download(url: string, max: number): Promise<Buffer | "too-big" | null> {
-  const u = new URL(url);
-  if (u.protocol !== "https:" && !allowInsecureTripo()) return null;
-  const res = await fetch(u, { signal: AbortSignal.timeout(45_000) });
-  if (!res.ok) return null;
-  const bytes = await readCapped(res, max);
-  return bytes ?? "too-big";
+  const got = await getFromTripo(url, max);
+  if (got.ok) return got.body;
+  return got.tooBig ? "too-big" : null;
 }
 
 /** Asks Tripo once how a try is going; saves the model when it's finished. Safe to call often. */

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import { blockMeta } from "@/features/blocks/blocks-shelf";
 import { useFieldAi } from "@/features/ai/field-ai";
+import { QuillIcon } from "@/features/create/rollers";
 import { suggestFields } from "@/features/ai/field-suggest";
 import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
@@ -107,6 +108,16 @@ export function DevelopBlocks({
     onChange({ ...v, deepen: { ...(v.deepen ?? {}), [id]: [...now] } });
   };
   const written = (p: DevelopPart) => p.fields.some((k) => !!f[k]?.trim());
+  // Set aside (note #399): a line comes off the block but stays in prep, ready to put back.
+  const aside: Aside = {
+    list: (field) => v.aside?.[`${id}.${field}`] ?? [],
+    set: (field, list) => {
+      const next = { ...(v.aside ?? {}) };
+      if (list.length) next[`${id}.${field}`] = list.slice(0, 20);
+      else delete next[`${id}.${field}`];
+      onChange({ ...v, aside: next });
+    },
+  };
   const skipped = !written(part) && marked.has(part.key);
   const slotName = (i: number) => (i === 0 ? "Strong start" : `Block ${i + 1}`);
   const m = blockMeta(b);
@@ -126,6 +137,19 @@ export function DevelopBlocks({
     ask: [{ key, label, hint, secret, long }],
   });
 
+  // Plan every reward (note #399): all slots in one call, from everything written on the block so far.
+  const rewardsInput = () => ({
+    ...aiFor("reward", "", ""),
+    known: known([]),
+    ask: REWARD_SLOTS.map((sl) => ({
+      key: sl.key,
+      label: `Rewards: ${sl.key.toLowerCase()}`,
+      hint: `0 to 3 rewards for this slot (${sl.hint}), one per line, only what fits this block and the story so far; none if the slot doesn't fit. Each line: the reward, sized for the party, then " | Found: " where in this scene they get it, then " | Else: " one or two other places it could turn up if they miss it.`,
+      secret: false,
+      long: true,
+    })),
+    count: 1 as const,
+  });
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -190,7 +214,7 @@ export function DevelopBlocks({
         {skipped ? (
           <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-muted">Skipped for tonight.</p>
         ) : (
-          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} />
+          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} aside={aside} rewardsInput={rewardsInput} />
         )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
@@ -221,6 +245,9 @@ export function DevelopBlocks({
   );
 }
 
+type Aside = { list: (field: string) => string[]; set: (field: string, list: string[]) => void };
+type RewardsInput = () => Parameters<FieldAiCall>[0];
+
 type AiFor = (key: string, label: string, hint: string, secret?: boolean, long?: boolean) => ReturnType<NonNullable<Parameters<typeof useFieldAi>[0]["input"]>>;
 
 function PartBody({
@@ -234,6 +261,8 @@ function PartBody({
   suggest,
   aiFor,
   secrets,
+  aside,
+  rewardsInput,
 }: {
   part: DevelopPart;
   f: Record<string, string>;
@@ -245,10 +274,12 @@ function PartBody({
   suggest: FieldAiCall;
   aiFor: AiFor;
   secrets: string[];
+  aside: Aside;
+  rewardsInput: RewardsInput;
 }) {
-  if (part.key === "look_closer") return <LookCloser text={f.look_closer} onSave={(t) => save("look_closer", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
+  if (part.key === "look_closer") return <LookCloser text={f.look_closer} onSave={(t) => save("look_closer", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} aside={aside} />;
   if (part.key === "handout") return <HandoutPart text={f.handout} onSave={(t) => save("handout", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
-  if (part.key === "rewards") return <Rewards text={f.reward} onSave={(t) => save("reward", t)} ai={ai} suggest={suggest} aiFor={aiFor} />;
+  if (part.key === "rewards") return <Rewards text={f.reward} onSave={(t) => save("reward", t)} ai={ai} suggest={suggest} aiFor={aiFor} aside={aside} rewardsInput={rewardsInput} />;
   return (
     <div className="flex flex-col gap-3">
       {part.fields.map((k) => (
@@ -325,25 +356,108 @@ function TextPart({
   );
 }
 
-/** A list of saved lines, each removable. */
-function LineList({ items, label, onRemove, render }: { items: string[]; label: string; onRemove: (i: number) => void; render?: (t: string) => React.ReactNode }) {
-  if (!items.length) return null;
+/**
+ * Saved lines (note #399): each can be edited in place or set aside. Set-aside lines leave the block
+ * but stay listed underneath, to put back or delete for good.
+ */
+function LineList({
+  items,
+  label,
+  onChange,
+  aside,
+  onAside,
+  render,
+}: {
+  items: string[];
+  label: string;
+  onChange: (next: string[]) => void;
+  /** Lines set aside from this list, shown underneath. */
+  aside?: string[];
+  onAside?: (next: string[]) => void;
+  render?: (t: string) => React.ReactNode;
+}) {
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const parked = aside ?? [];
+  const icon = "grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-text";
+  const save = (i: number) => {
+    const t = draft.replace(/\n+/g, " ").trim();
+    onChange(t ? items.map((x, j) => (j === i ? t : x)) : items.filter((_, j) => j !== i));
+    setEditing(null);
+  };
   return (
-    <ul aria-label={label} className="flex flex-col divide-y divide-border rounded-md border border-border">
-      {items.map((t, i) => (
-        <li key={`${i}-${t}`} className="flex items-start gap-2 px-3 py-1.5 text-sm">
-          <span className="min-w-0 flex-1">{render ? render(t) : t}</span>
-          <button type="button" onClick={() => onRemove(i)} aria-label={`Remove: ${t}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2">
-            ✕
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      {items.length > 0 && (
+        <ul aria-label={label} className="flex flex-col divide-y divide-border rounded-md border border-border">
+          {items.map((t, i) =>
+            editing === i ? (
+              <li key={`${i}-edit`} className="flex flex-wrap items-center gap-2 px-2 py-1.5">
+                <input
+                  autoFocus
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      save(i);
+                    }
+                    if (e.key === "Escape") setEditing(null);
+                  }}
+                  aria-label={`Edit: ${t}`}
+                  maxLength={1000}
+                  className={`${inputCls} min-w-0 flex-1 basis-56`}
+                />
+                <button type="button" onClick={() => save(i)} className="min-h-9 rounded-md bg-accent px-3 text-sm font-medium text-accent-text">
+                  Save
+                </button>
+                <button type="button" onClick={() => setEditing(null)} className="min-h-9 px-2 text-sm text-muted hover:underline">
+                  Cancel
+                </button>
+              </li>
+            ) : (
+              <li key={`${i}-${t}`} className="flex items-start gap-1 px-3 py-1.5 text-sm">
+                <span className="min-w-0 flex-1 py-1">{render ? render(t) : t}</span>
+                <button type="button" onClick={() => (setDraft(t), setEditing(i))} aria-label={`Edit: ${t}`} title="Edit" className={icon}>
+                  ✎
+                </button>
+                {onAside ? (
+                  <button type="button" onClick={() => (onChange(items.filter((_, j) => j !== i)), onAside([t, ...parked]))} aria-label={`Set aside: ${t}`} title="Set aside (keeps it below)" className={icon}>
+                    ✕
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove: ${t}`} title="Remove" className={icon}>
+                    ✕
+                  </button>
+                )}
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+      {onAside && parked.length > 0 && (
+        <details className="rounded-md border border-dashed border-border px-3 py-1.5 text-sm">
+          <summary className="min-h-8 cursor-pointer py-1 text-muted">Set aside ({parked.length})</summary>
+          <ul aria-label={`Set aside from ${label}`} className="flex flex-col gap-1 pb-1">
+            {parked.map((t, i) => (
+              <li key={`${i}-${t}`} className="flex flex-wrap items-start gap-1">
+                <span className="min-w-0 flex-1 basis-56 py-1 text-muted">{render ? render(t) : t}</span>
+                <button type="button" onClick={() => (onAside(parked.filter((_, j) => j !== i)), onChange([...items, t]))} aria-label={`Put back: ${t}`} className="min-h-8 rounded-md px-2 text-xs font-medium text-accent hover:bg-surface-2">
+                  Put back
+                </button>
+                <button type="button" onClick={() => onAside(parked.filter((_, j) => j !== i))} aria-label={`Delete for good: ${t}`} className="min-h-8 rounded-md px-2 text-xs text-muted hover:bg-surface-2 hover:text-bad">
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 
 /** Look closer: details a check can find, each "Check DC n: what they find". */
-function LookCloser({ text, onSave, ai, suggest, aiFor, blockName }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; blockName: string }) {
+function LookCloser({ text, onSave, ai, suggest, aiFor, blockName, aside }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; blockName: string; aside: Aside }) {
   const items = lines(text);
   const [check, setCheck] = useState(CHECKS[0]);
   const [dc, setDc] = useState(13);
@@ -364,7 +478,9 @@ function LookCloser({ text, onSave, ai, suggest, aiFor, blockName }: { text?: st
       <LineList
         items={items}
         label={`Details in ${blockName}`}
-        onRemove={(i) => set(items.filter((_, j) => j !== i))}
+        onChange={set}
+        aside={aside.list("look_closer")}
+        onAside={(l) => aside.set("look_closer", l)}
         render={(t) => {
           const p = readDetail(t);
           return p ? (
@@ -402,21 +518,121 @@ function LookCloser({ text, onSave, ai, suggest, aiFor, blockName }: { text?: st
   );
 }
 
-/** Rewards in four slots, any number in each. */
-function Rewards({ text, onSave, ai, suggest, aiFor }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor }) {
+/** Rewards in four slots, any number in each, plus one button that plans them all for the block. */
+function Rewards({ text, onSave, ai, suggest, aiFor, aside, rewardsInput }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; aside: Aside; rewardsInput: RewardsInput }) {
   const slots = rewardSlots(text);
   const set = (key: string, list: string[]) => onSave(joinRewards({ ...slots, [key]: list }));
+  // Set-aside rewards keep their slot ("Hidden: …") so Put back lands in the right place.
+  const parked = rewardSlots(aside.list("reward").join("\n"));
+  const setParked = (key: string, list: string[]) => aside.set("reward", joinRewards({ ...parked, [key]: list }).split("\n").filter(Boolean));
+  const [plan, setPlan] = useState<Record<string, string[]> | null>(null);
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  const ask = () => {
+    setError("");
+    start(async () => {
+      const r = await suggest(rewardsInput()).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
+      if (!r.ok) return setError(r.error);
+      const out: Record<string, string[]> = {};
+      for (const sl of REWARD_SLOTS) out[sl.key] = (r.options[sl.key] ?? []).flatMap((x) => x.split("\n")).map((x) => x.replace(/^\s*[-*•\d.]+\s+/, "").trim()).filter((x) => x && !/^none\.?$/i.test(x)).slice(0, 3);
+      setPlan(out);
+    });
+  };
+  const add = (key: string, line: string) => {
+    set(key, [...slots[key], line]);
+    setPlan((p) => p && { ...p, [key]: p[key].filter((x) => x !== line) });
+  };
+  const planned = plan ? REWARD_SLOTS.filter((sl) => plan[sl.key]?.length) : [];
   return (
     <div className="flex flex-col gap-3">
+      {ai && (
+        <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 basis-56 text-xs text-muted">Plan every reward for this block from what you wrote so far: what it is, where they find it, and where else it can turn up.</p>
+            <button type="button" onClick={ask} disabled={busy} aria-busy={busy} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-sm font-medium text-accent hover:border-accent disabled:opacity-60">
+              <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
+              {busy ? "Thinking… (about 15 seconds)" : plan ? "Plan again" : "Plan every reward"}
+            </button>
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-bad">
+              {error}
+            </p>
+          )}
+          {plan && !busy && (
+            <div role="group" aria-label="Planned rewards" className="flex flex-col gap-2">
+              {planned.length === 0 && <p className="text-sm text-muted">Nothing left to add. Plan again for new ideas.</p>}
+              {planned.map((sl) => (
+                <div key={sl.key} className="flex flex-col gap-1">
+                  <p className="text-xs font-semibold">{sl.key}</p>
+                  {plan[sl.key].map((line) => (
+                    <div key={line} className="flex flex-wrap items-start gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-sm">
+                      <RewardLine text={line} />
+                      <button type="button" onClick={() => add(sl.key, line)} aria-label={`Add: ${line}`} className="min-h-8 shrink-0 rounded-md px-2 text-xs font-medium text-accent hover:bg-surface-2">
+                        Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
+              {planned.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSave(joinRewards(Object.fromEntries([...REWARD_SLOTS.map((sl) => [sl.key, [...slots[sl.key], ...(plan[sl.key] ?? [])]]), ["Other", slots.Other]])));
+                    setPlan(null);
+                  }}
+                  className="min-h-9 self-start rounded-md bg-accent px-3 text-sm font-medium text-accent-text hover:opacity-90"
+                >
+                  Add all
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {REWARD_SLOTS.map((s) => (
-        <RewardSlot key={s.key} slot={s} items={slots[s.key]} onSet={(list) => set(s.key, list)} ai={ai} suggest={suggest} aiFor={aiFor} />
+        <RewardSlot key={s.key} slot={s} items={slots[s.key]} onSet={(list) => set(s.key, list)} parked={parked[s.key]} onPark={(list) => setParked(s.key, list)} ai={ai} suggest={suggest} aiFor={aiFor} />
       ))}
-      {slots.Other.length > 0 && <LineList items={slots.Other} label="Other rewards" onRemove={(i) => set("Other", slots.Other.filter((_, j) => j !== i))} />}
+      {(slots.Other.length > 0 || parked.Other.length > 0) && <LineList items={slots.Other} label="Other rewards" onChange={(l) => set("Other", l)} aside={parked.Other} onAside={(l) => setParked("Other", l)} />}
     </div>
   );
 }
 
-function RewardSlot({ slot, items, onSet, ai, suggest, aiFor }: { slot: (typeof REWARD_SLOTS)[number]; items: string[]; onSet: (l: string[]) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor }) {
+/** "Reward | Found: … | Else: …" as the reward with its places underneath. */
+function RewardLine({ text }: { text: string }) {
+  const [what, ...rest] = text.split(/\s*\|\s*/);
+  return (
+    <span className="min-w-0 flex-1 basis-56">
+      {what}
+      {rest.map((r) => (
+        <span key={r} className="block text-xs text-muted">
+          {r}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function RewardSlot({
+  slot,
+  items,
+  onSet,
+  parked,
+  onPark,
+  ai,
+  suggest,
+  aiFor,
+}: {
+  slot: (typeof REWARD_SLOTS)[number];
+  items: string[];
+  onSet: (l: string[]) => void;
+  parked: string[];
+  onPark: (l: string[]) => void;
+  ai: AiCtx;
+  suggest: FieldAiCall;
+  aiFor: AiFor;
+}) {
   const [t, setT] = useState("");
   const fill = useFieldAi({
     label: slot.key,
@@ -436,7 +652,7 @@ function RewardSlot({ slot, items, onSet, ai, suggest, aiFor }: { slot: (typeof 
         {ai && fill.icon}
       </div>
       {fill.list}
-      <LineList items={items} label={`${slot.key} rewards`} onRemove={(i) => onSet(items.filter((_, j) => j !== i))} />
+      <LineList items={items} label={`${slot.key} rewards`} onChange={onSet} aside={parked} onAside={onPark} render={(t) => <RewardLine text={t} />} />
       <form
         className="flex gap-2"
         onSubmit={(e) => {

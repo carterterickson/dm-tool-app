@@ -17,6 +17,10 @@ type FieldAiProps = {
   ctaLabel?: string;
   /** Keep the list open after a pick (taking the picked one off), for adding several. */
   keepOpen?: boolean;
+  /** Keep every option after a pick, marking the one in use, so the DM can switch (note #401). */
+  keepAll?: boolean;
+  /** "Save for later" on each option (e.g. to the Inbox). Resolves when saved. */
+  onSave?: (text: string) => Promise<void>;
   /** Stand-in for the server call (dev previews). */
   call?: typeof suggestFields;
 };
@@ -26,8 +30,9 @@ type FieldAiProps = {
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, call = suggestFields }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, keepAll = false, onSave, call = suggestFields }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
+  const [picked, setPicked] = useState("");
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -94,9 +99,12 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
             <AiOption
               key={o}
               text={o}
+              picked={keepAll && picked === o}
+              onSave={onSave && (() => onSave(o))}
               onPick={() => {
                 onPick(o);
-                if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
+                if (keepAll) setPicked(o);
+                else if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
                 else setOpen(false);
               }}
             />
@@ -132,22 +140,35 @@ export function FieldAi(props: FieldAiProps) {
  * One AI option as a one-line summary (note on #344). Pressing it picks the whole text;
  * "Read all" opens the rest first. The full text is what gets saved.
  */
-export function AiOption({ text, onPick }: { text: string; onPick: () => void }) {
+export function AiOption({ text, onPick, picked = false, onSave }: { text: string; onPick: () => void; picked?: boolean; onSave?: () => Promise<void> }) {
   const [all, setAll] = useState(false);
+  const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("");
   const more = hasMore(text);
+  const save = async () => {
+    if (!onSave || saved === "saving" || saved === "saved") return;
+    setSaved("saving");
+    try {
+      await onSave();
+      setSaved("saved");
+    } catch {
+      setSaved("error");
+    }
+  };
+  const chip = "min-h-9 shrink-0 rounded-md px-2 text-xs font-medium whitespace-nowrap hover:bg-surface-2";
   return (
-    <div className="flex items-start gap-1 rounded-md border border-border bg-surface hover:border-accent">
-      <button type="button" onClick={onPick} className="min-h-9 flex-1 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-2">
+    <div className={`flex flex-wrap items-start gap-1 rounded-md border bg-surface ${picked ? "border-accent bg-accent/5" : "border-border hover:border-accent"}`}>
+      <button type="button" onClick={onPick} aria-pressed={picked} className="min-h-9 min-w-0 flex-1 basis-60 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-2">
+        {picked && <span className="mr-1.5 text-xs font-semibold text-accent">✓ In use</span>}
         <span className={all ? "whitespace-pre-line" : ""}>{more && !all ? gist(text) : text}</span>
       </button>
       {more && (
-        <button
-          type="button"
-          aria-expanded={all}
-          onClick={() => setAll((v) => !v)}
-          className="min-h-9 shrink-0 rounded-md px-2 text-xs font-medium whitespace-nowrap text-accent hover:bg-surface-2"
-        >
+        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className={`${chip} text-accent`}>
           {all ? "Less" : "Read all"}
+        </button>
+      )}
+      {onSave && (
+        <button type="button" onClick={save} disabled={saved === "saving" || saved === "saved"} className={`${chip} ${saved === "error" ? "text-bad" : saved === "saved" ? "text-good" : "text-muted"}`}>
+          {saved === "saving" ? "Saving…" : saved === "saved" ? "✓ In your Inbox" : saved === "error" ? "Didn't save. Retry" : "Save for later"}
         </button>
       )}
     </div>

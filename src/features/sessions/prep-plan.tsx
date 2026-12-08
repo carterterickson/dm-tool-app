@@ -4,11 +4,13 @@ import type { BlockIdeaApi } from "./prep-add-block";
 import { useState, useTransition } from "react";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import { TypeBadge } from "@/features/blocks/blocks-shelf";
-import { FieldAi } from "@/features/ai/field-ai";
+import { useFieldAi } from "@/features/ai/field-ai";
 import { suggestFields } from "@/features/ai/field-suggest";
 import type { StartPitchInput, StartPitchResult } from "./start-ai";
 import { QuillIcon } from "@/features/create/rollers";
 import { applyWorldTurn } from "@/features/story/actions";
+import { heatVar } from "@/features/story/clock-card";
+import { clockSlices } from "@/features/story/living";
 import { input, select } from "@/components/ui/styles";
 import {
   SPOTLIGHT_KINDS,
@@ -47,7 +49,25 @@ export type PlanData = {
  * Pick 1 or 2 PCs first; the app suggests who has waited longest. Only the picked ones open:
  * their goals, the kind of moment, what happens (with AI ideas) and the block it goes in.
  */
-export function SpotlightPicker({ pcs, value, onChange, tonight, ai }: { pcs: SpotlightPc[]; value: SpotPick[]; onChange: (v: SpotPick[]) => void; tonight: PrepBlock[]; ai: AiCtx }) {
+export function SpotlightPicker({
+  pcs,
+  value,
+  onChange,
+  tonight,
+  ai,
+  suggest,
+  saveIdea,
+}: {
+  pcs: SpotlightPc[];
+  value: SpotPick[];
+  onChange: (v: SpotPick[]) => void;
+  tonight: PrepBlock[];
+  ai: AiCtx;
+  /** Stand-in for the AI call (dev previews). */
+  suggest?: typeof suggestFields;
+  /** "Save for later": keeps an idea in the Inbox. */
+  saveIdea?: (text: string) => Promise<void>;
+}) {
   const suggested = new Set(suggestSpotlight(pcs));
   const picked = new Map(value.map((v) => [v.pc, v]));
   const toggle = (id: string) => onChange(picked.has(id) ? value.filter((v) => v.pc !== id) : [...value, { pc: id, kind: "obstacle", text: "" }]);
@@ -87,14 +107,56 @@ export function SpotlightPicker({ pcs, value, onChange, tonight, ai }: { pcs: Sp
       {value.map((v) => {
         const p = pcs.find((x) => x.id === v.pc);
         if (!p) return null;
-        return <SpotCard key={p.id} pc={p} v={v} onSet={(patch) => set(p.id, patch)} tonight={tonight} ai={ai} />;
+        return <SpotCard key={p.id} pc={p} v={v} onSet={(patch) => set(p.id, patch)} tonight={tonight} ai={ai} suggest={suggest} saveIdea={saveIdea} />;
       })}
     </div>
   );
 }
 
-function SpotCard({ pc, v, onSet, tonight, ai }: { pc: SpotlightPc; v: SpotPick; onSet: (p: Partial<SpotPick>) => void; tonight: PrepBlock[]; ai: AiCtx }) {
+function SpotCard({
+  pc,
+  v,
+  onSet,
+  tonight,
+  ai,
+  suggest,
+  saveIdea,
+}: {
+  pc: SpotlightPc;
+  v: SpotPick;
+  onSet: (p: Partial<SpotPick>) => void;
+  tonight: PrepBlock[];
+  ai: AiCtx;
+  suggest?: typeof suggestFields;
+  saveIdea?: (text: string) => Promise<void>;
+}) {
   const kind = SPOTLIGHT_KINDS.find((k) => k.key === v.kind) ?? SPOTLIGHT_KINDS[0];
+  // Note #401: the AI button sits beside the question, ideas stay listed after a pick, and any idea can be saved for later.
+  const ideas = useFieldAi({
+    label: kind.label,
+    cta: "3 ideas",
+    ctaLabel: `3 ideas for ${pc.name}`,
+    keepAll: true,
+    call: suggest,
+    onSave: saveIdea && ((t) => saveIdea(`Spotlight idea for ${pc.name} (${kind.label}): ${t}`)),
+    onPick: (t) => onSet({ text: t }),
+    input: () => ({
+      worldId: ai!.worldId,
+      campaignId: ai!.campaignId,
+      kind: "Spotlight moment for one player character, in tonight's session",
+      name: pc.name,
+      summary: "",
+      known: {
+        ...(pc.goals.short ? { "Short-term goal": pc.goals.short } : {}),
+        ...(pc.goals.mid ? { "Mid-term goal": pc.goals.mid } : {}),
+        ...(pc.goals.long ? { "Long-term goal": pc.goals.long } : {}),
+        "Kind of moment": kind.label,
+        ...(tonight.length ? { "Tonight's blocks": tonight.map((b) => b.name).join("; ") } : {}),
+        ...(v.text ? { "DM's idea so far": v.text } : {}),
+      },
+      ask: [{ key: "moment", label: kind.label, hint: `${kind.ask} One or two sentences, concrete enough to run, tied to this PC's goals and the campaign. Say where it can happen tonight.`, secret: false, long: true }],
+    }),
+  });
   const goals = [
     ["Short", pc.goals.short],
     ["Mid", pc.goals.mid],
@@ -128,33 +190,16 @@ function SpotCard({ pc, v, onSet, tonight, ai }: { pc: SpotlightPc; v: SpotPick;
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        {kind.ask}
-        <textarea value={v.text} onChange={(e) => onSet({ text: e.target.value })} rows={2} maxLength={2000} aria-label={`${pc.name}: what happens`} className={`${input} py-2`} />
-      </label>
-      {ai && (
-        <FieldAi
-          label={kind.label}
-          cta="3 ideas"
-          onPick={(t) => onSet({ text: t })}
-          input={() => ({
-            worldId: ai.worldId,
-            campaignId: ai.campaignId,
-            kind: "Spotlight moment for one player character, in tonight's session",
-            name: pc.name,
-            summary: "",
-            known: {
-              ...(pc.goals.short ? { "Short-term goal": pc.goals.short } : {}),
-              ...(pc.goals.mid ? { "Mid-term goal": pc.goals.mid } : {}),
-              ...(pc.goals.long ? { "Long-term goal": pc.goals.long } : {}),
-              "Kind of moment": kind.label,
-              ...(tonight.length ? { "Tonight's blocks": tonight.map((b) => b.name).join("; ") } : {}),
-              ...(v.text ? { "DM's idea so far": v.text } : {}),
-            },
-            ask: [{ key: "moment", label: kind.label, hint: `${kind.ask} One or two sentences, concrete enough to run, tied to this PC's goals and the campaign. Say where it can happen tonight.`, secret: false, long: true }],
-          })}
-        />
-      )}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <label htmlFor={`spot-${pc.id}`} className="text-sm font-medium">
+            {kind.ask}
+          </label>
+          {ai && ideas.wide}
+        </div>
+        <textarea id={`spot-${pc.id}`} value={v.text} onChange={(e) => onSet({ text: e.target.value })} rows={2} maxLength={2000} aria-label={`${pc.name}: what happens`} className={`${input} py-2`} />
+      </div>
+      {ai && ideas.list}
       <label className="flex flex-col gap-1 text-sm font-medium">
         Put it in
         <select value={v.block ?? ""} onChange={(e) => onSet({ block: e.target.value || undefined })} className={select}>
@@ -268,6 +313,9 @@ export function WorldTurnList({
           {tracked.length} {tracked.length === 1 ? "thing" : "things"} tracked
         </span>
       </div>
+      {tracked.some((t) => t.kind !== "npc") && !locked && (
+        <p className="text-xs text-muted">Each slice of a clock is one step. +1 fills one slice, +2 fills two. Next portent fills a front&rsquo;s next slice, and that portent happens. Light slices show the move before you apply it.</p>
+      )}
       {note && (
         <p role="alert" className="text-sm text-bad">
           {note}
@@ -282,12 +330,17 @@ export function WorldTurnList({
             return (
               <li key={t.id} className="flex flex-col gap-1 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <Pie filled={t.filled + (t.kind === "npc" || locked ? 0 : cur)} segments={t.segments} show={t.kind !== "npc"} />
+                  <TurnClock filled={t.filled} add={locked ? 0 : cur} segments={t.segments} show={t.kind !== "npc"} label={t.name} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{t.name}</p>
                     <p className="text-xs text-muted">
                       {t.label}
-                      {t.kind !== "npc" && ` · ${t.filled}/${t.segments}`}
+                      {t.kind !== "npc" && (
+                        <>
+                          {` · ${t.filled}/${t.segments}`}
+                          {cur > 0 && !locked && <span className="font-semibold text-accent">{` → ${Math.min(t.segments, t.filled + cur)}/${t.segments}`}</span>}
+                        </>
+                      )}
                     </p>
                   </div>
                   <span role="group" aria-label={`${t.name}: how far it moves`} className="inline-flex shrink-0 overflow-hidden rounded-md border border-border">
@@ -298,6 +351,7 @@ export function WorldTurnList({
                         disabled={locked}
                         aria-pressed={cur === n}
                         onClick={() => setMove(t.id, n)}
+                        title={stepTitle(t, n)}
                         className={`min-h-9 px-2.5 text-sm ${cur === n ? "bg-accent font-semibold text-accent-text" : "bg-surface hover:bg-surface-2"} disabled:opacity-70`}
                       >
                         {STEP_LABEL(t, n)}
@@ -387,11 +441,28 @@ export function WorldTurnList({
   );
 }
 
-function Pie({ filled, segments, show }: { filled: number; segments: number; show: boolean }) {
-  if (!show) return <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-surface-2 text-xs text-muted">NPC</span>;
-  const pct = Math.min(1, filled / Math.max(1, segments));
-  return <span aria-hidden="true" className="size-8 shrink-0 rounded-full border border-border" style={{ background: `conic-gradient(var(--color-accent) ${pct * 360}deg, var(--color-surface-2) 0)` }} />;
+/** A clock with every slice drawn (note #455): filled slices solid, this turn's move light, the rest empty. */
+function TurnClock({ filled, add, segments, show, label }: { filled: number; add: number; segments: number; show: boolean; label: string }) {
+  if (!show) return <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xs text-muted">NPC</span>;
+  const n = Math.max(1, segments);
+  const to = Math.min(n, filled + add);
+  return (
+    <svg viewBox="-1 -1 42 42" width={36} height={36} role="img" aria-label={`${label}: ${filled} of ${n}${to > filled ? `, moving to ${to}` : ""}`} className="shrink-0">
+      {clockSlices(n, 20).map((d, i) => (
+        <path
+          key={i}
+          d={d}
+          strokeWidth={1.25}
+          className={i < filled ? "stroke-surface" : i < to ? "stroke-accent" : "fill-surface-2 stroke-border"}
+          style={i < filled ? { fill: heatVar(filled, n) } : i < to ? { fill: "color-mix(in oklab, var(--color-accent) 35%, transparent)" } : undefined}
+        />
+      ))}
+    </svg>
+  );
 }
+
+const stepTitle = (t: Tracked, n: number) =>
+  n === 0 ? "Nothing moves" : t.kind === "clock" ? `Fills ${n} slice${n > 1 ? "s" : ""}: ${t.filled}/${t.segments} → ${t.filled + n}/${t.segments}` : t.kind === "front" ? `Fills the next slice (${t.filled + 1}/${t.segments}): ${t.label.replace(/^Portent:\s*/, "")}` : "They take their next agenda step";
 
 /** A recommended block for a slot, with its reasons and Add. */
 export function IdeaRow({ b, why, minutes, onAdd }: { b: PrepBlock; why: string[]; minutes: number; onAdd: () => void }) {

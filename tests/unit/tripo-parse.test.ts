@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, findNumber, findString, modelIds, readRpc, taskState, toolData, errorText, fitArgs, pickProtocol, schemaSummary } from "@/features/models3d/tripo/parse";
+import { find, findNumber, findString, modelIds, readRpc, taskState, toolData, errorText, fitArgs, pickProtocol, schemaSummary, storageReason, uploadHeaders } from "@/features/models3d/tripo/parse";
 
 describe("Tripo MCP answers", () => {
   it("reads JSON and event-stream answers by id", () => {
@@ -81,5 +81,22 @@ describe("pickProtocol", () => {
     expect(pickProtocol("Unsupported protocol version (supported versions: 2026-07-28, 2027-01-01)", "2025-11-25")).toBe("2027-01-01");
     expect(pickProtocol("Invalid params", "2025-11-25")).toBeNull();
     expect(pickProtocol(refusal, "2025-11-25")).toBeNull();
+  });
+});
+
+describe("uploadHeaders", () => {
+  it("sends the grant's headers once, lower-cased, with no second Content-Type", () => {
+    expect(uploadHeaders({ "Content-Type": "image/webp", "x-amz-meta-owner": "me" }, "image/webp")).toEqual({ "content-type": "image/webp", "x-amz-meta-owner": "me" });
+  });
+  it("reads a [{name, value}] list and adds Content-Type only when missing", () => {
+    expect(uploadHeaders([{ name: "x-oss-acl", value: "private" }], "image/png")).toEqual({ "x-oss-acl": "private", "content-type": "image/png" });
+    expect(uploadHeaders(undefined, "image/jpeg")).toEqual({ "content-type": "image/jpeg" });
+  });
+});
+
+describe("storageReason", () => {
+  it("reads S3-style XML and falls back to text", () => {
+    expect(storageReason("<Error><Code>SignatureDoesNotMatch</Code><Message>Bad sig</Message></Error>")).toBe("SignatureDoesNotMatch: Bad sig");
+    expect(storageReason('{"error":"forbidden"}')).toBe("forbidden");
   });
 });

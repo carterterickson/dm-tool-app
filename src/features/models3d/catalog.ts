@@ -84,7 +84,14 @@ export const QUICK_CARDS: Card[] = [
     quick: true,
     fields: [
       { key: "use", label: "Use", kind: "chips", options: USE_OPTIONS, hint: "Screen: TV and pages. Print: a mini you can hold." },
-      { key: "print_scale", label: "Print scale", kind: "chips", options: opts("28 mm", "32 mm", "54 mm"), showIf: { key: "use", in: ["print", "both"] } },
+      {
+        key: "print_scale",
+        label: "Print scale",
+        kind: "chips",
+        options: opts("28 mm", "32 mm", "54 mm"),
+        hint: "Height of a human-sized figure, feet to eyes. 28 mm: classic tabletop size that most D&D minis and terrain use. 32 mm: a bit bigger and chunkier; most newer minis, still fine next to 28 mm. 54 mm: about twice as tall, for display pieces and painting, too big for the battle map.",
+        showIf: { key: "use", in: ["print", "both"] },
+      },
     ],
   },
   {

@@ -140,7 +140,17 @@ const OLD_MARKS: Record<string, string> = { npc_lines: "people", reward: "reward
 const PART_KEYS = new Set(DEVELOP_PARTS.map((p) => p.key));
 
 /** Tonight's blocks: entity ids in play order, spares for the freeze kit, and Deepen items marked done without text. */
-export type PrepBlocks = { order: string[]; spares: string[]; deepen?: Record<string, string[]>; /** How long we play tonight, in hours (session shape). */ hours?: number };
+export type PrepBlocks = {
+  order: string[];
+  spares: string[];
+  deepen?: Record<string, string[]>;
+  /** How long we play tonight, in hours (session shape). */
+  hours?: number;
+  /** Lines set aside in Develop (note #399), by "<blockId>.<field>": off the block, kept to put back. */
+  aside?: Record<string, string[]>;
+};
+
+const ASIDE_KEY = /^[0-9a-f-]{36}\.(look_closer|reward)$/;
 
 const ID = /^[0-9a-f-]{36}$/;
 /** Keep only well-formed block lists: uuid ids, at most 12 tonight and 4 spares, no repeats. */
@@ -158,7 +168,14 @@ export function readPrepBlocks(raw: unknown): PrepBlocks | undefined {
         if (done.length) deepen[k] = done;
       }
   const hours = typeof r.hours === "number" && Number.isFinite(r.hours) && r.hours >= 1 && r.hours <= 12 ? Math.round(r.hours * 2) / 2 : undefined;
-  return { order, spares, ...(Object.keys(deepen).length ? { deepen } : {}), ...(hours ? { hours } : {}) };
+  const aside: Record<string, string[]> = {};
+  if (r.aside && typeof r.aside === "object" && !Array.isArray(r.aside))
+    for (const [k, v] of Object.entries(r.aside).slice(0, 40))
+      if (ASIDE_KEY.test(k) && Array.isArray(v)) {
+        const keep = v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.slice(0, 2000)).slice(0, 20);
+        if (keep.length) aside[k] = keep;
+      }
+  return { order, spares, ...(Object.keys(deepen).length ? { deepen } : {}), ...(hours ? { hours } : {}), ...(Object.keys(aside).length ? { aside } : {}) };
 }
 
 /** Block fields by block id, open and DM-only together, so Deepen can tell what's written. */

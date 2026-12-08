@@ -321,3 +321,78 @@ test("a #step= link opens that prep step", async ({ page }) => {
   await page.evaluate(() => (window.location.hash = "step=blocks"));
   await expect(steps.locator("[aria-current=step]")).toHaveAccessibleName(/^Plan tonight/);
 });
+
+// Note #455: every clock slice shows, and a move shows before Apply.
+test("World turn: clocks show their slices and what +1 / +2 will fill", async ({ page }) => {
+  await page.goto("/dev/m1/prep#step=world_turn", { waitUntil: "networkidle" });
+  const list = page.getByRole("list", { name: "Tracked in your world" });
+  await expect(page.getByText("Each slice of a clock is one step.")).toBeVisible();
+  const guild = list.getByRole("listitem").filter({ hasText: "The Tide Guild" });
+  const before = await guild.getByRole("img").getAttribute("aria-label");
+  const m = before!.match(/(\d+) of (\d+)/)!;
+  const [filled, total] = [Number(m[1]), Number(m[2])];
+  await expect(guild.getByRole("img").locator("path")).toHaveCount(total);
+  const plus = guild.getByRole("button", { name: "+1" });
+  await expect(plus).toHaveAttribute("title", `Fills 1 slice: ${filled}/${total} → ${filled + 1}/${total}`);
+  await plus.click();
+  await expect(guild).toContainText(`${filled}/${total} → ${filled + 1}/${total}`);
+  await expect(guild.getByRole("img")).toHaveAttribute("aria-label", `The Tide Guild: ${filled} of ${total}, moving to ${filled + 1}`);
+  await expect(list.getByRole("group", { name: "The Drowned King (front): how far it moves" }).getByRole("button", { name: "Next portent" })).toHaveAttribute("title", /^Fills the next slice/);
+});
+
+// Note #401: AI beside the question, ideas stay after a pick, Save for later.
+test("The PCs: 3 ideas sit beside the question, stay listed after a pick, and save for later", async ({ page }) => {
+  await page.goto("/dev/m1/prep#step=characters", { waitUntil: "networkidle" });
+  await page.getByRole("group", { name: "Who gets the spotlight tonight?" }).getByRole("button", { name: /Rook/ }).click();
+  const card = page.getByRole("region", { name: "Spotlight: Rook" });
+  const ask = card.getByRole("button", { name: "3 ideas for Rook" });
+  const box = card.getByRole("textbox", { name: "Rook: what happens" });
+  const [a, b] = [await ask.boundingBox(), await box.boundingBox()];
+  expect(a!.y + a!.height).toBeLessThanOrEqual(b!.y + 2);
+  await ask.click();
+  const ideas = card.getByRole("group", { name: "AI suggestions" });
+  const opts = ideas.getByRole("button", { pressed: false }).filter({ hasText: "idea for Rook" });
+  await expect(opts).toHaveCount(3);
+  await opts.first().click();
+  await expect(box).toHaveValue(/first idea for Rook/);
+  await expect(ideas.getByRole("button", { pressed: true })).toContainText("✓ In use");
+  await expect(ideas.getByRole("button", { name: /idea for Rook/ })).toHaveCount(3);
+  await ideas.getByRole("button", { name: /second idea for Rook/ }).click();
+  await expect(box).toHaveValue(/second idea for Rook/);
+  await ideas.getByRole("button", { name: "Save for later" }).nth(2).click();
+  await expect(ideas.getByRole("button", { name: "✓ In your Inbox" })).toHaveCount(1);
+});
+
+// Note #399: edit or set aside what you added; plan every reward at once.
+test("Develop blocks: edit and set aside added lines, and plan every reward for the block", async ({ page }) => {
+  await page.goto("/dev/m1/prep#step=blocks", { waitUntil: "networkidle" });
+  const shelf = await openShelf(page);
+  await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^Develop blocks/ }).click();
+  const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
+  await pell.getByRole("button", { name: "Look closer, not done" }).click();
+  await pell.getByRole("button", { name: "Suggest 3" }).click();
+  await pell.getByRole("button", { name: /^Perception DC 13: Lamp oil/ }).click();
+  await pell.getByRole("button", { name: /^Investigation DC 15: The shutter/ }).click();
+  const details = pell.getByRole("list", { name: "Details in Squeeze Old Pell" });
+  await details.getByRole("button", { name: /^Edit: Perception/ }).click();
+  await details.getByRole("textbox").fill("Perception DC 12: Lamp oil on the stair, still warm");
+  await details.getByRole("button", { name: "Save" }).click();
+  await expect(details).toContainText("Perception DC 12Lamp oil on the stair, still warm");
+  await details.getByRole("button", { name: /^Set aside: Investigation/ }).click();
+  await expect(details.getByRole("listitem")).toHaveCount(1);
+  await pell.getByText("Set aside (1)").click();
+  await pell.getByRole("button", { name: /^Put back: Investigation/ }).click();
+  await expect(details.getByRole("listitem")).toHaveCount(2);
+
+  await pell.getByRole("button", { name: "Rewards, not done" }).click();
+  await pell.getByRole("button", { name: "Plan every reward" }).click();
+  const planned = pell.getByRole("group", { name: "Planned rewards" });
+  await expect(planned).toContainText("Found: in the back room");
+  await expect(planned).toContainText("Else: on the harbor master");
+  await planned.getByRole("button", { name: "Add all" }).click();
+  const hidden = pell.getByRole("list", { name: "Hidden rewards" });
+  await expect(hidden).toContainText("Hidden prize from Squeeze Old Pell");
+  await hidden.getByRole("button", { name: /^Set aside/ }).click();
+  await expect(pell.getByRole("region", { name: "Hidden" }).getByText("Set aside (1)")).toBeVisible();
+});

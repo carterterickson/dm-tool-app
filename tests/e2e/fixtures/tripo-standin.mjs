@@ -43,10 +43,15 @@ const json = (res, code, o, headers = {}) => { res.writeHead(code, { "content-ty
 const text = (o) => ({ content: [{ type: "text", text: JSON.stringify(o) }] });
 
 let failCreates = false;
+let grantType = "";
 
 function tool(name, args) {
   log.push({ name, args });
-  if (name === "tripo_create_image_upload_grant") return text({ upload_grant: { upload_url: `${BASE}/upload/abc`, required_headers: {}, object_key: "obj-key-1", expire_time: "2099-01-01T00:00:00Z" } });
+  if (name === "tripo_create_image_upload_grant") {
+    // Signed like real cloud storage: these exact headers, nothing doubled.
+    grantType = args.content_type;
+    return text({ upload_grant: { upload_url: `${BASE}/upload/abc`, required_headers: { "Content-Type": args.content_type, "x-amz-meta-owner": "standin" }, object_key: "obj-key-1", expire_time: "2099-01-01T00:00:00Z" } });
+  }
   if (name === "tripo_text_to_model" || name === "tripo_image_to_model") {
     if (failCreates) return { isError: true, ...text({ message: "Stand-in refuses every model right now.", action: "correct_input" }) };
     if (typeof args.prompt_text === "string" && args.prompt_text.includes("FAILME")) return { isError: true, ...text({ message: "Content moderation: try different words.", action: "correct_input" }) };
@@ -82,7 +87,11 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === "/oauth2/token") return json(res, 200, { access_token: "standin-access", refresh_token: "standin-refresh", expires_in: 3600, token_type: "bearer" });
   if (url.pathname === "/oauth2/revoke") return json(res, 200, {});
-  if (url.pathname.startsWith("/upload/")) { res.writeHead(200); return res.end(); }
+  if (url.pathname.startsWith("/upload/")) {
+    const ok = req.method === "PUT" && req.headers["content-type"] === grantType && req.headers["x-amz-meta-owner"] === "standin";
+    if (!ok) { res.writeHead(403, { "content-type": "application/xml" }); return res.end(`<?xml version="1.0"?><Error><Code>SignatureDoesNotMatch</Code><Message>The request signature we calculated does not match the signature you provided.</Message></Error>`); }
+    res.writeHead(200); return res.end();
+  }
   if (url.pathname === "/files/render.webp") { res.writeHead(200, { "content-type": "image/webp" }); return res.end(fs.readFileSync(path.join(HERE, "../../../src/features/sample/art/item-compass.webp"))); }
   if (url.pathname.startsWith("/files/")) { res.writeHead(200, { "content-type": "model/gltf-binary" }); return res.end(glb()); }
   if (url.pathname === "/mcp") {

@@ -21,6 +21,7 @@ import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
 import { npcCardAi } from "@/features/ai/npc-card";
 import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
 import { SpotlightPicker, WorldTurnList, type PlanData } from "./prep-plan";
+import { captureIdea } from "@/features/lore/actions";
 import type { NpcOption } from "./npc-cards";
 import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-kinds";
 import {
@@ -502,7 +503,18 @@ function StepsView({
               value={prep.spotlight ?? []}
               onChange={(v) => update((p) => void (p.spotlight = v))}
               tonight={(prep.blocks?.order ?? []).map((id) => blocks?.find((b) => b.id === id)).filter((b): b is PrepBlock => !!b)}
-              ai={plan.ai}
+              ai={plan.fake ? { worldId, campaignId: worldId } : plan.ai}
+              suggest={plan.fake?.suggest}
+              saveIdea={
+                plan.fake
+                  ? async () => {}
+                  : async (text) => {
+                      const form = new FormData();
+                      form.set("worldId", worldId);
+                      form.set("text", text);
+                      await captureIdea(form);
+                    }
+              }
             />
           )}
           {sec.key === "world_turn" && plan && (
@@ -566,6 +578,10 @@ function StepsView({
             );
           })()}
           {sec.items.length > 0 && (
+            <div className="flex flex-col gap-1">
+            {/* Note #401: these lines read as part of the tool until they had a name. */}
+            <h4 className="text-sm font-semibold">Your notes for this step</h4>
+            <p className="text-xs text-muted">Notes saved on {sec.title}. Keep them as reminders, or remove any you don&rsquo;t need.</p>
             <ul aria-label={`${sec.title} notes`} className="flex flex-col gap-1">
               {sec.items.map((it, ii) => (
                 <ItemRow
@@ -580,6 +596,7 @@ function StepsView({
                 />
               ))}
             </ul>
+            </div>
           )}
           {sec.key === "deepen" && npcs && (
             <NpcCardBuilder

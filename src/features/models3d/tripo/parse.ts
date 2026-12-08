@@ -193,3 +193,30 @@ export function pickProtocol(message: string, current: string): string | null {
   const pick = KNOWN_PROTOCOLS.find((v) => listed.includes(v)) ?? [...listed].sort().reverse()[0];
   return pick && pick !== current ? pick : null;
 }
+
+/**
+ * Headers for the picture upload: exactly the ones Tripo's grant requires (object or
+ * [{name, value}] list), plus Content-Type only when the grant doesn't set it. Keys are
+ * lower-cased so a signed "Content-Type" is never sent twice under two spellings.
+ */
+export function uploadHeaders(required: unknown, type: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const add = (k: unknown, v: unknown) => {
+    if (typeof k === "string" && k.trim() && (typeof v === "string" || typeof v === "number")) out[k.trim().toLowerCase()] = String(v);
+  };
+  if (Array.isArray(required)) {
+    for (const h of required) if (h && typeof h === "object") add((h as Record<string, unknown>).name ?? (h as Record<string, unknown>).key, (h as Record<string, unknown>).value);
+  } else if (required && typeof required === "object") {
+    for (const [k, v] of Object.entries(required)) add(k, Array.isArray(v) ? v[0] : v);
+  }
+  if (!out["content-type"]) out["content-type"] = type;
+  return out;
+}
+
+/** Storage's own reason from a refused upload or download (S3-style XML or JSON), short. */
+export function storageReason(body: string): string {
+  const code = /<Code>([^<]+)<\/Code>/i.exec(body)?.[1];
+  const msg = /<Message>([^<]+)<\/Message>/i.exec(body)?.[1];
+  if (code || msg) return [code, msg].filter(Boolean).join(": ").slice(0, 200);
+  return errorText(body);
+}

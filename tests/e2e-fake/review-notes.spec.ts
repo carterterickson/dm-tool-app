@@ -11,9 +11,6 @@ const ghState = (): Promise<GhState> => fetch(`${GH}/__state`).then((r) => r.jso
 
 test.describe.configure({ mode: "serial" });
 
-// A 1×1 PNG, as if picked from the camera roll.
-const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-
 test.beforeEach(async ({ context, baseURL }) => {
   await fetch(`${GH}/__reset`, { method: "POST" });
   const session = await fetch(`${FAKE}/__session`).then((r) => r.json());
@@ -54,7 +51,10 @@ test("the Review list shows waiting items with screenshots, and Approve and Need
   await check.getByRole("button", { name: "Needs changes" }).click();
   await expect(check.getByRole("alert")).toHaveText("Say what needs to change.");
   await check.getByRole("textbox").fill("The link only shows on the NPC page.");
-  await check.getByLabel("Add screenshot").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: PNG });
+  // One tap grabs the screen into the answer; no file picker, no "Try it" row.
+  await expect(check.getByRole("navigation", { name: "Pages to try" })).toHaveCount(0);
+  await expect(check.getByText("Try it:")).toHaveCount(0);
+  await check.getByRole("button", { name: "Add a screenshot of this screen" }).click();
   await expect(check.getByRole("img", { name: "Attached screenshot 1" })).toBeVisible();
   await check.getByRole("button", { name: "Needs changes" }).click();
   await expect(page.getByRole("tab", { name: "Sent back (1)" })).toBeVisible();
@@ -109,7 +109,8 @@ test("the Review panel floats over the app, opens an item's page and stays open 
   const tabs = panel.getByRole("tablist");
   expect(await tabs.evaluate((t) => t.scrollHeight - t.clientHeight)).toBe(0);
   await item.getByRole("textbox").fill("Half-written answer");
-  await item.getByRole("link", { name: "Open lore" }).click();
+  // The word in the step is the link.
+  await item.getByRole("link", { name: "Lore" }).click();
   await expect(page).toHaveURL(new RegExp(`/w/${W}/lore$`));
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
@@ -124,7 +125,6 @@ test("the Review panel floats over the app, opens an item's page and stays open 
     expect(right).toBeLessThanOrEqual(panelLeft);
   }
   await expect(item.getByRole("textbox")).toHaveValue("Half-written answer");
-  await expect(item.getByRole("link", { name: "● Here: lore" })).toHaveAttribute("aria-current", "page");
 
   // Answer from the panel while on the page.
   await item.getByRole("button", { name: "Needs changes" }).click();

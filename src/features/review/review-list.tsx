@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Markdown } from "@/lib/markdown";
 import { Tabs } from "@/components/ui/tabs";
 import { button, buttonQuiet, textarea } from "@/components/ui/styles";
 import { decide } from "./actions";
+import { captureViewport } from "./capture";
 import { fileToJpeg } from "./image";
-import { pageLabel, type NoteItem, type ReviewItem } from "./format";
+import { type NoteItem, type ReviewItem } from "./format";
 import { setPanelMode } from "./panel-state";
 
 const shotSrc = (path: string) => `/api/review/shot?path=${encodeURIComponent(path)}`;
@@ -83,8 +82,15 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
     setPics((p) => [...p, ...out].slice(0, 4));
   };
   const [error, setError] = useState<string | null>(null);
+  const [snapping, setSnapping] = useState(false);
+  const snap = async () => {
+    setSnapping(true);
+    const shot = await captureViewport();
+    setSnapping(false);
+    if (shot) setPics((p) => [...p, shot].slice(0, 4));
+    else setError("Couldn't capture this screen. Paste a screenshot instead.");
+  };
   const [pending, start] = useTransition();
-  const here = usePathname();
   const laptop = item.shots.filter((s) => !s.phone);
   const phone = item.shots.filter((s) => s.phone);
 
@@ -117,27 +123,6 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
           <span>{ago(item.updatedAt)}</span>
         </span>
       </header>
-      {item.pages.length > 0 && (
-        <nav aria-label="Pages to try" className="flex flex-wrap items-center gap-2 px-4 pt-3 text-sm">
-          <span className="text-muted">Try it:</span>
-          {item.pages.map((p) => {
-            const on = p.split(/[?#]/)[0] === here;
-            return (
-              <Link
-                key={p}
-                href={p}
-                // Keep the Review panel open on the page, shrunk on phone so the page shows.
-                onClick={() => setPanelMode(window.innerWidth < 640 ? "peek" : "open")}
-                aria-current={on ? "page" : undefined}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 font-medium ${on ? "border-accent bg-accent/10 text-text" : "border-border bg-surface-2 text-accent hover:border-accent"}`}
-              >
-                {on ? "● Here: " : "Open "}
-                {pageLabel(p)}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
       <div className="flex flex-col gap-4 p-4 @4xl:flex-row">
         <div className="min-w-0 flex-1 text-sm">{item.text ? <Markdown text={item.text} links onLink={() => setPanelMode(window.innerWidth < 640 ? "peek" : "open")} /> : <p className="text-muted">No description.</p>}</div>
         {item.shots.length > 0 && (
@@ -165,35 +150,38 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
         <footer className="flex flex-col gap-2 border-t border-border px-4 py-3 @xl:flex-row @xl:items-end">
           <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
             <label htmlFor={`note-${item.number}`}>{item.state === "changes" ? "Sent back. Add more, or approve now:" : "Note (needed for Needs changes)"}</label>
-            <textarea
-              id={`note-${item.number}`}
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              onPaste={(e) => {
-                const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
-                if (files.length) {
-                  e.preventDefault();
-                  void addFiles(files);
-                }
-              }}
-              className={textarea}
-              placeholder="What should change? Paste a screenshot here, or add one below."
-            />
+            <div className="relative">
+              <textarea
+                id={`note-${item.number}`}
+                rows={2}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                onPaste={(e) => {
+                  const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/"));
+                  if (files.length) {
+                    e.preventDefault();
+                    void addFiles(files);
+                  }
+                }}
+                className={`${textarea} w-full pr-12`}
+                placeholder="What should change? The camera adds a picture of the screen."
+              />
+            <button
+              type="button"
+              onClick={() => void snap()}
+              disabled={snapping || pics.length >= 4}
+              aria-label="Add a screenshot of this screen"
+              title="Add a screenshot of this screen"
+              className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-md border border-border bg-surface-2 text-muted hover:border-accent hover:text-accent disabled:opacity-50"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`size-4 ${snapping ? "animate-pulse" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+            </button>
+            </div>
+            {pics.length > 0 && (
             <span className="flex flex-wrap items-center gap-2 font-normal">
-              <label className={`${buttonQuiet} cursor-pointer`}>
-                Add screenshot
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={(e) => {
-                    if (e.target.files) void addFiles(e.target.files);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
               {pics.map((src, i) => (
                 <span key={i} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
@@ -209,6 +197,7 @@ function ReviewCard({ item, repo, onDecided }: { item: ReviewItem; repo: string;
                 </span>
               ))}
             </span>
+            )}
           </div>
           <div className="flex gap-2">
             <button type="button" className={`${buttonQuiet} flex-1`} disabled={pending} onClick={() => act("changes")}>

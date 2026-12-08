@@ -83,7 +83,11 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/mcp") {
     if (req.headers.authorization !== "Bearer standin-access") return json(res, 401, { error: "unauthorized" });
     const msg = JSON.parse(raw.toString());
-    if (msg.method === "initialize") return json(res, 200, { jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "tripo-standin", version: "1" } } }, { "mcp-session-id": "s1" });
+    // Like the real server (Dec 8 2026): only these protocol versions are taken.
+    const SUPPORTED = ["2026-07-28", "2025-11-25"];
+    const asked = msg.method === "initialize" ? msg.params?.protocolVersion : req.headers["mcp-protocol-version"];
+    if (asked && !SUPPORTED.includes(asked)) { res.writeHead(400, { "content-type": "text/plain" }); return res.end(`Bad Request: Unsupported protocol version (supported versions: ${SUPPORTED.join(",")})`); }
+    if (msg.method === "initialize") return json(res, 200, { jsonrpc: "2.0", id: msg.id, result: { protocolVersion: msg.params?.protocolVersion ?? "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "tripo-standin", version: "1" } } }, { "mcp-session-id": "s1" });
     if (!("id" in msg)) { res.writeHead(202); return res.end(); }
     if (msg.method === "tools/list") {
       const model = { family: { type: "string", enum: ["hd", "smart_mesh"] }, model_version: { type: "string" }, texture: { type: "boolean" }, pbr: { type: "boolean" }, texture_quality: { type: "string", enum: ["standard", "detailed"] }, geometry_quality: { type: "string", enum: ["standard", "detailed"] }, face_limit: { type: "integer" }, idempotency_key: { type: "string" } };

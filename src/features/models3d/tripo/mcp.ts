@@ -1,6 +1,6 @@
 import "server-only";
 import { tripoHosts } from "./config";
-import { errorText, fitArgs, readRpc, schemaSummary, toolData, type McpToolResult } from "./parse";
+import { errorText, fitArgs, pickProtocol, readRpc, schemaSummary, toolData, MCP_PROTOCOL, type McpToolResult } from "./parse";
 
 // A small MCP client for Tripo Studio over Streamable HTTP: initialize, then call tools.
 // One session per server action; Tripo's tool descriptions and schemas are the contract.
@@ -28,6 +28,7 @@ const STEP: Record<string, string> = {
 export async function tripoSession(token: string) {
   const url = tripoHosts().mcp;
   let session = "";
+  let version: string = MCP_PROTOCOL;
   let id = 0;
   const send = async (method: string, params: unknown, notify = false, step = method) => {
     const msg = notify ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id: ++id, method, params };
@@ -37,7 +38,7 @@ export async function tripoSession(token: string) {
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
         authorization: `Bearer ${token}`,
-        "mcp-protocol-version": "2025-06-18",
+        "mcp-protocol-version": version,
         ...(session ? { "mcp-session-id": session } : {}),
       },
       body: JSON.stringify(msg),
@@ -61,7 +62,20 @@ export async function tripoSession(token: string) {
     }
     return rpc.result;
   };
-  await send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "dm-tool", version: "1" } });
+  // Tripo moves its MCP protocol forward; when it names the versions it takes, use one and retry once.
+  const init = () => send("initialize", { protocolVersion: version, capabilities: {}, clientInfo: { name: "dm-tool", version: "1" } });
+  let hello: unknown;
+  try {
+    hello = await init();
+  } catch (e) {
+    const next = e instanceof TripoError ? pickProtocol(e.message, version) : null;
+    if (!next) throw e;
+    version = next;
+    session = "";
+    hello = await init();
+  }
+  const agreed = (hello as { protocolVersion?: unknown } | null)?.protocolVersion;
+  if (typeof agreed === "string" && agreed) version = agreed;
   await send("notifications/initialized", {}, true);
   // The connected tool list is the contract: read it once, then fit each call to its schema.
   let schemas: Map<string, unknown> | null = null;

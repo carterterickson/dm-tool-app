@@ -177,3 +177,19 @@ export function schemaSummary(schema: unknown): string {
     .map(([k, p]) => `${k}${req.has(k) ? "*" : ""}${p.enum ? `[${p.enum.join("|")}]` : ""}`)
     .join(", ");
 }
+
+/** The MCP protocol version we ask for first. Tripo listed 2026-07-28 and 2025-11-25 on Dec 8 2026. */
+export const MCP_PROTOCOL = "2025-11-25";
+const KNOWN_PROTOCOLS = ["2025-11-25", "2025-06-18"];
+
+/**
+ * From an "Unsupported protocol version (supported versions: a,b)" refusal, the version to retry
+ * with: one we know first, else the newest listed. Null when the error isn't about the version.
+ */
+export function pickProtocol(message: string, current: string): string | null {
+  const m = /unsupported protocol version[^]*?supported versions?:\s*([0-9,\s-]+)/i.exec(message);
+  if (!m) return null;
+  const listed = m[1].split(/[,\s]+/).filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const pick = KNOWN_PROTOCOLS.find((v) => listed.includes(v)) ?? [...listed].sort().reverse()[0];
+  return pick && pick !== current ? pick : null;
+}

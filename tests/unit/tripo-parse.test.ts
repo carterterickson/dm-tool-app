@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, findNumber, findString, modelIds, readRpc, taskState, toolData, errorText, fitArgs, schemaSummary } from "@/features/models3d/tripo/parse";
+import { find, findNumber, findString, modelIds, readRpc, taskState, toolData, errorText, fitArgs, pickProtocol, schemaSummary } from "@/features/models3d/tripo/parse";
 
 describe("Tripo MCP answers", () => {
   it("reads JSON and event-stream answers by id", () => {
@@ -69,5 +69,17 @@ describe("fitArgs", () => {
   });
   it("summarises a schema for the log", () => {
     expect(schemaSummary(schema)).toBe("prompt_text*, family*[hd|smart_mesh], texture_quality[standard|detailed], face_limit");
+  });
+});
+
+describe("pickProtocol", () => {
+  const refusal = "Tripo turned down the connection (400): Bad Request: Unsupported protocol version (supported versions: 2026-07-28,2025-11-25)";
+  it("picks a version we know from Tripo's list", () => {
+    expect(pickProtocol(refusal, "2025-06-18")).toBe("2025-11-25");
+  });
+  it("falls back to the newest listed, and ignores other errors or the same version", () => {
+    expect(pickProtocol("Unsupported protocol version (supported versions: 2026-07-28, 2027-01-01)", "2025-11-25")).toBe("2027-01-01");
+    expect(pickProtocol("Invalid params", "2025-11-25")).toBeNull();
+    expect(pickProtocol(refusal, "2025-11-25")).toBeNull();
   });
 });

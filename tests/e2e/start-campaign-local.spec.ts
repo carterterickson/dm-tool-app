@@ -37,7 +37,8 @@ test("Start a campaign: schedule and pitch reach the guide; Just me skips the se
   await page.getByRole("button", { name: "Switch to just me" }).click();
   await expect(page.getByRole("button", { name: "Save pitch" })).toHaveCount(0);
   const picker = page.getByTestId("idea-picker");
-  await picker.getByLabel("Vibe").selectOption("horror");
+  await picker.getByRole("button", { name: /^Vibe:/ }).click();
+  await picker.getByRole("option", { name: /^Horror/ }).click();
   await picker.getByRole("button", { name: /Random idea/ }).click();
   const idea = (await picker.getByTestId("idea-text").textContent())!.trim();
   await picker.getByRole("button", { name: "Use this" }).click();

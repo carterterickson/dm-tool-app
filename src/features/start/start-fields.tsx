@@ -1,8 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { buttonQuiet, input, select, textarea } from "@/components/ui/styles";
-import { randomIdea, VIBES } from "./ideas";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { buttonQuiet, input, textarea } from "@/components/ui/styles";
+import { useFieldAi } from "@/features/ai/field-ai";
+import type { suggestFields } from "@/features/ai/field-suggest";
+import { ChoiceSelect } from "@/features/create/choice-select";
+import { ideasFor, randomIdea, VIBES } from "./ideas";
+import { START_HINT } from "./start";
+
+/** The pitch as typed right now, so the start situation's AI writes from it (review #408). */
+const PitchNow = createContext<{ pitch: string; setPitch: (v: string) => void } | null>(null);
+
+export function StartTextProvider({ initialPitch, children }: { initialPitch: string; children: ReactNode }) {
+  const [pitch, setPitch] = useState(initialPitch);
+  return <PitchNow.Provider value={{ pitch, setPitch }}>{children}</PitchNow.Provider>;
+}
+
+const VIBE_OPTIONS = VIBES.map((v) => ({ value: v.key, label: v.label, group: v.group, hint: v.blurb }));
 
 export type SaveText = (input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name"; value: string }) => Promise<void>;
 
@@ -85,6 +99,11 @@ export function NameField({ initial, placeholder, ...c }: Common & { initial: st
 /** The one-sentence pitch, with a Random idea by vibe for when you know the feel but not the words. */
 export function PitchField({ initial, placeholder, examples, ...c }: Common & { initial: string; placeholder: string; examples: string[] }) {
   const s = useAutoSave(c, "pitch", initial);
+  const shared = useContext(PitchNow);
+  const change = (v: string) => {
+    s.change(v);
+    shared?.setPitch(v);
+  };
   const [vibe, setVibe] = useState("");
   const [idea, setIdea] = useState<string | null>(null);
   const roll = () => setIdea(randomIdea(vibe || undefined, idea ?? undefined)?.text ?? null);
@@ -94,24 +113,22 @@ export function PitchField({ initial, placeholder, examples, ...c }: Common & { 
         <label htmlFor="start-pitch-text" className="sr-only">
           Pitch
         </label>
-        <textarea id="start-pitch-text" rows={2} maxLength={300} value={s.value} placeholder={placeholder} onChange={(e) => s.change(e.target.value)} onBlur={(e) => s.flush(e.target.value)} aria-describedby="start-pitch-status" className={textarea} />
+        <textarea id="start-pitch-text" rows={2} maxLength={300} value={s.value} placeholder={placeholder} onChange={(e) => change(e.target.value)} onBlur={(e) => s.flush(e.target.value)} aria-describedby="start-pitch-status" className={textarea} />
         <Status state={s.state} id="start-pitch-status" />
         <p className="text-xs text-muted">Like: {examples.join(" · ")}</p>
       </div>
       <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-2 p-3" data-testid="idea-picker">
-        <p className="text-sm font-medium">Need an idea?</p>
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
+          Need an idea?
+          <span className="text-xs font-normal text-muted" data-testid="idea-count">
+            {ideasFor(vibe || undefined).length} ideas{vibe ? " in this vibe" : ` in ${VIBES.length} vibes`}
+          </span>
+        </p>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <label className="flex min-w-0 flex-col gap-1 text-xs text-muted sm:w-64">
-            Vibe
-            <select value={vibe} onChange={(e) => setVibe(e.target.value)} className={select}>
-              <option value="">Any vibe</option>
-              {VIBES.map((v) => (
-                <option key={v.key} value={v.key}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex min-w-0 flex-col gap-1 text-xs text-muted sm:w-72">
+            <span id="start-vibe-label">Vibe</span>
+            <ChoiceSelect label="Vibe" value={vibe} options={VIBE_OPTIONS} placeholder="Any vibe" onChange={setVibe} />
+          </div>
           <button type="button" onClick={roll} className={buttonQuiet}>
             <span aria-hidden>🎲</span>&nbsp;Random idea
           </button>
@@ -124,7 +141,7 @@ export function PitchField({ initial, placeholder, examples, ...c }: Common & { 
             <button
               type="button"
               onClick={() => {
-                s.change(idea);
+                change(idea);
                 s.flush(idea);
               }}
               className="shrink-0 self-start text-sm font-semibold text-accent hover:underline"
@@ -138,13 +155,39 @@ export function PitchField({ initial, placeholder, examples, ...c }: Common & { 
   );
 }
 
-/** The start situation: saved as you type, and sent with "Make session 1" too. */
-export function StartSituationField({ initial, ...c }: Common & { initial: string }) {
+/** The start situation: saved as you type, and sent with "Make session 1" too. AI writes it from the pitch (#408). */
+export function StartSituationField({ initial, campaignName = "", aiCall, ...c }: Common & { initial: string; campaignName?: string; aiCall?: typeof suggestFields }) {
   const s = useAutoSave(c, "start", initial);
+  const pitch = useContext(PitchNow)?.pitch.trim() ?? "";
+  const pick = (text: string) => {
+    s.change(text);
+    s.flush(text);
+  };
+  const ai = useFieldAi({
+    label: "Start situation",
+    cta: pitch ? "Write it from my pitch" : "Suggest a start situation",
+    keepAll: true,
+    call: aiCall,
+    onPick: pick,
+    input: () => ({
+      worldId: c.worldId,
+      campaignId: c.campaignId,
+      kind: "Campaign start situation (the strong start of session 1)",
+      name: campaignName,
+      summary: pitch,
+      known: { Pitch: pitch, "Draft so far": s.value.slice(0, 2000) },
+      ask: [{ key: "start", label: "Start situation", hint: START_HINT, long: true }],
+    }),
+  });
   return (
-    <>
-      <textarea id="start-situation" name="start" rows={3} maxLength={4000} value={s.value} onChange={(e) => s.change(e.target.value)} onBlur={(e) => s.flush(e.target.value)} aria-describedby="start-situation-status" placeholder="The ferry sinks halfway across the bay. A stranger hands one PC a sealed letter and drowns." className={textarea} />
+    <div className="flex flex-col gap-2" data-testid="start-ai">
+      <div className="flex flex-wrap items-center gap-x-3">
+        {ai.wide}
+        {!pitch && <span className="text-xs text-muted">Tip: write a pitch first and the AI builds the opening from it.</span>}
+      </div>
+      <textarea id="start-situation" name="start" rows={4} maxLength={4000} value={s.value} onChange={(e) => s.change(e.target.value)} onBlur={(e) => s.flush(e.target.value)} aria-describedby="start-situation-status" placeholder="The ferry sinks halfway across the bay. A stranger hands one PC a sealed letter and drowns." className={textarea} />
       <Status state={s.state} id="start-situation-status" />
-    </>
+      {ai.list}
+    </div>
   );
 }

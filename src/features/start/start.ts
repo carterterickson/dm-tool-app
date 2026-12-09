@@ -101,3 +101,12 @@ export function defaultCampaignName(worldName: string): string {
   // campaigns.name holds at most 120 characters.
   return short ? `New ${short.slice(0, 120 - "New  campaign".length).trim()} campaign` : "New campaign";
 }
+
+/**
+ * What the AI aims for when it writes a start situation (review #408). Built from the strong-start
+ * habit already in session prep, plus two ideas Carter likes from the GM's Handbooks: NPCs who
+ * want something and act first (Proactive Roleplaying), and openings tied to what the players
+ * brought to the table (Collaborative Campaign Design). Kept under the 800-character hint limit.
+ */
+export const START_HINT =
+  "Session 1's opening scene, built straight out of the pitch. Start in motion: where the characters are and what just went wrong. One named NPC who wants something is already acting on it. End on a clear choice the party must make right now, not a cutscene. If player characters exist, hook at least one by their goal, bond or backstory. Use a place from the campaign if one fits. Read-aloud friendly: concrete sights and sounds, no more than four short sentences after the summary.";

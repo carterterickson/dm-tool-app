@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { CopyButton } from "@/features/players/copy-button";
 import { PITCH_EXAMPLES } from "@/features/setup/wizard";
-import { NameField, PitchField, type SaveText, StartSituationField } from "./start-fields";
+import type { suggestFields } from "@/features/ai/field-suggest";
+import { NameField, PitchField, type SaveText, StartSituationField, StartTextProvider } from "./start-fields";
 import { isMeetingTitle, MEETING, PATHS, scheduleLine, type StartPath } from "./start";
 
 type Actions = {
@@ -34,7 +35,7 @@ export type StartData = {
  * Start a campaign, part 2 (Stage 9, Q5/Q28). Just me: pitch, start situation, prep session 1.
  * With my players: invite them, then one meeting in two parts (session −1 and session 0), or two meetings.
  */
-export function StartFlow({ data, actions = {} }: { data: StartData; actions?: Actions }) {
+export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; actions?: Actions; /** Canned AI for dev previews. */ aiCall?: typeof suggestFields }) {
   const { worldId, campaignId, path } = data;
   const c = `/w/${worldId}/c/${campaignId}`;
   const hidden = (
@@ -101,7 +102,7 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
                 <label htmlFor="start-situation" className="text-sm text-muted">
                   Where are the characters when the story opens, and what just went wrong? It becomes session 1&apos;s strong start.
                 </label>
-                <StartSituationField {...auto} initial={data.startSituation} />
+                <StartSituationField {...auto} initial={data.startSituation} campaignName={data.campaignName === data.defaultName ? "" : data.campaignName} aiCall={aiCall} />
                 <div className="flex flex-wrap items-center gap-3">
                   <button className={button}>{first ? "Add it and open session prep" : "Make session 1 and prep it"}</button>
                   <Link href={`${c}/setup`} className="text-sm text-accent hover:underline">
@@ -205,39 +206,41 @@ export function StartFlow({ data, actions = {} }: { data: StartData; actions?: A
   ];
   const done = steps.filter((s) => s.done).length;
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="eyebrow">Starting {PATHS.find((p) => p.key === path)!.label.toLowerCase()}</p>
-          <p className="text-sm text-muted" data-testid="start-schedule">
-            {when ? `You play ${when}.` : "No play day set yet."} {done} of {steps.filter((s) => s.key !== "run").length} done.
-          </p>
+    <StartTextProvider initialPitch={data.pitch}>
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="eyebrow">Starting {PATHS.find((p) => p.key === path)!.label.toLowerCase()}</p>
+            <p className="text-sm text-muted" data-testid="start-schedule">
+              {when ? `You play ${when}.` : "No play day set yet."} {done} of {steps.filter((s) => s.key !== "run").length} done.
+            </p>
+          </div>
+          <form action={actions.setStartPath}>
+            {hidden}
+            <input type="hidden" name="path" value={other.key} />
+            <button className="text-sm text-accent hover:underline">Switch to {other.label.toLowerCase()}</button>
+          </form>
         </div>
-        <form action={actions.setStartPath}>
-          {hidden}
-          <input type="hidden" name="path" value={other.key} />
-          <button className="text-sm text-accent hover:underline">Switch to {other.label.toLowerCase()}</button>
-        </form>
+        <ol className="flex flex-col gap-4">
+          {steps.map((s, i) => (
+            <li key={s.key} className="flex gap-3" aria-labelledby={`start-${s.key}`}>
+              <span
+                aria-hidden
+                className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-sm font-semibold ${s.done ? "border-good bg-good text-surface" : "border-border bg-surface text-muted"}`}
+              >
+                {s.done ? "✓" : i + 1}
+              </span>
+              <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+                <h2 id={`start-${s.key}`} className="text-lg font-semibold">
+                  {s.title}
+                  {s.done && <span className="sr-only"> (done)</span>}
+                </h2>
+                {s.body}
+              </section>
+            </li>
+          ))}
+        </ol>
       </div>
-      <ol className="flex flex-col gap-4">
-        {steps.map((s, i) => (
-          <li key={s.key} className="flex gap-3" aria-labelledby={`start-${s.key}`}>
-            <span
-              aria-hidden
-              className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-sm font-semibold ${s.done ? "border-good bg-good text-surface" : "border-border bg-surface text-muted"}`}
-            >
-              {s.done ? "✓" : i + 1}
-            </span>
-            <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
-              <h2 id={`start-${s.key}`} className="text-lg font-semibold">
-                {s.title}
-                {s.done && <span className="sr-only"> (done)</span>}
-              </h2>
-              {s.body}
-            </section>
-          </li>
-        ))}
-      </ol>
-    </div>
+    </StartTextProvider>
   );
 }

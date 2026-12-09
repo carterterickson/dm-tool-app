@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { IDEAS, ideasFor, randomIdea, VIBES } from "@/features/start/ideas";
-import { defaultCampaignName, firstSessionPrep } from "@/features/start/start";
+import { IDEAS, ideasFor, randomIdea, VIBE_GROUPS, VIBES } from "@/features/start/ideas";
+import { MORE_IDEAS } from "@/features/start/ideas-more";
+import { NEW_IDEAS_A } from "@/features/start/ideas-new-a";
+import { NEW_IDEAS_B } from "@/features/start/ideas-new-b";
+import { defaultCampaignName, firstSessionPrep, START_HINT } from "@/features/start/start";
 
 describe("campaign ideas", () => {
-  it("has a big list: every vibe has at least 20 one-sentence ideas, no repeats", () => {
+  it("has a big list: 27 vibes in 7 groups, 30 one-sentence ideas each, no repeats (#408)", () => {
     const all = ideasFor();
-    expect(all.length).toBeGreaterThanOrEqual(240);
-    for (const v of VIBES) expect(IDEAS[v.key].length).toBeGreaterThanOrEqual(20);
+    expect(VIBES.length).toBeGreaterThanOrEqual(27);
+    expect(all.length).toBeGreaterThanOrEqual(810);
+    for (const v of VIBES) expect(IDEAS[v.key].length, v.key).toBeGreaterThanOrEqual(30);
+    for (const g of VIBE_GROUPS) expect(VIBES.some((v) => v.group === g)).toBe(true);
+    // Every key in the extra lists is a real vibe, so no list is silently dropped.
+    const keys = new Set<string>(VIBES.map((v) => v.key));
+    for (const list of [MORE_IDEAS, NEW_IDEAS_A, NEW_IDEAS_B]) for (const k of Object.keys(list)) expect(keys.has(k), k).toBe(true);
     expect(new Set(all.map((i) => i.text)).size).toBe(all.length);
     for (const i of all) {
       expect(i.text.length).toBeLessThanOrEqual(300); // fits the pitch box
@@ -34,5 +42,11 @@ describe("start a campaign", () => {
   it("puts the start situation in a Strong start section", () => {
     const prep = firstSessionPrep("The ferry sinks.");
     expect(prep.sections.find((s) => s.key === "strong_start")?.items[0].text).toBe("The ferry sinks.");
+  });
+  it("asks the AI for an opening in motion with an acting NPC and a choice, within the hint limit (#408)", () => {
+    expect(START_HINT.length).toBeLessThanOrEqual(800);
+    expect(START_HINT).toMatch(/pitch/);
+    expect(START_HINT).toMatch(/NPC who wants something/);
+    expect(START_HINT).toMatch(/choice/);
   });
 });

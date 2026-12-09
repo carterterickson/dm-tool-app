@@ -7,24 +7,49 @@
  * most often: EN World "101 campaign premises" thread, RPGBOT campaign ideas, LegendKeeper's
  * campaign ideas and horror guides, Bell of Lost Souls campaign styles (Jul 2026).
  */
+import { MORE_IDEAS } from "./ideas-more";
+import { NEW_IDEAS_A } from "./ideas-new-a";
+import { NEW_IDEAS_B } from "./ideas-new-b";
+
+export const VIBE_GROUPS = ["Adventure", "Dark and scary", "Wits and secrets", "Wild places", "Power and conflict", "Strange and magical", "Light and legendary"] as const;
+
+/**
+ * 27 vibes in 7 groups (review #408 asked for many more). The picker is a searchable dropdown
+ * with group headings, never a row of chips, so the list can keep growing (Carter's chips rule).
+ */
 export const VIBES = [
-  { key: "heroic", label: "Classic heroic adventure" },
-  { key: "dark", label: "Dark and grim" },
-  { key: "horror", label: "Horror" },
-  { key: "mystery", label: "Mystery" },
-  { key: "intrigue", label: "Politics and intrigue" },
-  { key: "heist", label: "Heists and crime" },
-  { key: "explore", label: "Exploration and survival" },
-  { key: "seas", label: "Seas, sky and pirates" },
-  { key: "war", label: "War and rebellion" },
-  { key: "weird", label: "Weird and cosmic" },
-  { key: "cozy", label: "Lighthearted and cozy" },
-  { key: "epic", label: "Myth and epic stakes" },
-] as const;
+  { key: "heroic", label: "Classic heroic adventure", group: "Adventure", blurb: "Monsters, quests, clear good and evil" },
+  { key: "dungeon", label: "Dungeons and ruins", group: "Adventure", blurb: "Delves, traps, tombs, treasure" },
+  { key: "monster", label: "Monster hunting", group: "Adventure", blurb: "Track it, learn it, bring it down" },
+  { key: "journey", label: "The long road", group: "Adventure", blurb: "Escorts, pilgrimages, races" },
+  { key: "dark", label: "Dark and grim", group: "Dark and scary", blurb: "Hard choices, high cost, little mercy" },
+  { key: "horror", label: "Horror", group: "Dark and scary", blurb: "Dread and things that shouldn't be" },
+  { key: "gothic", label: "Gothic and vampires", group: "Dark and scary", blurb: "Castles, curses, mist and old blood" },
+  { key: "apocalypse", label: "After the fall", group: "Dark and scary", blurb: "The world ended; survive and rebuild" },
+  { key: "mystery", label: "Mystery", group: "Wits and secrets", blurb: "Clues, suspects, a truth to uncover" },
+  { key: "intrigue", label: "Politics and intrigue", group: "Wits and secrets", blurb: "Courts, factions, favors and blackmail" },
+  { key: "heist", label: "Heists and crime", group: "Wits and secrets", blurb: "Plans, crews, vaults and double-crosses" },
+  { key: "urban", label: "One big city", group: "Wits and secrets", blurb: "Streets, gangs, guilds and neighbors" },
+  { key: "explore", label: "Exploration and survival", group: "Wild places", blurb: "Maps, wilds, weather and supplies" },
+  { key: "seas", label: "Seas, sky and pirates", group: "Wild places", blurb: "Ships, islands, storms and plunder" },
+  { key: "underdark", label: "The deep below", group: "Wild places", blurb: "Caverns, lightless cities, deep things" },
+  { key: "fey", label: "Fey and enchanted woods", group: "Wild places", blurb: "Bargains, riddles, courts and glamour" },
+  { key: "planes", label: "Other worlds and planes", group: "Wild places", blurb: "Portals, devils, angels, strange skies" },
+  { key: "war", label: "War and rebellion", group: "Power and conflict", blurb: "Armies, sieges, causes worth dying for" },
+  { key: "kingdom", label: "Build something", group: "Power and conflict", blurb: "A town, a keep, a guild, a kingdom" },
+  { key: "villains", label: "Play the bad guys", group: "Power and conflict", blurb: "Antiheroes, crooks and henchmen" },
+  { key: "weird", label: "Weird and cosmic", group: "Strange and magical", blurb: "Reality bends; nothing is quite right" },
+  { key: "arcane", label: "Wizards and wild magic", group: "Strange and magical", blurb: "Academies, rivals, spells gone wrong" },
+  { key: "steam", label: "Clockwork and invention", group: "Strange and magical", blurb: "Airships, trains, constructs, magitech" },
+  { key: "cozy", label: "Lighthearted and cozy", group: "Light and legendary", blurb: "Low stakes, warm towns, small wonders" },
+  { key: "comedy", label: "Comedy and chaos", group: "Light and legendary", blurb: "Silly problems, big personalities" },
+  { key: "epic", label: "Myth and epic stakes", group: "Light and legendary", blurb: "Gods, titans, the fate of the world" },
+  { key: "divine", label: "Gods and faith", group: "Light and legendary", blurb: "Churches, saints, miracles and heresy" },
+] as const satisfies readonly { key: string; label: string; group: (typeof VIBE_GROUPS)[number]; blurb: string }[];
 
 export type Vibe = (typeof VIBES)[number]["key"];
 
-export const IDEAS: Record<Vibe, string[]> = {
+const FIRST: Partial<Record<Vibe, string[]>> = {
   heroic: [
     "A dragon wakes beneath the capital, and the only people who know are a handful of new adventurers who just signed the guild ledger.",
     "The kingdom's legendary heroes vanished on their last quest, and their apprentices must finish the job.",
@@ -290,6 +315,9 @@ export const IDEAS: Record<Vibe, string[]> = {
     "The party start as nobodies and, over the campaign, become the new pantheon.",
   ],
 };
+
+/** Every vibe's ideas: the first 240 (PR #359), ten more each (#408), and the new vibes. */
+export const IDEAS = Object.fromEntries(VIBES.map((v) => [v.key, [...(FIRST[v.key] ?? []), ...(MORE_IDEAS[v.key] ?? []), ...(NEW_IDEAS_A[v.key] ?? []), ...(NEW_IDEAS_B[v.key] ?? [])]])) as Record<Vibe, string[]>;
 
 /** All ideas, or one vibe's. */
 export function ideasFor(vibe?: string): { vibe: Vibe; text: string }[] {

@@ -16,6 +16,8 @@ import { readNudge } from "@/features/cockpit/run-blocks";
 import type { JournalPrivacy, RosterRow } from "@/lib/supabase/types-players";
 import {
   GLOSSARY,
+  SAVE_ABILITIES,
+  parseSaves,
   roleplayCard,
   slotLine,
   turnCard,
@@ -564,8 +566,42 @@ const STAT_FIELDS: {
   { key: "speed", label: "Speed (ft)", mode: "numeric" },
   { key: "init", label: "Initiative bonus" },
   { key: "passive", label: "Passive Perception", mode: "numeric" },
-  { key: "saves", label: "Save bonuses" },
 ];
+
+/** One box per ability (issue #476). Saved back as the "Str +5, Dex +2" line the party strip reads. */
+function SaveBonusFields({ saves }: { saves: string }) {
+  const { bonus, rest } = parseSaves(saves);
+  return (
+    <div className="col-span-2 flex flex-col gap-1 sm:col-span-3">
+      <span className="text-sm font-medium" id="save-bonuses-label">
+        Save bonuses
+      </span>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="group" aria-labelledby="save-bonuses-label">
+        {SAVE_ABILITIES.map((a) => (
+          <label key={a.key} className="flex flex-col items-center gap-1 text-xs font-medium text-muted">
+            <abbr title={a.name} className="no-underline">
+              {a.label}
+            </abbr>
+            <input
+              name={`save_${a.key}`}
+              aria-label={`${a.name} save bonus`}
+              defaultValue={bonus[a.key] ?? ""}
+              inputMode="text"
+              maxLength={3}
+              className={`${input} px-1 text-center`}
+            />
+          </label>
+        ))}
+      </div>
+      {rest && (
+        <label className="mt-1 flex flex-col gap-1 text-xs text-muted">
+          Other save notes
+          <input name="save_rest" defaultValue={rest} maxLength={60} className={input} />
+        </label>
+      )}
+    </div>
+  );
+}
 
 export function CharacterSheetForm({
   campaignId,
@@ -652,6 +688,7 @@ export function CharacterSheetForm({
                 />
               </label>
             ))}
+            <SaveBonusFields saves={sheet.stats.saves ?? ""} />
             <div className="col-span-2 flex flex-col gap-1 sm:col-span-3">
               <span className="text-sm font-medium">Spell slots per level</span>
               <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">

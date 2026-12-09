@@ -8,6 +8,7 @@ import { requireUser } from "@/features/worlds/data";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { refuseInPreview } from "./data";
+import { SAVE_ABILITIES, formatSaves } from "./aids";
 import { playHref } from "./wiki";
 
 const uuid = z.uuid();
@@ -173,6 +174,13 @@ export async function saveSheet(form: FormData) {
   for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"]) {
     const val = str(form.get(`s_${k}`), 80);
     if (val) stats[k] = val;
+  }
+  // Six save boxes (STR to CHA) become the one saves line the party strip and wiki already read.
+  if (SAVE_ABILITIES.some(({ key }) => form.has(`save_${key}`))) {
+    const bonus = Object.fromEntries(SAVE_ABILITIES.map(({ key }) => [key, str(form.get(`save_${key}`), 4)]));
+    const line = formatSaves(bonus, str(form.get("save_rest"), 60)).slice(0, 80);
+    if (line) stats.saves = line;
+    else delete stats.saves;
   }
   const slots: Record<string, string> = {};
   for (let l = 1; l <= 9; l++) {

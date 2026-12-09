@@ -27,6 +27,54 @@ export type TurnCard = {
   free: TurnOption[];
 };
 
+export const SAVE_ABILITIES = [
+  { key: "str", label: "STR", name: "Strength" },
+  { key: "dex", label: "DEX", name: "Dexterity" },
+  { key: "con", label: "CON", name: "Constitution" },
+  { key: "int", label: "INT", name: "Intelligence" },
+  { key: "wis", label: "WIS", name: "Wisdom" },
+  { key: "cha", label: "CHA", name: "Charisma" },
+] as const;
+export type SaveAbility = (typeof SAVE_ABILITIES)[number]["key"];
+
+/**
+ * Splits a saves line like "Str +5, Con +4" or "Strength +5 Dexterity -1" into one bonus per ability.
+ * `rest` holds any text that wasn't a bonus (e.g. "adv. vs poison"), so nothing the player wrote is lost.
+ */
+export function parseSaves(text: string): { bonus: Partial<Record<SaveAbility, string>>; rest: string } {
+  const bonus: Partial<Record<SaveAbility, string>> = {};
+  const re = /\b(str|dex|con|int|wis|cha)[a-z]*\.?\s*([+−-]?\s*\d{1,2})\b/gi;
+  const rest = (text ?? "")
+    .replace(re, (_, ab: string, n: string) => {
+      const key = ab.toLowerCase() as SaveAbility;
+      const v = signedBonus(n);
+      if (v && !bonus[key]) bonus[key] = v;
+      return " ";
+    })
+    .replace(/^[\s,;]+|[\s,;]+$/g, "")
+    .replace(/(?:\s*[,;]\s*){2,}/g, ", ")
+    .trim();
+  return { bonus, rest };
+}
+
+/** "+5", "5", "-1", "−1" become "+5" / "-1"; anything else becomes "". */
+export function signedBonus(v: string): string {
+  const t = (v ?? "").replace(/\s+/g, "").replace("−", "-");
+  if (!/^[+-]?\d{1,2}$/.test(t)) return "";
+  const n = Number(t);
+  return `${n >= 0 ? "+" : ""}${n}`;
+}
+
+/** One bonus per ability back to the saves line every other screen reads: "Str +5, Dex +2". */
+export function formatSaves(bonus: Partial<Record<SaveAbility, string>>, rest = ""): string {
+  const parts = SAVE_ABILITIES.flatMap(({ key }) => {
+    const v = signedBonus(bonus[key] ?? "");
+    return v ? [`${key[0].toUpperCase()}${key.slice(1)} ${v}`] : [];
+  });
+  if (rest.trim()) parts.push(rest.trim());
+  return parts.join(", ");
+}
+
 /** Read stats JSON from the database into strings, ignoring junk. */
 export function readStats(json: unknown): SheetStats {
   if (!json || typeof json !== "object" || Array.isArray(json)) return {};

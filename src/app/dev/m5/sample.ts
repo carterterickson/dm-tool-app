@@ -48,7 +48,7 @@ export const nudges = [{ id: "n1", text: "Your character recognizes the symbol o
 export const sheet: SheetView = {
   entityId: id(51), name: "Mira", summary: "Tiefling warlock 3", portrait_url: "", ddb_url: "https://www.dndbeyond.com/characters/000000",
   backstory: "Grew up on the Duskport docks. Made a deal with something under the bay to save her sister.",
-  stats: { class: "Warlock", level: "3", species: "Tiefling", ac: "13", hp_max: "21", speed: "30", init: "+2", passive: "11", slots: { "2": "2" } },
+  stats: { class: "Warlock", level: "3", species: "Tiefling", ac: "13", hp_max: "21", speed: "30", init: "+2", passive: "11", saves: "Wis +4, Cha +5", slots: { "2": "2" } },
   want: "Find out what her patron wants with the Lantern.", fear: "Deep water", voice: "Soft, slow; never says her patron's name",
   features: "Eldritch Blast: 1d10 force beam, 120 ft\nPact of the Tome: extra cantrips from any class\nFiendish Vigor: cast False Life at will",
   spells: ["Eldritch Blast", "Hex", "Misty Step", "Armor of Agathys"],

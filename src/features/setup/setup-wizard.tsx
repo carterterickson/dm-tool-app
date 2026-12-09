@@ -617,8 +617,11 @@ function Helpers({
             <li key={o}>
               <AiOption
                 text={format ? format(o) : o}
-                onPick={() => {
-                  onPick(o);
+                // A formatted option (the town) fills several boxes you can change; plain ones can be edited first (card #426).
+                editable={!format}
+                useLabel={multi ? "Add this" : "Use this"}
+                onPick={(t) => {
+                  onPick(format ? o : t);
                   if (multi) setOptions((list) => list.filter((x) => x !== o));
                 }}
               />

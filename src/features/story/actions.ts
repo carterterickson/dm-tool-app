@@ -128,8 +128,9 @@ export async function aiQuickAdd(raw: { worldId: string; campaignId: string | nu
   const fields = z.record(z.string().regex(/^[a-z_0-9]{1,40}$/), z.string().max(2000)).parse(raw.fields ?? {});
   const summary = z.string().max(500).parse((raw.summary ?? "").trim().slice(0, 500));
   for (const k of Object.keys(fields)) if (!fields[k]) delete fields[k];
-  await create({ worldId, campaignId, type, name, summary, fields });
+  const id = await create({ worldId, campaignId, type, name, summary, fields });
   done(worldId);
+  return { id };
 }
 
 /** Save AI-written puzzle parts the DM kept (hints, fail-forward, solution); only empty ones are filled. */

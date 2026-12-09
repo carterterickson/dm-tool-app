@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
+import { AutoBox, PencilIcon } from "@/features/ai/field-ai";
 import { requestMood, audioSource } from "@/features/audio/links";
 import { blockJob, blockType, blockVariant, questionKey } from "@/features/blocks/catalog";
 import type { makeResolver } from "@/features/lore/resolver";
@@ -621,38 +622,75 @@ export function RevealButton({ s, entityId, name, small }: { s: BlockRunState; e
 }
 
 /** AI ideas (Twist, Players did…). "Use this" writes the idea into tonight's session log (Notes tab), so it's remembered after the session (note on #388). */
+const without = (e: Record<number, string>, k: number) => Object.fromEntries(Object.entries(e).filter(([i]) => Number(i) !== k));
+
 function Ideas({ ideas, s, label, prefix }: { ideas: TableIdea[]; s: BlockRunState; label: string; prefix: string }) {
   const [logged, setLogged] = useState<Set<number>>(new Set());
+  // Card #426: an idea can be changed before it goes in the log.
+  const [edits, setEdits] = useState<Record<number, string>>({});
+  // The edited text that went in the log, shown on the card instead of the AI's words.
+  const [used, setUsed] = useState<Record<number, string>>({});
+  const use = async (k: number, text: string, edited: boolean) => {
+    setLogged((all) => new Set(all).add(k));
+    if (edited) setUsed((u) => ({ ...u, [k]: text }));
+    setEdits((e) => without(e, k));
+    try {
+      await s.ctx.log(`${prefix}: ${text}`);
+    } catch {
+      setLogged((all) => {
+        const next = new Set(all);
+        next.delete(k);
+        return next;
+      });
+      // Put the edit back so a retry logs what the DM wrote (review on #490).
+      if (edited) {
+        setUsed((u) => without(u, k));
+        setEdits((e) => ({ ...e, [k]: text }));
+      }
+    }
+  };
   return (
     <ol className="flex flex-col gap-2">
-      {ideas.map((x, k) => (
-        <li key={k} className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-2.5 text-sm">
-          <span className="font-semibold">{x.title}</span>
-          <span className="leading-snug">{x.say}</span>
-          {x.ties && <span className="text-xs text-muted">Uses: {x.ties}</span>}
-          <button
-            type="button"
-            disabled={logged.has(k)}
-            aria-label={logged.has(k) ? `${x.title}: in tonight's log` : `Use this ${label}: ${x.title}`}
-            title={logged.has(k) ? "Saved to tonight's session log (Notes tab)" : "Saves it to tonight's session log (Notes tab) so the recap remembers it"}
-            className={`mt-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md border px-2.5 text-xs font-semibold ${logged.has(k) ? "border-accent/40 bg-accent-soft text-accent" : "border-accent text-accent hover:bg-accent-soft"}`}
-            onClick={async () => {
-              setLogged((all) => new Set(all).add(k));
-              try {
-                await s.ctx.log(`${prefix}: ${x.title}. ${x.say}`);
-              } catch {
-                setLogged((all) => {
-                  const next = new Set(all);
-                  next.delete(k);
-                  return next;
-                });
-              }
-            }}
-          >
-            {logged.has(k) ? "✓ In tonight's log" : "Use this"}
-          </button>
-        </li>
-      ))}
+      {ideas.map((x, k) => {
+        const editing = edits[k] !== undefined && !logged.has(k);
+        return (
+          <li key={k} className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-2.5 text-sm">
+            {editing ? (
+              <AutoBox value={edits[k]} onChange={(v) => setEdits((e) => ({ ...e, [k]: v }))} label={`Edit ${label}: ${x.title}`} autoFocus onEnter={() => edits[k].trim() && use(k, edits[k].trim(), true)} onEscape={() => setEdits((e) => without(e, k))} />
+            ) : used[k] !== undefined ? (
+              <span className="leading-snug">{used[k]}</span>
+            ) : (
+              <>
+                <span className="font-semibold">{x.title}</span>
+                <span className="leading-snug">{x.say}</span>
+              </>
+            )}
+            {x.ties && <span className="text-xs text-muted">Uses: {x.ties}</span>}
+            <span className="mt-1 flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                disabled={logged.has(k) || (editing && !edits[k].trim())}
+                aria-label={logged.has(k) ? `${x.title}: in tonight's log` : `Use this ${label}: ${x.title}`}
+                title={logged.has(k) ? "Saved to tonight's session log (Notes tab)" : "Saves it to tonight's session log (Notes tab) so the recap remembers it"}
+                className={`inline-flex min-h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold disabled:opacity-60 ${logged.has(k) ? "border-accent/40 bg-accent-soft text-accent" : "border-accent text-accent hover:bg-accent-soft"}`}
+                onClick={() => (editing ? use(k, edits[k].trim(), true) : use(k, `${x.title}. ${x.say}`, false))}
+              >
+                {logged.has(k) ? "✓ In tonight's log" : "Use this"}
+              </button>
+              {!logged.has(k) &&
+                (editing ? (
+                  <button type="button" onClick={() => setEdits((e) => without(e, k))} className="min-h-8 rounded-md px-2 text-xs text-muted hover:bg-surface-2">
+                    Cancel
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setEdits((e) => ({ ...e, [k]: `${x.title}. ${x.say}` }))} aria-label={`Edit ${label}: ${x.title}`} className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent">
+                    <PencilIcon /> Edit
+                  </button>
+                ))}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -726,9 +764,12 @@ export function OffScriptPanel({ s, details, onLog }: { s: BlockRunState; detail
               <span className="text-xs text-muted">{label(b)}</span>
               {b.summary && <span className="leading-snug">{b.summary}</span>}
               {reskin?.id === b.id && reskin.value && (
-                <div className="flex flex-col gap-1 rounded-md border border-accent/30 bg-accent-soft p-2">
-                  <span className="text-xs font-semibold text-accent">Reskinned: {reskin.value.name}</span>
-                  <span className="font-display italic">{reskin.value.read_aloud}</span>
+                // Card #426: the reskin is the DM's to change before it's swapped in.
+                <div className="flex flex-col gap-1.5 rounded-md border border-accent/30 bg-accent-soft p-2">
+                  <span className="text-xs font-semibold text-accent">Reskinned (change anything before you swap it in)</span>
+                  <input value={reskin.value.name} onChange={(e) => setReskin({ ...reskin, value: { ...reskin.value!, name: e.target.value.slice(0, 200) } })} aria-label="Reskinned name" className={`${input} text-sm font-semibold`} />
+                  <AutoBox value={reskin.value.read_aloud} onChange={(v) => setReskin({ ...reskin, value: { ...reskin.value!, read_aloud: v } })} label="Reskinned read-aloud" />
+                  <AutoBox value={reskin.value.npc_lines} onChange={(v) => setReskin({ ...reskin, value: { ...reskin.value!, npc_lines: v } })} label="Reskinned NPC lines" />
                 </div>
               )}
               {reskin?.id === b.id && reskin.error && <span role="alert" className="text-xs text-bad">{reskin.error}</span>}

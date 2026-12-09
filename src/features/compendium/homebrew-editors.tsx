@@ -41,6 +41,7 @@ import { randomFrom, randomName } from "./homebrew-random";
 import type { PictureShape } from "@/features/ai/config";
 import { makePicture, pictureAiReady, recentAiPictures } from "@/features/ai/picture-ai";
 import { EarlierPictures, ShapePicker, type Earlier } from "@/features/ai/picture-ui";
+import { AiOption } from "@/features/ai/field-ai";
 import { searchPictures, type BookArt, type LibraryArt, type LibraryPicture } from "./picture-library";
 import { mod, signed, type MonsterData } from "./monster";
 import { StatBlock } from "./stat-block";
@@ -504,11 +505,8 @@ function Helped({ id, text, children, kind, field, draft, onUse, onRandom, ai, p
       {ideas.length > 0 && (
         <ul aria-label={`Ideas for ${text.toLowerCase()}`} className="flex flex-col gap-1 rounded-md border border-border bg-surface-2 p-2">
           {ideas.map((idea) => (
-            <li key={idea} className="flex items-start gap-2 text-sm">
-              <span className="min-w-0 flex-1 whitespace-pre-line">{idea}</span>
-              <button type="button" onClick={() => (onUse(idea), setIdeas([]))} className={helpBtn}>
-                Use
-              </button>
+            <li key={idea}>
+              <AiOption text={idea} onPick={(t) => (onUse(t), setIdeas([]))} />
             </li>
           ))}
           <li>

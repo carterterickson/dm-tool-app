@@ -218,8 +218,14 @@ test("homebrew: build a monster with a live stat block, copy one from the Librar
   await expect(page.getByLabel("Name", { exact: true })).not.toHaveValue("Goblin Mudrunner");
   await page.getByRole("button", { name: "AI ideas for actions (on its turn)" }).click();
   const ideas = page.getByRole("list", { name: "Ideas for actions (on its turn)" });
-  await ideas.getByRole("button", { name: "Use" }).first().click();
+  await ideas.getByRole("button", { name: /idea one$/ }).first().click();
   await expect(page.getByLabel("Actions (on its turn)", { exact: true })).toHaveValue(/Actions \(on its turn\) idea one$/);
+  // Any AI idea can be edited before it's used (card #426).
+  await page.getByRole("button", { name: "AI ideas for actions (on its turn)" }).click();
+  await ideas.getByRole("button", { name: "Edit" }).nth(1).click();
+  await ideas.getByLabel("Edit the suggestion").fill("Bite. Melee, one target, 1d6 + 2 piercing.");
+  await ideas.getByRole("button", { name: "Use this" }).click();
+  await expect(page.getByLabel("Actions (on its turn)", { exact: true })).toHaveValue(/Bite\. Melee, one target, 1d6 \+ 2 piercing\.$/);
   await page.getByLabel("Name", { exact: true }).fill("Goblin Mudrunner");
   await page.getByRole("button", { name: "Save to Homebrew" }).click();
   await expect(page.getByRole("status").last()).toHaveText("Saved Goblin Mudrunner to Homebrew.")

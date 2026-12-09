@@ -27,9 +27,11 @@ test.describe("Run around blocks", () => {
 
     await panel.getByRole("tab", { name: /Spare blocks/ }).click();
     await panel.getByRole("button", { name: "Reskin" }).click();
-    await expect(panel.getByText("Reskinned: Guild toll at the mill gate")).toBeVisible();
+    await expect(panel.getByLabel("Reskinned name")).toHaveValue("Guild toll at the mill gate");
+    // The reskin can be changed before it's swapped in (card #426).
+    await panel.getByLabel("Reskinned name").fill("Toll at the north gate");
     await panel.getByRole("button", { name: "Swap in reskinned" }).click();
-    await expect(page.getByRole("article", { name: "Block in play" }).getByRole("heading", { name: "Guild toll at the mill gate" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Block in play" }).getByRole("heading", { name: "Toll at the north gate" })).toBeVisible();
 
     await panel.getByRole("tab", { name: "Instant details" }).click();
     await expect(panel.getByRole("button", { name: "NPC" })).toBeVisible();
@@ -53,6 +55,15 @@ test.describe("Run around blocks", () => {
     await twists.getByRole("button", { name: /^Use this twist/ }).first().click();
     await expect(twists.getByRole("button", { name: /in tonight's log$/ })).toHaveCount(1);
     await expect(twists.getByText("✓ In tonight's log")).toBeVisible();
+    // A twist can be changed before it goes in the log (card #426).
+    await twists.getByRole("button", { name: /^Edit twist/ }).first().click();
+    const box = twists.getByRole("textbox", { name: /^Edit twist/ });
+    await box.fill("The governor's seal is a forgery.");
+    await twists.getByRole("button", { name: /^Use this twist/ }).first().click();
+    await expect(twists.getByRole("button", { name: /in tonight's log$/ })).toHaveCount(2);
+    await expect(box).toHaveCount(0);
+    // The card shows what went in the log (review on #490).
+    await expect(twists.getByText("The governor's seal is a forgery.")).toBeVisible();
   });
   // Note on #388: the left column resizes like the right one, and Tonight's plan and
   // Secrets stay in view under the block card on a laptop, even on a short screen.

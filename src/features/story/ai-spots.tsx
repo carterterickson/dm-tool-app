@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { buttonQuiet } from "@/components/ui/styles";
+import { AutoBox } from "@/features/ai/field-ai";
 import { suggestFields, type FieldSuggestResult } from "@/features/ai/field-suggest";
 import { splitOption } from "@/features/ai/setup-suggest-kinds";
 import { QuillIcon } from "@/features/create/rollers";
@@ -108,7 +110,7 @@ const PUZZLE_PARTS = [
 ] as const;
 
 /** Hints, solution and fail-forward for a puzzle the DM wrote, filling only what's missing. */
-export function PuzzleAi({ worldId, campaignId, puzzle }: { worldId: string; campaignId: string; puzzle: { id: string; name: string; summary: string; fields: Record<string, string> } }) {
+export function PuzzleAi({ worldId, campaignId, puzzle, call = suggestFields, preview = false }: { worldId: string; campaignId: string; puzzle: { id: string; name: string; summary: string; fields: Record<string, string> }; call?: typeof suggestFields; preview?: boolean }) {
   const missing = PUZZLE_PARTS.filter((x) => !puzzle.fields[x.key]?.trim());
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
@@ -119,7 +121,7 @@ export function PuzzleAi({ worldId, campaignId, puzzle }: { worldId: string; cam
     setMsg("");
     start(async () => {
       const f = puzzle.fields;
-      const r = await suggestFields({
+      const r = await call({
         worldId,
         campaignId,
         kind: `Puzzle${f.kind ? ` (${f.kind})` : ""}`,
@@ -142,17 +144,19 @@ export function PuzzleAi({ worldId, campaignId, puzzle }: { worldId: string; cam
       setDraft(Object.fromEntries(Object.entries(r.options).map(([k, v]) => [k, v[0] ?? ""])));
     });
   };
-  const keep = () =>
+  const keep = () => {
+    if (preview) return setMsg(`Preview: would save ${Object.values(draft).map((v) => v.trim()).join(" / ")}`);
     startSave(async () => {
       try {
-        await fillPuzzle({ id: puzzle.id, values: draft });
+        await fillPuzzle({ id: puzzle.id, values: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])) });
         setDraft({});
         setMsg("Saved to the puzzle.");
       } catch {
         setMsg("Couldn't save. Try again.");
       }
     });
-  const shown = missing.filter((x) => draft[x.key]);
+  };
+  const shown = missing.filter((x) => draft[x.key] !== undefined);
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={ask} disabled={busy} aria-busy={busy} className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60">
@@ -164,11 +168,14 @@ export function PuzzleAi({ worldId, campaignId, puzzle }: { worldId: string; cam
           <dl className="grid gap-x-2 gap-y-1 sm:grid-cols-[8rem_1fr]">
             {shown.map((x) => (
               <div key={x.key} className="contents">
-                <dt className="font-semibold">{x.label}</dt>
-                <dd>{draft[x.key]}</dd>
+                <dt className="pt-1.5 font-semibold">{x.label}</dt>
+                <dd>
+                  <AutoBox value={draft[x.key]} onChange={(v) => setDraft((d) => ({ ...d, [x.key]: v }))} label={x.label} />
+                </dd>
               </div>
             ))}
           </dl>
+          <p className="text-xs text-muted">Change anything first. Keep saves what&rsquo;s in the boxes.</p>
           <button type="button" onClick={keep} disabled={saving} className={`${buttonQuiet} self-start`}>
             {saving ? "Saving…" : "Keep these"}
           </button>
@@ -177,6 +184,14 @@ export function PuzzleAi({ worldId, campaignId, puzzle }: { worldId: string; cam
       {msg && (
         <p role="status" className="text-xs text-muted">
           {msg}
+          {msg.startsWith("Saved") && (
+            <>
+              {" "}
+              <Link href={`/w/${worldId}/lore/${puzzle.id}/edit`} className="font-medium text-accent hover:underline">
+                Edit
+              </Link>
+            </>
+          )}
         </p>
       )}
     </div>

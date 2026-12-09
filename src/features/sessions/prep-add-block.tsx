@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { button, buttonQuiet, select, textarea } from "@/components/ui/styles";
+import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
+import { AutoBox, PencilIcon } from "@/features/ai/field-ai";
 import { Tabs } from "@/components/ui/tabs";
 import { BlockFlow } from "@/features/blocks/block-flow";
 import { BLOCK_JOBS, blockType, blockVariant, type BlockCard, type PrepBlock } from "@/features/blocks/catalog";
@@ -94,16 +95,21 @@ function IdeasTab({ worldId, campaignId, job: slotJob, api, context, onAdded }: 
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const [saving, setSaving] = useState("");
+  // Card #426: any pitch can be changed before it's used. Keyed by the AI's name for the idea.
+  const [edits, setEdits] = useState<Record<string, { name: string; summary: string }>>({});
   const pitch = () =>
     start(async () => {
       setError("");
       const r = await api.ideas({ worldId, campaignId, job, wish, previous: seen.slice(-9), ...context }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
       if (!r.ok) return setError(r.error);
       setIdeas(r.ideas);
+      setEdits({});
       setSeen((s) => [...s, ...r.ideas.map((i) => i.name)]);
     });
-  const use = async (idea: BlockIdea) => {
-    setSaving(idea.name);
+  const use = async (pitched: BlockIdea) => {
+    const e = edits[pitched.name];
+    const idea = e ? { ...pitched, name: e.name.trim() || pitched.name, summary: e.summary.trim() || pitched.summary } : pitched;
+    setSaving(pitched.name);
     setError("");
     const r = await api.save({ worldId, job, idea }).catch(() => ({ ok: false as const, error: "Couldn't save that block." }));
     setSaving("");
@@ -146,16 +152,33 @@ function IdeasTab({ worldId, campaignId, job: slotJob, api, context, onAdded }: 
               <div className="flex items-start gap-3">
                 <TypeBadge type={idea.type} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{idea.name}</p>
+                  {edits[idea.name] ? (
+                    <input value={edits[idea.name].name} onChange={(e) => setEdits((x) => ({ ...x, [idea.name]: { ...x[idea.name], name: e.target.value.slice(0, 200) } }))} aria-label={`Name of ${idea.name}`} className={`${input} text-sm font-semibold`} />
+                  ) : (
+                    <p className="text-sm font-semibold">{idea.name}</p>
+                  )}
                   <p className="text-xs text-muted">{[blockType(idea.type)?.label, blockVariant(idea.type, idea.variant)?.label, BLOCK_JOBS.find((j) => j.key === job)?.label].filter(Boolean).join(" · ")}</p>
                 </div>
               </div>
-              <p className="text-sm">{idea.summary}</p>
+              {edits[idea.name] ? (
+                <AutoBox value={edits[idea.name].summary} onChange={(v) => setEdits((x) => ({ ...x, [idea.name]: { ...x[idea.name], summary: v } }))} label={`What happens in ${idea.name}`} />
+              ) : (
+                <p className="text-sm">{idea.summary}</p>
+              )}
               {idea.why && <p className="text-xs text-muted">Fits because: {idea.why}</p>}
-              <div>
+              <div className="flex flex-wrap gap-1">
                 <button type="button" onClick={() => use(idea)} disabled={!!saving} aria-label={`Use ${idea.name}`} className={buttonQuiet}>
                   {saving === idea.name ? "Adding…" : "Use this one"}
                 </button>
+                {edits[idea.name] ? (
+                  <button type="button" onClick={() => setEdits((x) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== idea.name)))} className="min-h-9 rounded-md px-2 text-xs text-muted hover:bg-surface-2">
+                    Undo edits
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setEdits((x) => ({ ...x, [idea.name]: { name: idea.name, summary: idea.summary } }))} aria-label={`Edit ${idea.name} before using it`} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent">
+                    <PencilIcon /> Edit
+                  </button>
+                )}
               </div>
             </li>
           ))}

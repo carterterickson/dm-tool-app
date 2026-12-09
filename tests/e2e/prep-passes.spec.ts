@@ -276,8 +276,11 @@ test("Plan tonight: Add another block opens here, the AI makes one, or build it 
   const ideas = add.getByRole("list", { name: "Block ideas" });
   await expect(ideas.getByRole("listitem")).toHaveCount(3);
   await expect(ideas.getByRole("listitem", { name: "The governor's bargain" })).toContainText("Talk · Bargain");
+  // A pitch can be changed before it's used (card #426).
+  await ideas.getByRole("button", { name: "Edit The governor's bargain before using it" }).click();
+  await ideas.getByLabel("Name of The governor's bargain").fill("The governor's last bargain");
   await ideas.getByRole("button", { name: "Use The governor's bargain" }).click();
-  await expect(tonight.getByRole("listitem").first()).toContainText("The governor's bargain");
+  await expect(tonight.getByRole("listitem").first()).toContainText("The governor's last bargain");
   await expect(add).toHaveCount(0);
 
   // Build it here: the full new-block flow, inline, and the block joins tonight.

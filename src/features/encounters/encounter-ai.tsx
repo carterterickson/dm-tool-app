@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { buttonQuiet } from "@/components/ui/styles";
+import { AutoBox } from "@/features/ai/field-ai";
 import { suggestFields } from "@/features/ai/field-suggest";
 import { QuillIcon } from "@/features/create/rollers";
 import { appendEncounterNotes } from "./actions";
@@ -20,6 +21,7 @@ export function EncounterAi({
   partyText,
   onTactics,
   preview,
+  call = suggestFields,
 }: {
   worldId: string;
   campaignId: string;
@@ -28,17 +30,21 @@ export function EncounterAi({
   partyText: string;
   onTactics: (byIndex: Record<number, string>) => void;
   preview?: boolean;
+  /** Stand-in for the server call (dev previews). */
+  call?: typeof suggestFields;
 }) {
   const [busy, start] = useTransition();
   const [saving, startSave] = useTransition();
   const [notes, setNotes] = useState("");
+  // Whether the AI answered, kept apart from the text so clearing the box doesn't close it (review on #490).
+  const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState("");
 
   const ask = () => {
     setMsg("");
     const empty = groups.map((g, i) => [g, i] as const).filter(([g]) => !g.tactics.trim()).slice(0, 8);
     start(async () => {
-      const r = await suggestFields({
+      const r = await call({
         worldId,
         campaignId,
         kind: "Combat encounter",
@@ -62,6 +68,7 @@ export function EncounterAi({
       }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
       if (!r.ok) return setMsg(r.error);
       setNotes(r.options.interesting?.[0] ?? "");
+      setOpen(true);
       const tactics: Record<number, string> = {};
       for (const [, i] of empty) if (r.options[`t${i}`]?.[0]) tactics[i] = r.options[`t${i}`][0].slice(0, 300);
       if (Object.keys(tactics).length) {
@@ -72,11 +79,12 @@ export function EncounterAi({
   };
 
   const keep = () => {
-    if (preview) return setMsg("Preview: would add these to the encounter's notes.");
+    if (preview) return setMsg(`Preview: would add these notes: ${notes.trim()}`);
     startSave(async () => {
       try {
         await appendEncounterNotes({ campaignId, id: encounter.id, text: notes });
         setNotes("");
+        setOpen(false);
         setMsg("Added to the encounter's DM notes.");
       } catch {
         setMsg("Couldn't save the notes. Try again.");
@@ -94,13 +102,13 @@ export function EncounterAi({
         className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60"
       >
         <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
-        {busy ? "Thinking… (about 15 seconds)" : notes ? "Try another idea" : "Make it interesting with AI"}
+        {busy ? "Thinking… (about 15 seconds)" : open ? "Try another idea" : "Make it interesting with AI"}
       </button>
       {groups.length === 0 && <p className="text-xs text-muted">Add a monster first.</p>}
-      {notes && (
+      {open && (
         <div className="flex flex-col gap-2 rounded-md border border-dm-only-line bg-dm-only-soft p-3 text-sm">
-          <p className="whitespace-pre-line">{notes}</p>
-          <button type="button" onClick={keep} disabled={saving} className={`${buttonQuiet} self-start`}>
+          <AutoBox value={notes} onChange={setNotes} label="Make it interesting: notes (you can edit them)" />
+          <button type="button" onClick={keep} disabled={saving || !notes.trim()} className={`${buttonQuiet} self-start`}>
             {saving ? "Adding…" : "Add to the encounter's notes"}
           </button>
         </div>

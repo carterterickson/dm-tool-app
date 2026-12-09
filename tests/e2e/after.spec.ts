@@ -31,6 +31,17 @@ test("after the session: cooldown → recap → one world update accepted → ba
   await expect(recap).not.toHaveValue(/@\[|\*\*/);
   await recap.fill(`${await recap.inputValue()}\n\nNext time: the marsh.`);
   await expect(page.getByText("How players will see it").locator("..").getByRole("link", { name: "Duskport" })).toBeVisible();
+  // Typing @ searches the wiki and links the pick (review #413).
+  await recap.press("End");
+  await recap.pressSequentially(" Ask @Ysol");
+  const menu = page.getByRole("listbox", { name: "Link to" });
+  // Players read the recap, so unrevealed secrets are not offered.
+  await expect(menu.getByText("Ysolde set the fire")).toHaveCount(0);
+  await menu.getByRole("button", { name: /Ysolde Varn/ }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(recap).toHaveValue(/Ask Ysolde Varn $/);
+  await expect(recap).not.toHaveValue(/@/);
+  await expect(page.getByText("How players will see it").locator("..").getByRole("link", { name: "Ysolde Varn" })).toBeVisible();
   await page.getByRole("button", { name: "Next: World" }).click();
 
   // World updates one by one: the planned reveal on a played block comes first.

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { button, buttonQuiet, input, label as labelCls, select, textarea } from "@/components/ui/styles";
+import { MentionTextarea } from "@/features/lore/mention-textarea";
 import { makeResolver } from "@/features/lore/resolver";
 import type { SearchEntry } from "@/features/lore/search";
 import { Markdown } from "@/lib/markdown";
@@ -12,10 +13,7 @@ import {
   describe,
   nextUpdate,
   plainRecap,
-  recapLinked,
-  recapLinks,
-  recapPlain,
-  type RecapLink,
+  recapEditable,
   PROMPTS,
   stepDone,
   STEPS,
@@ -73,13 +71,9 @@ export function AfterFlow(p: Props) {
   const [saved, setSaved] = useState<"saved" | "saving" | "error">("saved");
   const firstSave = useRef(true);
   const firstRecap = useRef(true);
-  // Names the recap links to the wiki. Kept from every draft, so a name deleted and typed again still links.
-  const links = useRef(new Map<string, RecapLink>());
-  const linksFor = (md: string) => {
-    for (const l of recapLinks(md)) links.current.set(l.name, l);
-    return [...links.current.values()];
-  };
   const resolve = makeResolver(p.worldId, p.index);
+  // Players read the recap, so @ never offers a secret they haven't learned yet.
+  const recapIndex = useMemo(() => p.index.filter((e) => e.type !== "secret" || e.status === "revealed"), [p.index]);
 
   // The transcript stays in this browser: never uploaded, only sent to the AI when you draft.
   useEffect(() => {
@@ -345,7 +339,17 @@ export function AfterFlow(p: Props) {
               Recap
               <span className="font-normal text-muted">Written for a player who missed it.</span>
             </label>
-            <textarea id="after-recap" className={`${textarea} min-h-56`} value={recapPlain(recap)} readOnly={busy === "ai"} aria-busy={busy === "ai"} onChange={(e) => setRecap(recapLinked(e.target.value, linksFor(recap)))} />
+            <MentionTextarea
+              id="after-recap"
+              label="Recap"
+              value={recapEditable(recap)}
+              onChange={setRecap}
+              index={recapIndex}
+              worldId={p.worldId}
+              readOnly={busy === "ai"}
+              className="min-h-56"
+              placeholder="Type @ and a name to link a wiki page."
+            />
             {recap.trim() && (
               <div className={box}>
                 <span className="eyebrow">How players will see it</span>

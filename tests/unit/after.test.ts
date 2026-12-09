@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildUpdates, cooldownNotes, emptyAfter, nextUpdate, plainRecap, readAfter, readBlocks, readTaps, stepDone, tapLines, unusedBlocks, openThreads, recapLinked, recapLinks, recapPlain } from "@/features/after/after";
+import { applyEdit, fromStored, insertMention, toStored } from "@/features/lore/mention-model";
+import { buildUpdates, cooldownNotes, emptyAfter, nextUpdate, plainRecap, readAfter, readBlocks, readTaps, stepDone, tapLines, unusedBlocks, openThreads, recapEditable } from "@/features/after/after";
 import type { Proposal } from "@/features/memory/debrief";
 import type { StoryRow } from "@/features/sessions/prep";
 
@@ -107,27 +108,22 @@ it("plain recap adds scenes and the best moment to the log draft", () => {
   expect(r).toBe("**Where we were.** Duskport.\n\n**Scenes.** Fire: Saved.\n\n**Best moment.** Rook's carry");
 });
 
-describe("recap text the DM edits (review #351)", () => {
+describe("recap text the DM edits (reviews #351, #413)", () => {
   const md = "**Where we were.** Following @[Captain Orrin Galt](6131ad36-8a9c)'s boat, the party waded into @[The Sunken Chapel](a2e6). Ghouls nearly drowned @[Tamsin Reed](ad77).";
-  it("shows plain names with no link codes or bold marks", () => {
-    expect(recapPlain(md)).toBe("Where we were. Following Captain Orrin Galt's boat, the party waded into The Sunken Chapel. Ghouls nearly drowned Tamsin Reed.");
+  it("drops bold marks but keeps the wiki links", () => {
+    expect(recapEditable(md)).toBe("Where we were. Following @[Captain Orrin Galt](6131ad36-8a9c)'s boat, the party waded into @[The Sunken Chapel](a2e6). Ghouls nearly drowned @[Tamsin Reed](ad77).");
   });
-  it("puts the wiki links back after an edit", () => {
-    const edited = recapPlain(md).replace("Ghouls nearly", "Brine ghouls almost");
-    const back = recapLinked(edited, recapLinks(md));
+  it("shows plain names in the editor and keeps links through an edit", () => {
+    const d = fromStored(recapEditable(md));
+    expect(d.text).toBe("Where we were. Following Captain Orrin Galt's boat, the party waded into The Sunken Chapel. Ghouls nearly drowned Tamsin Reed.");
+    const edited = applyEdit(d, d.text.replace("Ghouls nearly", "Brine ghouls almost"));
+    const back = toStored(edited);
     expect(back).toContain("@[Captain Orrin Galt](6131ad36-8a9c)'s boat");
     expect(back).toContain("almost drowned @[Tamsin Reed](ad77).");
-    expect(recapPlain(back)).toBe(edited);
   });
-  it("links only the first mention and leaves unknown names alone", () => {
-    const back = recapLinked("Tamsin Reed met Tamsin Reed and Mara.", [{ name: "Tamsin Reed", id: "t1" }]);
-    expect(back).toBe("@[Tamsin Reed](t1) met Tamsin Reed and Mara.");
-  });
-  it("never puts a short name inside a longer name's link", () => {
-    const back = recapLinked("The Sunken Chapel holds the Sunken idol.", [
-      { name: "Sunken", id: "s2" },
-      { name: "The Sunken Chapel", id: "c1" },
-    ]);
-    expect(back).toBe("@[The Sunken Chapel](c1) holds the @[Sunken](s2) idol.");
+  it("links a name picked after @", () => {
+    const d = fromStored("We met @Mar");
+    const linked = toStored(insertMention(d, 7, 11, "Mara Vell", "m1"));
+    expect(linked).toBe("We met @[Mara Vell](m1) ");
   });
 });

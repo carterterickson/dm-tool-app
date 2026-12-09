@@ -28,6 +28,8 @@ export function MentionTextarea({
   onChange,
   value,
   autoFocus,
+  id,
+  readOnly,
 }: {
   name?: string;
   defaultValue?: string;
@@ -40,6 +42,9 @@ export function MentionTextarea({
   placeholder?: string;
   className?: string;
   autoFocus?: boolean;
+  /** Set when a visible <label htmlFor> elsewhere names the box; the hidden label is then left out. */
+  id?: string;
+  readOnly?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -153,9 +158,11 @@ export function MentionTextarea({
 
   return (
     <div className="relative">
-      <label className="sr-only" htmlFor={`mt-${name ?? label}`}>
-        {label}
-      </label>
+      {!id && (
+        <label className="sr-only" htmlFor={`mt-${name ?? label}`}>
+          {label}
+        </label>
+      )}
       <div
         ref={backdrop}
         aria-hidden
@@ -167,8 +174,10 @@ export function MentionTextarea({
       </div>
       {name && <input type="hidden" name={name} value={stored} />}
       <textarea
-        id={`mt-${name ?? label}`}
+        id={id ?? `mt-${name ?? label}`}
         ref={ref}
+        readOnly={readOnly}
+        aria-busy={readOnly || undefined}
         onScroll={(e) => {
           if (backdrop.current) backdrop.current.scrollTop = e.currentTarget.scrollTop;
         }}

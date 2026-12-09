@@ -186,3 +186,6 @@ export const ARCHETYPE_HINT: Record<string, string> = {
   religion: "Serves its faith and spreads it. Goals vary with the god, and can get very personal for a PC.",
   other: "",
 };
+
+/** Where a PC's arc AI options open: an empty div the Character Arcs sheet renders across the row (note #482). */
+export const arcTraySlot = (pcId: string) => `arc-tray-${pcId}`;

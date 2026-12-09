@@ -502,16 +502,32 @@ test("homebrew: balance step shows Weak / Fair / Strong, a tip and the 3 closest
   await expect(step).toContainText("Cut its HP to about");
 });
 
-test("characters: AI sits in the empty arc cell and shows one-line options (note on #344)", async ({ page }) => {
+test("characters: arc AI options open side by side in a tray under the PC's row (notes on #344, #482)", async ({ page }) => {
   await page.goto("/dev/m3/characters");
   const tamsin = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Tamsin" });
   const cell = tamsin.getByRole("cell").filter({ hasText: "Internal struggle" });
   await cell.getByRole("button", { name: "Suggest a struggle for Tamsin with AI" }).click();
-  const list = cell.getByRole("group", { name: "AI suggestions" });
-  await expect(list.getByRole("button", { name: /^Guilt over the crew she left on the reef\.$/ })).toBeVisible();
-  await expect(list).not.toContainText("She tells herself");
-  await list.getByRole("button", { name: "Read all" }).first().click();
-  await expect(list).toContainText("She tells herself she had no choice.");
+  const tray = tamsin.getByRole("group", { name: "AI suggestions: struggles for Tamsin" });
+  const guilt = tray.getByRole("button", { name: /^Guilt over the crew she left on the reef\.$/ });
+  await expect(guilt).toBeVisible();
+  await expect(tray).not.toContainText("She tells herself");
+  // One "Three more", in the tray; the cell's button says where the options are.
+  await expect(tamsin.getByRole("button", { name: "Three more" })).toHaveCount(1);
+  await expect(cell.getByRole("button", { name: "Showing below" })).toBeVisible();
+  // Laptop: the three options share one line, and Read all sits on the sentence's own line.
+  const picks = tray.getByRole("button").filter({ hasNotText: /Read all|Three more|Close/ });
+  await expect(picks).toHaveCount(3);
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    const tops = await Promise.all([0, 1, 2].map(async (i) => (await picks.nth(i).boundingBox())!.y));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+    const readAll = tray.getByRole("button", { name: "Read all" }).first();
+    const text = tray.getByText("Guilt over the crew she left on the reef.", { exact: true });
+    expect(Math.abs((await readAll.boundingBox())!.y - (await text.boundingBox())!.y)).toBeLessThan(24);
+  }
+  await tray.getByRole("button", { name: "Read all" }).first().click();
+  await expect(tray).toContainText("She tells herself she had no choice.");
+  await tray.getByRole("button", { name: "Close" }).click();
+  await expect(tray).toBeHidden();
 
   // A long saved obstacle reads as one line; More opens the whole text.
   const mira = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Mira" });

@@ -122,7 +122,13 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
       </div>
     ) : null;
 
-  return { icon, wide, list };
+  const pick = (o: string) => {
+    onPick(o);
+    if (keepAll) setPicked(o);
+    else if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
+    else setOpen(false);
+  };
+  return { icon, wide, list, state: { options, busy, error, open, picked, ask, pick, close: () => setOpen(false) } };
 }
 
 /** The labelled button with its options underneath, for places with room. */

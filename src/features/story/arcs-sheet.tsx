@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { StoryRow } from "@/features/sessions/prep";
 import { setArcField } from "./actions";
-import { ARC_STAGES, ARC_TYPES, arcView, GLOSSARY, plainMentions } from "./arcs";
+import { ARC_STAGES, ARC_TYPES, arcTraySlot, arcView, GLOSSARY, plainMentions } from "./arcs";
 import { gist, hasMore } from "@/features/ai/gist";
 import { ArcAi } from "./arc-ai";
 import { AutoSelect } from "./auto-select";
@@ -100,6 +100,7 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
                   <AutoSelect name="value" value={a.stage} options={ARC_STAGES} placeholder="Not started" label={`Arc stage for ${a.pc.name}`} />
                 </form>
               </div>
+              <div id={arcTraySlot(a.pc.id)} className="flex flex-col gap-2 empty:hidden sm:col-span-2 md:col-span-5" />
               {a.missing && (
                 <div className="flex flex-wrap items-start gap-x-3 gap-y-1 sm:col-span-2 md:col-span-5">
                   <span className="text-xs text-muted">

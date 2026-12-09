@@ -7,7 +7,7 @@ import { pickTripoTry } from "./tripo-actions";
 import type { TripoAccount, TripoTry } from "./tripo/data";
 import { isActive, TripoConnect, TryRow, useTripoPoll } from "./tripo-ui";
 
-/** Every Tripo try in the world, newest first (pick 5 C: the full log). DM only. */
+/** Every Tripo and Rapid Assets try in the world, newest first (pick 5 C: the full log). DM only. */
 export function TripoLog({ worldId, account, tries }: { worldId: string; account: TripoAccount; tries: TripoTry[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -18,12 +18,14 @@ export function TripoLog({ worldId, account, tries }: { worldId: string; account
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Tripo log</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">3D model log</h1>
         <p className="text-sm text-muted">
-          This month: <b className="tabular-nums text-text">{account.monthCredits.toLocaleString()}</b> credits across your worlds · in this world {done} done, {failed} failed. Tripo doesn’t charge for failed tries.
+          This month across your worlds: Tripo <b className="tabular-nums text-text">{account.monthCredits.toLocaleString()}</b> credits · Rapid Assets{" "}
+          <b className="tabular-nums text-text">{account.rapid.monthCredits.toLocaleString()}</b> credits. In this world {done} done, {failed} failed.
         </p>
-        <div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <TripoConnect account={account} compact />
+          <TripoConnect account={account} compact service="rapid" />
         </div>
       </header>
       {!tries.length ? (
@@ -32,7 +34,7 @@ export function TripoLog({ worldId, account, tries }: { worldId: string; account
           <Link href={`/w/${worldId}/assets/models`} className="text-accent hover:underline">
             build list
           </Link>{" "}
-          and press Generate with Tripo.
+          and press Generate 3D model.
         </p>
       ) : (
         <ol aria-busy={pending} className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">

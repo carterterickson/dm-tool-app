@@ -23,7 +23,10 @@ export function RequestFlow({
   worldName,
   initial,
   doneHref,
+  medium = "model",
 }: {
+  /** picture: a Rapid Assets picture. The 3D-only cards (what it's for, detail level) are left out. */
+  medium?: "model" | "picture";
   mode: "dm" | "player";
   entry: FlowEntry;
   worldId: string;
@@ -36,7 +39,8 @@ export function RequestFlow({
   const router = useRouter();
   const kindId = useId();
   const [kind, setKind] = useState<ModelKind>(initial.kind);
-  const [a, setA] = useState<Answers>(() => ({ oneline: entry.context.find((c) => c.label === "Summary")?.text ?? "", ...initial.answers }));
+  const [a, setA] = useState<Answers>(() => ({ oneline: entry.context.find((c) => c.label === "Summary")?.text ?? "", ...(medium === "picture" ? { use: "screen" } : {}), ...initial.answers }));
+  const quick = medium === "picture" ? QUICK_CARDS.filter((c) => c.key !== "use") : QUICK_CARDS;
   const [hidden, setHidden] = useState(initial.hidden ?? "");
   const [open, setOpen] = useState<string | null>(null);
   const [showBrief, setShowBrief] = useState(false);
@@ -44,7 +48,7 @@ export function RequestFlow({
   const [pending, start] = useTransition();
   const set = (k: string, v: string) => setA((x) => ({ ...x, [k]: v }));
   const meter = readiness(kind, a);
-  const detail: Card[] = [KIND_CARDS[kind], ...DETAIL_CARDS, ...(mode === "dm" ? [HIDDEN_CARD] : [])];
+  const detail: Card[] = [KIND_CARDS[kind], ...DETAIL_CARDS.filter((c) => medium !== "picture" || c.key !== "level"), ...(mode === "dm" ? [HIDDEN_CARD] : [])];
   const brief = useMemo(
     () => buildBrief({ name: entry.name, kind, answers: a, worldName, hidden: mode === "dm" ? hidden : undefined, context: entry.context, picture: entry.pictureUrl ? "(the entry's picture)" : null }, { forPlayer: mode === "player" }),
     [entry, kind, a, worldName, hidden, mode],
@@ -61,6 +65,7 @@ export function RequestFlow({
           campaignId,
           entityId: entry.id,
           kind,
+          medium,
           answers: a,
           ...(mode === "dm" ? { hidden, approve: !initial.id } : {}),
         });
@@ -109,7 +114,7 @@ export function RequestFlow({
             </h2>
             <p className="text-sm text-muted">Enough to send. About a minute.</p>
           </div>
-          {QUICK_CARDS.map((c) => (
+          {quick.map((c) => (
             <div key={c.key} className="flex flex-col gap-2">
               {c.fields.filter((f) => fieldShown(f, a)).map((f) => (
                 <FieldInput key={f.key} field={f} value={a[f.key] ?? ""} onChange={(v) => set(f.key, v)} worldId={worldId} />

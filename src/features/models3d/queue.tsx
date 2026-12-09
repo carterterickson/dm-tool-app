@@ -10,12 +10,13 @@ import type { ModelRequest } from "./data";
 import { generateManyWithTripo } from "./tripo-actions";
 import { TRIPO_PRESETS, type TripoPreset } from "./tripo-prompt";
 import type { TripoAccount } from "./tripo/data";
+import { presetInfo, type AnyPreset } from "./services";
 import { PRESET_KEYS, TripoConnect, TripoNotice, useTripoPoll } from "./tripo-ui";
 
 export type QueueTripo = {
   account: TripoAccount;
   /** Requests with a try out at Tripo now: what it's doing, its progress, and the quality picked. */
-  working: Record<string, { label: string; progress: number | null; preset: TripoPreset }>;
+  working: Record<string, { label: string; progress: number | null; preset: AnyPreset }>;
   /** Requests whose newest try failed, with Tripo's reason. */
   failed: Record<string, string>;
 };
@@ -48,12 +49,14 @@ export function StatusChip({ status, dm = false }: { status: ModelStatus; dm?: b
 export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: ModelRequest[]; tripo: QueueTripo }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [picked, setPicked] = useState<Record<string, TripoPreset>>({});
+  const [picked, setPicked] = useState<Record<string, AnyPreset>>({});
   const [error, setError] = useState("");
   const pollError = useTripoPoll(worldId, Object.keys(tripo.working).length > 0);
   const canTripo = tripo.account.ready && tripo.account.connected;
+  // Pictures go to Rapid Assets; 3D models on the build list still go to Tripo.
+  const canTick = (r: ModelRequest) => (r.medium === "picture" ? tripo.account.ready && tripo.account.rapid.connected : canTripo);
   const ticked = Object.entries(picked);
-  const total = ticked.reduce((n, [, p]) => n + TRIPO_PRESETS[p].credits, 0);
+  const total = ticked.reduce((n, [, p]) => n + presetInfo(p).credits, 0);
   const send = () =>
     start(async () => {
       setError("");
@@ -67,17 +70,16 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
       <TripoNotice />
       {tripo.account.ready && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-          {canTripo ? (
-            <span>
-              Tripo this month: <b className="tabular-nums">{tripo.account.monthCredits.toLocaleString()}</b> credits ·{" "}
-              <Link href={`/w/${worldId}/assets/models/tripo`} className="text-accent hover:underline">
-                Log
-              </Link>
-            </span>
-          ) : (
-            <span className="text-muted">Connect Tripo to generate models from the build list.</span>
-          )}
-          <TripoConnect account={tripo.account} compact />
+          <span>
+            This month: Rapid Assets <b className="tabular-nums">{tripo.account.rapid.monthCredits.toLocaleString()}</b> · Tripo <b className="tabular-nums">{tripo.account.monthCredits.toLocaleString()}</b> credits ·{" "}
+            <Link href={`/w/${worldId}/assets/models/tripo`} className="text-accent hover:underline">
+              Log
+            </Link>
+          </span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <TripoConnect account={tripo.account} compact service="rapid" />
+            <TripoConnect account={tripo.account} compact />
+          </span>
         </div>
       )}
       {GROUPS.map((g) => {
@@ -100,15 +102,15 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
                   const fail = ordered ? tripo.failed[r.id] : undefined;
                   return (
                     <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-3 py-2 first:border-t-0 sm:flex-nowrap">
-                      {ordered && canTripo && (
+                      {ordered && canTick(r) && (
                         <input
                           type="checkbox"
-                          aria-label={`Generate ${r.name} with Tripo`}
+                          aria-label={r.medium === "picture" ? `Make the picture of ${r.name}` : `Generate ${r.name} with Tripo`}
                           checked={!!picked[r.id]}
                           onChange={(e) =>
                             setPicked((p) => {
                               const n = { ...p };
-                              if (e.target.checked) n[r.id] = "good";
+                              if (e.target.checked) n[r.id] = r.medium === "picture" ? "picture" : "good";
                               else delete n[r.id];
                               return n;
                             })
@@ -128,8 +130,8 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
                       <Link href={`/w/${worldId}/assets/models/${r.id}`} className="flex min-w-40 flex-1 flex-col hover:underline">
                         <span className="truncate font-medium">{r.name}</span>
                         <span className="truncate text-xs text-muted">
-                          {kindLabel(r.kind)} · {r.campaign_id ? r.author_name : "You"}
-                          {w ? ` · ${TRIPO_PRESETS[w.preset].label}` : ""}
+                          {r.medium === "picture" ? "Picture" : kindLabel(r.kind)} · {r.campaign_id ? r.author_name : "You"}
+                          {w ? ` · ${presetInfo(w.preset).label}` : ""}
                         </span>
                         {fail && (
                           <span className="whitespace-normal text-xs text-bad">
@@ -150,7 +152,8 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
                       ) : (
                         <StatusChip status={r.status} dm />
                       )}
-                      {picked[r.id] && (
+                      {picked[r.id] === "picture" && <span className="shrink-0 text-xs text-muted">Picture · about {presetInfo("picture").credits}</span>}
+                      {picked[r.id] && picked[r.id] !== "picture" && (
                         <select
                           aria-label={`Quality for ${r.name}`}
                           value={picked[r.id]}
@@ -192,7 +195,7 @@ export function ModelQueue({ worldId, rows, tripo }: { worldId: string; rows: Mo
               Clear
             </button>
             <button type="button" className={button} disabled={pending} onClick={send}>
-              {pending ? "Sending…" : `Generate ${ticked.length} with Tripo · ${total}`}
+              {pending ? "Sending…" : ticked.every(([, p]) => p !== "picture") ? `Generate ${ticked.length} with Tripo · ${total}` : `Generate ${ticked.length} · about ${total} credits`}
             </button>
           </span>
         </div>

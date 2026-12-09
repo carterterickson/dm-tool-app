@@ -16,3 +16,44 @@ export const allowInsecureTripo = () => !!process.env.TRIPO_MCP_URL?.startsWith(
 
 /** Only a path inside this app, so the sign-in can't bounce the DM to another site. */
 export const safeNext = (n: string | null) => (n && /^\/[a-zA-Z0-9/_-]*$/.test(n) && !n.startsWith("//") ? n : "/worlds");
+
+/** A sign-in server the app connects to for the DM (Tripo or Rapid Assets). */
+export type OAuthService = {
+  key: "tripo" | "rapid";
+  label: string;
+  table: "tripo_connections" | "rapid_connections";
+  register: string;
+  authorize: string;
+  token: string;
+  revoke: string;
+  /** The MCP server the tokens are for (OAuth "resource"). */
+  mcp: string;
+  scopes: string[];
+};
+
+export const tripoService = (): OAuthService => {
+  const h = tripoHosts();
+  return { key: "tripo", label: "Tripo", table: "tripo_connections", register: `${h.oauth}/oauth2/register`, authorize: `${h.oauth}/oauth2/auth`, token: `${h.oauth}/oauth2/token`, revoke: `${h.oauth}/oauth2/revoke`, mcp: h.mcp, scopes: TRIPO_SCOPES };
+};
+
+/**
+ * Rapid Assets (rapidassets.ai): hosted MCP with OAuth (dynamic client registration, PKCE).
+ * Endpoints from https://rapidassets.ai/.well-known/oauth-authorization-server (Dec 8 2026).
+ * Tests point RAPID_BASE at a stand-in.
+ */
+export const rapidService = (): OAuthService => {
+  const b = (process.env.RAPID_BASE || "https://rapidassets.ai").replace(/\/$/, "");
+  return {
+    key: "rapid",
+    label: "Rapid Assets",
+    table: "rapid_connections",
+    register: `${b}/backend/oauth/register`,
+    authorize: `${b}/connect/authorize`,
+    token: `${b}/backend/oauth/token`,
+    revoke: `${b}/backend/oauth/revoke`,
+    mcp: `${b}/mcp`,
+    scopes: ["assets:generate", "assets:read", "projects:write", "account:read"],
+  };
+};
+
+export const serviceFor = (key: string): OAuthService => (key === "rapid" ? rapidService() : tripoService());

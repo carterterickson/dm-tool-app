@@ -48,6 +48,8 @@ const saveInput = z.object({
   hidden: z.string().max(4000).optional(),
   /** DM only: the DM's own request skips the approval step. */
   approve: z.boolean().optional(),
+  /** A 3D model (default) or a picture (Rapid Assets). Set when the request is made. */
+  medium: z.enum(["model", "picture"]).default("model"),
 });
 
 /**
@@ -78,7 +80,7 @@ export async function saveModelRequest(input: z.input<typeof saveInput>): Promis
     const { error } = await supabase.from("model_requests").update({ kind: row.kind, answers: row.answers, name: row.name }).eq("id", id);
     if (error) fail(error.message);
   } else {
-    const { data, error } = await supabase.from("model_requests").insert(row).select("id").single();
+    const { data, error } = await supabase.from("model_requests").insert({ ...row, medium: p.medium }).select("id").single();
     if (error) fail(error.message.includes("wiki") ? "You can only ask for things in your wiki" : error.message);
     id = data.id;
   }

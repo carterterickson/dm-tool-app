@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-/** Assets ▸ Library | 3D models (pick 1 C: the 3D queue lives inside Assets, no new sidebar item). */
-export function AssetTabs({ worldId, active, waiting = 0 }: { worldId: string; active: "library" | "models"; waiting?: number }) {
+/** Assets ▸ Library | AI pictures | 3D models (pick 1 C: the 3D queue lives inside Assets, no new sidebar item). */
+export function AssetTabs({ worldId, active, waiting = 0 }: { worldId: string; active: "library" | "models" | "pictures"; waiting?: number }) {
   const tabs = [
     { key: "library", label: "Library", href: `/w/${worldId}/assets` },
+    { key: "pictures", label: "AI pictures", href: `/w/${worldId}/assets/pictures` },
     { key: "models", label: "3D models", href: `/w/${worldId}/assets/models`, badge: waiting },
   ] as const;
   return (

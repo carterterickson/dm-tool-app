@@ -6,16 +6,17 @@ import { requireUser } from "@/features/worlds/data";
 import type { ModelGenerationRow } from "@/lib/supabase/types-models";
 import { tripoReady } from "./tripo/config";
 import { disconnect } from "./tripo/oauth";
+import { rapidService } from "./tripo/config";
 import { pollWorld, queueGeneration, sendGeneration, chooseGeneration } from "./tripo/run";
 
 // The DM's Tripo button. Every call runs on the server with the DM's own session: RLS lets only
 // the world's DM read requests' secrets or write the log, and the Tripo sign-in never leaves here.
 
 const uuid = z.uuid();
-const preset = z.enum(["draft", "good", "best"]);
 const one = z.object({
   requestId: uuid,
-  preset,
+  service: z.enum(["tripo", "rapid"]).default("tripo"),
+  preset: z.enum(["draft", "good", "best", "standard", "high", "picture"]),
   source: z.enum(["image", "text"]).default("image"),
   prompt: z.string().max(2000).optional(),
   includeHidden: z.boolean().optional(),
@@ -30,7 +31,7 @@ function refresh(worldId: string, requestIds: string[]) {
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** "Generate with Tripo" on one request: logs the try and sends it straight away. */
+/** "Generate" on one request (Tripo or Rapid Assets): logs the try and sends it straight away. */
 export async function generateWithTripo(input: z.input<typeof one>): Promise<Result> {
   if (!tripoReady()) return { ok: false, error: "Tripo isn't set up on the server yet." };
   const p = one.parse(input);
@@ -39,7 +40,7 @@ export async function generateWithTripo(input: z.input<typeof one>): Promise<Res
     const gen = await queueGeneration(supabase, p);
     const sent = await sendGeneration(supabase, user.id, gen);
     refresh(gen.world_id, [gen.request_id]);
-    return sent.status === "failed" ? { ok: false, error: sent.error || "Tripo didn't take it." } : { ok: true, tries: [sent] };
+    return sent.status === "failed" ? { ok: false, error: sent.error || "It wasn't taken. Try again." } : { ok: true, tries: [sent] };
   } catch (e) {
     return { ok: false, error: message(e) };
   }
@@ -49,13 +50,13 @@ export async function generateWithTripo(input: z.input<typeof one>): Promise<Res
 export async function generateManyWithTripo(input: { worldId: string; items: { requestId: string; preset: string }[] }): Promise<Result> {
   if (!tripoReady()) return { ok: false, error: "Tripo isn't set up on the server yet." };
   const worldId = uuid.parse(input.worldId);
-  const items = z.array(z.object({ requestId: uuid, preset })).min(1).max(20).parse(input.items);
+  const items = z.array(z.object({ requestId: uuid, preset: z.enum(["draft", "good", "best", "picture"]) })).min(1).max(20).parse(input.items);
   const { supabase, user } = await requireUser();
   const tries: ModelGenerationRow[] = [];
   const errors: string[] = [];
   for (const it of items) {
     try {
-      const g = await queueGeneration(supabase, { requestId: it.requestId, preset: it.preset, source: "image" });
+      const g = await queueGeneration(supabase, { requestId: it.requestId, preset: it.preset, source: "image", service: it.preset === "picture" ? "rapid" : "tripo" });
       if (g.world_id !== worldId) throw new Error("Wrong world");
       tries.push(g);
     } catch (e) {
@@ -96,5 +97,12 @@ export async function pickTripoTry(input: { id: string }) {
 export async function disconnectTripo() {
   const { supabase, user } = await requireUser();
   await disconnect(supabase, user.id);
+  revalidatePath("/", "layout");
+}
+
+/** Forget the Rapid Assets sign-in. */
+export async function disconnectRapid() {
+  const { supabase, user } = await requireUser();
+  await disconnect(supabase, user.id, rapidService());
   revalidatePath("/", "layout");
 }

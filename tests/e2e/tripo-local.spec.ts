@@ -4,7 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
  * The DM-only Generate with Tripo button, end to end, against the no-sign-in local app and the
  * Tripo stand-in (tests/e2e/fixtures/tripo-standin.mjs on port 54410):
  *   node tests/e2e/fixtures/tripo-standin.mjs &
- *   TRIPO_SECRET=… TRIPO_MCP_URL=http://127.0.0.1:54410/mcp TRIPO_OAUTH_BASE=http://127.0.0.1:54410 pnpm local
+ *   TRIPO_SECRET=… TRIPO_MCP_URL=http://127.0.0.1:54410/mcp TRIPO_OAUTH_BASE=http://127.0.0.1:54410 \
+ *   CLOUDFLARE_AI_BASE=http://127.0.0.1:54410/client/v4 CLOUDFLARE_ACCOUNT_ID=acc CLOUDFLARE_AI_TOKEN=tok pnpm local
  *   LOCAL_E2E=1 SAMPLE_WORLD=<sample world id> … playwright test tripo-local
  */
 const world = process.env.SAMPLE_WORLD;
@@ -26,10 +27,21 @@ async function newRequest(page: Page, entry: string) {
   await expect(page).toHaveURL(/\/assets\/models\/[0-9a-f-]{36}$/);
 }
 
-test("connect, generate from the portrait, log it, try again and pick", async ({ page }) => {
+const standin = "http://127.0.0.1:54410";
+
+/** Carter's pick: Tripo sits under More, behind the main Rapid Assets button. */
+async function tripoButton(page: Page, name: string | RegExp) {
+  const b = page.getByRole("button", { name }).filter({ visible: true });
+  const more = page.locator("summary", { hasText: /^More$/ }).filter({ visible: true });
+  await expect(more.first()).toBeVisible();
+  for (let i = 0; i < (await more.count()) && !(await b.count()); i++) await more.nth(i).click();
+  await b.first().click();
+}
+
+test("connect, paint a concept from the brief, build from it, try again from words and pick", async ({ page, request }) => {
   await page.goto(models);
   // Start signed out of Tripo, so this checks Disconnect too.
-  const out = page.getByRole("button", { name: "Disconnect" });
+  const out = page.getByRole("button", { name: "Disconnect Tripo" });
   await expect(out.or(page.getByRole("link", { name: "Connect Tripo" }))).toBeVisible();
   if (await out.isVisible()) {
     await out.click();
@@ -39,16 +51,36 @@ test("connect, generate from the portrait, log it, try again and pick", async ({
   await expect(page.getByRole("status")).toContainText("Tripo is connected");
 
   await newRequest(page, "Captain Orrin Galt");
-  await page.getByRole("button", { name: "Generate with Tripo" }).click();
+  // Note #474: the sample's placeholder portrait is never sent. With no concept yet, it's words.
+  const build = page.getByRole("region", { name: "Build it" });
+  await expect(build).toContainText("Rapid Assets makes the model from the request’s words");
+  await tripoButton(page, "Generate with Tripo");
   const dialog = page.getByRole("dialog", { name: "Generate with Tripo" });
+  await expect(dialog.getByText("Tripo builds it from the words below. For a closer match, paint a concept picture first.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // Paint the concept picture from the whole brief (Cloudflare stand-in), then Tripo builds from it.
+  await build.getByRole("button", { name: "Paint from the brief" }).click();
+  await expect(build.getByRole("img", { name: "Concept picture painted from the brief" })).toBeVisible({ timeout: 30_000 });
+  await expect(build.getByRole("button", { name: "Paint again" })).toBeVisible();
+  const painted = (await (await request.get(`${standin}/_log`)).json()).paints.at(-1) as string;
+  expect(painted).toMatch(/^Character concept art for a 3D model: exactly one full-body figure, front view/);
+  expect(painted).toContain("Captain Orrin Galt, ready for the table");
+  await expect(build).toContainText("Rapid Assets makes the model from the concept picture");
+
+  await tripoButton(page, "Generate with Tripo");
   await expect(dialog.getByText("Good")).toBeVisible();
-  await expect(dialog.getByText("from the entry’s portrait")).toBeVisible();
-  await dialog.getByText("See or edit the prompt").click();
+  await expect(dialog.getByRole("radio", { name: "The picture" })).toBeChecked();
+  await expect(dialog.getByRole("img", { name: "What Tripo gets: the concept picture" })).toBeVisible();
+  await dialog.getByText("See the words (not sent with a picture)").click();
   await expect(dialog.getByLabel("What Tripo is told")).toHaveValue(/^A full-body 3D character/);
+  const before = (await (await request.get(`${standin}/_log`)).json()).log.length as number;
   await dialog.getByRole("button", { name: "Generate · 45 credits" }).click();
 
-  const history = page.getByRole("region", { name: "Tripo history" });
-  await expect(history).toContainText("from the portrait");
+  const history = page.getByRole("region", { name: "Model history" });
+  await expect(history).toContainText("from a picture");
+  const sent = ((await (await request.get(`${standin}/_log`)).json()).log as { name: string; args: { bytes?: number } }[]).slice(before).map((l) => l.name);
+  expect(sent).toEqual(expect.arrayContaining(["tripo_create_image_upload_grant", "upload", "tripo_image_to_model"]));
   await expect(history).toContainText(/task task-\d+/);
   await expect(history.getByText("Done", { exact: true })).toBeVisible({ timeout: 40_000 });
   await expect(history.getByText("In use")).toBeVisible();
@@ -58,9 +90,11 @@ test("connect, generate from the portrait, log it, try again and pick", async ({
   await expect.poll(() => page.locator("model-viewer").first().evaluate((el) => (el as HTMLElement & { loaded: boolean }).loaded), { timeout: 20_000 }).toBe(true);
 
   // A second try waits beside the first until the DM picks it.
-  await page.getByText("Try again with Tripo, replace the model, or copy the brief").click();
-  await page.getByRole("button", { name: "Generate again with Tripo" }).click();
+  await page.getByText("Try again, replace the model, or copy the brief").click();
+  await tripoButton(page, "Generate again with Tripo");
   await dialog.getByText("Draft").click();
+  await dialog.getByText("Words", { exact: true }).click();
+  await expect(dialog.getByText("Tripo reads the words below (up to 1,024 characters). No picture is sent.")).toBeVisible();
   await dialog.getByRole("button", { name: "Generate · 25 credits" }).click();
   await expect(history.getByRole("button", { name: "Use this one" })).toBeVisible({ timeout: 40_000 });
   await history.getByRole("button", { name: "Use this one" }).click();
@@ -69,22 +103,23 @@ test("connect, generate from the portrait, log it, try again and pick", async ({
 
 test("a refused prompt is logged as failed with no charge", async ({ page }) => {
   await newRequest(page, "Mara Vey");
-  await page.getByRole("button", { name: "Generate with Tripo" }).click();
+  await tripoButton(page, "Generate with Tripo");
   const dialog = page.getByRole("dialog", { name: "Generate with Tripo" });
-  await dialog.getByText("See or edit the prompt").click();
-  await dialog.getByLabel("Use words instead of the portrait").check();
+  // Mara's sample portrait is placeholder art, so it's words (note #474).
+  await expect(dialog.getByRole("radio", { name: "The picture" })).toHaveCount(0);
+  await dialog.getByText("See or edit the words").click();
   await dialog.getByLabel("What Tripo is told").fill("FAILME a statue");
   await dialog.getByRole("button", { name: /^Generate · / }).click();
   await expect(dialog.getByRole("alert")).toContainText("Content moderation");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  const history = page.getByRole("region", { name: "Tripo history" });
+  const history = page.getByRole("region", { name: "Model history" });
   await expect(history).toContainText("Failed");
   await expect(history).toContainText("0 credits");
 
   // A strict 400 from Tripo shows which step and Tripo's own reason, not just a status code.
-  await page.getByRole("button", { name: /Generate (again )?with Tripo/ }).first().click();
+  await tripoButton(page, /Generate (again )?with Tripo/);
   const told = dialog.getByLabel("What Tripo is told");
-  if (!(await told.isVisible())) await dialog.getByText("See or edit the prompt").click();
+  if (!(await told.isVisible())) await dialog.getByText("See or edit the words").click();
   await told.fill("BAD400 a statue");
   await dialog.getByRole("button", { name: /^Generate · / }).click();
   await expect(dialog.getByRole("alert")).toContainText("the model from the words (400): Invalid params: face_limit must be at most 20000");
@@ -113,7 +148,7 @@ test("tick several on the build list, each with its own quality", async ({ page 
   await expect(progress).toHaveCount(0, { timeout: 60_000 });
 
   await page.goto(`${models}/tripo`);
-  await expect(page.getByRole("heading", { name: "Tripo log" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3D model log" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(6);
   await expect(page.getByText("Captain Orrin Galt").first()).toBeVisible();
 });

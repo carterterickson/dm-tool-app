@@ -11,10 +11,10 @@ import { kindLabel } from "./catalog";
 import type { ModelRequest } from "./data";
 import { ModelCard } from "./model-card";
 import { StatusChip } from "./queue";
-import type { TripoAccount, TripoTry } from "./tripo/data";
-import { GenerateButton, isActive, TripoHistory, TripoNotice } from "./tripo-ui";
+import type { PaintState, TripoAccount, TripoPicturePreview, TripoTry } from "./tripo/data";
+import { ConceptPicture, GenerateButton, isActive, PictureButton, TripoHistory, TripoNotice } from "./tripo-ui";
 
-export type TripoPanel = { account: TripoAccount; tries: TripoTry[]; prompt: string; hasHidden: boolean; hasPortrait: boolean };
+export type TripoPanel = { account: TripoAccount; tries: TripoTry[]; prompt: string; hasHidden: boolean; picture: TripoPicturePreview | null; paint: PaintState; medium?: "model" | "picture"; condensed?: { how: "ai" | "cut"; from: number } | null };
 
 const MAX_MODEL_BYTES = 15 * 1024 ** 2;
 
@@ -55,6 +55,7 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
   const deciding = req.status === "waiting" || req.status === "changes";
   const busy = tripo.tries.some((t) => isActive(t.status));
   const building = req.status === "approved" || req.status === "building";
+  const isPicture = req.medium === "picture";
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
@@ -65,7 +66,7 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
             <StatusChip status={req.status} dm />
           </div>
           <p className="text-sm text-muted">
-            {kindLabel(req.kind)} · {req.campaign_id ? `asked by ${req.author_name}` : "your request"}
+            {isPicture ? "Picture" : kindLabel(req.kind)} · {req.campaign_id ? `asked by ${req.author_name}` : "your request"}
             {entryHref && (
               <>
                 {" · "}
@@ -106,11 +107,30 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
           </section>
         )}
 
-        {building && (
+        {isPicture && (building || req.status === "done") && (
+          <section aria-label="The picture" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+            <h2 className="text-base font-semibold">The picture</h2>
+            {req.status === "done" && req.renderUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- signed URL
+              <img src={req.renderUrl} alt={`Picture of ${req.name}`} className="max-h-96 w-auto self-start rounded-md border border-border bg-surface-2 object-contain" />
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <PictureButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} condensed={tripo.condensed ?? null} busy={busy} again={req.status === "done"} />
+              {entryHref && (
+                <Link href={entryHref} className={buttonQuiet}>
+                  Open the entry
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {building && !isPicture && (
           <section aria-label="Build it" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
             <h2 className="text-base font-semibold">Build it</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} hasPortrait={tripo.hasPortrait} busy={busy} again={tripo.tries.length > 0} />
+              <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} picture={tripo.picture} busy={busy} again={tripo.tries.some((t) => t.provider === "rapid")} />
+              <MoreServices req={req.id} tripo={tripo} busy={busy} />
               <button type="button" className={buttonQuiet} onClick={copy}>
                 {copied ? "Copied" : "Copy brief"}
               </button>
@@ -118,7 +138,8 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
                 Edit
               </Link>
             </div>
-            <p className="text-sm text-muted">Tripo makes the model from the {tripo.hasPortrait ? "entry’s portrait" : "request"} and saves it here. Or build it yourself:</p>
+            {(tripo.account.connected || tripo.account.rapid.connected) && <ConceptPicture requestId={req.id} kind={req.kind} picture={tripo.picture} paint={tripo.paint} hasHidden={tripo.hasHidden} />}
+            <p className="text-sm text-muted">Rapid Assets makes the model from {tripo.picture ? tripo.picture.label : "the request’s words"} and saves it here. Or build it yourself:</p>
             <details className="rounded-md border border-border">
               <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Build it on your Mac in Blender</summary>
               <div className="flex flex-col gap-3 px-3 pb-3">
@@ -144,13 +165,15 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
 
         {req.status === "done" && modelUrl && <ModelCard name={req.name} modelUrl={modelUrl} renderUrl={req.renderUrl} tv />}
 
-        {building && <AddModel req={req} onDone={() => router.refresh()} onError={setError} />}
-        {req.status === "done" && (
+        {building && !isPicture && <AddModel req={req} onDone={() => router.refresh()} onError={setError} />}
+        {req.status === "done" && !isPicture && (
           <details className="rounded-lg border border-border bg-surface">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Try again with Tripo, replace the model, or copy the brief</summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Try again, replace the model, or copy the brief</summary>
             <div className="flex flex-col gap-3 px-4 pb-4">
+              {(tripo.account.connected || tripo.account.rapid.connected) && <ConceptPicture requestId={req.id} kind={req.kind} picture={tripo.picture} paint={tripo.paint} hasHidden={tripo.hasHidden} />}
               <div className="flex flex-wrap gap-2">
-                <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} hasPortrait={tripo.hasPortrait} busy={busy} again />
+                <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} picture={tripo.picture} busy={busy} again />
+                <MoreServices req={req.id} tripo={tripo} busy={busy} again />
                 <button type="button" className={buttonQuiet} onClick={copy}>
                   {copied ? "Copied" : "Copy brief"}
                 </button>
@@ -188,12 +211,12 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
         </button>
       </div>
 
-      <aside aria-label="The brief" className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-4 lg:self-start">
+      <aside aria-label={isPicture ? "The words" : "The brief"} className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-4 lg:self-start">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">The brief</h2>
-          <span className="text-xs text-muted">What Claude reads in Blender</span>
+          <h2 className="text-base font-semibold">{isPicture ? "The words" : "The brief"}</h2>
+          <span className="text-xs text-muted">{isPicture ? "What Rapid Assets is told" : "What Claude reads in Blender"}</span>
         </div>
-        <pre className="max-h-[75vh] overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{brief}</pre>
+        <pre className="max-h-[75vh] overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{isPicture ? tripo.prompt : brief}</pre>
       </aside>
     </div>
   );
@@ -253,5 +276,18 @@ function AddModel({ req, onDone, onError }: { req: ModelRequest; onDone: () => v
       </div>
       <p className="text-xs text-muted">Only the web copy lives in the app. The .blend and print files stay on your Mac.</p>
     </section>
+  );
+}
+
+/** Carter's pick (Dec 8): Rapid Assets is the main button; Tripo waits under More. */
+function MoreServices({ req, tripo, busy, again = false }: { req: string; tripo: TripoPanel; busy: boolean; again?: boolean }) {
+  if (!tripo.account.ready) return null;
+  return (
+    <details className="relative">
+      <summary className={`${buttonQuiet} cursor-pointer list-none`}>More</summary>
+      <div className="mt-1 flex flex-col gap-2 rounded-md border border-border bg-surface p-2 sm:absolute sm:left-0 sm:z-20 sm:min-w-56 sm:shadow-lg">
+        <GenerateButton service="tripo" quiet requestId={req} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} picture={tripo.picture} busy={busy} again={again || tripo.tries.some((t) => t.provider !== "rapid")} />
+      </div>
+    </details>
   );
 }

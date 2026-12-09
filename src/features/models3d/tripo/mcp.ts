@@ -23,10 +23,14 @@ const STEP: Record<string, string> = {
   tripo_text_to_model: "the model from the words",
   tripo_get_model_task: "the progress check",
   tripo_get_model_asset: "the model download",
+  generate_3d_model: "the model",
+  get_job_status: "the progress check",
+  get_download_links: "the model download",
 };
 
-export async function tripoSession(token: string) {
-  const url = tripoHosts().mcp;
+/** An MCP session with a 3D service. Defaults to Tripo; Rapid Assets passes its own address and name. */
+export async function tripoSession(token: string, url: string = tripoHosts().mcp, label = "Tripo") {
+  const tag = label === "Tripo" ? "[tripo]" : "[rapid]";
   let session = "";
   let version: string = MCP_PROTOCOL;
   let id = 0;
@@ -50,15 +54,15 @@ export async function tripoSession(token: string) {
     if (!res.ok) {
       const why = errorText(body, res.headers.get("content-type") ?? "");
       // Server log only: the step, status and Tripo's words. No token, no signed links.
-      console.warn(`[tripo] ${step} -> HTTP ${res.status}: ${why || "(no body)"}`);
-      if (res.status === 401) throw new TripoError("Tripo turned the sign-in down. Connect Tripo again.", { status: res.status });
-      throw new TripoError(`Tripo turned down ${STEP[step] ?? step} (${res.status})${why ? `: ${why}` : "."}`, { status: res.status });
+      console.warn(`${tag} ${step} -> HTTP ${res.status}: ${why || "(no body)"}`);
+      if (res.status === 401) throw new TripoError(`${label} turned the sign-in down. Connect ${label} again.`, { status: res.status });
+      throw new TripoError(`${label} turned down ${STEP[step] ?? step} (${res.status})${why ? `: ${why}` : "."}`, { status: res.status });
     }
     const rpc = readRpc(body, res.headers.get("content-type") ?? "", id);
-    if (!rpc) throw new TripoError("Tripo's answer couldn't be read.");
+    if (!rpc) throw new TripoError(`${label}'s answer couldn't be read.`);
     if (rpc.error) {
-      console.warn(`[tripo] ${step} -> RPC error: ${rpc.error.message ?? "(no message)"}`);
-      throw new TripoError(`Tripo turned down ${STEP[step] ?? step}: ${rpc.error.message || "no reason given"}`);
+      console.warn(`${tag} ${step} -> RPC error: ${rpc.error.message ?? "(no message)"}`);
+      throw new TripoError(`${label} turned down ${STEP[step] ?? step}: ${rpc.error.message || "no reason given"}`);
     }
     return rpc.result;
   };
@@ -86,7 +90,7 @@ export async function tripoSession(token: string) {
         const list = (await send("tools/list", {}, false, "tools/list")) as { tools?: { name: string; inputSchema?: unknown }[] } | null;
         for (const t of list?.tools ?? []) schemas.set(t.name, t.inputSchema);
       } catch (e) {
-        console.warn(`[tripo] tools/list failed: ${e instanceof Error ? e.message : e}`);
+        console.warn(`${tag} tools/list failed: ${e instanceof Error ? e.message : e}`);
       }
     }
     return schemas.get(name);
@@ -95,14 +99,14 @@ export async function tripoSession(token: string) {
     /** Calls a Tripo tool and returns its JSON answer. Tool errors throw with Tripo's message. */
     async call(name: string, raw: Record<string, unknown>) {
       const schema = await schemaFor(name);
-      if (schemas?.size && !schemas.has(name)) throw new TripoError(`Tripo's connection doesn't offer ${STEP[name] ?? name} right now.`);
+      if (schemas?.size && !schemas.has(name)) throw new TripoError(`${label}'s connection doesn't offer ${STEP[name] ?? name} right now.`);
       const { args, dropped } = fitArgs(raw, schema);
-      if (schema && !name.startsWith("tripo_get_")) console.info(`[tripo] ${name} schema: ${schemaSummary(schema)}${dropped.length ? ` | dropped: ${dropped.join(", ")}` : ""}`);
+      if (schema && !/^(tripo_)?get_/.test(name)) console.info(`${tag} ${name} schema: ${schemaSummary(schema)}${dropped.length ? ` | dropped: ${dropped.join(", ")}` : ""}`);
       const r = (await send("tools/call", { name, arguments: args }, false, name)) as McpToolResult;
       const data = toolData(r ?? {});
       if (r?.isError) {
-        const msg = typeof data.message === "string" ? data.message : typeof data.error === "string" ? data.error : "Tripo turned that down.";
-        console.warn(`[tripo] ${name} -> tool error: ${msg.slice(0, 300)}`);
+        const msg = typeof data.message === "string" ? data.message : typeof data.error === "string" ? data.error : `${label} turned that down.`;
+        console.warn(`${tag} ${name} -> tool error: ${msg.slice(0, 300)}`);
         throw new TripoError(msg.slice(0, 500), data);
       }
       return data;

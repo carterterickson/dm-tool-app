@@ -31,10 +31,11 @@ async function NewModel({ params, searchParams }: Props) {
   // Only what this player's wiki shows: player_wiki() filters on the server.
   const row = rows.find((r) => r.id === entityId.data);
   if (!row) notFound();
+  const medium = sp.medium === "picture" ? "picture" : "model";
   const fields = (row.fields && typeof row.fields === "object" && !Array.isArray(row.fields) ? row.fields : {}) as Record<string, unknown>;
   return (
     <PlayerShell campaign={campaign} tab="models">
-      <h1 className="text-2xl font-semibold tracking-tight">Ask for a 3D model</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{medium === "picture" ? `Ask for a picture of ${row.name}` : "Ask for a 3D model"}</h1>
       <RequestFlow
         mode="player"
         worldId={campaign.worldId}
@@ -42,6 +43,7 @@ async function NewModel({ params, searchParams }: Props) {
         worldName={campaign.worldName}
         entry={{ id: row.id, name: row.name, typeLabel: typeDef(row.type).label, pictureUrl: null, context: entryContext({ type: row.type, name: row.name, summary: row.summary, fields }) }}
         initial={{ kind: kindForEntry(row.type, row.name, row.tags ?? []), answers: {} }}
+        medium={medium}
         doneHref={`/play/${campaignId}/models/{id}`}
       />
     </PlayerShell>

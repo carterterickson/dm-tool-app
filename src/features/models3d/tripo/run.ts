@@ -2,12 +2,17 @@ import "server-only";
 import type { requireUser } from "@/features/worlds/data";
 import type { ModelGenerationRow } from "@/lib/supabase/types-models";
 import { linkModel } from "../attach";
-import { cleanAnswers, refPictures, type ModelKind } from "../catalog";
+import { cleanAnswers, type ModelKind } from "../catalog";
 import { TRIPO_PRESETS, tripoPrompt, TRIPO_PROMPT_MAX, type TripoPreset } from "../tripo-prompt";
 import { tripoSession } from "./mcp";
+import { tripoPicture, type TripoPicture } from "./picture";
 import { accessToken } from "./oauth";
 import { find, findNumber, findString, modelIds, taskState, uploadHeaders } from "./parse";
 import { getFromTripo, putToTripo } from "./transfer";
+import { checkRapid, sendRapid } from "./rapid";
+import { checkRapidPicture, sendRapidPicture } from "./rapid-pictures";
+import { picturePromptFor } from "./picture-prompt";
+import { PICTURE_PRESET, RAPID_PRESETS, type AnyPreset, type RapidPreset, type Service } from "../services";
 
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
@@ -16,7 +21,7 @@ export const MAX_MODEL_BYTES = 15 * 1024 ** 2;
 const MAX_PICTURE_BYTES = 10 * 1024 ** 2;
 
 /** Triangle budget per detail level, so a .glb stays under the web cap (Tripo's H3.5 default is 2,000,000). */
-const FACES: Record<string, number> = { table: 50_000, high: 150_000, hero: 300_000 };
+export const FACES: Record<string, number> = { table: 50_000, high: 150_000, hero: 300_000 };
 
 /** What happens when a model comes back (Carter's pick, "When a model comes back"). */
 export type ResultRule = "use" | "pick" | "first";
@@ -24,7 +29,9 @@ export const RESULT_RULE: ResultRule = "first";
 
 export type StartInput = {
   requestId: string;
-  preset: TripoPreset;
+  /** Which service builds it. Tripo when left out. */
+  service?: Service;
+  preset: AnyPreset;
   source: "image" | "text";
   /** The DM's own wording; the written prompt when left out. */
   prompt?: string;
@@ -41,15 +48,29 @@ export async function queueGeneration(supabase: Client, input: StartInput): Prom
   // Only the DM can read the secrets row (RLS); for anyone else the insert below fails too.
   const { data: secret } = await supabase.from("model_request_secrets").select("hidden").eq("request_id", req.id).maybeSingle();
   const { count } = await supabase.from("model_generations").select("id", { count: "exact", head: true }).eq("request_id", req.id).in("status", [...ACTIVE]);
-  if (count) throw new Error(`Tripo is already working on “${req.name}”.`);
+  if (count) throw new Error(`A model for “${req.name}” is already being made.`);
   const answers = cleanAnswers(req.answers, req.kind as ModelKind);
+  if (req.medium === "picture") {
+    // A picture: Rapid Assets, words only, condensed to 2,000 characters when longer.
+    const prompt = input.prompt?.trim() ? input.prompt.trim().slice(0, 2000) : (await picturePromptFor(req.kind as ModelKind, answers, secret?.hidden, input.includeHidden)).prompt;
+    const { data: gen, error } = await supabase
+      .from("model_generations")
+      .insert({ request_id: req.id, world_id: req.world_id, provider: "rapid", preset: "picture", model_version: "rapid-picture", source: "text", prompt, credits_estimate: PICTURE_PRESET.credits })
+      .select("*")
+      .single();
+    if (error) throw new Error(error.message.includes("row-level security") ? "Only the DM can do that." : error.message);
+    return gen;
+  }
   const written = tripoPrompt({ kind: req.kind as ModelKind, answers, hidden: secret?.hidden, includeHidden: input.includeHidden });
   const prompt = (input.prompt?.trim() || written.prompt).slice(0, TRIPO_PROMPT_MAX);
-  const preset = TRIPO_PRESETS[input.preset];
-  const hasPicture = input.source === "image" && (refPictures(answers).length > 0 || (!!req.entity_id && !!(await portraitAsset(supabase, req.entity_id))));
+  const hasPicture = input.source === "image" && !!(await tripoPicture(supabase, req, answers));
+  const rapid = input.service === "rapid";
+  if (rapid !== (input.preset in RAPID_PRESETS)) throw new Error("That quality isn't offered there.");
+  if (rapid && RAPID_PRESETS[input.preset as RapidPreset].needsPicture && !hasPicture) throw new Error("High quality needs the picture. Paint one first, or pick Standard.");
+  const preset = rapid ? { model: `rapid-${input.preset}`, credits: RAPID_PRESETS[input.preset as RapidPreset].credits } : TRIPO_PRESETS[input.preset as TripoPreset];
   const { data: gen, error } = await supabase
     .from("model_generations")
-    .insert({ request_id: req.id, world_id: req.world_id, provider: "studio", preset: input.preset, model_version: preset.model, source: hasPicture ? "image" : "text", prompt, negative: written.negative, credits_estimate: preset.credits })
+    .insert({ request_id: req.id, world_id: req.world_id, provider: rapid ? "rapid" : "studio", preset: input.preset, model_version: preset.model, source: hasPicture ? "image" : "text", prompt, negative: written.negative, credits_estimate: preset.credits })
     .select("*")
     .single();
   if (error) throw new Error(error.message.includes("row-level security") ? "Only the DM can do that." : error.message);
@@ -58,13 +79,17 @@ export async function queueGeneration(supabase: Client, input: StartInput): Prom
 
 /** Sends a logged try to Tripo. A failure is written to the log, never thrown. */
 export async function sendGeneration(supabase: Client, userId: string, gen: ModelGenerationRow): Promise<ModelGenerationRow> {
+  if (gen.preset === "picture") return sendRapidPicture(supabase, userId, gen);
+  if (gen.provider === "rapid") return sendRapid(supabase, userId, gen);
   try {
     const { data: req } = await supabase.from("model_requests").select("id, status, entity_id, answers, kind").eq("id", gen.request_id).single();
     if (!req) throw new Error("Request not found");
     const answers = cleanAnswers(req.answers, req.kind as ModelKind);
-    const preset = TRIPO_PRESETS[gen.preset];
-    // The entry's portrait first; without one, the first reference picture.
-    const picture = gen.source === "image" ? ((req.entity_id ? await portrait(supabase, req.entity_id) : null) ?? (await refPicture(supabase, refPictures(answers)[0]))) : null;
+    const preset = TRIPO_PRESETS[gen.preset as TripoPreset];
+    // The concept picture first, then the entry's own portrait, then a reference picture (picture.ts).
+    const chosen = gen.source === "image" ? await tripoPicture(supabase, req, answers) : null;
+    const picture = chosen ? await loadPicture(supabase, chosen) : null;
+    if (gen.source === "image" && !picture) throw new Error("The picture for Tripo is gone or too big. Paint or pick another, or use words.");
     const s = await tripoSession(await accessToken(supabase, userId));
     const common: Record<string, unknown> = {
       family: "hd",
@@ -101,30 +126,14 @@ export async function sendGeneration(supabase: Client, userId: string, gen: Mode
   }
 }
 
-async function portraitAsset(supabase: Client, entityId: string) {
-  const { data: link } = await supabase.from("asset_links").select("asset_id").eq("entity_id", entityId).eq("role", "portrait").limit(1).maybeSingle();
-  if (!link) return null;
-  const { data: a } = await supabase.from("assets").select("path, mime").eq("id", link.asset_id).maybeSingle();
-  return a?.path && (a.mime ?? "").startsWith("image/") ? a : null;
-}
-
-async function portrait(supabase: Client, entityId: string): Promise<{ bytes: Buffer; type: string } | null> {
-  const a = await portraitAsset(supabase, entityId);
-  if (!a) return null;
-  const { data: blob } = await supabase.storage.from("assets").download(a.path);
+export async function loadPicture(supabase: Client, p: TripoPicture): Promise<{ bytes: Buffer; type: string } | null> {
+  const { data: blob } = await supabase.storage.from("assets").download(p.path);
   if (!blob || blob.size > MAX_PICTURE_BYTES) return null;
-  return { bytes: Buffer.from(await blob.arrayBuffer()), type: a.mime ?? "image/webp" };
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  return { bytes, type: sniffImage(bytes) };
 }
 
-async function refPicture(supabase: Client, path: string | undefined): Promise<{ bytes: Buffer; type: string } | null> {
-  if (!path) return null;
-  const { data: blob } = await supabase.storage.from("assets").download(path);
-  if (!blob || blob.size > MAX_PICTURE_BYTES) return null;
-  const type = path.endsWith(".png") ? "image/png" : path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
-  return { bytes: Buffer.from(await blob.arrayBuffer()), type };
-}
-
-async function download(url: string, max: number): Promise<Buffer | "too-big" | null> {
+export async function download(url: string, max: number): Promise<Buffer | "too-big" | null> {
   const got = await getFromTripo(url, max);
   if (got.ok) return got.body;
   return got.tooBig ? "too-big" : null;
@@ -134,6 +143,8 @@ async function download(url: string, max: number): Promise<Buffer | "too-big" | 
 export async function checkGeneration(supabase: Client, userId: string, id: string): Promise<ModelGenerationRow> {
   const { data: gen } = await supabase.from("model_generations").select("*").eq("id", id).maybeSingle();
   if (!gen) throw new Error("Not found");
+  if (gen.preset === "picture") return checkRapidPicture(supabase, userId, gen);
+  if (gen.provider === "rapid") return checkRapid(supabase, userId, gen);
   if (!["queued", "running"].includes(gen.status) || !gen.task_id) return gen;
   const s = await tripoSession(await accessToken(supabase, userId));
   const task = await s.call("tripo_get_model_task", { task_id: gen.task_id });
@@ -186,20 +197,20 @@ export async function checkGeneration(supabase: Client, userId: string, id: stri
   }
 }
 
-function sniffImage(b: Buffer): string {
+export function sniffImage(b: Buffer): string {
   if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
   if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
   if (b.subarray(8, 12).toString() === "WEBP") return "image/webp";
   return "image/png";
 }
 
-async function saveAsset(supabase: Client, worldId: string, name: string, bytes: Buffer, mime: string, ext: string | null, tags: string[]): Promise<string> {
+export async function saveAsset(supabase: Client, worldId: string, name: string, bytes: Buffer, mime: string, ext: string | null, tags: string[], source = "Tripo", folder = "3D models"): Promise<string> {
   const id = crypto.randomUUID();
   const e = ext ?? mime.split("/")[1].replace("jpeg", "jpg");
   const path = `${worldId}/${id}.${e}`;
   const up = await supabase.storage.from("assets").upload(path, bytes, { contentType: mime, upsert: false });
   if (up.error) throw new Error(up.error.message);
-  const { error } = await supabase.from("assets").insert({ id, world_id: worldId, kind: mime.startsWith("image/") ? "image" : "other", name: name.slice(0, 200), path, mime, bytes: bytes.length, tags, folder: "3D models", source: "Tripo" });
+  const { error } = await supabase.from("assets").insert({ id, world_id: worldId, kind: mime.startsWith("image/") ? "image" : "other", name: name.slice(0, 200), path, mime, bytes: bytes.length, tags, folder, source });
   if (error) throw new Error(error.message);
   return id;
 }
@@ -211,12 +222,12 @@ export async function chooseGeneration(supabase: Client, id: string) {
   return linkModel(supabase, gen.request_id, gen.model_asset_id, gen.render_asset_id);
 }
 
-/** Credits used across this DM's tries since the 1st of the month (Tripo bills the account, not the world). */
-export async function creditsThisMonth(supabase: Client, userId: string): Promise<number> {
+/** Credits used across this DM's tries since the 1st of the month, for one service (each bills the account, not the world). */
+export async function creditsThisMonth(supabase: Client, userId: string, service: Service = "tripo"): Promise<number> {
   const start = new Date();
   start.setUTCDate(1);
   start.setUTCHours(0, 0, 0, 0);
-  const { data } = await supabase.from("model_generations").select("credits_used, credits_estimate, status").eq("created_by", userId).gte("created_at", start.toISOString()).limit(2000);
+  const { data } = await supabase.from("model_generations").select("credits_used, credits_estimate, status").eq("created_by", userId).gte("created_at", start.toISOString()).in("provider", service === "rapid" ? ["rapid"] : ["studio", "api"]).limit(2000);
   return (data ?? []).reduce((n, g) => n + Number(g.credits_used ?? (["failed", "cancelled", "expired"].includes(g.status) ? 0 : g.credits_estimate)), 0);
 }
 
@@ -232,13 +243,16 @@ export async function pollWorld(supabase: Client, userId: string, worldId: strin
       await checkGeneration(supabase, userId, g.id);
     } catch (e) {
       // A passing network error: try again on the next poll. A lost sign-in stops the poll.
-      if (e instanceof Error && /Connect Tripo/.test(e.message)) throw e;
+      if (e instanceof Error && /Connect (Tripo|Rapid Assets)/.test(e.message)) throw e;
     }
   }
-  const { count: busy } = await supabase.from("model_generations").select("id", { count: "exact", head: true }).eq("created_by", userId).in("status", ["queued", "running", "saving"]);
-  if (!busy) {
-    // Waiting tries go one at a time. A resend reuses the try's key, so Tripo returns the same task.
-    const { data: next } = await supabase.from("model_generations").select("*").eq("world_id", worldId).eq("status", "sending").order("created_at").limit(1).maybeSingle();
+  // Each service takes one of this DM's tries at a time.
+  const groups: ModelGenerationRow["provider"][][] = [["studio", "api"], ["rapid"]];
+  for (const providers of groups) {
+    const { count: busy } = await supabase.from("model_generations").select("id", { count: "exact", head: true }).eq("created_by", userId).in("provider", providers).in("status", ["queued", "running", "saving"]);
+    if (busy) continue;
+    // A Tripo resend reuses the try's key, so Tripo returns the same task.
+    const { data: next } = await supabase.from("model_generations").select("*").eq("world_id", worldId).in("provider", providers).eq("status", "sending").order("created_at").limit(1).maybeSingle();
     if (next) await sendGeneration(supabase, userId, next);
   }
   const { data: after } = await supabase.from("model_generations").select("*").eq("world_id", worldId).in("status", [...ACTIVE]).order("created_at");
@@ -246,7 +260,7 @@ export async function pollWorld(supabase: Client, userId: string, worldId: strin
 }
 
 /** Dotted field names of an answer, two levels deep, for the server log. Never values. */
-function fieldNames(o: unknown, prefix = "", depth = 0): string {
+export function fieldNames(o: unknown, prefix = "", depth = 0): string {
   if (!o || typeof o !== "object" || Array.isArray(o) || depth > 1) return "";
   return Object.entries(o as Record<string, unknown>)
     .map(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) && depth < 1 ? fieldNames(v, `${prefix}${k}.`, depth + 1) : `${prefix}${k}`))

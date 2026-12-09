@@ -29,7 +29,7 @@ async function Models({ params }: Props) {
   const world = await getWorld(worldId);
   if (!world) notFound();
   const [rows, index, account, tries] = await Promise.all([listModelRequests(worldId), entityIndex(worldId), tripoAccount(), worldTries(worldId, 60)]);
-  const LABEL = { sending: "Waiting its turn", queued: "Queued at Tripo", running: "Tripo is building", saving: "Saving" } as const;
+  const LABEL = { sending: "Waiting its turn", queued: "Queued at SERVICE", running: "SERVICE is building", saving: "Saving" } as const;
   const working: QueueTripo["working"] = {};
   const failed: QueueTripo["failed"] = {};
   const seen = new Set<string>();
@@ -37,8 +37,8 @@ async function Models({ params }: Props) {
   for (const t of tries) {
     if (seen.has(t.request_id)) continue;
     seen.add(t.request_id);
-    if (t.status in LABEL) working[t.request_id] = { label: LABEL[t.status as keyof typeof LABEL], progress: t.status === "running" ? t.progress : null, preset: t.preset };
-    else if (t.status === "failed") failed[t.request_id] = t.error ?? "Tripo didn't say why.";
+    if (t.status in LABEL) working[t.request_id] = { label: LABEL[t.status as keyof typeof LABEL].replace("SERVICE", t.provider === "rapid" ? "Rapid Assets" : "Tripo"), progress: t.status === "running" ? t.progress : null, preset: t.preset };
+    else if (t.status === "failed") failed[t.request_id] = t.error || "No reason was given.";
   }
   const waiting = rows.filter((r) => r.status === "waiting").length;
   return (

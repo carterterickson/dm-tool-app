@@ -19,6 +19,8 @@ export type ModelRequestRow = {
   entity_id: string | null;
   name: string;
   kind: ModelKind;
+  /** model: a 3D model. picture: a picture made by Rapid Assets. */
+  medium: "model" | "picture";
   answers: Json;
   status: ModelStatus;
   dm_note: string;
@@ -48,10 +50,12 @@ export type ModelGenerationRow = {
   id: string;
   request_id: string;
   world_id: string;
-  provider: "studio" | "api";
-  preset: "draft" | "good" | "best";
+  /** studio/api: Tripo. rapid: Rapid Assets. */
+  provider: "studio" | "api" | "rapid";
+  preset: "draft" | "good" | "best" | "standard" | "high" | "picture";
   model_version: string;
-  source: "text" | "image";
+  /** import: a picture already made on rapidassets.ai, brought in. */
+  source: "text" | "image" | "import";
   prompt: string;
   negative: string;
   credits_estimate: number;
@@ -84,6 +88,7 @@ export type ModelTables = {
   model_request_secrets: T<ModelRequestSecretRow, "request_id">;
   model_generations: T<ModelGenerationRow, "request_id" | "provider" | "preset" | "model_version" | "source" | "prompt" | "credits_estimate">;
   tripo_connections: T<TripoConnectionRow, "client_id" | "redirect_uri">;
+  rapid_connections: T<TripoConnectionRow, "client_id" | "redirect_uri">;
 };
 
 export type ModelFunctions = {

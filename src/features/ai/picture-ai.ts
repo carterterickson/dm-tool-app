@@ -4,7 +4,8 @@ import { z } from "zod";
 import { defaultWorldId, requireUser } from "@/features/worlds/data";
 import { aiOverview } from "./client";
 import { directPicture } from "./picture-director";
-import { aiPictureName, budgetState, dayStart, imageMime, imageSize, PICTURE_MODELS, PICTURE_SHAPES, pictureBody, pictureCostUsd, pictureFromReply, pictureModel, PICTURES_PER_DAY, type PictureShape } from "./config";
+import { aiPictureName, budgetState, dayStart, imageSize, PICTURE_SHAPES, picturePrompt, PICTURES_PER_DAY, type PictureShape } from "./config";
+import { cloudflareTarget, paintRaw } from "./paint";
 
 // AI pictures for homebrew entries when the built-in art has nothing that fits (Carter's pick, Dec 6:
 // Cloudflare Workers AI, inside Cloudflare's free daily allowance; FLUX.2 klein since Dec 7, see
@@ -12,19 +13,10 @@ import { aiPictureName, budgetState, dayStart, imageMime, imageSize, PICTURE_MOD
 // token never reaches the browser. Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN; without them
 // the button stays hidden. Uses the same AI switch, feature toggle and monthly meter as Claude.
 
-function cloudflare() {
-  const model = pictureModel();
-  const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  const token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
-  if (!account || !token) return null;
-  const base = process.env.CLOUDFLARE_AI_BASE?.trim() || "https://api.cloudflare.com/client/v4";
-  return { url: `${base}/accounts/${account}/ai/run/${PICTURE_MODELS[model].id}`, token, model };
-}
-
 type Ready = { ready: true; left: number } | { ready: false; why: string };
 
 async function readiness(): Promise<Ready> {
-  if (!cloudflare()) return { ready: false, why: "AI pictures aren't set up yet." };
+  if (!cloudflareTarget()) return { ready: false, why: "AI pictures aren't set up yet." };
   if (["off", "0", "false", "no"].includes((process.env.AI_ENABLED ?? "").trim().toLowerCase())) return { ready: false, why: "AI is switched off." };
   const o = await aiOverview();
   if (o.off.includes("picture")) return { ready: false, why: "AI pictures are off in AI settings." };
@@ -63,7 +55,6 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   const kind: PictureShape = typeof shape === "string" && Object.hasOwn(PICTURE_SHAPES, shape) ? shape : "portrait";
   const ready = await pictureAiReady();
   if (!ready.ready) return { ok: false, error: ready.why };
-  const cf = cloudflare()!;
   // Claude turns the request and the entry's notes into what to paint (picture-director.ts);
   // without AI text the DM's words go as they are.
   const directed = await directPicture({ request: s.data, shape: kind, worldId: worldUuid.safeParse(worldId).success ? worldId : undefined, entityId: worldUuid.safeParse(entityId).success ? entityId : undefined }).catch((e) => {
@@ -72,36 +63,11 @@ export async function makePicture(raw: string, shape: PictureShape = "portrait",
   });
   const painted = directed?.scene ?? s.data;
   const mood = directed?.mood || (await worldMood(worldId).catch(() => ""));
-  let body: unknown;
-  try {
-    const fields = pictureBody(painted, kind, cf.model, mood);
-    // FLUX.2 takes multipart form fields (fetch sets the boundary header); FLUX.1 takes JSON.
-    const form = new FormData();
-    for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
-    const res = await fetch(cf.url, {
-      method: "POST",
-      headers: PICTURE_MODELS[cf.model].multipart ? { Authorization: `Bearer ${cf.token}` } : { Authorization: `Bearer ${cf.token}`, "Content-Type": "application/json" },
-      body: PICTURE_MODELS[cf.model].multipart ? form : JSON.stringify(fields),
-      signal: AbortSignal.timeout(60_000),
-    });
-    body = await res.json().catch(() => null);
-    if (!res.ok) {
-      console.error("[picture-ai]", res.status, JSON.stringify(body).slice(0, 300));
-      if (res.status === 401 || res.status === 403) return { ok: false, error: "Cloudflare rejected the token. Check CLOUDFLARE_AI_TOKEN in Vercel." };
-      if (res.status === 429) return { ok: false, error: "Cloudflare's free pictures for today are used up. Try again tomorrow." };
-      return { ok: false, error: "Couldn't make a picture. Try different words." };
-    }
-  } catch {
-    return { ok: false, error: "Couldn't reach Cloudflare. Try again in a moment." };
-  }
-  const img = pictureFromReply(body);
-  if (!img) return { ok: false, error: "Couldn't make a picture. Try different words." };
-  const { supabase } = await requireUser();
-  await supabase.from("ai_usage").insert({ feature: "picture", model: PICTURE_MODELS[cf.model].id.slice(0, 80), input_tokens: 0, output_tokens: 0, cost_usd: pictureCostUsd(kind, cf.model) });
-  const bytes = Buffer.from(img, "base64");
-  const mime = imageMime(bytes) ?? "image/jpeg";
+  const made = await paintRaw(picturePrompt(painted, kind, mood), kind);
+  if (!made.ok) return made;
+  const { bytes, mime, base64: img } = made;
   const size = imageSize(bytes);
-  const saved = await saveToAssets(bytes, mime, s.data, kind, worldId, PICTURE_MODELS[cf.model].label, worldUuid.safeParse(entityId).success ? entityId : undefined).catch((e) => {
+  const saved = await saveToAssets(bytes, mime, s.data, kind, worldId, made.modelLabel, worldUuid.safeParse(entityId).success ? entityId : undefined).catch((e) => {
     console.error("[picture-ai] save", e instanceof Error ? e.message : e);
     return null;
   });

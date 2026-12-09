@@ -30,16 +30,18 @@ async function NewModel({ params, searchParams }: Props) {
   if (!entityId.success) redirect(`/w/${worldId}/assets/models`);
   const [world, entry] = await Promise.all([getWorld(worldId), entryForRequest(entityId.data)]);
   if (!world || !entry || entry.worldId !== worldId) notFound();
+  const medium = sp.medium === "picture" ? "picture" : "model";
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
       <BackLink href={`/w/${worldId}/assets/models`} label="3D models" />
-      <h1 className="text-2xl font-semibold tracking-tight">3D model request</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{medium === "picture" ? `Picture of ${entry.name}` : "3D model request"}</h1>
       <RequestFlow
         mode="dm"
         worldId={worldId}
         worldName={world.name}
         entry={{ id: entry.id, name: entry.name, typeLabel: typeDef(entry.type).label, pictureUrl: entry.pictureUrl, context: entryContext(entry) }}
         initial={{ kind: kindForEntry(entry.type, entry.name, entry.tags), answers: {} }}
+        medium={medium}
         doneHref={`/w/${worldId}/assets/models/{id}`}
       />
     </main>

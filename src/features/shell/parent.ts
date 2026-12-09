@@ -63,6 +63,7 @@ const RULES: Rule[] = [
   [rx(`${W}/maps/[^/]+`), (m) => ({ href: `/w/${m[1]}/maps`, label: "Maps" })],
   [rx(`${W}/handouts`), (m) => ({ href: `/w/${m[1]}/assets`, label: "Assets" })],
   [rx(`${W}/assets/models`), (m) => ({ href: `/w/${m[1]}/assets`, label: "Assets" })],
+  [rx(`${W}/assets/pictures`), (m) => ({ href: `/w/${m[1]}/assets`, label: "Assets" })],
   [rx(`${W}/assets/models/.+`), page],
   [rx(`${W}/print`), (m) => ({ href: `/w/${m[1]}`, label: "World overview" })],
 

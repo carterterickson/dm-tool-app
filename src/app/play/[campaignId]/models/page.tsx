@@ -27,8 +27,9 @@ async function Models({ params }: Props) {
   const mine = await myModelRequests(campaignId);
   return (
     <PlayerShell campaign={campaign} tab="models" wide={false}>
-      <h1 className="text-2xl font-semibold tracking-tight">3D models</h1>
-      <p className="text-sm text-muted">Ask your DM for a 3D model of your character or anything in your wiki. Your DM approves each one before it’s built.</p>
+      <h1 className="text-2xl font-semibold tracking-tight">Pictures and 3D models</h1>
+      <p className="text-sm text-muted">Ask your DM for a picture or a 3D model of your character or anything in your wiki. Your DM approves each one before it’s made.</p>
+      <EntryPicker groups={entryGroups(rows)} href={`/play/${campaignId}/models/new?entity={id}&medium=picture`} label="Ask for a picture of" />
       <EntryPicker groups={entryGroups(rows)} href={`/play/${campaignId}/models/new?entity={id}`} />
       <h2 className="text-base font-semibold">Your requests</h2>
       <MyRequests campaignId={campaignId} rows={mine} />

@@ -13,6 +13,17 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const tasks = new Map(); // task_id -> { polls, kind, failed }
 const log = [];
+// A ~20 MB PNG of noise (noise barely compresses), made once with sharp from the app's deps.
+let big = null;
+function bigPng() {
+  return big;
+}
+{
+  const { default: sharp } = await import("sharp");
+  const w = 2400, h = 3200, raw = Buffer.alloc(w * h * 3);
+  for (let i = 0; i < raw.length; i++) raw[i] = (Math.random() * 256) | 0;
+  big = await sharp(raw, { raw: { width: w, height: h, channels: 3 } }).png({ compressionLevel: 0 }).toBuffer();
+}
 const paints = []; // prompts sent to the Cloudflare picture stand-in
 
 
@@ -62,6 +73,8 @@ function tool(name, args) {
   }
   if (name === "list_projects") return text({ projects: [{ id: "proj-1", name: "Saltmarch art" }] });
   if (name === "list_generations") return text({ items: [{ job_id: "img_old_seraphine", kind: "image", status: "completed", prompt: "Seraphine Vold, full-body action pose", created_at: "2026-12-09T05:03:00Z" }], next_cursor: null });
+  // Real Rapid pictures are big PNGs (Carter's first import was over 15 MB, Dec 9).
+  if (name === "get_download_links" && args.job_id === "img_old_seraphine") return text({ job_id: args.job_id, images: [{ url: `${BASE}/files/big.png` }] });
   if (name === "get_download_links" && String(args.job_id).startsWith("img_")) return text({ job_id: args.job_id, images: [{ url: `${BASE}/files/picture.webp` }] });
   if (name === "get_job_status" && String(args.job_id).startsWith("img_")) {
     const t = tasks.get(args.job_id);
@@ -116,6 +129,7 @@ http.createServer(async (req, res) => {
     log.push({ name: "upload", args: { bytes: raw.length } });
     res.writeHead(200); return res.end();
   }
+  if (url.pathname === "/files/big.png") { res.writeHead(200, { "content-type": "image/png" }); return res.end(bigPng()); }
   if (url.pathname === "/files/picture.webp") { res.writeHead(200, { "content-type": "image/webp" }); return res.end(fs.readFileSync(path.join(HERE, "../../../src/features/sample/art/pc-wren.webp"))); }
   if (url.pathname === "/files/render.webp") { res.writeHead(200, { "content-type": "image/webp" }); return res.end(fs.readFileSync(path.join(HERE, "../../../src/features/sample/art/item-compass.webp"))); }
   // Like Tripo's real files: the .glb uses EXT_meshopt_compression (made with gltf-transform meshopt).

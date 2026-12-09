@@ -15,7 +15,6 @@ import { download, fieldNames, saveAsset, sniffImage } from "./run";
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
 export const RAPID_PICTURE_PROJECT = "DM Tool";
-const MAX_PICTURE_BYTES = 15 * 1024 ** 2;
 const ASSET_TYPE: Record<ModelKind, string> = { character: "character", creature: "character", building: "building", place: "environment", artifact: "prop" };
 
 export const rapidSession = async (supabase: Client, userId: string) => {
@@ -58,6 +57,29 @@ export async function placePicture(supabase: Client, entityId: string, worldId: 
 }
 
 /** Saves a finished picture to Assets, places it on the entry, and closes the request. */
+/** Rapid Assets sends big PNGs (often over 10 MB). Accept up to this, then shrink before saving. */
+const MAX_RAPID_DOWNLOAD = 40 * 1024 ** 2;
+const MAX_SAVED_PICTURE = 10 * 1024 ** 2;
+
+/** Shrinks a picture to at most 2048 px on its long side as WebP, so it fits Assets and loads fast. */
+export async function shrinkPicture(bytes: Buffer): Promise<Buffer> {
+  try {
+    const sharp = (await import("sharp")).default;
+    return await sharp(bytes, { limitInputPixels: 100_000_000 }).rotate().resize(2048, 2048, { fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+  } catch (e) {
+    console.warn(`[rapid] shrink failed: ${e instanceof Error ? e.message : e}`);
+    if (bytes.length <= MAX_SAVED_PICTURE) return bytes;
+    throw new Error("The picture from Rapid Assets is too big to keep.");
+  }
+}
+
+async function fetchPicture(url: string): Promise<Buffer> {
+  const bytes = await download(url, MAX_RAPID_DOWNLOAD);
+  if (bytes === "too-big") throw new Error("The picture from Rapid Assets is over 40 MB, too big to bring in.");
+  if (!bytes) throw new Error("The picture couldn't be downloaded from Rapid Assets.");
+  return shrinkPicture(bytes);
+}
+
 async function keepPicture(supabase: Client, gen: ModelGenerationRow, bytes: Buffer, credits: number | null): Promise<ModelGenerationRow> {
   const { data: req } = await supabase.from("model_requests").select("id, world_id, entity_id, name").eq("id", gen.request_id).single();
   if (!req) throw new Error("Request not found");
@@ -122,8 +144,7 @@ export async function checkRapidPicture(supabase: Client, userId: string, gen: M
       console.info(`[rapid] no picture link; fields: ${fieldNames(links)}`);
       throw new Error("Rapid Assets finished but gave no picture link.");
     }
-    const bytes = await download(url, MAX_PICTURE_BYTES);
-    if (!bytes || bytes === "too-big") throw new Error("The picture couldn't be downloaded from Rapid Assets.");
+    const bytes = await fetchPicture(url);
     return await keepPicture(supabase, gen, bytes, credits);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Saving the picture failed.";
@@ -175,8 +196,7 @@ export async function importRapidPicture(supabase: Client, userId: string, input
   const s = await rapidSession(supabase, userId);
   const url = pictureUrl(await s.call("get_download_links", { job_id: input.jobId }));
   if (!url) throw new Error("Rapid Assets gave no link for that picture.");
-  const bytes = await download(url, MAX_PICTURE_BYTES);
-  if (!bytes || bytes === "too-big") throw new Error("The picture couldn't be downloaded from Rapid Assets.");
+  const bytes = await fetchPicture(url);
   const name = entity?.name ?? "Rapid Assets picture";
   const { data: req, error } = await supabase
     .from("model_requests")

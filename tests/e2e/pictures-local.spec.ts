@@ -43,6 +43,11 @@ test("bring a Rapid Assets picture onto an entry with one click", async ({ page 
   await expect(dialog.getByRole("status")).toContainText("It’s the entry’s picture now.");
   await expect(dialog.getByRole("region", { name: "This entry's pictures" }).getByText("In use")).toBeVisible();
   await expect(dialog.getByRole("region", { name: "Picture log" })).toContainText("brought in from Rapid Assets");
+  // Rapid sends a ~20 MB PNG; the app keeps a shrunk WebP (Carter's first import failed on size).
+  const src = await dialog.getByRole("region", { name: "This entry's pictures" }).getByRole("img").first().getAttribute("src");
+  const kept = await page.request.get(new URL(src!, page.url()).toString());
+  expect(kept.headers()["content-type"]).toContain("image/webp");
+  expect((await kept.body()).length).toBeLessThan(10 * 1024 ** 2);
 });
 
 test("a new AI picture asks to be cropped: drag it, confirm, and it stays that way (card #423)", async ({ page }) => {

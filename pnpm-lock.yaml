@@ -53,6 +53,9 @@ importers:
       server-only:
         specifier: 0.0.1
         version: 0.0.1
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@20.19.43)
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0

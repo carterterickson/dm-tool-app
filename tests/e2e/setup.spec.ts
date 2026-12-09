@@ -108,3 +108,27 @@ test("campaign setup: a #step= link opens that step", async ({ page }) => {
   await page.evaluate(() => (window.location.hash = "step=fronts"));
   await expect(page.getByRole("heading", { name: "5. Threats" })).toBeVisible();
 });
+
+test("campaign setup: the AI button sits at the top of Starting place, Truths and Threats (card #387)", async ({ page }) => {
+  await page.goto("/dev/m2/setup-ai");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const steps = page.getByRole("navigation", { name: "Setup steps" });
+  const top = async (first: import("@playwright/test").Locator) => {
+    const ai = await page.getByRole("button", { name: "Suggest with AI" }).boundingBox();
+    const field = await first.boundingBox();
+    expect(ai && field && ai.y < field.y).toBe(true);
+  };
+  await steps.getByRole("button", { name: /Starting place/ }).click();
+  await top(page.getByLabel("Name", { exact: true }));
+  await steps.getByRole("button", { name: /Truths/ }).click();
+  await top(page.getByLabel("Truth 1", { exact: true }));
+  await steps.getByRole("button", { name: /Threats/ }).click();
+  await top(page.getByLabel("Threat 1 name"));
+  // Options open at the top too, and a pick still fills the box below.
+  await page.getByRole("button", { name: "Suggest with AI" }).click();
+  const list = page.getByRole("list", { name: "Suggested threats" });
+  expect((await list.boundingBox())!.y).toBeLessThan((await page.getByLabel("Threat 1 name").boundingBox())!.y);
+  await list.getByRole("button").first().click();
+  await expect(page.getByLabel("Threat 1 name")).not.toHaveValue("");
+});

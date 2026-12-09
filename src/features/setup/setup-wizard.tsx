@@ -196,17 +196,26 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
 
           {step.key === "truths" && (
             <>
+              <Helpers what="truth" multi suggest={ai("truth")} onPick={(o) => patch({ truths: [...lines(draft.truths), o.trim()].join("\n") })} />
               <TruthRows value={draft.truths} onChange={(truths) => patch({ truths })} />
               <span className="text-xs text-muted">
                 {lines(draft.truths).length} {lines(draft.truths).length === 1 ? "truth" : "truths"}. Each becomes a lore note tagged #truth.
                 {lines(draft.truths).length > 7 && " Only the first 7 are saved."}
               </span>
-              <Helpers what="truth" multi suggest={ai("truth")} onPick={(o) => patch({ truths: [...lines(draft.truths), o.trim()].join("\n") })} />
             </>
           )}
 
           {step.key === "town" && (
             <>
+              <Helpers
+                what="starting place"
+                suggest={ai("town")}
+                format={townText}
+                onPick={(o) => {
+                  const t = parseTown(o);
+                  patch({ town: { name: t.name, aspects: t.aspects.join("\n"), npcs: [0, 1, 2].map((i) => t.npcs[i] ?? draft.town.npcs[i] ?? { name: "", note: "" }) } });
+                }}
+              />
               <label className={label}>
                 Name
                 <input className={input} value={draft.town.name} onChange={(e) => patch({ town: { ...draft.town, name: e.target.value } })} placeholder="Duskport" />
@@ -254,15 +263,6 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                   Clear starting place
                 </button>
               )}
-              <Helpers
-                what="starting place"
-                suggest={ai("town")}
-                format={townText}
-                onPick={(o) => {
-                  const t = parseTown(o);
-                  patch({ town: { name: t.name, aspects: t.aspects.join("\n"), npcs: [0, 1, 2].map((i) => t.npcs[i] ?? draft.town.npcs[i] ?? { name: "", note: "" }) } });
-                }}
-              />
             </>
           )}
 
@@ -308,6 +308,19 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
 
           {step.key === "fronts" && (
             <div className="flex flex-col gap-3">
+              <Helpers
+                what="threat"
+                multi
+                suggest={ai("threat")}
+                onPick={(o) => {
+                  const [name, goal = "", doom = ""] = splitOption(o);
+                  const front = { name, goal: goal && !/^goal:/i.test(goal) ? `Goal: ${goal}` : goal, doom: doom.charAt(0).toUpperCase() + doom.slice(1) };
+                  const empty = draft.fronts.findIndex((x) => !x.name.trim() && !x.goal.trim() && !x.doom.trim());
+                  if (empty >= 0) patch({ fronts: draft.fronts.map((x, j) => (j === empty ? front : x)) });
+                  else if (draft.fronts.length < 3) patch({ fronts: [...draft.fronts, front] });
+                  else patch({ fronts: draft.fronts.map((x, j) => (j === draft.fronts.length - 1 ? front : x)) });
+                }}
+              />
               {draft.fronts.map((f, i) => {
                 const set = (p: Partial<typeof f>) => patch({ fronts: draft.fronts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
                 return (
@@ -344,19 +357,6 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                   Add a threat
                 </button>
               )}
-              <Helpers
-                what="threat"
-                multi
-                suggest={ai("threat")}
-                onPick={(o) => {
-                  const [name, goal = "", doom = ""] = splitOption(o);
-                  const front = { name, goal: goal && !/^goal:/i.test(goal) ? `Goal: ${goal}` : goal, doom: doom.charAt(0).toUpperCase() + doom.slice(1) };
-                  const empty = draft.fronts.findIndex((x) => !x.name.trim() && !x.goal.trim() && !x.doom.trim());
-                  if (empty >= 0) patch({ fronts: draft.fronts.map((x, j) => (j === empty ? front : x)) });
-                  else if (draft.fronts.length < 3) patch({ fronts: [...draft.fronts, front] });
-                  else patch({ fronts: draft.fronts.map((x, j) => (j === draft.fronts.length - 1 ? front : x)) });
-                }}
-              />
               <p className="text-xs text-muted">Each becomes a front on the Story board. &ldquo;If nobody acts&rdquo; stays DM-only.</p>
             </div>
           )}

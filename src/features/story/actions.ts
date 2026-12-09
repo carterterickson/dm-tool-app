@@ -120,14 +120,15 @@ export async function quickAdd(form: FormData) {
 }
 
 /** Add a story entry the DM picked from AI suggestions (clues, rumors…); same rules as quickAdd. */
-export async function aiQuickAdd(raw: { worldId: string; campaignId: string | null; type: string; name: string; fields?: Record<string, string> }) {
+export async function aiQuickAdd(raw: { worldId: string; campaignId: string | null; type: string; name: string; summary?: string; fields?: Record<string, string> }) {
   const worldId = uuid.parse(raw.worldId);
   const campaignId = raw.campaignId ? uuid.parse(raw.campaignId) : null;
   const type = z.enum(M3_QUICK).parse(raw.type);
   const name = z.string().trim().min(1).max(200).parse(raw.name.trim().slice(0, 200));
   const fields = z.record(z.string().regex(/^[a-z_0-9]{1,40}$/), z.string().max(2000)).parse(raw.fields ?? {});
+  const summary = z.string().max(500).parse((raw.summary ?? "").trim().slice(0, 500));
   for (const k of Object.keys(fields)) if (!fields[k]) delete fields[k];
-  await create({ worldId, campaignId, type, name, fields });
+  await create({ worldId, campaignId, type, name, summary, fields });
   done(worldId);
 }
 

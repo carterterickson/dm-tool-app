@@ -6,11 +6,11 @@ import { ClueMap } from "./clue-map";
 import { HintLadder } from "./hint-ladder";
 import { conclusionCheck, foreshadowLedger, hintLadder } from "./living";
 import { STARTER_PUZZLES } from "./puzzles";
-import { ClueAi, PuzzleAi } from "./ai-spots";
+import { ClueAi, ConclusionAi, PuzzleAi } from "./ai-spots";
 import { AddForm, Badge, Empty, lore, Section, Status, type Ctx } from "./ui";
 
 /** Three-clue checker, foreshadowing ledger and puzzle library (F-03.05, F-03.07, F-03.10). */
-export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRow[]; current: number }) {
+export function MysteriesBoard({ ctx, rows, current, preview = false }: { ctx: Ctx; rows: StoryRow[]; current: number; /** Dev previews: canned AI options. */ preview?: boolean }) {
   const conclusions = conclusionCheck(rows);
   const clues = rows.filter((r) => r.type === "clue");
   const hints = foreshadowLedger(rows, current);
@@ -28,6 +28,13 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
         actions={low > 0 ? <Badge tone="warn">{low} below three clues</Badge> : undefined}
       >
         <AddForm ctx={ctx} type="conclusion" placeholder="The players must figure out… e.g. Ysolde set the fire" />
+        <ConclusionAi
+          worldId={ctx.worldId}
+          campaignId={ctx.campaignId}
+          conclusions={conclusions.map((c) => c.name)}
+          threads={rows.filter((r) => r.type === "thread" && r.status !== "resolved" && r.status !== "dropped").map((r) => r.name)}
+          preview={preview}
+        />
         {conclusions.length === 0 && <Empty>No conclusions yet.</Empty>}
         <ul className="flex flex-col gap-2">
           {conclusions.map((c) => (
@@ -70,6 +77,7 @@ export function MysteriesBoard({ ctx, rows, current }: { ctx: Ctx; rows: StoryRo
                   campaignId={ctx.campaignId}
                   conclusion={{ id: c.id, name: c.name, summary: c.summary ?? "" }}
                   clues={clues.filter((k) => k.fields.conclusion === c.id).map((k) => k.name + (k.fields.where ? ` (${k.fields.where})` : ""))}
+                  preview={preview}
                 />
               )}
               </CardPart>

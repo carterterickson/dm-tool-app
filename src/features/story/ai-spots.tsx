@@ -2,20 +2,85 @@
 
 import { useState, useTransition } from "react";
 import { buttonQuiet } from "@/components/ui/styles";
-import { suggestFields } from "@/features/ai/field-suggest";
+import { suggestFields, type FieldSuggestResult } from "@/features/ai/field-suggest";
 import { splitOption } from "@/features/ai/setup-suggest-kinds";
 import { QuillIcon } from "@/features/create/rollers";
 import { fillPuzzle } from "./actions";
 import { AiAdd } from "./ai-add";
+import { parseConclusion } from "./ai-parse";
 
 // AI helpers for story boards that are server components (props here are plain data).
 
-/** Clues for a conclusion that has fewer than three (three-clue rule). */
-export function ClueAi({ worldId, campaignId, conclusion, clues }: { worldId: string; campaignId: string; conclusion: { id: string; name: string; summary: string }; clues: string[] }) {
+/** Canned options for dev previews, shaped like the real ones; "Three more" cycles the sets. */
+const asked = new Map<string, number>();
+function fakeOptions(key: string, sets: string[][]) {
+  return async (): Promise<FieldSuggestResult> => {
+    await new Promise((r) => setTimeout(r, 400));
+    const n = asked.get(key) ?? 0;
+    asked.set(key, n + 1);
+    return { ok: true, options: { [key]: sets[n % sets.length] } };
+  };
+}
+
+const CANNED_CONCLUSIONS = [
+  [
+    "The lighthouse keeper is paid to let the light fail — Once the party knows, they can turn Orrin against the governor or catch the next payment changing hands.",
+    "The wrecks are salvaged before dawn by the governor's own men — Proving it gives the harbour a reason to rise and puts the governor's guard on the hunt.",
+    "Fenmoor's vault holds the drowned ships' cargo — Finding it turns the mystery into a heist and gives the party leverage over the whole council.",
+  ],
+  [
+    "The storm-witch is a decoy the governor invented — Clearing her name wins the party a powerful ally on the cliffs.",
+    "Someone on the council warns the governor of every inquiry — Unmasking the leak lets the party act before evidence vanishes.",
+    "The iron in the bay comes from sunken war-chains, not shipwrecks — Knowing it points the party at the old naval yard and its secret.",
+  ],
+];
+const CANNED_CLUES = [
+  [
+    "A ledger page of night payments to the keeper — Lanternrock, under the oil cans",
+    "Orrin's daughter heard the lamp go out on purpose — Fishwife Hesk, at the market",
+    "Guards row out at low tide with empty crates — seen from the Fenmoor sea stairs",
+  ],
+];
+
+/**
+ * Campaign-fitting conclusions the players could have to figure out (card #426): three options from
+ * the campaign; each one picked is added as a new open conclusion with why it matters as its summary.
+ */
+export function ConclusionAi({ worldId, campaignId, conclusions, threads, preview = false }: { worldId: string; campaignId: string; conclusions: string[]; threads: string[]; preview?: boolean }) {
   return (
     <AiAdd
       worldId={worldId}
       campaignId={campaignId}
+      type="conclusion"
+      label="Conclusion"
+      cta="Suggest conclusions with AI"
+      hint="One conclusion the players must figure out, written as: the truth as a short plain statement (under 12 words, e.g. 'The keeper is paid to let the light fail') — why it matters: what the players can do once they know it, in one sentence. Build it from the campaign's open threads, villains, fronts and secrets, using names already in the campaign. Make the three options different kinds of truth (who did it, why or how, what is really going on). Never repeat a conclusion already listed."
+      context={() => ({
+        kind: "Mystery conclusion (a truth the players must figure out; the DM will then plant at least three clues for it)",
+        known: Object.fromEntries(
+          [
+            ["Conclusions already in the campaign", conclusions.join("; ")],
+            ["Open threads", threads.join("; ")],
+          ]
+            .filter(([, v]) => v)
+            .map(([k, v]) => [k, v.slice(0, 2000)]),
+        ),
+      })}
+      parse={(o) => parseConclusion(o)}
+      preview={preview}
+      {...(preview ? { call: fakeOptions("conclusion", CANNED_CONCLUSIONS) } : {})}
+    />
+  );
+}
+
+/** Clues for a conclusion that has fewer than three (three-clue rule). */
+export function ClueAi({ worldId, campaignId, conclusion, clues, preview = false }: { worldId: string; campaignId: string; conclusion: { id: string; name: string; summary: string }; clues: string[]; preview?: boolean }) {
+  return (
+    <AiAdd
+      worldId={worldId}
+      campaignId={campaignId}
+      preview={preview}
+      {...(preview ? { call: fakeOptions("clue", CANNED_CLUES) } : {})}
       type="clue"
       label="Clue"
       cta="Suggest clues with AI"

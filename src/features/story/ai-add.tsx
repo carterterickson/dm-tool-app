@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useFieldAi } from "@/features/ai/field-ai";
-import type { FieldSuggestInput } from "@/features/ai/field-suggest";
+import type { FieldSuggestInput, suggestFields } from "@/features/ai/field-suggest";
 import { aiQuickAdd } from "./actions";
 
 /**
@@ -19,6 +19,7 @@ export function AiAdd({
   context,
   parse,
   preview = false,
+  call,
 }: {
   worldId: string;
   campaignId: string;
@@ -31,8 +32,10 @@ export function AiAdd({
   hint: string;
   context: () => Pick<FieldSuggestInput, "kind" | "name" | "summary" | "known">;
   /** One option → the entry's name and fields. */
-  parse: (option: string) => { name: string; fields?: Record<string, string> };
+  parse: (option: string) => { name: string; summary?: string; fields?: Record<string, string> };
   preview?: boolean;
+  /** Stand-in for the server call (dev previews). */
+  call?: typeof suggestFields;
 }) {
   const [saving, start] = useTransition();
   const [note, setNote] = useState("");
@@ -40,14 +43,15 @@ export function AiAdd({
     label,
     cta,
     keepOpen: true,
+    ...(call ? { call } : {}),
     input: () => ({ worldId, campaignId, ...context(), ask: [{ key: type, label, hint, secret: false, long: false }] }),
     onPick: (o) => {
-      const { name, fields } = parse(o);
+      const { name, summary, fields } = parse(o);
       if (preview) return setNote(`Preview: would add “${name}”.`);
       setNote("");
       start(async () => {
         try {
-          await aiQuickAdd({ worldId, campaignId, type, name, fields });
+          await aiQuickAdd({ worldId, campaignId, type, name, summary, fields });
           setNote(`Added “${name}”.`);
         } catch {
           setNote("Couldn't add that. Try again.");

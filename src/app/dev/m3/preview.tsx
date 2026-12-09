@@ -28,7 +28,7 @@ export function M3Preview({ view }: { view: (typeof VIEWS)[number] }) {
         <StoryTabs ctx={ctx} active={view} />
         {view === "arcs" && <ArcsBoard ctx={ctx} rows={rows} preview />}
         {view === "characters" && <CharactersBoard ctx={ctx} rows={rows} events={spotlightEvents} sessions={[1, 2, 3, 4]} links={links} preview />}
-        {view === "mysteries" && <MysteriesBoard ctx={ctx} rows={rows} current={5} />}
+        {view === "mysteries" && <MysteriesBoard ctx={ctx} rows={rows} current={5} preview />}
         {view === "world" && <WorldBoard ctx={ctx} rows={rows} preview />}
       </main>
     </ShellFrame>

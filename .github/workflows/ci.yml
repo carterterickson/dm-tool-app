@@ -1,11 +1,43 @@
 name: CI
+# Saves GitHub Actions minutes (private repo, monthly cap):
+# - Draft PRs don't run. The full check runs when a PR is marked ready, and on each push after that.
+# - A newer push cancels the older run on the same PR (or on main).
+# - Changes that only touch notes, plans, docs or design mockups don't run.
+# - Pushes to main run the quick checks only (lint, types, unit tests). The PR already ran e2e.
+# - PRs run e2e at laptop size only. Threads run laptop + phone locally before marking a PR ready.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "plan/**"
+      - "research/**"
+      - "design/**"
+      - "quiz/**"
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/mirror-public.yml"
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "plan/**"
+      - "research/**"
+      - "design/**"
+      - "quiz/**"
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - ".github/workflows/mirror-public.yml"
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       # Repo secrets. Forks and the public copy fall back to local placeholders.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54399' }}
@@ -24,5 +56,24 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
+      # e2e only on PRs. Main already passed it on the PR.
+      - name: Cache Next.js build
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Cache Playwright browser
+        if: github.event_name == 'pull_request'
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ hashFiles('pnpm-lock.yaml') }}
+      - if: github.event_name == 'pull_request' && steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: github.event_name == 'pull_request' && steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - if: github.event_name == 'pull_request'
+        run: pnpm test:e2e --project=laptop

@@ -274,6 +274,8 @@ export function MapWorkspace({
       tokens: tvTokens(state, combat),
       drawings: tvDrawings(state),
       view: follow ? view : undefined,
+      // A TV at true size follows the middle of this map view (#434 pick A).
+      center: tv.tvSize ? { x: Math.round(view.x + view.w / 2), y: Math.round(view.y + view.h / 2) } : undefined,
     });
   }, [live, frameId, tv, image, map.id, grid, state, combat, follow, view]);
 
@@ -629,6 +631,7 @@ export function MapWorkspace({
             onGridFit={(a, b) => setPendingGrid({ a, b })}
             view={view}
             onView={setView}
+            tvBox={live && tv.tvSize && grid.type !== "none" ? { cx: view.x + view.w / 2, cy: view.y + view.h / 2, w: tv.tvSize.w * grid.size, h: tv.tvSize.h * grid.size } : undefined}
           />
           <div className="absolute right-2 bottom-2 flex gap-1">
             <button
@@ -713,6 +716,11 @@ export function MapWorkspace({
             />
             TV follows my zoom
           </label>
+          {live && tv.tvSize && (
+            <p className="text-xs text-text" role="status">
+              The TV is at 1 cell = 1 inch. Move your map to move the TV; the dashed box shows what players see.
+            </p>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

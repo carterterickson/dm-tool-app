@@ -85,7 +85,7 @@ test("assets: upload, auto-tags from the file name, search, link to lore", async
   await page.goto("/dev/m4/assets");
   await expect(page.getByLabel("Storage used")).toContainText("of 1.00 GB");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add files" }).click();
   await page.getByLabel("Choose files").setInputFiles({ name: "Forest_Ambush_30x20.png", mimeType: "image/png", buffer: png });
   await expect(page.getByLabel("Tags for Forest Ambush 30x20")).toHaveValue("forest, ambush, 30x20");
   await page.getByRole("button", { name: "Import 1" }).click();
@@ -105,7 +105,7 @@ test("assets: upload, auto-tags from the file name, search, link to lore", async
 test("assets: changing 'skip extra copies' after an import never re-imports a file", async ({ page }) => {
   await page.goto("/dev/m4/assets");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add files" }).click();
   await page.getByLabel("Choose files").setInputFiles([
     { name: "Keep_Gridless.png", mimeType: "image/png", buffer: png },
     { name: "Keep_Gridded.png", mimeType: "image/png", buffer: png },
@@ -120,7 +120,7 @@ test("assets: changing 'skip extra copies' after an import never re-imports a fi
 test("assets: a failed import row can be fixed and retried", async ({ page }) => {
   await page.goto("/dev/m4/assets");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add files" }).click();
   await page.getByLabel("Choose files").setInputFiles([
     { name: "Flaky_Bridge.png", mimeType: "image/png", buffer: png },
     { name: "Calm_Lake.png", mimeType: "image/png", buffer: png },
@@ -411,4 +411,40 @@ test("TV atmosphere: weather follows the title card and changes live", async ({ 
   await expect(tv.locator('[data-weather="embers"]')).toHaveCount(1);
   await page.getByRole("group", { name: "Weather on the TV" }).getByRole("button", { name: "Clear" }).click();
   await expect(tv.locator("[data-weather]")).toHaveCount(0);
+});
+
+test("TV at 1 cell = 1 inch follows the middle of the DM's map and shows a TV box (#434)", async ({ context, page, isMobile }) => {
+  await page.goto("/dev/m4/map");
+  const tv = await context.newPage();
+  await tv.addInitScript(() => {
+    localStorage.setItem("dm-tool-tv-ppi", "96");
+    localStorage.setItem("dm-tool-tv-true-size", "1");
+  });
+  await tv.goto("/tv");
+  // The DM's page in front, the TV behind it (new headless Chrome hides background tabs).
+  await page.bringToFront();
+  await page.getByLabel("Show this map on the TV").check();
+  await expect(page.getByRole("status").filter({ hasText: "The TV is at 1 cell = 1 inch" })).toBeVisible();
+  const map = page.getByRole("application", { name: "Battle map" });
+  await expect(map.locator('g[aria-label="What the TV shows"]')).toHaveCount(1);
+
+  const tvMid = async () => {
+    const vb = (await tv.locator('svg[aria-label="Battle map"]').getAttribute("viewBox"))!.split(" ").map(Number);
+    return { x: Math.round(vb[0] + vb[2] / 2), y: Math.round(vb[1] + vb[3] / 2) };
+  };
+  const dmMid = () =>
+    map.evaluate((el: SVGSVGElement) => {
+      const v = el.viewBox.baseVal;
+      return { x: Math.round(v.x + v.width / 2), y: Math.round(v.y + v.height / 2) };
+    });
+  await expect.poll(tvMid).toEqual(await dmMid());
+
+  // Zoom in near a corner: the middle of the DM's view moves, and the TV follows it (mouse wheel: laptop only).
+  if (isMobile) return;
+  const before = await dmMid();
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.2);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(dmMid).not.toEqual(before);
+  await expect.poll(tvMid).toEqual(await dmMid());
 });

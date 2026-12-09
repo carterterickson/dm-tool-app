@@ -43,6 +43,17 @@ export function Tv() {
   const truth = useTrueSize();
   const sceneAt = useRef(0);
   const frames = useRef(new Map<string, string>());
+  // What this TV shows at true size, in inches: told to the DM so their map can draw a TV box (#434).
+  const trueSize = truth.on && truth.screen.w ? { w: +(truth.screen.w / truth.ppi).toFixed(2), h: +(truth.screen.h / truth.ppi).toFixed(2) } : null;
+  const sizeKey = trueSize ? `${trueSize.w}x${trueSize.h}` : "";
+  const sizeRef = useRef(trueSize);
+  const helloRef = useRef<() => void>(() => {});
+  const sizeOut = useRef<() => void>(() => {});
+  useEffect(() => {
+    sizeRef.current = trueSize;
+    helloRef.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sizeKey stands for trueSize
+  }, [sizeKey]);
 
   useEffect(() => {
     const handle = (m: DisplayMessage) => {
@@ -51,6 +62,7 @@ export function Tv() {
         sceneAt.current = m.at;
         setScene(m.scene);
         setLinked(true);
+        sizeOut.current();
       } else if (m.type === "frame") {
         const key = `${m.mapId}:${m.frame}`;
         if (frames.current.has(key)) return;
@@ -63,6 +75,8 @@ export function Tv() {
           frames.current.delete(k);
         }
         setFrame({ key, url });
+      } else if (m.type === "ask") {
+        helloRef.current();
       } else if (m.type === "ping") {
         const p = { id: m.at + Math.random(), x: m.x, y: m.y };
         setPings((all) => [...all, p]);
@@ -78,8 +92,15 @@ export function Tv() {
     const wire = code ? openWire(code, (m) => (m.type === "frame-part" ? assemble(m) : handle(m)), wireKind()) : null;
     const hello = () => {
       if (document.visibilityState !== "visible") return;
-      ch?.postMessage({ type: "hello" } satisfies DisplayMessage);
-      wire?.post({ type: "hello" });
+      const m = { type: "hello", trueSize: sizeRef.current } satisfies DisplayMessage;
+      ch?.postMessage(m);
+      wire?.post(m);
+    };
+    helloRef.current = hello;
+    sizeOut.current = () => {
+      const m = { type: "size", trueSize: sizeRef.current } satisfies DisplayMessage;
+      ch?.postMessage(m);
+      wire?.post(m);
     };
     hello();
     document.addEventListener("visibilitychange", hello);
@@ -182,7 +203,8 @@ export function Tv() {
           viewBox={(() => {
             const v = scene.view ?? { x: 0, y: 0, w: scene.width, h: scene.height };
             // True size: one grid cell = one inch on this screen, centred where the DM is looking.
-            const t = truth.on && scene.grid.type !== "none" && truth.screen.w ? trueSizeView(v, scene.grid, truth.screen, truth.ppi) : v;
+            const mid = scene.center ? { ...scene.center, w: 0, h: 0 } : v;
+            const t = truth.on && scene.grid.type !== "none" && truth.screen.w ? trueSizeView(mid, scene.grid, truth.screen, truth.ppi) : v;
             return `${t.x} ${t.y} ${t.w} ${t.h}`;
           })()}
           className="size-full"

@@ -43,7 +43,10 @@ export function BattleMap({
   onGridFit,
   view,
   onView,
+  tvBox,
 }: {
+  /** What a TV at true size shows: a dashed box centred on this view (#434). */
+  tvBox?: { cx: number; cy: number; w: number; h: number };
   image: { src: string; width: number; height: number };
   grid: Grid;
   state: MapState;
@@ -425,6 +428,14 @@ export function BattleMap({
           <animate attributeName="opacity" from="1" to="0" dur="1.2s" fill="freeze" />
         </circle>
       ))}
+      {tvBox && (
+        <g pointerEvents="none" aria-label="What the TV shows">
+          <rect x={tvBox.cx - tvBox.w / 2} y={tvBox.cy - tvBox.h / 2} width={tvBox.w} height={tvBox.h} fill="rgba(242,177,60,0.08)" stroke="#f2b13c" strokeWidth={sw * 3} strokeDasharray={`${sw * 12} ${sw * 8}`} />
+          <text x={tvBox.cx - tvBox.w / 2 + sw * 8} y={tvBox.cy - tvBox.h / 2 + sw * 28} fill="#f2b13c" fontSize={sw * 24} fontWeight={700}>
+            TV
+          </text>
+        </g>
+      )}
       {tool === "move" && hover && drag?.kind === "token" && (
         (() => {
           const t = state.tokens.find((x) => x.id === drag.id);

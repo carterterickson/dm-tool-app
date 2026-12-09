@@ -8,21 +8,63 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 ** 2;
 /** Long edge after conversion. Battle maps stay sharp on a 4K TV; everything else is smaller. */
 export const MAX_EDGE = { map: 6000, image: 2400, thumb: 360 } as const;
 
-/** The sections of the Assets page, in order. */
-export const ASSET_GROUPS = ["Maps", "Portraits and tokens", "Pictures", "3D models", "Handouts and PDFs", "Audio", "Other"] as const;
+/**
+ * The sections of the Assets page, in order: by what a file shows (Carter, #499 pick A), so a
+ * person's pictures sit together under People. 3D models always shows, even empty (#437).
+ */
+export const ASSET_GROUPS = ["People", "Places and maps", "Items and handouts", "Other pictures", "Audio", "3D models", "Other files"] as const;
 export type AssetGroup = (typeof ASSET_GROUPS)[number];
 
-/** Which section an asset sits in, from its kind and tags. */
-export function assetGroup(a: { kind: string; tags: string[] }): AssetGroup {
+const PEOPLE = new Set(["pc", "npc", "creature", "deity", "faction"]);
+const PLACES = new Set(["location", "place", "region", "settlement"]);
+const ITEMS = new Set(["item", "clue"]);
+
+/** Which section an asset sits in, from its kind, tags and the type of the wiki entry it shows. */
+export function assetGroup(a: { kind: string; tags: string[] }, entityType?: string | null): AssetGroup {
   const has = (t: string) => a.tags.includes(t);
   if (has("3d")) return "3D models";
-  if (a.kind === "pdf" || has("handout")) return "Handouts and PDFs";
   if (a.kind === "audio") return "Audio";
-  if (a.kind !== "image") return "Other";
-  if (has("map")) return "Maps";
-  if (has("portrait") || has("token") || has("full body")) return "Portraits and tokens";
-  return "Pictures";
+  if (a.kind === "pdf" || has("handout")) return "Items and handouts";
+  if (a.kind !== "image") return "Other files";
+  if (has("map")) return "Places and maps";
+  if (entityType && PEOPLE.has(entityType)) return "People";
+  if (entityType && PLACES.has(entityType)) return "Places and maps";
+  if (entityType && ITEMS.has(entityType)) return "Items and handouts";
+  if (has("portrait") || has("token") || has("full body")) return "People";
+  if (has("item")) return "Items and handouts";
+  return "Other pictures";
 }
+
+/** "Seraphine Vold (Rapid Assets)" → "seraphine vold": the name without a trailing note, for matching to an entry. */
+export const baseName = (name: string) =>
+  name
+    .replace(/\.[a-z0-9]{2,4}$/i, "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .replace(/[\s_-]+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/**
+ * The wiki entry an asset shows: its linked entry (portrait or token first), else an entry whose
+ * name matches the file's name without its note ("Seraphine Vold (Rapid Assets)").
+ */
+export function assetEntity<E extends { id: string; name: string; type: string }>(
+  a: { name: string; links: { entityId: string; role: string }[] },
+  byId: Map<string, E>,
+  byName: Map<string, E>,
+): E | null {
+  const order = ["portrait", "token", "other", "handout", "map", "ambience"];
+  const links = [...a.links].sort((x, y) => order.indexOf(x.role) - order.indexOf(y.role));
+  for (const l of links) {
+    const e = byId.get(l.entityId);
+    if (e) return e;
+  }
+  return byName.get(baseName(a.name)) ?? null;
+}
+
+/** Tall pictures (portraits, full-body art) crop from the top so the face shows (#499). */
+export const faceFirst = (a: { width: number | null; height: number | null; tags: string[] }) =>
+  (!!a.width && !!a.height && a.height > a.width * 1.05) || a.tags.includes("full body") || a.tags.includes("portrait");
 
 export function kindFromMime(mime: string): AssetKind {
   if (mime.startsWith("image/")) return "image";

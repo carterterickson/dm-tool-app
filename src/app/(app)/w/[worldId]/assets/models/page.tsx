@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
-import { AssetTabs } from "@/features/models3d/asset-tabs";
 import { listModelRequests } from "@/features/models3d/data";
 import { EntryPicker } from "@/features/models3d/entry-picker";
 import { entryGroups } from "@/features/models3d/groups";
@@ -40,10 +39,8 @@ async function Models({ params }: Props) {
     if (t.status in LABEL) working[t.request_id] = { label: LABEL[t.status as keyof typeof LABEL].replace("SERVICE", t.provider === "rapid" ? "Rapid Assets" : "Tripo"), progress: t.status === "running" ? t.progress : null, preset: t.preset };
     else if (t.status === "failed") failed[t.request_id] = t.error || "No reason was given.";
   }
-  const waiting = rows.filter((r) => r.status === "waiting").length;
   return (
     <>
-      <AssetTabs worldId={worldId} active="models" waiting={waiting} />
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">3D models</h1>

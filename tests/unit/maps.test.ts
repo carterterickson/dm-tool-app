@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyCombat, reduce } from "@/features/combat/combat";
 import { tvInitiative, tvTokens } from "@/features/display/protocol";
-import { assetGroup, autoTags, fitWithin, formatBytes, gridFromName, kindFromMime, matchesQuery, niceName } from "@/features/assets/files";
+import { assetEntity, assetGroup, autoTags, baseName, faceFirst, fitWithin, formatBytes, gridFromName, kindFromMime, matchesQuery, niceName } from "@/features/assets/files";
 import { cellAt, defaultGrid, distanceFeet, fitGrid, inTemplate, readGrid, rectPoints, snapToken } from "@/features/maps/geometry";
 import { emptyMapState, hpBand, isRevealed, readMapState, reduceMap, tokensFromCombat, type FogOp, type MapState } from "@/features/maps/state";
 
@@ -145,10 +145,13 @@ describe("asset files", () => {
   it("groups assets by type", () => {
     expect(assetGroup({ kind: "other", tags: ["3d", "model"] })).toBe("3D models");
     expect(assetGroup({ kind: "image", tags: ["3d", "render"] })).toBe("3D models");
-    expect(assetGroup({ kind: "image", tags: ["map", "forest"] })).toBe("Maps");
-    expect(assetGroup({ kind: "image", tags: ["ai", "full body"] })).toBe("Portraits and tokens");
-    expect(assetGroup({ kind: "image", tags: ["ai", "scene"] })).toBe("Pictures");
-    expect(assetGroup({ kind: "pdf", tags: [] })).toBe("Handouts and PDFs");
+    expect(assetGroup({ kind: "image", tags: ["map", "forest"] })).toBe("Places and maps");
+    expect(assetGroup({ kind: "image", tags: ["ai", "full body"] })).toBe("People");
+    expect(assetGroup({ kind: "image", tags: ["ai", "scene"] })).toBe("Other pictures");
+    expect(assetGroup({ kind: "image", tags: ["ai"] }, "pc")).toBe("People");
+    expect(assetGroup({ kind: "image", tags: [] }, "location")).toBe("Places and maps");
+    expect(assetGroup({ kind: "image", tags: [] }, "item")).toBe("Items and handouts");
+    expect(assetGroup({ kind: "pdf", tags: [] })).toBe("Items and handouts");
     expect(assetGroup({ kind: "audio", tags: [] })).toBe("Audio");
   });
 
@@ -297,5 +300,22 @@ describe("followPlace (T-08.01.07)", () => {
   it("finds a linked place pin by id", () => {
     expect(placePin([pin("a", 1, "p")], "a")?.entityId).toBe("p");
     expect(placePin([pin("a", 1)], "a")).toBeUndefined();
+  });
+});
+
+describe("same person's assets sit together (#499)", () => {
+  const sera = { id: "e1", name: "Seraphine Vold", type: "pc" };
+  const byId = new Map([[sera.id, sera]]);
+  const byName = new Map([[baseName(sera.name), sera]]);
+  it("matches a linked entry, then a file named after the entry", () => {
+    expect(assetEntity({ name: "Seraphine (PC)", links: [{ entityId: "e1", role: "portrait" }] }, byId, byName)).toBe(sera);
+    expect(assetEntity({ name: "Seraphine Vold (Rapid Assets)", links: [] }, byId, byName)).toBe(sera);
+    expect(assetEntity({ name: "seraphine_vold.webp", links: [] }, byId, byName)).toBe(sera);
+    expect(assetEntity({ name: "Mara Vey", links: [] }, byId, byName)).toBeNull();
+  });
+  it("crops tall pictures from the top", () => {
+    expect(faceFirst({ width: 800, height: 1400, tags: [] })).toBe(true);
+    expect(faceFirst({ width: 1600, height: 900, tags: [] })).toBe(false);
+    expect(faceFirst({ width: null, height: null, tags: ["full body"] })).toBe(true);
   });
 });

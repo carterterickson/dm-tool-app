@@ -6,7 +6,7 @@ import { button, buttonQuiet, card, input } from "@/components/ui/styles";
 import { useDisplaySender } from "@/features/display/sender";
 import { matchEntities, type SearchEntry } from "@/features/lore/search";
 import type { AssetRow, AssetsApi, LinkRole } from "./api";
-import { ASSET_GROUPS, assetGroup, formatBytes, FREE_STORAGE_BYTES, matchesQuery } from "./files";
+import { ASSET_GROUPS, assetEntity, assetGroup, baseName, faceFirst, formatBytes, FREE_STORAGE_BYTES, matchesQuery } from "./files";
 import { TokenMaker } from "./token-maker";
 import { AddAssets, type AddExtras } from "./add-assets";
 import type { UseAs } from "./folder";
@@ -18,6 +18,9 @@ import { tagGroups } from "@/components/ui/filter-groups";
 const small = buttonQuiet.replace("px-4", "px-3");
 const inputAuto = input.replace("w-full", "w-auto");
 const GROUP_PEEK = 8;
+const TYPE_LABEL: Record<string, string> = { pc: "PC", npc: "NPC", creature: "Creature", deity: "God", faction: "Faction", location: "Place", item: "Item", clue: "Clue" };
+/** Entry types a picture can show, for matching a file name to an entry. */
+const PICTURED = new Set(Object.keys(TYPE_LABEL));
 const ROLES: LinkRole[] = ["portrait", "token", "map", "handout", "ambience", "other"];
 
 /**
@@ -38,7 +41,12 @@ export function AssetLibrary({
   preset,
   initialTag,
   copyToWorld,
+  modelsHref,
+  waitingModels = 0,
 }: {
+  /** The 3D build list; the 3D models section links there (#437). */
+  modelsHref?: string;
+  waitingModels?: number;
   /** Library shelf: assets from your other worlds tagged "library". */
   library?: AssetRow[];
   extras?: AddExtras;
@@ -72,6 +80,13 @@ export function AssetLibrary({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [view, setView] = useState<"files" | "faces">("files");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const entityOf = useMemo(() => {
+    const byId = new Map(index.map((e) => [e.id, e]));
+    const byName = new Map<string, SearchEntry>();
+    for (const e of index) if (PICTURED.has(e.type)) for (const n of [e.name, ...e.aliases]) if (!byName.has(baseName(n))) byName.set(baseName(n), e);
+    return (a: AssetRow) => assetEntity(a, byId, byName);
+  }, [index]);
 
   const used = usage.bytes + assets.filter((a) => !initial.some((i) => i.id === a.id)).reduce((n, a) => n + a.bytes, 0) - initial.filter((i) => !assets.some((a) => a.id === i.id)).reduce((n, a) => n + a.bytes, 0);
   const pct = Math.min(100, (used / FREE_STORAGE_BYTES) * 100);
@@ -92,28 +107,31 @@ export function AssetLibrary({
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      {/* Add sits top right of the title, storage meter under it, like every page's main action (#499 pick A). */}
+      <header className="flex flex-col gap-1">
+        <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">Assets</h1>
+          <button type="button" className={button} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+            + Add files
+          </button>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <p className="text-sm text-muted">
             Maps, portraits, handouts and audio for this world.{" "}
             <a className="underline" href={handoutsHref}>
               Write a handout
             </a>
           </p>
-        </div>
-        <button type="button" className={button} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
-          Add
-        </button>
-        <div className="w-full max-w-xs" aria-label="Storage used">
-          <div className="flex justify-between text-xs text-muted">
-            <span>
-              {formatBytes(used)} of {formatBytes(FREE_STORAGE_BYTES)} free storage
-            </span>
-            <span>{pct.toFixed(0)}%</span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className={`h-full ${pct > 85 ? "bg-bad" : "bg-accent"}`} style={{ width: `${Math.max(1, pct)}%` }} />
+          <div className="w-44" aria-label="Storage used">
+            <div className="flex justify-between gap-2 text-xs text-muted">
+              <span>
+                {formatBytes(used)} of {formatBytes(FREE_STORAGE_BYTES)}
+              </span>
+              <span>{pct.toFixed(0)}%</span>
+            </div>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+              <div className={`h-full ${pct > 85 ? "bg-bad" : "bg-accent"}`} style={{ width: `${Math.max(1, pct)}%` }} />
+            </div>
           </div>
         </div>
       </header>
@@ -181,49 +199,98 @@ export function AssetLibrary({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div hidden={view === "faces"} className="flex flex-1 flex-col gap-6" aria-label="Asset list">
           {ASSET_GROUPS.map((g) => {
-            const items = shown.filter((a) => assetGroup(a) === g);
+            const items = shown.filter((a) => assetGroup(a, entityOf(a)?.type) === g);
+            if (g === "3D models" && shelf === "world" && !filtering && modelsHref) {
+              if (!items.length)
+                return (
+                  <section key={g} aria-label={g} className="flex flex-col gap-1">
+                    <h2 className="text-base font-semibold">
+                      3D models <span className="text-sm font-normal text-muted">0</span>
+                    </h2>
+                    <p className="text-sm text-muted">
+                      No finished models yet.{" "}
+                      <Link className="underline" href={modelsHref}>
+                        Open the 3D build list{waitingModels ? ` (${waitingModels} waiting)` : ""}
+                      </Link>
+                    </p>
+                  </section>
+                );
+            }
             if (!items.length) return null;
+            // A person's (or place's) pictures stack into one card named after the entry (#499).
+            const cards: { key: string; first: AssetRow; all: AssetRow[]; entity: SearchEntry | null }[] = [];
+            const at = new Map<string, number>();
+            for (const a of items) {
+              const e = g === "3D models" || g === "Audio" ? null : entityOf(a);
+              const k = e ? `e:${e.id}` : `a:${a.id}`;
+              if (at.has(k)) {
+                const c = cards[at.get(k)!];
+                c.all.push(a);
+                // The entry's own portrait covers the stack.
+                if (e && a.links.some((l) => l.entityId === e.id && l.role === "portrait")) c.first = a;
+              }
+              else {
+                at.set(k, cards.length);
+                cards.push({ key: k, first: a, all: [a], entity: e });
+              }
+            }
             // Grouped from the start (Carter, #372): each type shows its newest few until opened, unless you're filtering.
             const all = filtering || open.has(g);
+            const tiles = cards.flatMap((c) =>
+              c.all.length > 1 && expanded === c.key
+                ? c.all.map((a, i) => ({ a, stack: 0, title: a.name, sub: i === 0 ? `${c.entity?.name} · ${c.all.length} pictures` : "", fold: i === 0 ? c.key : "" }))
+                : [{ a: c.first, stack: c.all.length > 1 ? c.all.length : 0, title: c.entity && c.all.length > 1 ? c.entity.name : c.first.name, sub: "", fold: c.all.length > 1 ? c.key : "", entity: c.entity }],
+            );
             return (
               <section key={g} aria-label={g} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="text-base font-semibold">
-                    {g} <span className="text-sm font-normal text-muted">{items.length}</span>
+                    {g} <span className="text-sm font-normal text-muted">{cards.length}</span>
                   </h2>
-                  {items.length > GROUP_PEEK && !filtering && (
+                  {cards.length > GROUP_PEEK && !filtering && (
                     <button type="button" className="text-sm underline" onClick={() => setOpen((o) => new Set(o.has(g) ? [...o].filter((x) => x !== g) : [...o, g]))}>
-                      {all ? "Show fewer" : `Show all ${items.length}`}
+                      {all ? "Show fewer" : `Show all ${cards.length}`}
                     </button>
                   )}
                 </div>
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-                  {(all ? items : items.slice(0, GROUP_PEEK)).map((a) => (
-                    <li key={a.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(a.id)}
-                        aria-current={selectedId === a.id}
-                        className={`flex w-full flex-col overflow-hidden rounded-lg border text-left ${selectedId === a.id ? "border-accent ring-2 ring-accent" : "border-border"} bg-surface`}
-                      >
-                        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface-2">
-                          {/* A 3D model's thumbUrl is its render; other non-images only have their own file URL. */}
-                          {a.thumbUrl && (a.kind === "image" || a.thumbUrl !== a.url) ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs
-                            <img src={a.thumbUrl} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />
-                          ) : (
-                            <span className="font-mono text-xs uppercase text-muted">{a.kind}</span>
-                          )}
-                        </div>
-                        <span className="truncate px-2 pt-1.5 text-sm font-medium">{a.name}</span>
-                        <span className="truncate px-2 pb-2 text-xs text-muted">
-                          {a.world ? `${a.world} · ` : ""}
-                          {a.usedIn?.length ? `Used in ${a.usedIn.length} · ` : ""}
-                          {a.tags.length ? a.tags.slice(0, 3).join(", ") : formatBytes(a.bytes)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {(all ? tiles : tiles.slice(0, GROUP_PEEK)).map(({ a, stack, title, fold }) => {
+                    const e = entityOf(a);
+                    const token = a.links.some((l) => l.role === "token");
+                    const what = [e ? TYPE_LABEL[e.type] ?? null : null, token ? "Map token" : null, a.usedIn?.length ? `Used in ${a.usedIn.length}` : null].filter(Boolean).join(" · ");
+                    return (
+                      <li key={a.id} className={stack ? "pr-2 pb-2" : ""}>
+                        <button
+                          type="button"
+                          onClick={() => (stack ? (setExpanded(fold), setSelectedId(a.id)) : setSelectedId(a.id))}
+                          aria-current={selectedId === a.id}
+                          aria-label={stack ? `${title}: ${stack} pictures` : undefined}
+                          className={`relative flex w-full flex-col overflow-hidden rounded-lg border text-left ${selectedId === a.id ? "border-accent ring-2 ring-accent" : "border-border"} bg-surface ${stack ? "shadow-[4px_4px_0_-1px_var(--surface),4px_4px_0_0_var(--border),8px_8px_0_-1px_var(--surface),8px_8px_0_0_var(--border)]" : ""}`}
+                        >
+                          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-surface-2">
+                            {/* A 3D model's thumbUrl is its render; other non-images only have their own file URL. */}
+                            {a.thumbUrl && (a.kind === "image" || a.thumbUrl !== a.url) ? (
+                              // eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs
+                              <img src={a.thumbUrl} alt="" className={`absolute inset-0 size-full object-cover ${faceFirst(a) ? "object-top" : ""}`} loading="lazy" />
+                            ) : (
+                              <span className="font-mono text-xs uppercase text-muted">{a.kind}</span>
+                            )}
+                            {stack > 0 && <span className="absolute top-1.5 right-1.5 rounded-full bg-black/70 px-2 text-xs font-semibold text-white">{stack}</span>}
+                          </div>
+                          <span className="truncate px-2 pt-1.5 text-sm font-medium">{title}</span>
+                          <span className="truncate px-2 pb-2 text-xs text-muted">
+                            {a.world ? `${a.world} · ` : ""}
+                            {stack ? `${what ? `${what} · ` : ""}${stack} pictures` : what || (a.tags.length ? a.tags.slice(0, 3).join(", ") : formatBytes(a.bytes))}
+                          </span>
+                        </button>
+                        {!stack && fold && expanded === fold && (
+                          <button type="button" className="mt-1 text-xs underline" onClick={() => setExpanded(null)}>
+                            Stack {e?.name ?? "these"} again
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             );
@@ -507,7 +574,7 @@ function Faces({ assets, onPick }: { assets: AssetRow[]; onPick: (id: string) =>
         <li key={f.name}>
           <button type="button" onClick={() => onPick(f.asset.id)} className="flex w-full flex-col items-center gap-1 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- signed Storage URLs */}
-            <img loading="lazy" decoding="async" src={(f.token ?? f.asset).thumbUrl ?? ""} alt="" className="aspect-square w-full rounded-full border border-border object-cover" />
+            <img loading="lazy" decoding="async" src={(f.token ?? f.asset).thumbUrl ?? ""} alt="" className={`aspect-square w-full rounded-full border border-border object-cover ${faceFirst(f.token ?? f.asset) ? "object-top" : ""}`} />
             <span className="w-full truncate text-xs font-medium">{f.name}</span>
           </button>
         </li>

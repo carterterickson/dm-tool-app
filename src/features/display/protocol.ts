@@ -43,13 +43,20 @@ export type DisplayScene =
       features?: Feature[];
       /** Part of the map the TV shows (image pixels); whole map when absent. */
       view?: { x: number; y: number; w: number; h: number };
+      /** Middle of the DM's view (image pixels): a TV at true size centres here (#434). */
+      center?: { x: number; y: number };
     };
 
 export type DisplayMessage =
   | { type: "scene"; scene: DisplayScene; at: number }
   | { type: "frame"; mapId: string; frame: number; blob: Blob; width: number; height: number }
   | { type: "ping"; x: number; y: number; at: number }
-  | { type: "hello" };
+  /** A TV opening or reloading. `trueSize`: the TV is at 1 cell = 1 inch and shows this many inches. */
+  | { type: "hello"; trueSize?: { w: number; h: number } | null }
+  /** The DM's page opening: any TV answers with hello. */
+  | { type: "ask" }
+  /** The TV's true-size state, sent with every scene it gets so a DM page that opened late still knows (#434). */
+  | { type: "size"; trueSize: { w: number; h: number } | null };
 
 export const CHANNEL = "dm-tool-display";
 

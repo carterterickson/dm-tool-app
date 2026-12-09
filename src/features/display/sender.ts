@@ -4,7 +4,7 @@
 // to a Chromecast/AirPlay TV, or a window dragged to an HDMI screen. BroadcastChannel carries
 // messages between them in a few milliseconds with no server and no cost. ADR 0008.
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHANNEL, type DisplayMessage, type DisplayScene } from "./protocol";
 import { CODE_KEY, frameParts, openWire, wireKind, type Wire } from "./remote";
 
@@ -36,6 +36,8 @@ export type DisplaySender = {
   frame: (f: Omit<Frame, "type">) => void;
   ping: (x: number, y: number) => void;
   openTv: () => void;
+  /** Inches the TV shows when it's at 1 cell = 1 inch; null otherwise (#434). */
+  tvSize: { w: number; h: number } | null;
 };
 
 export function useDisplaySender(): DisplaySender {
@@ -44,6 +46,11 @@ export function useDisplaySender(): DisplaySender {
 
   const wire = useRef<Wire | null>(null);
   const sendFrame = useRef<(f: Frame) => void>(() => {});
+  const [tvSize, setTvSize] = useState<{ w: number; h: number } | null>(null);
+  const onHello = useRef((m: Extract<DisplayMessage, { type: "hello" | "size" }>) => setTvSize((cur) => {
+    const n = m.trueSize ?? null;
+    return cur?.w === n?.w && cur?.h === n?.h ? cur : n;
+  }));
 
   // Mirror everything to a TV on another device when one is paired.
   useEffect(() => {
@@ -57,13 +64,16 @@ export function useDisplaySender(): DisplaySender {
       const w = openWire(
         code,
         (m) => {
+          if (m.type === "size") return onHello.current(m);
           if (m.type !== "hello") return;
+          onHello.current(m);
           if (last.current.frame) sendFrame.current(last.current.frame);
           if (last.current.scene) w.post(last.current.scene);
         },
         wireKind(),
       );
       wire.current = w;
+      w.post({ type: "ask" });
       if (last.current.frame) sendFrame.current(last.current.frame);
       if (last.current.scene) w.post(last.current.scene);
     };
@@ -105,10 +115,13 @@ export function useDisplaySender(): DisplaySender {
     ch.current = c;
     // A TV that opens or reloads says hello; answer with what it should be showing.
     c.onmessage = (e: MessageEvent<DisplayMessage>) => {
+      if (e.data?.type === "size") return onHello.current(e.data);
       if (e.data?.type !== "hello") return;
+      onHello.current(e.data);
       if (last.current.frame) c.postMessage(last.current.frame);
       if (last.current.scene) c.postMessage(last.current.scene);
     };
+    c.postMessage({ type: "ask" } satisfies DisplayMessage);
     return () => {
       c.close();
       ch.current = null;
@@ -139,5 +152,5 @@ export function useDisplaySender(): DisplaySender {
     window.open("/tv", "dm-tool-tv", "popup,width=1280,height=720");
   }, []);
 
-  return useMemo(() => ({ show, frame, ping, openTv }), [show, frame, ping, openTv]);
+  return useMemo(() => ({ show, frame, ping, openTv, tvSize }), [show, frame, ping, openTv, tvSize]);
 }

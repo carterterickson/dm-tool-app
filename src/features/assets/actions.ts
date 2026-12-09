@@ -187,3 +187,13 @@ export async function setPortrait(input: { assetId: string; entityId: string }) 
   const { error } = await supabase.from("asset_links").upsert({ asset_id: assetId, entity_id: entityId, world_id: a.world_id, role: "portrait" });
   if (error) throw new Error(error.message);
 }
+
+/** Crop panel (card #423): saves where a picture sits in the banner frame, 0 (top shows) to 100 (bottom shows). */
+export async function setPictureFocus(input: { assetId: string; focusY: number }) {
+  const { supabase } = await requireUser();
+  const assetId = uuid.parse(input.assetId);
+  const focusY = Math.round(z.number().min(0).max(100).parse(input.focusY) * 10) / 10;
+  const { data, error } = await supabase.from("assets").update({ focus_y: focusY }).eq("id", assetId).select("id");
+  if (error) throw new Error(error.message.includes("focus_y") ? "Run the picture framing database update first." : error.message);
+  if (!data?.length) throw new Error("Picture not found");
+}

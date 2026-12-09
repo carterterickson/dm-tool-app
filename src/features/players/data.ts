@@ -411,20 +411,26 @@ export async function dmMapShares(campaignId: string) {
  * Players go through player_portraits(), which only returns entries whose look they know; the DM
  * (also while previewing) reads the link directly, and a name-only entry never shows one.
  */
-export async function playerPortrait(campaignId: string, entityId: string, tier: string): Promise<string | null> {
+export async function playerPortrait(campaignId: string, entityId: string, tier: string): Promise<{ url: string; focusY: number | null } | null> {
   if (tier === "name") return null;
   const { supabase } = await requireUser();
   const camp = await playerCampaign(campaignId).catch(() => null);
   let path: string | null = null;
+  let focusY: number | null = null;
   if (camp?.isDm) {
     const { data: link } = await supabase.from("asset_links").select("asset_id").eq("entity_id", entityId).eq("role", "portrait").limit(1).maybeSingle();
     const { data: asset } = link ? await supabase.from("assets").select("path").eq("id", link.asset_id).maybeSingle() : { data: null };
     path = asset?.path ?? null;
+    // The DM's framing from the crop panel (card #423); read on its own so an older database still shows the picture.
+    if (link && path) focusY = (await supabase.from("assets").select("focus_y").eq("id", link.asset_id).maybeSingle()).data?.focus_y ?? null;
   } else {
     const { data } = await supabase.rpc("player_portraits", { p_campaign: campaignId });
-    path = (data ?? []).find((r) => r.entity_id === entityId)?.path ?? null;
+    const row = (data ?? []).find((r) => r.entity_id === entityId);
+    path = row?.path ?? null;
+    focusY = row?.focus_y ?? null;
   }
   if (!path) return null;
   const { data: signed } = await supabase.storage.from("assets").createSignedUrls([path], HOUR);
-  return signed?.[0]?.signedUrl ?? null;
+  const url = signed?.[0]?.signedUrl;
+  return url ? { url, focusY } : null;
 }

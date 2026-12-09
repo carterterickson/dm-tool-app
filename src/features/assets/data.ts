@@ -233,11 +233,23 @@ export async function worldPortraits(worldId: string): Promise<Record<string, st
 
 /** The image linked to an entity as its portrait, signed for an hour. Null when none is linked. */
 export async function entityPortrait(entityId: string): Promise<string | null> {
+  return (await entityPortraitInfo(entityId))?.url ?? null;
+}
+
+/** The banner picture with its framing (crop panel, card #423): where it sits in the frame, and whether an AI picture still asks to be framed. */
+export type PortraitInfo = { url: string; assetId: string; focusY: number | null; askToFrame: boolean };
+
+export async function entityPortraitInfo(entityId: string): Promise<PortraitInfo | null> {
   const { supabase } = await requireUser();
   const { data: link } = await supabase.from("asset_links").select("asset_id").eq("entity_id", entityId).eq("role", "portrait").limit(1).maybeSingle();
   if (!link) return null;
-  const { data: asset } = await supabase.from("assets").select("path, thumb_path").eq("id", link.asset_id).maybeSingle();
+  const { data: asset } = await supabase.from("assets").select("path, tags").eq("id", link.asset_id).maybeSingle();
   if (!asset) return null;
   const urls = await sign(supabase, [asset.path]);
-  return urls.get(asset.path) ?? null;
+  const url = urls.get(asset.path);
+  if (!url) return null;
+  // Read on its own, so a database without the focus_y column still shows the picture.
+  const { data: f, error } = await supabase.from("assets").select("focus_y").eq("id", link.asset_id).maybeSingle();
+  const focusY = error ? null : (f?.focus_y ?? null);
+  return { url, assetId: link.asset_id, focusY, askToFrame: !error && focusY === null && (asset.tags ?? []).includes("ai") };
 }

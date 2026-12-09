@@ -45,6 +45,52 @@ test("bring a Rapid Assets picture onto an entry with one click", async ({ page 
   await expect(dialog.getByRole("region", { name: "Picture log" })).toContainText("brought in from Rapid Assets");
 });
 
+test("a new AI picture asks to be cropped: drag it, confirm, and it stays that way (card #423)", async ({ page }) => {
+  const id = await entryId(page, "Ilse");
+  await page.goto(`/w/${world}/lore/${id}`);
+  // Ilse's picture came in from Rapid Assets and was never framed, so the crop panel pops up.
+  const panel = page.getByRole("dialog", { name: "Crop the banner picture" });
+  await expect(panel).toBeVisible();
+  const picture = panel.getByRole("slider", { name: "Picture position in the banner" });
+  await expect(picture).toHaveAttribute("aria-valuenow", "25");
+  await expect(panel.getByText(/^Cut off · \d+%$/)).toHaveCount(2);
+  if (test.info().project.name === "laptop") await expect(panel.getByText("Name card covers this")).toBeVisible();
+
+  // Show the very bottom, then drag the picture down a little, which brings back some of its top.
+  await picture.focus();
+  await page.keyboard.press("End");
+  await expect(picture).toHaveAttribute("aria-valuenow", "100");
+  const box = (await picture.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 40, { steps: 5 });
+  await page.mouse.up();
+  const chosen = Number(await picture.getAttribute("aria-valuenow"));
+  expect(chosen).toBeGreaterThan(50);
+  expect(chosen).toBeLessThan(100);
+  await page.screenshot({ path: `test-results/crop-panel-${test.info().project.name}.png` });
+  await panel.getByRole("button", { name: "Confirm" }).click();
+  await expect(panel).toHaveCount(0);
+
+  const banner = page.getByRole("img", { name: /^Portrait of .*Ilse/ });
+  const placed = async () => Number((await banner.evaluate((i) => getComputedStyle(i).objectPosition)).split(" ")[1].replace("%", ""));
+  await expect.poll(placed).toBeCloseTo(chosen, 0);
+
+  // It loads that way next time, and doesn't ask again.
+  await page.reload();
+  await expect.poll(placed).toBeCloseTo(chosen, 0);
+  await page.waitForTimeout(1500);
+  await expect(panel).toHaveCount(0);
+
+  // Adjust crop reopens it where it was left; Cancel changes nothing.
+  await page.getByRole("button", { name: "Adjust crop" }).click();
+  await expect(picture).toHaveAttribute("aria-valuenow", String(Math.round(chosen)));
+  await page.keyboard.press("Home");
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect.poll(placed).toBeCloseTo(chosen, 0);
+});
+
 test("ask for a picture, make it from the build list, and switch to it", async ({ page }) => {
   const id = await entryId(page, "Ilse");
   await page.goto(`/w/${world}/lore/${id}`);

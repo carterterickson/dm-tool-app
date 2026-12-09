@@ -23,7 +23,7 @@ import { entityTimelineData } from "@/features/history/timeline-data";
 import { PlaceMaps } from "@/features/maps/place-maps";
 import { PlaceParty } from "@/features/places/place-party";
 import { pageTitle } from "@/lib/site";
-import { entityPortrait } from "@/features/assets/data";
+import { entityPortraitInfo } from "@/features/assets/data";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getWorld } from "@/features/worlds/data";
 import { playersKnow } from "@/features/wiki/data";
@@ -44,7 +44,7 @@ export default function EntityPage(props: Props) {
 
 async function Entity({ params, searchParams }: Props) {
   const [{ worldId, entityId }, sp] = await Promise.all([params, searchParams]);
-  const [data, index, tl, portrait, ai, pictures, world] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortrait(entityId).catch(() => null), featureReady("brainstorm"), Promise.all([tripoAccount(), entryPictures(entityId).catch(() => ({ pictures: [], tries: [] }))]), getWorld(worldId)]);
+  const [data, index, tl, framed, ai, pictures, world] = await Promise.all([getEntity(entityId), entityIndex(worldId), entityTimelineData(worldId, entityId), entityPortraitInfo(entityId).catch(() => null), featureReady("brainstorm"), Promise.all([tripoAccount(), entryPictures(entityId).catch(() => ({ pictures: [], tries: [] }))]), getWorld(worldId)]);
   if (!data || data.entity.world_id !== worldId) notFound();
   // "Players know this" speaks for one campaign: ?campaign=, else the world's first live one (Stage 9).
   const live = (world?.campaigns ?? []).filter((c) => !c.archived_at && (!data.entity.campaign_id || c.id === data.entity.campaign_id));
@@ -77,7 +77,8 @@ async function Entity({ params, searchParams }: Props) {
         )}
         <EntityView
           worldId={worldId}
-          portrait={portrait}
+          portrait={framed?.url ?? null}
+          framing={framed ? { assetId: framed.assetId, focusY: framed.focusY, askToFrame: framed.askToFrame } : undefined}
           aiPicture={pictures[0].ready ? <EntryPictures worldId={worldId} entityId={entityId} name={data.entity.name} account={pictures[0]} pictures={pictures[1].pictures} tries={pictures[1].tries} /> : undefined}
           resolve={makeResolver(worldId, index)}
           entries={entries}

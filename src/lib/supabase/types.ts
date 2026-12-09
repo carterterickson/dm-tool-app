@@ -760,6 +760,7 @@ export type Database = {
           name: string;
           path: string;
           thumb_path: string | null;
+          focus_y: number | null;
           mime: string;
           bytes: number;
           width: number | null;
@@ -779,6 +780,7 @@ export type Database = {
           name: string;
           path: string;
           thumb_path?: string | null;
+          focus_y?: number | null;
           mime: string;
           bytes: number;
           width?: number | null;
@@ -798,6 +800,7 @@ export type Database = {
           name?: string;
           path?: string;
           thumb_path?: string | null;
+          focus_y?: number | null;
           mime?: string;
           bytes?: number;
           width?: number | null;

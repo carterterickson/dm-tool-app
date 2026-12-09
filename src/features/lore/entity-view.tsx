@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BannerFigure } from "./banner-image";
+import { FramedBanner, type Framing } from "./banner-crop";
 import { MorphIn } from "./morph";
 import { FavoriteButton, TrackView } from "./recent-client";
 import type { MonsterData } from "@/features/compendium/monster";
@@ -56,10 +57,13 @@ export function EntityView({
   entries = {},
   resolveLib,
   portrait,
+  framing,
   aiPicture,
 }: {
   /** Signed URL of the linked portrait. Undefined hides the slot; null shows the placeholder. */
   portrait?: string | null;
+  /** The portrait's framing; when given, the banner gets the crop panel (card #423). */
+  framing?: Framing;
   /** "Make a picture" with AI, beside Add image, when AI pictures are set up. */
   aiPicture?: ReactNode;
   worldId: string;
@@ -199,7 +203,11 @@ export function EntityView({
       {banner && (
         <MorphIn id={entity.id}>
         {portrait ? (
-          <BannerFigure src={portrait} alt={`Portrait of ${entity.name}`} heightClass={overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"} />
+          framing ? (
+            <FramedBanner key={framing.assetId} src={portrait} alt={`Portrait of ${entity.name}`} heightClass={overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"} framing={framing} />
+          ) : (
+            <BannerFigure src={portrait} alt={`Portrait of ${entity.name}`} heightClass={overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"} />
+          )
         ) : (
           <figure className={`relative overflow-hidden rounded-xl border border-border ${overlap ? "h-72 sm:h-64 xl:h-80" : "h-48 sm:h-56 xl:h-72"}`} style={toneArtStyle(entity.type)}>
             {/* Decoration only, drawn as an image so it isn't read or contrast-checked as text. */}
@@ -211,7 +219,7 @@ export function EntityView({
         </MorphIn>
       )}
       <div className={overlap ? "relative z-[1] mx-3 -mt-24 sm:mx-6 sm:-mt-20" : banner ? "-mt-1" : "contents"}>
-      <header className={`flex flex-col gap-2 ${overlap ? "rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5" : ""}`}>
+      <header data-banner-cover={overlap && portrait ? "" : undefined} className={`flex flex-col gap-2 ${overlap ? "rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5" : ""}`}>
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <TypeBadge type={entity.type} />
           <span>{def.label}</span>

@@ -99,6 +99,6 @@ export type ModelFunctions = {
   /** Portraits of wiki entries this player may see the look of (migration 20261207210000). */
   player_portraits: {
     Args: { p_campaign: string };
-    Returns: { entity_id: string; path: string }[];
+    Returns: { entity_id: string; path: string; focus_y?: number | null }[];
   };
 };

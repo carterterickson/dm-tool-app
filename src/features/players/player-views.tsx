@@ -350,8 +350,8 @@ export function WikiEntity({
   campaignId: string;
   row: WikiRow;
   rows: WikiRow[];
-  /** Signed portrait URL when the player may see this entry's look. */
-  portrait?: string | null;
+  /** Signed portrait URL (and the DM's framing) when the player may see this entry's look. */
+  portrait?: { url: string; focusY: number | null } | null;
   /** Extra buttons in the name card, e.g. "Ask for a 3D model". */
   actions?: ReactNode;
 }) {
@@ -395,7 +395,7 @@ export function WikiEntity({
       <div className="flex flex-col">
         <div className="flex min-w-0 flex-col">
           {portrait ? (
-            <BannerFigure src={portrait} alt={`Picture of ${row.name}`} heightClass="h-64 sm:h-64 xl:h-80" />
+            <BannerFigure src={portrait.url} focusY={portrait.focusY} alt={`Picture of ${row.name}`} heightClass="h-64 sm:h-64 xl:h-80" />
           ) : (
             <figure className="relative h-40 overflow-hidden rounded-xl border border-border sm:h-48" style={toneArtStyle(row.type)}>
               {/* Decoration only, drawn as an image so it isn't read or contrast-checked as text. */}

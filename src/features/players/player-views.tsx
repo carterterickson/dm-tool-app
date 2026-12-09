@@ -21,8 +21,8 @@ import {
   roleplayCard,
   slotLine,
   turnCard,
-  type TurnOption,
 } from "./aids";
+import { RulesWords, TurnBoard } from "./turn-board";
 import type { SheetView } from "./data";
 import { JournalList } from "./journal-list";
 import { WikiSearch } from "./wiki-search";
@@ -817,6 +817,8 @@ export function AidsView({
   spells: { name: string; level: number | null; line: string }[];
   seed: string;
 }) {
+  // Carter's layout (issue #415, Dec 9): four cards with what's left, a turn tracker under them,
+  // then spells, a short roleplay card and rules words one at a time. Full rules open on tap.
   const t = turnCard(sheet.stats);
   const rp = roleplayCard(
     {
@@ -827,7 +829,12 @@ export function AidsView({
     },
     seed,
   );
-  const slots = slotLine(sheet.stats.slots);
+  const stats = [
+    ["AC", sheet.stats.ac],
+    ["HP", sheet.stats.hp_max],
+    ["Speed", sheet.stats.speed],
+    ["Passive", sheet.stats.passive],
+  ].filter(([, v]) => v) as [string, string][];
   const features = sheet.features
     .split("\n")
     .map((l) => l.trim())
@@ -838,177 +845,76 @@ export function AidsView({
         ? { name: l.slice(0, i).trim(), what: l.slice(i + 1).trim() }
         : { name: l, what: "" };
     });
+  const who = [sheet.stats.species, sheet.stats.class, sheet.stats.level].filter(Boolean).join(" ");
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {sheet.name}&apos;s turn
-        </h1>
-        <p className={small}>
-          {[
-            sheet.stats.ac && `AC ${sheet.stats.ac}`,
-            sheet.stats.hp_max && `${sheet.stats.hp_max} HP`,
-            sheet.stats.speed && `${sheet.stats.speed} ft`,
-            sheet.stats.passive && `Passive ${sheet.stats.passive}`,
-          ]
-            .filter(Boolean)
-            .join(" · ") || "Add your stats on the Character tab."}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{sheet.name}&apos;s turn</h1>
+          {who && <p className={small}>{who}</p>}
+        </div>
+        {stats.length > 0 ? (
+          <dl className="flex flex-wrap gap-2">
+            {stats.map(([k, v]) => (
+              <div key={k} className="min-w-16 rounded-md border border-border bg-surface px-2.5 py-1 text-center">
+                <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{k}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className={small}>Add your stats on the Character tab.</p>
+        )}
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
-        <section
-          aria-label="On your turn"
-          className={`${card} flex flex-col gap-3`}
-        >
-          <h2 className={h2}>On your turn</h2>
-          <p className="text-sm">
-            <span className="font-medium">Move: </span>
-            {t.movement}
-          </p>
-          <TurnGroup title="One action" items={t.action} />
-          <TurnGroup
-            title="One bonus action"
-            note="if you have one"
-            items={t.bonus}
-            empty="Nothing yet. Some spells and class features give you one."
-          />
-          <TurnGroup
-            title="One reaction"
-            note="any time, until your next turn"
-            items={t.reaction}
-          />
-          <TurnGroup title="Free" items={t.free} />
+      <TurnBoard
+        storeKey={`dmt-turn-${sheet.entityId}`}
+        turn={t}
+        speed={Number.parseInt(sheet.stats.speed ?? "", 10) || 30}
+        spells={spells}
+        slots={slotLine(sheet.stats.slots)}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
+        <section aria-label="Roleplay card" className={`${card} flex flex-col gap-2 border-l-4 border-l-[var(--gold)]`}>
+          <h2 className={h2}>Stuck? Say one of these</h2>
+          <ol className="flex flex-col gap-2">
+            {rp.lines.map((l, i) => (
+              <li key={l} className="flex gap-2 text-sm leading-snug">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{l}</span>
+              </li>
+            ))}
+          </ol>
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Wants</dt>
+            <dd>{rp.want}</dd>
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Fears</dt>
+            <dd>{rp.fear}</dd>
+            <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Voice</dt>
+            <dd>{rp.voice}</dd>
+          </dl>
         </section>
-        <div className="flex min-w-0 flex-col gap-5">
-          {(slots || spells.length > 0) && (
-            <section
-              aria-label="Spells"
-              className={`${card} flex flex-col gap-2`}
-            >
-              <h2 className={h2}>Spells</h2>
-              {slots && <p className="text-sm">Slots: {slots}</p>}
-              <ul className="flex flex-col gap-1">
-                {spells.map((s) => (
-                  <li key={s.name} className="text-sm">
-                    <span className="font-medium">{s.name}</span>
-                    {s.level !== null && (
-                      <span className="text-muted">
-                        {" "}
-                        · {s.level === 0 ? "cantrip" : `level ${s.level}`}
-                      </span>
-                    )}
-                    {s.line && (
-                      <span className="block text-muted">{s.line}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {features.length > 0 && (
-            <section
-              aria-label="Key features"
-              className={`${card} flex flex-col gap-2`}
-            >
-              <h2 className={h2}>Key features</h2>
-              <ul className="flex flex-col gap-1">
-                {features.map((f) => (
-                  <li key={f.name} className="text-sm">
-                    <span className="font-medium">{f.name}</span>
-                    {f.what && <span className="text-muted"> · {f.what}</span>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          <section
-            aria-label="Roleplay card"
-            className={`${card} flex flex-col gap-2 border-accent`}
-          >
-            <h2 className={h2}>Roleplay card</h2>
-            <p className="text-sm">
-              <span className="font-medium">Wants: </span>
-              {rp.want}
-            </p>
-            <p className="text-sm">
-              <span className="font-medium">Fears: </span>
-              {rp.fear}
-            </p>
-            <p className="text-sm">
-              <span className="font-medium">Voice: </span>
-              {rp.voice}
-            </p>
-            <p className="mt-1 text-sm font-medium">
-              Three things you could do right now
-            </p>
-            <ol className="list-decimal pl-5 text-sm">
-              {rp.lines.map((l) => (
-                <li key={l}>{l}</li>
+        {features.length > 0 ? (
+          <section aria-label="Key features" className={`${card} flex flex-col gap-2`}>
+            <h2 className={h2}>Key features</h2>
+            <ul className="flex flex-col gap-1.5">
+              {features.map((f) => (
+                <li key={f.name} className="text-sm leading-snug">
+                  <span className="font-medium">{f.name}</span>
+                  {f.what && <span className="block text-muted">{f.what}</span>}
+                </li>
               ))}
-            </ol>
+            </ul>
           </section>
-
-          <details className={card}>
-            <summary className="cursor-pointer font-semibold">
-              Rules words, explained
-            </summary>
-            <dl className="mt-3 flex flex-col gap-3">
-              {GLOSSARY.map((g) => (
-                <div key={g.term}>
-                  <dt className="font-medium">{g.term}</dt>
-                  <dd className="text-sm">{g.what}</dd>
-                  <dd className="text-sm text-muted">Example: {g.example}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        </div>
+        ) : (
+          <div className="hidden lg:block" />
+        )}
+        <RulesWords words={GLOSSARY} />
       </div>
     </>
-  );
-}
-
-function TurnGroup({
-  title,
-  note,
-  items,
-  empty,
-}: {
-  title: string;
-  /** Small print after the title, e.g. "if you have one". */
-  note?: string;
-  items: TurnOption[];
-  empty?: string;
-}) {
-  // The three budgets (action, bonus action, reaction) are what a player scans for mid-turn,
-  // so their titles sit a size up from the options under them (player feedback, Dec 6).
-  return (
-    <div className="flex flex-col gap-1 border-t border-border pt-3">
-      <h3 className="text-lg leading-snug font-semibold">
-        {title}
-        {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
-      </h3>
-      {items.length === 0 ? (
-        <p className={small}>{empty}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {items.map((i) => (
-            <li key={i.name} className="text-sm">
-              <span className="font-medium">{i.name}</span>
-              {i.tag && (
-                <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px]">
-                  {i.tag}
-                </span>
-              )}
-              <span className="text-muted"> · {i.what}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

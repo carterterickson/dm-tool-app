@@ -29,15 +29,46 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await expect(page.getByRole("link", { name: "Captain Marrow" })).toHaveCount(0);
 });
 
-test("my turn card: class extras, spells and roleplay prompts", async ({ page }) => {
+test("my turn card: four cards, use an option, tracker shows what's left", async ({ page }) => {
   await page.goto("/dev/m5/aids");
-  const turn = page.getByRole("region", { name: "On your turn" });
-  await expect(turn).toContainText("Dodge");
-  await expect(turn).toContainText("Bonus-action spell");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  const action = page.getByRole("region", { name: "Action", exact: true });
+  await expect(action).toContainText("Dodge");
+  await expect(page.getByRole("region", { name: "Bonus action" })).toContainText("Bonus-action spell");
   await expect(page.getByRole("region", { name: "Spells" })).toContainText("Slots: 2 × level 2");
   const rp = page.getByRole("region", { name: "Roleplay card" });
   await expect(rp.getByRole("listitem")).toHaveCount(3);
   await expect(rp).toContainText("deep water");
+  // Tap an option, read the rule, use it: the card and the tracker both count it.
+  await action.getByRole("button", { name: "Dodge", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Dodge" })).toContainText("disadvantage");
+  await page.getByRole("button", { name: "Use it" }).click();
+  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
+  const turn = page.getByRole("region", { name: "This turn" });
+  await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
+  // A second action is refused until a feature adds one.
+  await action.getByRole("button", { name: "Attack", exact: true }).click();
+  await expect(page.getByRole("button", { name: "No action left" })).toBeDisabled();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await turn.getByRole("button", { name: /Add one action/ }).click();
+  await expect(action.getByLabel("1 of 2 left")).toBeVisible();
+  // Kept on reload, cleared by a new turn.
+  await page.reload();
+  await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
+  await turn.getByRole("button", { name: "Start a new turn" }).click();
+  await expect(action.getByLabel("1 of 1 left")).toBeVisible();
+  // An extra added by mistake can be cleared on its own.
+  await turn.getByRole("button", { name: /Add one reaction/ }).click();
+  await turn.getByRole("button", { name: "Start a new turn" }).click();
+  await expect(page.getByRole("region", { name: "Reaction", exact: true }).getByLabel("1 of 1 left")).toBeVisible();
+  // A spell can spend any of the three: here a reaction.
+  await page.getByRole("region", { name: "Spells" }).getByRole("button", { name: /Hex/ }).click();
+  await page.getByRole("dialog", { name: "Hex" }).getByRole("button", { name: "Reaction", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Reaction", exact: true }).getByLabel("0 of 1 left")).toBeVisible();
+  // Rules words: one at a time from a dropdown.
+  await page.getByLabel("Pick a rules word").selectOption("Advantage");
+  await expect(page.getByRole("region", { name: "Rules words" })).toContainText("keep the higher one");
 });
 
 test("DM players page: invite link, who plays whom, reveal tiers", async ({ page }) => {

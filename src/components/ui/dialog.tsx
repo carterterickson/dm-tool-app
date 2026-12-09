@@ -57,7 +57,7 @@ export function Dialog({
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</footer>}
+        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">{footer}</footer>}
       </div>
     </dialog>
   );

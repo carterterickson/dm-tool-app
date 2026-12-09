@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY, readStats, roleplayCard, slotLine, turnCard } from "@/features/players/aids";
+import { turnLeft } from "@/features/players/turn-board";
 import {
   groupByType,
   hideUnknownMentions,
@@ -102,5 +103,16 @@ describe("invites", () => {
     expect(inviteState({ ...base, expires_at: "2026-12-01T00:00:00Z" }, now)).toBe("expired");
     expect(inviteState({ ...base, revoked_at: "2026-12-01T00:00:00Z" }, now)).toBe("revoked");
     expect(inviteState({ ...base, uses: 6, max_uses: 6 }, now)).toBe("used up");
+  });
+});
+
+describe("turn tracker (issue #415)", () => {
+  it("counts what's left after uses and extras; every option has a short hint", () => {
+    const t = turnCard({ class: "Fighter", level: "2" });
+    expect(t.uses).toEqual({ action: 1, bonus: 1, reaction: 1 });
+    expect(t.free.find((o) => o.name === "Action Surge")?.grants).toEqual({ action: 1 });
+    const s = { used: [{ budget: "action" as const, name: "Attack" }, { budget: "free" as const, name: "Action Surge" }], extra: { action: 1, bonus: 0, reaction: 0 }, moved: 0 };
+    expect(turnLeft(t, s).left).toEqual({ action: 1, bonus: 1, reaction: 1 });
+    for (const k of ["action", "bonus", "reaction", "free"] as const) for (const o of t[k]) expect(o.hint, o.name).toBeTruthy();
   });
 });

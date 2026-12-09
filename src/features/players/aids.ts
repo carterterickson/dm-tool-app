@@ -18,13 +18,25 @@ export type SheetStats = {
   slots?: Record<string, string>;
 };
 
-export type TurnOption = { name: string; what: string; tag?: string };
+export type TurnOption = {
+  name: string;
+  /** The full rule, shown when a player taps the option. */
+  what: string;
+  /** Two to five words for the at-a-glance cards (issue #415). */
+  hint?: string;
+  tag?: string;
+  /** Using it gives this many extra uses this turn, e.g. Action Surge adds one action. */
+  grants?: Partial<Record<TurnBudget, number>>;
+};
+export type TurnBudget = "action" | "bonus" | "reaction" | "free";
 export type TurnCard = {
   movement: string;
   action: TurnOption[];
   bonus: TurnOption[];
   reaction: TurnOption[];
   free: TurnOption[];
+  /** How many of each a player gets on a normal turn. Free things have no limit. */
+  uses: { action: number; bonus: number; reaction: number };
 };
 
 export const SAVE_ABILITIES = [
@@ -140,55 +152,55 @@ export function slotLine(slots: Record<string, string> | undefined): string {
 }
 
 const ACTIONS: TurnOption[] = [
-  { name: "Attack", what: "Swing a weapon or make an unarmed strike. Roll d20 + your attack bonus; meet or beat their AC to hit." },
-  { name: "Magic", what: "Cast a spell that takes an action, or use a magic item." },
-  { name: "Dash", what: "Move again: you get your speed a second time this turn." },
-  { name: "Disengage", what: "Moving away this turn doesn't let enemies take a free swing at you." },
-  { name: "Dodge", what: "Until your next turn, attacks against you are at disadvantage and your Dex saves have advantage." },
-  { name: "Help", what: "Give an ally advantage on their next check, or on their next attack against an enemy next to you." },
-  { name: "Hide", what: "Make a Stealth check while out of sight. If it works, enemies don't know where you are." },
-  { name: "Influence", what: "Try to talk someone into something: persuade, deceive, intimidate or perform." },
-  { name: "Ready", what: "Pick a trigger (\"if the door opens…\") and an action. When it happens, you act." },
-  { name: "Search", what: "Look, listen or sense: Perception, Insight, Medicine or Survival." },
-  { name: "Study", what: "Recall or work something out: Arcana, History, Investigation, Nature or Religion." },
-  { name: "Utilize", what: "Use an object: pull a lever, drink a potion, open a tricky lock." },
+  { name: "Attack", what: "Swing a weapon or make an unarmed strike. Roll d20 + your attack bonus; meet or beat their AC to hit.", hint: "Hit with a weapon" },
+  { name: "Magic", what: "Cast a spell that takes an action, or use a magic item.", hint: "Cast a spell or use a magic item" },
+  { name: "Dash", what: "Move again: you get your speed a second time this turn.", hint: "Move again" },
+  { name: "Disengage", what: "Moving away this turn doesn't let enemies take a free swing at you.", hint: "Back away safely" },
+  { name: "Dodge", what: "Until your next turn, attacks against you are at disadvantage and your Dex saves have advantage.", hint: "Be harder to hit" },
+  { name: "Help", what: "Give an ally advantage on their next check, or on their next attack against an enemy next to you.", hint: "Give an ally advantage" },
+  { name: "Hide", what: "Make a Stealth check while out of sight. If it works, enemies don't know where you are.", hint: "Slip out of sight" },
+  { name: "Influence", what: "Try to talk someone into something: persuade, deceive, intimidate or perform.", hint: "Talk someone into it" },
+  { name: "Ready", what: "Pick a trigger (\"if the door opens…\") and an action. When it happens, you act.", hint: "Wait for a trigger" },
+  { name: "Search", what: "Look, listen or sense: Perception, Insight, Medicine or Survival.", hint: "Look, listen, sense" },
+  { name: "Study", what: "Recall or work something out: Arcana, History, Investigation, Nature or Religion.", hint: "Recall what you know" },
+  { name: "Utilize", what: "Use an object: pull a lever, drink a potion, open a tricky lock.", hint: "Use an object" },
 ];
 
 const REACTIONS: TurnOption[] = [
-  { name: "Opportunity attack", what: "When an enemy you can reach moves away from you, take one swing at it." },
-  { name: "Readied action", what: "If you used Ready, you act when your trigger happens." },
+  { name: "Opportunity attack", what: "When an enemy you can reach moves away from you, take one swing at it.", hint: "Swing at a fleeing enemy" },
+  { name: "Readied action", what: "If you used Ready, you act when your trigger happens.", hint: "Your trigger happened" },
 ];
 
 const FREE: TurnOption[] = [
-  { name: "Talk", what: "Say a few words, even on other people's turns." },
-  { name: "One small thing", what: "Draw or stow a weapon, open a door, pick something up." },
+  { name: "Talk", what: "Say a few words, even on other people's turns.", hint: "A few words" },
+  { name: "One small thing", what: "Draw or stow a weapon, open a door, pick something up.", hint: "Draw a weapon, open a door" },
 ];
 
 type ClassExtra = { level: number; slot: "action" | "bonus" | "reaction" | "free"; option: TurnOption };
 
 const CLASS_EXTRAS: Record<string, ClassExtra[]> = {
-  barbarian: [{ level: 1, slot: "bonus", option: { name: "Rage", what: "Hit harder and shrug off weapon damage for a while. Not while wearing heavy armor." } }],
-  bard: [{ level: 1, slot: "bonus", option: { name: "Bardic Inspiration", what: "Give an ally a die they can add to a roll that fails." } }],
-  cleric: [{ level: 2, slot: "action", option: { name: "Channel Divinity", what: "Call on your god for a special power (see your features)." } }],
-  druid: [{ level: 2, slot: "bonus", option: { name: "Wild Shape", what: "Turn into a beast you know." } }],
+  barbarian: [{ level: 1, slot: "bonus", option: { name: "Rage", what: "Hit harder and shrug off weapon damage for a while. Not while wearing heavy armor.", hint: "Hit harder, take less" } }],
+  bard: [{ level: 1, slot: "bonus", option: { name: "Bardic Inspiration", what: "Give an ally a die they can add to a roll that fails.", hint: "Give an ally a bonus die" } }],
+  cleric: [{ level: 2, slot: "action", option: { name: "Channel Divinity", what: "Call on your god for a special power (see your features).", hint: "Call on your god" } }],
+  druid: [{ level: 2, slot: "bonus", option: { name: "Wild Shape", what: "Turn into a beast you know.", hint: "Become a beast" } }],
   fighter: [
-    { level: 1, slot: "bonus", option: { name: "Second Wind", what: "Catch your breath and heal a little." } },
-    { level: 2, slot: "free", option: { name: "Action Surge", what: "Once per rest, take one extra action this turn." } },
+    { level: 1, slot: "bonus", option: { name: "Second Wind", what: "Catch your breath and heal a little.", hint: "Heal a little" } },
+    { level: 2, slot: "free", option: { name: "Action Surge", what: "Once per rest, take one extra action this turn.", hint: "One extra action", grants: { action: 1 } } },
   ],
-  monk: [{ level: 1, slot: "bonus", option: { name: "Martial Arts strike", what: "After you attack, make one more unarmed strike." } }],
+  monk: [{ level: 1, slot: "bonus", option: { name: "Martial Arts strike", what: "After you attack, make one more unarmed strike.", hint: "One more unarmed hit" } }],
   paladin: [
-    { level: 1, slot: "bonus", option: { name: "Lay on Hands", what: "Touch someone and heal them from your pool of healing." } },
-    { level: 2, slot: "free", option: { name: "Divine Smite", what: "When you hit, spend a spell slot to add radiant damage." } },
+    { level: 1, slot: "bonus", option: { name: "Lay on Hands", what: "Touch someone and heal them from your pool of healing.", hint: "Heal by touch" } },
+    { level: 2, slot: "free", option: { name: "Divine Smite", what: "When you hit, spend a spell slot to add radiant damage.", hint: "Radiant damage on a hit" } },
   ],
-  ranger: [{ level: 1, slot: "bonus", option: { name: "Hunter's Mark", what: "Mark one target; your hits on it do extra damage." } }],
+  ranger: [{ level: 1, slot: "bonus", option: { name: "Hunter's Mark", what: "Mark one target; your hits on it do extra damage.", hint: "Extra damage on one target" } }],
   rogue: [
-    { level: 1, slot: "free", option: { name: "Sneak Attack", what: "Once a turn, extra damage when you have advantage or an ally is next to the target." } },
-    { level: 2, slot: "bonus", option: { name: "Cunning Action", what: "Dash, Disengage or Hide as a bonus action." } },
-    { level: 5, slot: "reaction", option: { name: "Uncanny Dodge", what: "Halve the damage of one attack that hits you." } },
+    { level: 1, slot: "free", option: { name: "Sneak Attack", what: "Once a turn, extra damage when you have advantage or an ally is next to the target.", hint: "Extra damage once a turn" } },
+    { level: 2, slot: "bonus", option: { name: "Cunning Action", what: "Dash, Disengage or Hide as a bonus action.", hint: "Dash, Disengage or Hide" } },
+    { level: 5, slot: "reaction", option: { name: "Uncanny Dodge", what: "Halve the damage of one attack that hits you.", hint: "Halve one hit" } },
   ],
-  sorcerer: [{ level: 2, slot: "free", option: { name: "Metamagic", what: "Spend sorcery points to twist a spell (farther, quieter, twinned…)." } }],
-  warlock: [{ level: 1, slot: "free", option: { name: "Pact Magic", what: "Your few spell slots come back on a short rest. Use them freely." } }],
-  wizard: [{ level: 1, slot: "free", option: { name: "Ritual casting", what: "Cast a ritual spell from your book without a slot if you have 10 extra minutes." } }],
+  sorcerer: [{ level: 2, slot: "free", option: { name: "Metamagic", what: "Spend sorcery points to twist a spell (farther, quieter, twinned…).", hint: "Twist a spell" } }],
+  warlock: [{ level: 1, slot: "free", option: { name: "Pact Magic", what: "Your few spell slots come back on a short rest. Use them freely.", hint: "Slots return on a short rest" } }],
+  wizard: [{ level: 1, slot: "free", option: { name: "Ritual casting", what: "Cast a ritual spell from your book without a slot if you have 10 extra minutes.", hint: "Cast a ritual without a slot" } }],
 };
 
 const CASTERS = new Set(["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"]);
@@ -203,12 +215,13 @@ export function turnCard(stats: SheetStats): TurnCard {
     bonus: [],
     reaction: [...REACTIONS],
     free: [...FREE],
+    uses: { action: 1, bonus: 1, reaction: 1 },
   };
   for (const extra of CLASS_EXTRAS[cls] ?? []) {
     if (level >= extra.level) card[extra.slot].push({ ...extra.option, tag: "Your class" });
   }
   if (CASTERS.has(cls) || stats.slots) {
-    card.bonus.push({ name: "Bonus-action spell", what: "Some spells take a bonus action. If you cast one, your action can only be a cantrip." });
+    card.bonus.push({ name: "Bonus-action spell", what: "Some spells take a bonus action. If you cast one, your action can only be a cantrip.", hint: "A quick spell" });
   }
   return card;
 }

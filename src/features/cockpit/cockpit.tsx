@@ -61,6 +61,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   const [prep, setPrep] = useState(p.prep);
   const wide = useWide();
   const rail = useRail();
+  const left = useLeftWidth();
   const tucked = wide && rail.collapsed;
   const [local, setEvents] = useState<EventRow[]>([]);
   // Story tools log through server actions, so refreshed server events are merged with ones added here.
@@ -360,23 +361,27 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
 
       <div className="flex-1" ref={fitRef}>
         <div
-          className={`mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 ${fit ? "lg:gap-5 lg:overflow-hidden" : "lg:items-start lg:gap-6"} ${blockMode ? "lg:grid-cols-[15rem_minmax(0,1fr)_var(--rail)]" : "lg:grid-cols-[minmax(0,1fr)_var(--rail)]"}`}
-          style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px`, ...(fit ? { height: `calc(100dvh - ${fitTop}px)` } : {}) } as React.CSSProperties}
+          className={`mx-auto grid w-full max-w-[110rem] gap-4 p-3 sm:p-5 ${fit ? "lg:gap-5 lg:overflow-hidden" : "lg:items-start lg:gap-6"} ${blockMode ? "lg:grid-cols-[var(--left)_minmax(0,1fr)_var(--rail)]" : "lg:grid-cols-[minmax(0,1fr)_var(--rail)]"}`}
+          style={{ "--rail": tucked ? "3.5rem" : `${rail.width}px`, "--left": `${left.width}px`, ...(fit ? { height: `calc(100dvh - ${fitTop}px)` } : {}) } as React.CSSProperties}
           data-fit={fit ? "" : undefined}
         >
           {/* Laptop, block mode: everything fits the screen; each column scrolls on its own only if it must (note on #343). */}
           {blockMode && wide && (
-            <div className="relative -mr-2 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain pr-2" data-testid="run-left">
-              <TonightList s={runBlocks} />
-              <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-3">{offScriptPanel}</div>
+            <div className={`relative ${fit ? "min-h-0" : ""}`}>
+              <div className={`relative -mr-2 flex flex-col gap-4 overflow-y-auto overscroll-contain pr-2 ${fit ? "h-full min-h-0" : ""}`} data-testid="run-left">
+                <TonightList s={runBlocks} />
+                <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-3">{offScriptPanel}</div>
+              </div>
+              {/* Drag the right edge to resize, like the right rail (note on #388). */}
+              <ColumnHandle edge="right" label="Resize the left column" width={left.width} min={LEFT_MIN} max={LEFT_MAX} onWidth={left.setWidth} />
             </div>
           )}
-          <div className={`flex min-w-0 flex-col gap-4 ${fit ? "min-h-0" : ""}`}>
+          <div className={`flex min-w-0 flex-col gap-4 ${fit ? "relative min-h-0 overflow-y-auto overscroll-contain" : ""}`} data-testid={fit ? "run-middle" : undefined}>
             {blockMode ? (
               <PaneBoundary name="The block">
                 {!wide && <TonightPicker s={runBlocks} />}
                 {fit ? (
-                  <div className="flex flex-col" style={{ flex: "0 0 auto", height: `${Math.round(split.value * 100)}%`, minHeight: "15rem" }}>
+                  <div className="flex flex-col" style={{ flex: "0 0 auto", height: `min(${Math.round(split.value * 100)}%, calc(100% - ${PANES_MIN}))`, minHeight: "12rem" }}>
                     <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} fit />
                   </div>
                 ) : (
@@ -431,7 +436,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               ))}
             </nav>
 
-            <div className={fit ? "relative -mr-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pr-2 @container" : "contents"} data-testid={fit ? "run-panes" : undefined}>
+            <div className={fit ? "relative -mr-2 flex min-h-[13rem] flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pr-2 @container" : "contents"} data-testid={fit ? "run-panes" : undefined}>
             <div className={`${pane("scene")} flex-col gap-4`}>
               <SceneList worldId={worldId} campaignId={p.campaignId} scenes={p.scenes ?? NO_SCENES} index={index} preview={p.preview} compact />
             </div>
@@ -532,7 +537,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
           {wide && (
             <div className={fit ? "relative min-h-0" : "sticky top-[77px]"}>
             {/* Drag the left edge to resize; collapse to a strip with the timer (note #248). */}
-            {!tucked && <RailHandle width={rail.width} onWidth={rail.setWidth} />}
+            {!tucked && <ColumnHandle edge="left" label="Resize sidebar" width={rail.width} min={RAIL_MIN} max={RAIL_MAX} onWidth={rail.setWidth} />}
             <aside aria-label="Quick tools" className={`relative flex flex-col gap-4 overflow-y-auto overscroll-contain ${fit ? "h-full" : "max-h-[calc(100dvh-93px)]"}`}>
               <button
                 type="button"
@@ -656,21 +661,22 @@ export function clampRail(w: number) {
   return Math.round(Math.min(RAIL_MAX, Math.max(RAIL_MIN, w)));
 }
 
-/** The sidebar's left edge: drag it, or focus it and use the arrow keys. */
-function RailHandle({ width, onWidth }: { width: number; onWidth: (w: number) => void }) {
+/** A column edge: drag it, or focus it and use the arrow keys. The right rail's handle sits on its left edge; the left column's on its right edge. */
+function ColumnHandle({ edge, label, width, min, max, onWidth }: { edge: "left" | "right"; label: string; width: number; min: number; max: number; onWidth: (w: number) => void }) {
+  const dir = edge === "left" ? -1 : 1;
   return (
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
-      aria-valuemin={RAIL_MIN}
-      aria-valuemax={RAIL_MAX}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
       aria-valuenow={width}
       tabIndex={0}
       title="Drag to resize"
       onKeyDown={(e) => {
-        if (e.key === "ArrowLeft") onWidth(width + 24);
-        else if (e.key === "ArrowRight") onWidth(width - 24);
+        if (e.key === "ArrowLeft") onWidth(width - 24 * dir);
+        else if (e.key === "ArrowRight") onWidth(width + 24 * dir);
         else return;
         e.preventDefault();
       }}
@@ -678,7 +684,7 @@ function RailHandle({ width, onWidth }: { width: number; onWidth: (w: number) =>
         e.preventDefault();
         const startX = e.clientX;
         const start = width;
-        const move = (ev: PointerEvent) => onWidth(start + (startX - ev.clientX));
+        const move = (ev: PointerEvent) => onWidth(start + (ev.clientX - startX) * dir);
         const up = () => {
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
@@ -688,11 +694,44 @@ function RailHandle({ width, onWidth }: { width: number; onWidth: (w: number) =>
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
       }}
-      className="group absolute top-0 bottom-0 -left-3 z-[5] flex w-3 cursor-col-resize justify-center focus-visible:outline-none"
+      className={`group absolute top-0 bottom-0 z-[5] flex w-3 cursor-col-resize justify-center focus-visible:outline-none ${edge === "left" ? "-left-3" : "-right-4"}`}
     >
       <span className="h-full w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
     </div>
   );
+}
+
+const LEFT_KEY = "dmtool:run-left";
+const LEFT_MIN = 200;
+const LEFT_MAX = 440;
+const LEFT_DEFAULT = 240;
+/** The tabs under the block card always keep this much room, so Tonight's plan and Secrets stay in view (note on #388). */
+const PANES_MIN = "20rem";
+
+/** Width of the Run left column (Tonight + Off script), remembered on this device. */
+function useLeftWidth() {
+  const [width, setWidth] = useState(LEFT_DEFAULT);
+  useEffect(() => {
+    const v = Number(localStorage.getItem(LEFT_KEY));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+    if (v) setWidth(clampLeft(v));
+  }, []);
+  return {
+    width,
+    setWidth: (w: number) => {
+      const next = clampLeft(w);
+      setWidth(next);
+      try {
+        localStorage.setItem(LEFT_KEY, String(next));
+      } catch {
+        /* convenience only */
+      }
+    },
+  };
+}
+
+export function clampLeft(w: number) {
+  return Math.round(Math.min(LEFT_MAX, Math.max(LEFT_MIN, w)));
 }
 
 /** Where an element starts on the page, kept up to date as the header above it wraps or resizes. */

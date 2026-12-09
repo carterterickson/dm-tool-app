@@ -48,6 +48,22 @@ test("players' wiki: views, filters, rules, and a New entry that reaches the DM'
   // Books and rules: search the free rules.
   await page.getByRole("link", { name: "Books and rules" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Books and rules" })).toBeVisible();
+  // Browse without typing (#480): every shelf in named groups, one click to an entry.
+  await expect(page.getByRole("heading", { level: 2, name: /Spells/ })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Spells: Cantrips" })).toBeVisible();
+  // Defaults to every rule of the campaign's system (#420).
+  if (info.project.name === "phone") await expect(page.getByLabel("Jump to")).toContainText("All D&D 5e (2024) rules");
+  else await expect(page.getByRole("navigation", { name: "Shelves" })).toContainText("All D&D 5e (2024) rules");
+  await expect(page.getByRole("list", { name: "Conditions" }).getByRole("link", { name: "Grappled" })).toBeVisible();
+  // Suggestions under the box as you type; Arrow + Enter opens one.
+  await page.getByLabel("Search the rules").fill("grap");
+  const suggestions = page.getByRole("listbox", { name: "Suggestions" });
+  await expect(suggestions.getByRole("option", { name: /Grappled/ })).toBeVisible();
+  await page.getByLabel("Search the rules").press("ArrowDown");
+  await page.getByLabel("Search the rules").press("Enter");
+  await expect(page).toHaveURL(/\/rules\/[0-9a-f-]{36}/);
+  await expect(page.getByRole("heading", { level: 1, name: /Grappl/ })).toBeVisible();
+  await page.goBack();
   await page.getByLabel("Search the rules").fill("grappled");
   await page.getByLabel("Search the rules").press("Enter");
   await page.getByRole("list", { name: "Results" }).getByRole("link", { name: /Grappled/ }).first().click();

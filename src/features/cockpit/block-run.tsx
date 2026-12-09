@@ -395,7 +395,12 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
         </p>
       )}
       {twists.error && <p role="alert" className="text-xs text-bad">{twists.error}</p>}
-      {twists.ideas.length > 0 && <Ideas ideas={twists.ideas} s={s} />}
+      {twists.ideas.length > 0 && (
+        <>
+          <p className="text-xs text-muted">Pick one and work it into this block right now: read it out or have an NPC make it happen. Press Use this so it lands in tonight&apos;s session log, which the After the session recap reads.</p>
+          <Ideas ideas={twists.ideas} s={s} label="twist" prefix={`Twist in ${s.reskins[b.id]?.name || b.name}`} />
+        </>
+      )}
     </section>
   );
 
@@ -403,11 +408,15 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
   // On a laptop the card fills its share of the screen: the middle scrolls, outcomes stay in view.
   // On a short screen the middle keeps at least 7rem and the whole card scrolls instead.
   const body = (children: ReactNode) => (fit ? <div className="relative -mx-1 flex min-h-28 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-1">{children}</div> : children);
+  // Laptop: open twists take the whole middle of the card (outcomes return on Close), so the ideas aren't squeezed (note on #388).
+  const twistTakesOver = fit && !!twistPanel;
+  const main = (children: ReactNode) => body(twistTakesOver ? twistPanel : children);
+  const outsShown = twistTakesOver ? null : outs;
   if (look === "b") {
     return (
       <article aria-label="Block in play" className={shell} data-look="b">
         {header}
-        {body(<>
+        {main(<>
         {twistPanel}
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
@@ -420,7 +429,7 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
           </div>
         </div>
         </>)}
-        {outs}
+        {outsShown}
         {nav}
       </article>
     );
@@ -457,14 +466,14 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
     return (
       <article aria-label="Block in play" className={shell} data-look="a" data-scene>
         {header}
-        {body(<>
+        {main(<>
           {twistPanel}
           <SceneSections key={b.id} scene={scene} readAloud={readAloud} fit={fit} openEntry={(id) => s.ctx.openView(`/w/${s.ctx.worldId}/lore/${id}`)} />
           {npc}
           {secret}
           {details}
         </>)}
-        {outs}
+        {outsShown}
         {nav}
       </article>
     );
@@ -472,14 +481,14 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
   return (
     <article aria-label="Block in play" className={shell} data-look="a">
       {header}
-      {body(<>
+      {main(<>
         {twistPanel}
         {readAloud}
         {npc}
         {secret}
         {details}
       </>)}
-      {outs}
+      {outsShown}
       {nav}
     </article>
   );
@@ -611,7 +620,8 @@ export function RevealButton({ s, entityId, name, small }: { s: BlockRunState; e
   );
 }
 
-function Ideas({ ideas, s }: { ideas: TableIdea[]; s: BlockRunState }) {
+/** AI ideas (Twist, Players did…). "Use this" writes the idea into tonight's session log (Notes tab), so it's remembered after the session (note on #388). */
+function Ideas({ ideas, s, label, prefix }: { ideas: TableIdea[]; s: BlockRunState; label: string; prefix: string }) {
   const [logged, setLogged] = useState<Set<number>>(new Set());
   return (
     <ol className="flex flex-col gap-2">
@@ -623,11 +633,13 @@ function Ideas({ ideas, s }: { ideas: TableIdea[]; s: BlockRunState }) {
           <button
             type="button"
             disabled={logged.has(k)}
-            className="self-start text-xs text-accent underline disabled:text-muted disabled:no-underline"
+            aria-label={logged.has(k) ? `${x.title}: in tonight's log` : `Use this ${label}: ${x.title}`}
+            title={logged.has(k) ? "Saved to tonight's session log (Notes tab)" : "Saves it to tonight's session log (Notes tab) so the recap remembers it"}
+            className={`mt-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md border px-2.5 text-xs font-semibold ${logged.has(k) ? "border-accent/40 bg-accent-soft text-accent" : "border-accent text-accent hover:bg-accent-soft"}`}
             onClick={async () => {
               setLogged((all) => new Set(all).add(k));
               try {
-                await s.ctx.log(`${x.title}: ${x.say}`);
+                await s.ctx.log(`${prefix}: ${x.title}. ${x.say}`);
               } catch {
                 setLogged((all) => {
                   const next = new Set(all);
@@ -637,7 +649,7 @@ function Ideas({ ideas, s }: { ideas: TableIdea[]; s: BlockRunState }) {
               }
             }}
           >
-            {logged.has(k) ? "Logged ✓" : "Log it"}
+            {logged.has(k) ? "✓ In tonight's log" : "Use this"}
           </button>
         </li>
       ))}
@@ -702,7 +714,7 @@ export function OffScriptPanel({ s, details, onLog }: { s: BlockRunState; detail
           </button>
           {!s.aiReady && <p className="text-xs text-muted">Turn on AI in Settings to use this. Instant details work without it.</p>}
           {ideas.error && <p role="alert" className="text-xs text-bad">{ideas.error}</p>}
-          {ideas.list.length > 0 && <Ideas ideas={ideas.list} s={s} />}
+          {ideas.list.length > 0 && <Ideas ideas={ideas.list} s={s} label="response" prefix="Off script" />}
         </form>
       )}
       {tab === "spares" && (

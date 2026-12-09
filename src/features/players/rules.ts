@@ -1,6 +1,7 @@
 import "server-only";
 import type { CompendiumKind } from "@/features/compendium/entry";
 import { createClient } from "@/lib/supabase/server";
+import type { BrowseRow } from "./rules-browse";
 
 /**
  * Books and rules for players: what the database lets them read (the free 5e rules, never the
@@ -45,6 +46,7 @@ export type RuleHit = {
 export async function searchRules(
   q: string,
   kind: PlayerRuleKind | null,
+  max = 30,
 ): Promise<RuleHit[]> {
   const query = q.trim().slice(0, 60);
   if (query.length < 2) return [];
@@ -52,10 +54,13 @@ export async function searchRules(
   const { data } = await supabase.rpc("search_compendium", {
     q: query,
     kinds: kind ? [kind] : [...PLAYER_RULE_KINDS],
-    max_results: 30,
+    max_results: max,
   });
+  // Only the free rules, even while the DM previews the portal (RLS would show their own books).
+  const open = await publicIds((data ?? []).map((r) => r.id));
   const seen = new Set<string>();
   return (data ?? []).flatMap((r) => {
+    if (!open.has(r.id)) return [];
     const key = `${r.kind}:${r.name.toLowerCase()}`;
     if (seen.has(key)) return [];
     seen.add(key);
@@ -63,24 +68,24 @@ export async function searchRules(
   });
 }
 
-/** One shelf, A to Z (conditions, spells…). */
-export async function rulesShelf(
-  kind: PlayerRuleKind,
-  limit = 500,
-): Promise<RuleHit[]> {
+/**
+ * Every shelf a player can browse, light columns only (no stat data). One query per shelf keeps each
+ * under the API's 1,000-row cap.
+ */
+export async function rulesBrowse(): Promise<BrowseRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("compendium_entries")
-    .select("id, kind, name, summary")
-    .eq("kind", kind)
-    .order("name")
-    .limit(limit);
-  const seen = new Set<string>();
-  return (data ?? []).filter((r) =>
-    seen.has(r.name.toLowerCase())
-      ? false
-      : (seen.add(r.name.toLowerCase()), true),
+  const parts = await Promise.all(
+    PLAYER_RULE_KINDS.map((kind) =>
+      supabase
+        .from("compendium_entries")
+        .select("id, kind, name, level, category, rarity")
+        .eq("kind", kind)
+        .is("owner_id", null)
+        .order("name")
+        .limit(1000),
+    ),
   );
+  return parts.flatMap((p) => p.data ?? []);
 }
 
 /**

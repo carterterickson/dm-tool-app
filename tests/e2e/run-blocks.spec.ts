@@ -48,8 +48,43 @@ test.describe("Run around blocks", () => {
     await card.getByRole("button", { name: "Twist" }).click();
     const twists = card.getByRole("region", { name: "Twists" });
     await expect(twists.getByText("Lamp oil on her boots", { exact: true })).toBeVisible();
-    // Log it saves once, through the session log.
-    await twists.getByRole("button", { name: "Log it" }).first().click();
-    await expect(twists.getByRole("button", { name: "Logged ✓" })).toHaveCount(1);
+    // "Use this" says what it does and saves once, through the session log (note on #388).
+    await expect(twists.getByText("tonight's session log")).toBeVisible();
+    await twists.getByRole("button", { name: /^Use this twist/ }).first().click();
+    await expect(twists.getByRole("button", { name: /in tonight's log$/ })).toHaveCount(1);
+    await expect(twists.getByText("✓ In tonight's log")).toBeVisible();
   });
+  // Note on #388: the left column resizes like the right one, and Tonight's plan and
+  // Secrets stay in view under the block card on a laptop, even on a short screen.
+  for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 712 }]) {
+    test(`laptop ${size.width}x${size.height}: agenda panels in view, left column resizes`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "laptop layout");
+      await page.setViewportSize(size);
+      await page.goto("/dev/m1/cockpit/blocks", { waitUntil: "networkidle" });
+      // Even with the block card dragged to its biggest, the panes keep their room.
+      await page.evaluate(() => localStorage.setItem("dmt-run-split", "0.8"));
+      await page.reload({ waitUntil: "networkidle" });
+      for (const name of ["Tonight's plan", "Secrets, clues and threads"]) {
+        const panel = page.locator(`[data-panel="${name}"]`);
+        await expect(panel).toBeInViewport({ ratio: 0.9 });
+        expect((await panel.boundingBox())!.height).toBeGreaterThan(110);
+      }
+      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= window.innerHeight + 1)).toBe(true);
+
+      const left = page.getByTestId("run-left");
+      const before = (await left.boundingBox())!.width;
+      const handle = page.getByRole("separator", { name: "Resize the left column" });
+      const h = (await handle.boundingBox())!;
+      await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(h.x + h.width / 2 + 100, h.y + h.height / 2, { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(async () => (await left.boundingBox())!.width).toBeGreaterThan(before + 80);
+      const dragged = Number(await handle.getAttribute("aria-valuenow"));
+      await handle.focus();
+      await page.keyboard.press("ArrowLeft");
+      await expect(handle).toHaveAttribute("aria-valuenow", String(dragged - 24));
+      expect(await page.evaluate(() => Number(localStorage.getItem("dmtool:run-left")))).toBeGreaterThan(260);
+    });
+  }
 });

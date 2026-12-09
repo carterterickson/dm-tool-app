@@ -19,7 +19,7 @@ test("battle map on the TV: only revealed, visible tokens; fog reveals reach the
 
   // Reveal the room with Goblin Warrior 2 using the box tool.
   const before = await frame.getAttribute("href");
-  await page.getByRole("button", { name: "Box", exact: true }).click();
+  await pickTool(page, "Box");
   const map = page.getByRole("application", { name: "Battle map" });
   const box = (await map.boundingBox())!;
   const vb = await map.evaluate((el: SVGSVGElement) => {
@@ -66,7 +66,7 @@ test("battle map: add a token, measure, and place it on the grid", async ({ page
   await page.getByRole("button", { name: "Add token" }).click();
   await expect(page.getByRole("img", { name: "Token Bandit Captain" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Measure" }).click();
+  await pickTool(page, "Measure");
   const map = page.getByRole("application", { name: "Battle map" });
   const pts = await map.evaluate((el: SVGSVGElement) => {
     const m = el.getScreenCTM()!;
@@ -134,6 +134,17 @@ test("assets: a failed import row can be fixed and retried", async ({ page }) =>
   await expect(page.getByLabel("Import Old Bridge")).toBeDisabled();
 });
 
+/** Phones pick a map tool from one dropdown; laptops have the grouped tool bar. */
+async function pickTool(page: Page, label: string) {
+  const bar = page.getByRole("toolbar", { name: "Map tools" });
+  if (await bar.isVisible()) await bar.getByRole("button", { name: label, exact: true }).click();
+  else {
+    const pick = page.getByLabel("Tool", { exact: true });
+    await pick.scrollIntoViewIfNeeded();
+    await pick.selectOption({ label });
+  }
+}
+
 test("pushing initiative from the map page replaces the live map on the TV", async ({ context, page }) => {
   await page.goto("/dev/m4/map");
   const tv = await context.newPage();
@@ -162,7 +173,7 @@ test("rooms reveal in one click on the TV, and drawings show unless DM only", as
 
   // The sample path line is shared; a DM-only note is not.
   await expect(tv.locator('svg[aria-label="Battle map"] polyline')).toHaveCount(1);
-  await page.getByRole("button", { name: "Draw" }).click();
+  await pickTool(page, "Draw");
   await page.getByRole("button", { name: "Text" }).click();
   await page.getByLabel("Text to place").fill("Trapdoor");
   await page.getByLabel("DM only").check();
@@ -179,6 +190,7 @@ test("rooms reveal in one click on the TV, and drawings show unless DM only", as
 
 test("hex grid: switch the map to hexes", async ({ page }) => {
   await page.goto("/dev/m4/map");
+  await page.getByText("Map setup").click();
   await page.getByLabel("Grid type").selectOption("hex");
   await expect(page.locator('[data-grid="hex"]')).toHaveCount(1);
 });

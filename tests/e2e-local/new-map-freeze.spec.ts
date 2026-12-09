@@ -16,7 +16,7 @@ test("New map → Crypt: the map maker can be clicked right away", async ({ page
 
   await page.goto(`${world}/maps`);
   await page.getByRole("button", { name: "New map" }).click();
-  await page.getByRole("link", { name: /^Crypt/ }).click();
+  await page.getByRole("dialog", { name: "New map" }).getByRole("link", { name: /^Crypt/ }).click();
   await expect(page).toHaveURL(/\/maps\/build\?t=crypt/);
 
   // No modal dialog left behind, and the page answers clicks.

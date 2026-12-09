@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { readGrid } from "../geometry";
@@ -101,6 +102,10 @@ export async function saveBuiltMap(raw: z.input<typeof input>): Promise<{ mapId:
       .upsert({ map_id: a.mapId, world_id: a.worldId, session_id: null, state: state as unknown as NonNullable<Json> }, { onConflict: "map_id,session_id" });
     if (error) throw new Error(error.message);
   }
+  // The map page is cached in the browser; drop it so it opens the new picture, grid and rooms
+  // (a stale copy kept the old size and could save its old rooms back over the new ones).
+  revalidatePath(`/w/${a.worldId}/maps/${a.mapId}`);
+  revalidatePath(`/w/${a.worldId}/maps`);
   return { mapId: a.mapId };
 }
 

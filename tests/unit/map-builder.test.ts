@@ -190,3 +190,14 @@ describe("map state layout", () => {
     expect(moved.tokens[0].x).toBeCloseTo(1050);
   });
 });
+
+describe("reshape keeps doors", () => {
+  it("rooms stay split when a crypt switches to squares and back", () => {
+    for (const seed of [1, 7, 42, 99, 1234]) {
+      const d = fromTemplate("crypt", seed);
+      const n = rooms(d, 40).length;
+      expect(rooms(reshape(d, "square"), 40).length).toBeGreaterThanOrEqual(n);
+      expect(rooms(reshape(reshape(d, "square"), "hex"), 40).length).toBe(n);
+    }
+  });
+});

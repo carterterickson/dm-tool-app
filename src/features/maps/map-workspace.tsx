@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { FilterSelect } from "@/components/ui/filter-select";
 import { buttonQuiet, input } from "@/components/ui/styles";
 import type { CombatState } from "@/features/combat/combat";
 import { tvDrawings, tvTokens } from "@/features/display/protocol";
@@ -11,6 +12,7 @@ import { TvControls } from "@/features/display/tv-controls";
 import { TvPairing } from "@/features/display/tv-pairing";
 import type { MapRecord, MapsApi } from "./api";
 import { MapSizeSelect } from "./map-size-select";
+import { ToolIcon } from "./tool-icons";
 import {
   BattleMap,
   type DrawSettings,
@@ -38,45 +40,35 @@ import {
 /** Cockpit tabs broadcast the live fight here so tokens show HP and the active turn. */
 export const COMBAT_CHANNEL = "dm-tool-combat";
 
-const TOOLS: { key: Tool; label: string; hint: string }[] = [
+// Grouped so the bar reads as sections: what you do at the table, revealing rooms, marking up, setup.
+const TOOL_GROUPS: { label: string; tools: { key: Tool; label: string; hint: string }[] }[] = [
   {
-    key: "move",
-    label: "Move",
-    hint: "Drag tokens; drag the map to pan; scroll or pinch to zoom",
+    label: "At the table",
+    tools: [
+      { key: "move", label: "Move", hint: "Drag tokens, drag the map to pan, scroll or pinch to zoom." },
+      { key: "measure", label: "Measure", hint: "Drag to measure a distance (2024 rules: every square is 5 ft)." },
+      { key: "area", label: "Spell area", hint: "Drag from the caster to aim a cone, line, sphere or cube. Esc clears it." },
+      { key: "ping", label: "Ping", hint: "Click to flash a spot on your screen and the players' TV." },
+    ],
   },
   {
-    key: "reveal-rect",
-    label: "Box",
-    hint: "Drag a box to reveal, hide, or save it as a room",
+    label: "Reveal rooms",
+    tools: [
+      { key: "reveal-rect", label: "Box", hint: "Drag a box to show that part to players, hide it again, or save it as a room." },
+      { key: "reveal-poly", label: "Shape", hint: "Click corners around an odd-shaped area; click the first corner or press Enter to finish." },
+      { key: "brush", label: "Brush", hint: "Paint over the map to show or hide it, square by square." },
+    ],
   },
   {
-    key: "reveal-poly",
-    label: "Shape",
-    hint: "Click corners; click the first corner or press Enter to finish",
-  },
-  { key: "brush", label: "Brush", hint: "Paint to reveal or hide" },
-  {
-    key: "measure",
-    label: "Measure",
-    hint: "Drag to measure (2024 rules: every square is 5 ft)",
+    label: "Mark up",
+    tools: [{ key: "draw", label: "Draw", hint: "Sketch on the map like a whiteboard. Players see it unless “DM only” is ticked." }],
   },
   {
-    key: "area",
-    label: "Area",
-    hint: "Drag from the caster to aim a spell area; Esc clears it",
-  },
-  {
-    key: "draw",
-    label: "Draw",
-    hint: "Sketch on the map like a whiteboard; players see it unless “DM only” is ticked",
-  },
-  { key: "ping", label: "Ping", hint: "Click to flash a spot on both screens" },
-  {
-    key: "grid",
-    label: "Grid",
-    hint: "Drag across a run of squares, then say how many",
+    label: "Set up",
+    tools: [{ key: "grid", label: "Fit grid", hint: "Drag across a run of squares on the picture, then say how many, to line the grid up." }],
   },
 ];
+const TOOLS = TOOL_GROUPS.flatMap((g) => g.tools);
 
 const chip = (on: boolean) =>
   `inline-flex min-h-10 shrink-0 items-center rounded-md border px-3 text-sm font-medium ${on ? "border-accent bg-accent text-accent-text" : "border-border bg-surface text-text hover:bg-surface-2"}`;
@@ -357,49 +349,77 @@ export function MapWorkspace({
       }
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div
-          className="flex items-center gap-2 overflow-x-auto border-b border-border bg-surface px-3 py-2"
-          role="toolbar"
-          aria-label="Map tools"
-        >
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2">
           <Link
             href={backHref}
-            className="mr-1 shrink-0 text-sm text-muted hover:text-text"
+            className="shrink-0 text-sm text-muted hover:text-text"
           >
             ← {backLabel}
           </Link>
-          <h1 className="mr-2 shrink-0 truncate text-sm font-semibold">
+          <h1 className="mr-auto shrink-0 truncate text-sm font-semibold">
             {map.name}
           </h1>
-          {editHref && (
-            <Link href={editHref} className={`${small} mr-1`}>
-              Edit design
-            </Link>
-          )}
-          {TOOLS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              aria-pressed={tool === t.key}
-              className={chip(tool === t.key)}
-              onClick={() => setTool(t.key)}
-            >
-              {t.label}
-            </button>
-          ))}
-          <span
-            className="ml-auto shrink-0 pl-2 text-xs text-muted"
-            role="status"
-          >
+          <span className="shrink-0 text-xs text-muted" role="status">
             {saveState === "saving"
               ? "Saving…"
               : saveState === "error"
                 ? "Not saved"
                 : "Saved"}
           </span>
+          <button
+            type="button"
+            aria-pressed={live}
+            onClick={() => setLive(!live)}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-semibold ${live ? "border-accent bg-accent text-accent-text" : "border-accent bg-surface text-accent hover:bg-surface-2"}`}
+          >
+            <span aria-hidden="true" className={`size-2 rounded-full ${live ? "bg-accent-text" : "bg-border"}`} />
+            {live ? "Players see this map" : "Show to players"}
+          </button>
+          {editHref && (
+            <Link href={editHref} className={small}>
+              Edit design
+            </Link>
+          )}
+        </div>
+        {/* Phone: one grouped dropdown keeps the map in view; laptop: the grouped bar below. */}
+        <div className="border-b border-border bg-surface px-3 py-2 sm:hidden">
+          <FilterSelect
+            label="Tool"
+            value={tool}
+            onChange={(v) => setTool(v as Tool)}
+            groups={TOOL_GROUPS.map((g) => ({ label: g.label, options: g.tools.map((t) => ({ value: t.key, label: t.label })) }))}
+          />
+        </div>
+        <div
+          className="hidden flex-wrap items-end gap-x-4 gap-y-2 border-b border-border bg-surface px-3 py-2 sm:flex"
+          role="toolbar"
+          aria-label="Map tools"
+        >
+          {TOOL_GROUPS.map((g) => (
+            <div key={g.label} role="group" aria-label={g.label} className="flex flex-col gap-1">
+              <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">{g.label}</span>
+              <div className="flex flex-wrap gap-1">
+                {g.tools.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    title={t.hint}
+                    aria-pressed={tool === t.key}
+                    className={`${chip(tool === t.key)} gap-1.5`}
+                    onClick={() => setTool(t.key)}
+                  >
+                    <ToolIcon tool={t.key} />
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
         <div className="flex flex-wrap items-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-xs text-muted">
-          <span>{hint}</span>
+          <span>
+            <b className="font-semibold text-text">{TOOLS.find((t) => t.key === tool)?.label}:</b> {hint}
+          </span>
           {["reveal-rect", "reveal-poly", "brush"].includes(tool) && (
             <span
               className="flex items-center gap-1"
@@ -670,9 +690,9 @@ export function MapWorkspace({
       <aside
         className={`${full ? "hidden" : "flex"} w-full shrink-0 flex-col gap-5 overflow-y-auto border-t border-border bg-surface p-4 lg:w-80 lg:border-t-0 lg:border-l`}
       >
-        <section aria-label="On the TV" className="flex flex-col gap-2">
+        <section aria-label="Players see" className="flex flex-col gap-2 rounded-lg border border-accent/40 bg-accent-soft p-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">On the TV</h2>
+            <h2 className="text-sm font-semibold">Players see</h2>
             <button type="button" className={small} onClick={tv.openTv}>
               Open TV window
             </button>
@@ -708,8 +728,23 @@ export function MapWorkspace({
           <TvPairing />
         </section>
 
-        <section aria-label="Fog" className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">Fog</h2>
+        <TvControls
+          tv={{
+            ...tv,
+            show: (scene) => {
+              // Another scene replaces the map on the TV until Carter ticks it again.
+              setLive(false);
+              tv.show(scene);
+            },
+          }}
+          combat={combat}
+          title={map.name}
+          openButton={false}
+          liveElsewhere={live}
+        />
+
+        <section aria-label="Rooms" className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">Rooms and fog</h2>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -734,10 +769,6 @@ export function MapWorkspace({
               Reveal all
             </button>
           </div>
-        </section>
-
-        <section aria-label="Rooms" className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">Rooms</h2>
           {!state.areas.length && (
             <p className="text-xs text-muted">
               Draw a Box or Shape with “Save as room” to reveal it later in one
@@ -787,49 +818,6 @@ export function MapWorkspace({
               );
             })}
           </ul>
-        </section>
-
-        <MapSizeSelect
-          map={map}
-          value={grid.scale}
-          maps={maps}
-          onParent={(parentId) =>
-            api
-              .saveMap({ mapId: map.id, parentId })
-              .catch(() => setSaveState("error"))
-          }
-          onChange={(scale) => {
-            const g = { ...grid, scale };
-            setGrid(g);
-            api
-              .saveMap({ mapId: map.id, grid: g })
-              .catch(() => setSaveState("error"));
-          }}
-        />
-
-        <section aria-label="Grid" className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold">Grid</h2>
-          <div className="flex items-center gap-2 text-sm">
-            <select
-              aria-label="Grid type"
-              className={inputAuto}
-              value={grid.type}
-              onChange={(e) => {
-                const g = { ...grid, type: e.target.value as Grid["type"] };
-                setGrid(g);
-                api
-                  .saveMap({ mapId: map.id, grid: g })
-                  .catch(() => setSaveState("error"));
-              }}
-            >
-              <option value="square">Squares</option>
-              <option value="hex">Hexes</option>
-              <option value="none">No grid</option>
-            </select>
-            <span className="text-xs text-muted">
-              Use the Grid tool to fit it to the map.
-            </span>
-          </div>
         </section>
 
         <section aria-label="Tokens" className="flex flex-col gap-2">
@@ -1021,20 +1009,57 @@ export function MapWorkspace({
           )}
         </section>
 
-        <TvControls
-          tv={{
-            ...tv,
-            show: (scene) => {
-              // Another scene replaces the map on the TV until Carter ticks it again.
-              setLive(false);
-              tv.show(scene);
-            },
+        <details className="group flex flex-col gap-3 border-t border-border pt-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Map setup{" "}
+            <span className="font-normal text-muted">(grid, size, where it fits)</span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-4">
+        <MapSizeSelect
+          map={map}
+          value={grid.scale}
+          maps={maps}
+          onParent={(parentId) =>
+            api
+              .saveMap({ mapId: map.id, parentId })
+              .catch(() => setSaveState("error"))
+          }
+          onChange={(scale) => {
+            const g = { ...grid, scale };
+            setGrid(g);
+            api
+              .saveMap({ mapId: map.id, grid: g })
+              .catch(() => setSaveState("error"));
           }}
-          combat={combat}
-          title={map.name}
-          openButton={false}
-          liveElsewhere={live}
         />
+
+        <section aria-label="Grid" className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold">Grid</h2>
+          <div className="flex items-center gap-2 text-sm">
+            <select
+              aria-label="Grid type"
+              className={inputAuto}
+              value={grid.type}
+              onChange={(e) => {
+                const g = { ...grid, type: e.target.value as Grid["type"] };
+                setGrid(g);
+                api
+                  .saveMap({ mapId: map.id, grid: g })
+                  .catch(() => setSaveState("error"));
+              }}
+            >
+              <option value="square">Squares</option>
+              <option value="hex">Hexes</option>
+              <option value="none">No grid</option>
+            </select>
+            <span className="text-xs text-muted">
+              Use the Grid tool to fit it to the map.
+            </span>
+          </div>
+        </section>
+          </div>
+        </details>
+
       </aside>
     </div>
   );

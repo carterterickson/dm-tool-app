@@ -1,5 +1,6 @@
 "use client";
 
+import { useWheelZoom } from "./use-wheel";
 import Link from "next/link";
 import {
   useEffect,
@@ -398,6 +399,21 @@ export function WorldMapWorkspace({
     const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   };
+  useWheelZoom(svg, (e) => {
+              const p = toMap(e.clientX, e.clientY);
+              const k = e.deltaY > 0 ? 1.15 : 1 / 1.15;
+              const w = Math.min(
+                image.width * 3,
+                Math.max(image.width / 40, view.w * k),
+              );
+              const h = (w / view.w) * view.h;
+              setView({
+                x: p.x - ((p.x - view.x) * w) / view.w,
+                y: p.y - ((p.y - view.y) * h) / view.h,
+                w,
+                h,
+              });
+              });
 
   const add = (f: Feature) => {
     setFeatures((all) => [...all, f]);
@@ -676,21 +692,6 @@ export function WorldMapWorkspace({
             onPointerMove={move}
             onPointerUp={() => (pan.current = null)}
             onDoubleClick={() => tool === "route" && finish()}
-            onWheel={(e) => {
-              const p = toMap(e.clientX, e.clientY);
-              const k = e.deltaY > 0 ? 1.15 : 1 / 1.15;
-              const w = Math.min(
-                image.width * 3,
-                Math.max(image.width / 40, view.w * k),
-              );
-              const h = (w / view.w) * view.h;
-              setView({
-                x: p.x - ((p.x - view.x) * w) / view.w,
-                y: p.y - ((p.y - view.y) * h) / view.h,
-                w,
-                h,
-              });
-            }}
           >
             <image
               href={image.src}

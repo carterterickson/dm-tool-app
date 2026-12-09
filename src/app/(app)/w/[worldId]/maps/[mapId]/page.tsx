@@ -57,6 +57,8 @@ async function MapView({ params, searchParams }: Props) {
   return (
     <>
       <LiveMap
+        // A redrawn picture (Edit design) starts the map view fresh instead of keeping the old size.
+        key={`${found.map.image?.src ?? ""}|${JSON.stringify(found.map.grid)}`}
         map={found.map}
         initialState={found.state}
         sessionId={sessionId}

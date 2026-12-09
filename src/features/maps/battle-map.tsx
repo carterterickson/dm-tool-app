@@ -1,5 +1,6 @@
 "use client";
 
+import { useWheelZoom } from "./use-wheel";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { CombatState } from "@/features/combat/combat";
 import { current } from "@/features/combat/combat";
@@ -108,6 +109,7 @@ export function BattleMap({
     setPoly([]);
   }
 
+  useWheelZoom(svg, (e) => zoomAt(toMap(e.clientX, e.clientY), e.deltaY > 0 ? 1.15 : 1 / 1.15));
   function zoomAt(p: Pt, factor: number) {
     const w = Math.min(W * 4, Math.max(grid.size * 4, view.w * factor));
     const h = (w / view.w) * view.h;
@@ -285,7 +287,6 @@ export function BattleMap({
       onPointerLeave={() => setHover(null)}
       onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={() => tool === "reveal-poly" && poly.length >= 3 && commitPoly()}
-      onWheel={(e) => zoomAt(toMap(e.clientX, e.clientY), e.deltaY > 0 ? 1.15 : 1 / 1.15)}
     >
       <defs>
         {grid.type === "square" && (

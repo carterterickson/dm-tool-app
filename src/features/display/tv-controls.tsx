@@ -66,7 +66,7 @@ export function TvControls({
   return (
     <section aria-label="Player display" className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">{openButton ? "TV" : "Show to players"}</h3>
+        <h3 className="text-sm font-semibold">{openButton ? "TV" : "Also on the TV"}</h3>
         {openButton && (
           <button type="button" className={small} onClick={tv.openTv}>
             Open TV window

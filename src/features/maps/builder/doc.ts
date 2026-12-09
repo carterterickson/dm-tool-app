@@ -484,7 +484,34 @@ export function reshape(doc: BuildDoc, shape: BuildDoc["shape"]): BuildDoc {
     const to = cellCenterPx(next, 1, c, r);
     return { ...o, x: to.x + (o.x - from.x), y: to.y + (o.y - from.y) };
   };
-  return { ...next, edges: {}, props: doc.props.map(move), df: doc.df.map(move), marks: doc.marks.map(move) };
+  return { ...next, edges: carryEdges(doc, shape), props: doc.props.map(move), df: doc.df.map(move), marks: doc.marks.map(move) };
+}
+
+/**
+ * Doors, secret doors and extra walls follow a change of cell shape, so rooms stay split where
+ * they were. Hex neighbours that aren't neighbours on squares (the slanted ones) get the edge
+ * straight above or below instead.
+ */
+function carryEdges(doc: BuildDoc, shape: CellShape): BuildDoc["edges"] {
+  const out: BuildDoc["edges"] = {};
+  for (const [key, kind] of Object.entries(doc.edges)) {
+    const [c, r, dir] = key.split(",").map(Number);
+    const [nc, nr] = neighbor(doc.shape, c, r, dir);
+    let found: string | null = null;
+    for (const [a, b] of [
+      [[c, r], [nc, nr]],
+      [[nc, nr], [c, r]],
+    ] as const) {
+      for (let d = 0; d < dirCount(shape) && !found; d++) {
+        const [x, y] = neighbor(shape, a[0], a[1], d);
+        if (x === b[0] && y === b[1]) found = edgeKey(shape, a[0], a[1], d);
+      }
+      if (found) break;
+    }
+    if (!found && shape === "square") found = edgeKey(shape, c, r, nr > r ? 1 : nr < r ? 3 : nc > c ? 0 : 2);
+    if (found) out[found] = kind;
+  }
+  return out;
 }
 
 /**

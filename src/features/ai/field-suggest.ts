@@ -21,9 +21,9 @@ const input = z.object({
   known: z.record(z.string().max(120), z.string().max(2000)).default({}),
   /** The fields to fill, in order. */
   ask: z
-    .array(z.object({ key: z.string().max(120), label: z.string().max(160), hint: z.string().max(800).default(""), secret: z.boolean().default(false), long: z.boolean().default(false) }))
+    .array(z.object({ key: z.string().max(120), label: z.string().max(160), hint: z.string().max(1500).default(""), secret: z.boolean().default(false), long: z.boolean().default(false) }))
     .min(1)
-    .max(12),
+    .max(20),
   /** 3 = three options for one field; 1 = one answer per field. */
   count: z.union([z.literal(1), z.literal(3)]).default(1),
   /** Options already shown, so "three more" gives new ones. */

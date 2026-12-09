@@ -43,9 +43,12 @@ export async function saveFoes(input: { worldId: string; campaignId: string; id:
 
 /** Monster search with CR and type filters (T-04.05.03). RLS limits it to the SRD and the DM's own books. */
 /** Add AI "make it interesting" notes to the encounter's DM-only notes (prompt audit spot "encounter"). */
+const NOTES_MAX = 8000;
+
 export async function appendEncounterNotes(input: { campaignId: string; id: string; text: string }) {
   const id = uuid.parse(input.id);
-  const text = z.string().trim().min(1).max(3000).parse(input.text);
+  // 8,000 fits the six-part plan with its read-aloud text (note #429); readPlan caps each part.
+  const text = z.string().trim().min(1).max(NOTES_MAX).parse(input.text);
   const { supabase } = await requireUser();
   const { data: e } = await supabase.from("entities").select("id, type, world_id, entity_secrets(body)").eq("id", id).single();
   if (!e || e.type !== "encounter") throw new Error("Encounter not found");

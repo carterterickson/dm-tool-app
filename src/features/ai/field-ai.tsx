@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { useId, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { QuillIcon } from "@/features/create/rollers";
 import { suggestFields, type FieldSuggestInput } from "./field-suggest";
 import { gist, hasMore } from "./gist";
@@ -23,16 +23,24 @@ type FieldAiProps = {
   useLabel?: string;
   /** "Save for later" on each option (e.g. to the Inbox). Resolves when saved. */
   onSave?: (text: string) => Promise<void>;
+  /** How an option shows in the list: a tag before it and/or its own one-line summary (notes #428, #430). */
+  view?: OptionView;
   /** Stand-in for the server call (dev previews). */
   call?: typeof suggestFields;
 };
+
+/**
+ * How one option shows: a tag before it (e.g. "True"), the text to show (default: all of it) and the
+ * one line shown until "Read all" (default: its first sentence). Picking still uses the whole text.
+ */
+export type OptionView = (text: string) => { tag?: ReactNode; text?: string; gist?: string };
 
 /**
  * AI help for a field the DM has to invent: three options grounded in the campaign. Picking one
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, keepAll = false, useLabel = "Use this", onSave, call = suggestFields }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, keepAll = false, useLabel = "Use this", onSave, view, call = suggestFields }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
   const [picked, setPicked] = useState("");
   const [error, setError] = useState("");
@@ -107,6 +115,7 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
             <AiOption
               key={o}
               text={o}
+              view={view}
               useLabel={useLabel}
               picked={keepAll && picked === o}
               onSave={onSave}
@@ -158,6 +167,7 @@ export function AiOption({
   onSave,
   editable = true,
   useLabel = "Use this",
+  view,
 }: {
   text: string;
   onPick: (text: string) => void;
@@ -167,13 +177,19 @@ export function AiOption({
   editable?: boolean;
   /** The confirm button's words while editing, e.g. "Add clue". */
   useLabel?: string;
+  /** How the option shows in the list (a tag, a shorter line). */
+  view?: OptionView;
 }) {
   const textId = useId();
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(text);
   const [saved, setSaved] = useState<"" | "saving" | "saved" | "error">("");
-  const more = hasMore(text);
+  // The edited text when there is one, so a tag or gist follows the DM's edit.
+  const shown = view?.(draft || text) ?? {};
+  const full = shown.text ?? (draft || text);
+  const short = shown.gist ?? gist(full);
+  const more = shown.gist !== undefined ? shown.gist.trim() !== full.trim() : hasMore(full);
   const save = async () => {
     if (!onSave || saved === "saving" || saved === "saved") return;
     setSaved("saving");
@@ -217,7 +233,8 @@ export function AiOption({
     <div className={`flex flex-wrap items-start gap-1 rounded-md border bg-surface ${picked ? "border-accent bg-accent/5" : "border-border hover:border-accent"}`}>
       <button type="button" onClick={() => onPick(draft.trim() || text)} aria-pressed={picked} className="min-h-9 min-w-0 flex-1 basis-60 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-2">
         {picked && <span className="mr-1.5 text-xs font-semibold text-accent">✓ In use</span>}
-        <span id={textId} className={all ? "whitespace-pre-line" : ""}>{more && !all ? gist(draft || text) : draft || text}</span>
+        {shown.tag}
+        <span id={textId} className={all ? "whitespace-pre-line" : ""}>{more && !all ? short : full}</span>
       </button>
       {more && (
         <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className={`${chip} text-accent`}>

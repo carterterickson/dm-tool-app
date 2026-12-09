@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useFieldAi } from "@/features/ai/field-ai";
+import { useFieldAi, type OptionView } from "@/features/ai/field-ai";
 import type { FieldSuggestInput, suggestFields } from "@/features/ai/field-suggest";
 import { aiQuickAdd } from "./actions";
 
@@ -20,6 +20,7 @@ export function AiAdd({
   context,
   parse,
   preview = false,
+  view,
   call,
 }: {
   worldId: string;
@@ -35,6 +36,8 @@ export function AiAdd({
   /** One option → the entry's name and fields. */
   parse: (option: string) => { name: string; summary?: string; fields?: Record<string, string> };
   preview?: boolean;
+  /** How each option shows in the list (a tag, a shorter line). */
+  view?: OptionView;
   /** Stand-in for the server call (dev previews). */
   call?: typeof suggestFields;
 }) {
@@ -46,6 +49,7 @@ export function AiAdd({
     label,
     cta,
     keepOpen: true,
+    view,
     useLabel: `Add ${label.toLowerCase()}`,
     ...(call ? { call } : {}),
     input: () => ({ worldId, campaignId, ...context(), ask: [{ key: type, label, hint, secret: false, long: false }] }),

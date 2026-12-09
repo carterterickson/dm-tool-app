@@ -27,7 +27,12 @@ async function fakeParts(input: { ask: { key: string }[] }) {
     hint2: "The rhyme on the door counts down, then up.",
     hint3: "Old Pell hums it under his breath: dong, ding, dong.",
     fail_forward: "The gate opens, but the bells wake the Salt Choir.",
-    interesting: "Terrain: a rotten pier and tar barrels.\nWhy they're here: guarding the guild's cargo.\nTwist: round 2 the tide comes in.\nAnother way to win: cut the cargo loose.",
+    why: "Guarding the guild's cargo.",
+    terrain: "Rotten pier: boards give way under heavy steps\nTar barrels: burn for 1 minute when lit",
+    opening: "The guards hold the far end of the pier and throw tar.",
+    twist: "Round 2: the tide comes in and the pier sways.",
+    breaks: "When two guards fall, the rest jump into the water.",
+    win: "Cut the cargo loose and they stop caring.",
   };
   return { ok: true as const, options: Object.fromEntries(input.ask.map((a) => [a.key, [text[a.key] ?? "Hold the line."]])) };
 }

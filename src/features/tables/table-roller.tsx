@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
 import { FieldAi } from "@/features/ai/field-ai";
 import { createStub } from "@/features/lore/actions";
 import { BUILT_IN_TABLES } from "./builtins";
+import { tableHint } from "./table-ai";
 import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
 
 type Place = { id: string; name: string; type: string };
@@ -100,6 +101,8 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
   const clearHistory = () => writeHistory(historyKey, []);
 
   const lastId = last ? history[0]?.id : undefined;
+  // The roll on screen isn't repeated in the history (note #431).
+  const older = lastId ? history.slice(1) : history;
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,25 +167,60 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
             </button>
           )}
         </div>
-        {history.length === 0 ? (
-          <p className="text-sm text-muted">Rolls you make land here, newest first. They stay on this device.</p>
+        {older.length === 0 ? (
+          <p className="text-sm text-muted">{history.length ? "Earlier rolls land here, newest first." : "Rolls you make land here, newest first. They stay on this device."}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
-            {history.map((h) => (
+          <HistoryList count={older.length}>
+            {older.map((h) => (
               <li key={h.id} className="flex flex-col gap-1 p-3">
                 <p className="text-sm">
                   <span className="text-muted">{h.table} · {new Date(h.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                   <br />
                   {plainResult(h.text)}
                 </p>
-                {h.id !== lastId && <SaveRow item={h} saved={saved[h.id]} pending={pending} onSave={save} worldId={worldId} small />}
+                <SaveRow item={h} saved={saved[h.id]} pending={pending} onSave={save} worldId={worldId} small />
               </li>
             ))}
-          </ul>
+          </HistoryList>
         )}
       </section>
 
       <PasteTable worldId={worldId} places={places} preview={preview} onLocal={(t) => setLocal((l) => [...l, t])} />
+    </div>
+  );
+}
+
+/**
+ * Earlier rolls: the three newest show, the rest scroll inside the box (note #431), so the
+ * history never pushes the page down. The box's height is measured to end after the third roll.
+ */
+function HistoryList({ count, children }: { count: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [max, setMax] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const third = el.children[2] as HTMLElement | undefined;
+      setMax(third && el.children.length > 3 ? third.offsetTop + third.offsetHeight + 2 : undefined);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [count]);
+  return (
+    <div className="flex flex-col gap-1">
+      <ul
+        ref={ref}
+        aria-label="Earlier rolls"
+        tabIndex={count > 3 ? 0 : undefined}
+        style={{ maxHeight: max }}
+        className={`relative flex flex-col divide-y divide-border overscroll-contain rounded-lg border border-border bg-surface ${count > 3 ? "overflow-y-auto" : ""}`}
+      >
+        {children}
+      </ul>
+      {count > 3 && <p className="text-xs text-muted">{count - 3} more. Scroll the box to see them.</p>}
     </div>
   );
 }
@@ -354,7 +392,7 @@ function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; pl
                 {
                   key: "entries",
                   label: "Table entries",
-                  hint: "10 new entries, one per line, no numbers or bullets. Each is one short line the DM can read out and run at once: concrete, varied (people, sights, trouble, opportunities), several tied to names, factions or threads in the campaign. Dice like 1d4 are fine. Never repeat an entry already in the table.",
+                  hint: tableHint(name),
                   secret: false,
                   long: true,
                 },
@@ -362,6 +400,10 @@ function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; pl
             };
           }}
           onPick={(t) => setText((cur) => [cur.trim(), t.trim()].filter(Boolean).join("\n"))}
+          view={(t) => {
+            const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+            return lines.length > 1 ? { gist: `${lines[0]} (and ${lines.length - 1} more)` } : {};
+          }}
         />
       )}
       <div className="flex flex-wrap items-center gap-3">

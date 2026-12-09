@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useFieldAi } from "@/features/ai/field-ai";
-import { splitOption } from "@/features/ai/setup-suggest-kinds";
+import { RelationshipAi } from "./relationship-ai-options";
+import { suggestRelationship, type RelOption } from "./relationship-ai";
 import { KINDS, type RelRow, type TableRel } from "./relations";
 import type { RelInput } from "./relationship-actions";
 
@@ -16,7 +16,10 @@ export function RelationshipForm({
   rows,
   from: initialFrom,
   onAdd,
+  call,
 }: {
+  /** Stand-in for the AI call (dev previews). */
+  call?: typeof suggestRelationship;
   worldId: string;
   rows: RelRow[];
   from?: string;
@@ -34,41 +37,30 @@ export function RelationshipForm({
   const [pending, start] = useTransition();
   const people = [...rows].sort((a, b) => a.name.localeCompare(b.name));
   const nameOf = (id: string) => rows.find((r) => r.id === id)?.name ?? "";
-  const ai = useFieldAi({
-    label: "Relationship",
-    cta: "Suggest how they know each other",
-    input: () => ({
+  // Kind and Attitude count as the DM's choice once they change them; until then the AI picks (note #432).
+  const [kindSet, setKindSet] = useState(false);
+  const [attitudeSet, setAttitudeSet] = useState(false);
+  const fill = (o: RelOption) => {
+    // A Kind or Attitude the DM chose stays, even if they changed it after asking (Codex on #497).
+    if (!kindSet) setKind(o.kind);
+    if (!attitudeSet) setAttitude(o.attitude);
+    setLabel(o.label);
+    setReverse(o.reverse);
+    if (o.since) setSince(o.since);
+    setNote(o.note);
+  };
+  const ask = (previous: string[]) =>
+    (call ?? suggestRelationship)({
       worldId,
-      kind: "Relationship between two entries in the world",
-      name: `${nameOf(from)} and ${nameOf(to)}`,
-      summary: "",
-      known: Object.fromEntries(
-        [
-          ["From", nameOf(from)],
-          ["To", nameOf(to)],
-          ["Kind", KINDS.find((k) => k.key === kind)?.label ?? ""],
-          ["Attitude (-3 hostile to +3 devoted)", String(attitude)],
-          ["Label so far", label],
-          ["Note so far", note],
-        ].filter(([, v]) => v),
-      ),
-      ask: [
-        {
-          key: "history",
-          label: "How they know each other",
-          hint: `Written as: what ${nameOf(from) || "the first"} is to ${nameOf(to) || "the second"} (a short label, under 8 words, like "owes 300 gp") | the same from the other side (under 8 words) | one or two sentences of shared history with a tension the DM can use at the table.`,
-          secret: false,
-          long: false,
-        },
-      ],
-    }),
-    onPick: (o) => {
-      const [a, b = "", c = ""] = splitOption(o);
-      setLabel(a.slice(0, 120));
-      if (b) setReverse(b.slice(0, 120));
-      if (c) setNote(c.slice(0, 2000));
-    },
-  });
+      from,
+      to,
+      kind: kindSet ? kind : null,
+      attitude: attitudeSet ? attitude : null,
+      label,
+      reverse,
+      note,
+      previous,
+    });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +75,9 @@ export function RelationshipForm({
         setNote("");
         setSince("");
         setAttitude(0);
+        setKind("other");
+        setKindSet(false);
+        setAttitudeSet(false);
       } catch (err) {
         setMsg(err instanceof Error ? err.message : "Couldn’t add it.");
       }
@@ -119,7 +114,7 @@ export function RelationshipForm({
         </label>
         <label className="flex flex-col gap-1">
           Kind
-          <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className={field}>
+          <select aria-label="Kind" value={kind} onChange={(e) => (setKind(e.target.value), setKindSet(true))} className={field}>
             {KINDS.map((k) => (
               <option key={k.key} value={k.key}>
                 {k.label}
@@ -129,7 +124,7 @@ export function RelationshipForm({
         </label>
         <label className="flex flex-col gap-1">
           Attitude
-          <select aria-label="Attitude" value={attitude} onChange={(e) => setAttitude(Number(e.target.value))} className={field}>
+          <select aria-label="Attitude" value={attitude} onChange={(e) => (setAttitude(Number(e.target.value)), setAttitudeSet(true))} className={field}>
             {ATTITUDES.map((n) => (
               <option key={n} value={n}>
                 {attitudeText(n)}
@@ -147,16 +142,15 @@ export function RelationshipForm({
         </label>
         <label className="flex flex-col gap-1">
           Since
-          <input value={since} onChange={(e) => setSince(e.target.value)} placeholder="3 Thaw 1490" maxLength={120} className={field} />
+          <input value={since} onChange={(e) => setSince(e.target.value)} placeholder="e.g. 3 Thaw 1490" maxLength={120} className={field} />
         </label>
         <label className="flex flex-col gap-1 sm:col-span-2">
           Note
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={2000} className={`${field} py-1`} />
         </label>
         {from && to && (
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            {ai.wide}
-            {ai.list}
+          <div className="sm:col-span-2">
+            <RelationshipAi key={`${from}:${to}`} fromName={nameOf(from)} toName={nameOf(to)} ask={ask} onPick={fill} />
           </div>
         )}
         <div className="flex items-center gap-3 sm:col-span-2">

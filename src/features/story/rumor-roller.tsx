@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { buttonQuiet, input } from "@/components/ui/styles";
 import type { StoryRow } from "@/features/sessions/prep";
-import { splitOption } from "@/features/ai/setup-suggest-kinds";
 import { hearRumor } from "./actions";
 import { AiAdd } from "./ai-add";
+import { parseRumor, type Truth } from "./ai-parse";
 import { rollRumor, rumorTable, type RumorOption } from "./living";
 
 /** Location rumor table with a roll button (T-07.05.02); rolling marks the rumor heard. */
@@ -79,12 +79,27 @@ export function RumorRoller({ worldId, campaignId, rows, places, preview }: { wo
           known: (table.length ? { "Rumors already on the table": table.map((o) => o.text).join("; ").slice(0, 2000) } : {}) as Record<string, string>,
         })}
         parse={(o) => {
-          const [text, truth = ""] = splitOption(o);
-          const t = truth.toLowerCase();
-          return { name: text.replace(/^["“]|["”]$/g, ""), fields: { truth: t.startsWith("false") ? "false" : t.startsWith("part") || t.startsWith("half") ? "partly" : "true", where: place } };
+          const { text, truth } = parseRumor(o);
+          return { name: text, fields: { truth, where: place } };
+        }}
+        view={(o) => {
+          const { text, truth } = parseRumor(o);
+          return { tag: <TruthTag truth={truth} />, text };
         }}
         preview={preview}
       />
     </div>
   );
+}
+
+const TRUTH: Record<Truth, { label: string; className: string }> = {
+  true: { label: "True", className: "border-good/40 bg-good/10 text-good" },
+  partly: { label: "Partly", className: "border-warn/40 bg-warn/10 text-warn" },
+  false: { label: "False", className: "border-bad/40 bg-bad/10 text-bad" },
+};
+
+/** Whether a rumor is true, readable before "Read all" (note #428). */
+export function TruthTag({ truth }: { truth: Truth }) {
+  const t = TRUTH[truth];
+  return <span className={`mr-2 inline-block w-14 rounded border px-1 text-center text-xs font-semibold ${t.className}`}>{t.label}</span>;
 }

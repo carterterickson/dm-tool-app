@@ -120,8 +120,10 @@ test("random tables: nested roll, scoped names, history, save and paste", async 
   await expect(page.getByText(/Saltborn given/).first()).toBeVisible();
   await page.getByRole("button", { name: "NPC", exact: true }).first().click();
   await expect(page.getByText(/Saved as npc/)).toBeVisible();
-  const history = page.getByRole("heading", { name: "Roll history" }).locator("xpath=../following-sibling::ul");
-  await expect(history.locator("li")).toHaveCount(2);
+  // The roll on screen isn't repeated in the history (note #431): only the Taverns roll is listed.
+  const history = page.getByRole("list", { name: "Earlier rolls" });
+  await expect(history.locator("li")).toHaveCount(1);
+  await expect(history).toContainText("Taverns");
   // Paste a list to make a table, then roll it.
   await page.getByLabel("Table name").fill("Bait shop stock");
   await page.getByLabel("Entries").fill("1. Worms\n2. Worms\n3. Glowing worms");

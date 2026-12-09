@@ -29,8 +29,9 @@ test.describe("Edit AI suggestions before they're added", () => {
 
     // Encounter notes are editable before they're added.
     await page.getByRole("button", { name: "Make it interesting with AI" }).click();
+    await page.getByRole("button", { name: "Edit before adding" }).click();
     const notes = page.getByRole("textbox", { name: /Make it interesting: notes/ });
-    await expect(notes).toHaveValue(/rotten pier/);
+    await expect(notes).toHaveValue(/Rotten pier/);
     await notes.fill("");
     await expect(notes).toBeVisible();
     await notes.fill("Terrain: a burning pier.");

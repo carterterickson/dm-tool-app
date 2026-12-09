@@ -6,6 +6,7 @@ import { useDisplaySender } from "@/features/display/sender";
 import { HandoutView, STYLES, type HandoutStyle } from "./handout-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldAi } from "@/features/ai/field-ai";
+import { splitHandout } from "./handout-ai";
 
 const small = buttonQuiet.replace("px-4", "px-3");
 
@@ -150,14 +151,18 @@ export function HandoutStudio({
                     {
                       key: "body",
                       label: "Handout text",
-                      hint: `The full text of the ${style.toLowerCase()} the players hold, 60 to 180 words, in the in-world voice of whoever wrote it (their education, mood and agenda show in the words). Blank line between paragraphs. ${clue ? "The clue must be in it, findable but not spelled out. " : ""}Use names from the campaign. No narration, no DM notes, nothing the writer couldn't know. If the DM wrote some already, keep their facts and improve it.`,
+                      hint: `The full text of the ${style.toLowerCase()} the players hold, 60 to 180 words, in the in-world voice of whoever wrote it (their education, mood and agenda show in the words). Blank line between paragraphs. ${clue ? "The clue must be in it, findable but not spelled out. " : ""}Use names from the campaign. No narration, no DM notes, nothing the writer couldn't know. If the DM wrote some already, keep their facts and improve it. Start the option with one plain line for the DM (not part of the handout), under 15 words: who wrote it and what it actually says or asks, the thing that sets this version apart from the other two (like "Fenmoor invites them to dinner and asks them to come unarmed"). Then a line with only ---, then the handout text.`,
                       secret: false,
                       long: true,
                     },
                   ],
                 };
               }}
-              onPick={(t) => setCur({ ...cur, body: t })}
+              onPick={(t) => setCur({ ...cur, body: splitHandout(t).body })}
+              view={(t) => {
+                const { gist, body } = splitHandout(t);
+                return { text: body, gist: gist || undefined };
+              }}
             />
           )}
           <div className="grid gap-3 sm:grid-cols-2">

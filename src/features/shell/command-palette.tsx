@@ -8,6 +8,7 @@ import { matchEntities, type SearchEntry } from "@/features/lore/search";
 import { AddPicker, orderedKinds, readQuery, rememberPick, type AddExtra } from "@/features/create/add-picker";
 import { addHref, type AddKind } from "@/features/create/catalog";
 import { matchPages, pageIndex } from "./pages";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 type Action = { id: string; label: string; href?: string };
 
@@ -32,6 +33,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(dialog);
   const input = useRef<HTMLInputElement>(null);
   const [index, setIndex] = useState<SearchEntry[] | null>(preload ?? null);
   const [q, setQ] = useState("");

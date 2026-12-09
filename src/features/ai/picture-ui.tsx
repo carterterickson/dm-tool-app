@@ -8,6 +8,7 @@ import { deleteAsset, setPortrait, updateAsset } from "@/features/assets/actions
 import { liveAssetsApi } from "@/features/assets/live-api";
 import { PICTURE_SHAPES, type PictureShape } from "./config";
 import { makePicture, recentAiPictures } from "./picture-ai";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 const chip = buttonQuiet.replace("px-4", "px-3");
 
@@ -73,6 +74,7 @@ export function EarlierPictures({ list, onPick, selected }: { list: Earlier[]; o
  */
 export function LoreAiPicture({ worldId, entityId, name, defaultSubject, defaultShape, hasPicture, canMake = true, why = "" }: { worldId: string; entityId: string; name: string; defaultSubject: string; defaultShape: PictureShape; hasPicture: boolean; canMake?: boolean; why?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(dialog);
   const router = useRouter();
   const [subject, setSubject] = useState(defaultSubject);
   const [shape, setShape] = useState<PictureShape>(defaultShape);

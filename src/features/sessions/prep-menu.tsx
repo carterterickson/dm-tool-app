@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 const item = "flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm hover:bg-surface-2";
 const dialogCls = "m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40";
@@ -13,7 +14,9 @@ const dialogCls = "m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border bord
 export function PrepMenu({ details, reminder, links }: { details: ReactNode; reminder?: ReactNode; links: { label: string; href: string }[] }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const detailsDlg = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(detailsDlg);
   const reminderDlg = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(reminderDlg);
   const close = () => menu.current?.removeAttribute("open");
   return (
     <>

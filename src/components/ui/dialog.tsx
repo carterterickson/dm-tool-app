@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 /**
  * Modal dialog and sheet (T-00.07.01), built on the native <dialog> element: focus trap,
@@ -30,6 +31,7 @@ export function Dialog({
     if (open && !d.open) d.showModal?.();
     if (!open && d.open) d.close();
   }, [open]);
+  useCloseWhenHidden(ref);
   const shape =
     side === "right"
       ? "ui-sheet ui-sheet-right"

@@ -43,6 +43,7 @@ import {
   type PrepBlocks,
   type PrepMeta,
 } from "./prep";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 /**
  * Prep (F-04.03): three passes (Ready to play, Build it, Lock in) built around tonight's blocks.
@@ -341,6 +342,7 @@ function StepsView({
   const pos = shown.findIndex((x) => x.i === si);
   const editor = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(sheet);
   const setBlocks = (b: PrepBlocks) => update((p) => void (p.blocks = b));
   const steps = stepScore(prep, fields);
   const side = useRef<HTMLElement>(null);

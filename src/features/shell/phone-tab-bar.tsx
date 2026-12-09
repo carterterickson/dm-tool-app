@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { CalmToggle } from "./calm-toggle";
 import { GROUP_LABELS, PHONE_MAIN, type AreaKey, type NavItem } from "./nav";
 import { NavIcon } from "./nav-icons";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 /**
  * Phone area nav: a bottom bar with Home, Prep, Run and Wiki plus More, which opens a
@@ -13,6 +14,7 @@ import { NavIcon } from "./nav-icons";
  */
 export function PhoneTabBar({ items, area, worldHref, worldName }: { items: NavItem[]; area?: AreaKey; worldHref: string; worldName: string }) {
   const sheet = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(sheet);
   const pathname = usePathname();
   // A tap in the sheet moves to another page; close the sheet when it does.
   useEffect(() => sheet.current?.close(), [pathname]);

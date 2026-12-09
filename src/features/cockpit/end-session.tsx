@@ -5,6 +5,7 @@ import { RecordControl } from "@/features/after/record-control";
 import { startRecording, stopRecording } from "@/features/after/recorder";
 import { useRef, useState } from "react";
 import { missing, PRESENCE, type Attendance, type Presence } from "@/features/sessions/prep";
+import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 const pop = "absolute top-full right-0 z-30 mt-1 flex w-72 flex-col gap-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg";
 
@@ -119,6 +120,7 @@ export function StartSession({
   label?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(ref);
   const [att, setAtt] = useState<Attendance>(() => Object.fromEntries(pcs.map((p) => [p.id, attendance[p.id] ?? "present"])));
   const notes = awayNote(att, pcs);
   return (
@@ -190,6 +192,7 @@ export function AttendanceChip({
   onSave?: (id: string, a: Attendance) => Promise<unknown>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useCloseWhenHidden(ref);
   const [att, setAtt] = useState<Attendance>(() => Object.fromEntries(pcs.map((p) => [p.id, attendance[p.id] ?? "present"])));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   if (!pcs.length) return null;

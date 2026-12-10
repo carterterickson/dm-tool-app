@@ -9,11 +9,12 @@ import { STARTER_PUZZLES } from "./puzzles";
 import { ClueAi, ConclusionAi, PuzzleAi } from "./ai-spots";
 import { AddForm, Badge, Empty, lore, Section, Status, type Ctx } from "./ui";
 import { PencilIcon } from "@/features/ai/field-ai";
+import { editHref } from "@/lib/back-path";
 
 /** An always-there Edit link for a conclusion or clue (review #503). */
 function EditLink({ ctx, id, name }: { ctx: Ctx; id: string; name: string }) {
   return (
-    <Link href={`/w/${ctx.worldId}/lore/${id}/edit`} aria-label={`Edit ${name}`} title="Edit" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent">
+    <Link href={editHref(ctx.worldId, id, `/w/${ctx.worldId}/c/${ctx.campaignId}/story/mysteries`)} aria-label={`Edit ${name}`} title="Edit" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent">
       <PencilIcon /> Edit
     </Link>
   );

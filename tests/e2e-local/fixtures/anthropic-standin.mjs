@@ -61,7 +61,8 @@ function answer(body) {
   // Note #516: fill a 3D or picture request from the wiki. The schema's keys are the fields.
   if (system.includes("Fill a 3D model or picture request from the DM's wiki")) {
     const props = Object.keys(body.output_config?.format?.schema?.properties ?? {});
-    const canned = { face: "Pale, tired eyes; lips moving in prayer", outfit: "Grey keeper's habit\nOil-blackened apron", pose: "Standing by the dark lamp, wringing a rag black with oil", wear: "Lamp oil on her hands and sleeves", must: "The oily rag in her hands" };
+    const canned = { face: "Pale, tired eyes; lips moving in prayer", outfit: "Grey keeper's habit\nOil-blackened apron", pose: "Standing by the dark lamp, wringing a rag black with oil", wear: "Lamp oil on her hands and sleeves", must: "The oily rag in her hands", mood: "Oil-black walls\nWind that screams through the stair" };
+    // Review #528: the stand-in "wrongly" offers the lighthouse's look as Light and effects; the app must drop it.
     return Object.fromEntries(props.map((k) => [k, canned[k] ?? ""]));
   }
   const keys = [...prompt.matchAll(/^(\w+): /gm)].map((m) => m[1]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scripted, seeded } from "@/lib/dice";
-import { BUILT_IN_TABLES } from "@/features/tables/builtins";
+import { BUILT_IN_TABLES, TREASURE_SOURCES, treasureTableFor } from "@/features/tables/builtins";
 import { findTable, fromPaste, nameFromResult, nearSame, NO_PICKS, resultCount, odds, parseEntries, pushHistory, rollOn, tablesFor, type RandomTable, type SessionPicks } from "@/features/tables/random";
 
 const T = (name: string, rows: string, extra: Partial<RandomTable> = {}): RandomTable => ({ id: name, name, rows, ...extra });
@@ -156,6 +156,38 @@ describe("no repeats in a session (review #511)", () => {
       picks = r.picks;
       expect(r.text).toBe("Fog");
     }
+  });
+  it("a table named like an object property works (Codex on #537)", () => {
+    const t = T("constructor", "One\nTwo");
+    const tos = T("toString", "Three\nFour");
+    let picks: SessionPicks = NO_PICKS;
+    const a = rollOn(t, [t, tos], seeded(1), undefined, picks);
+    picks = a.picks;
+    const b = rollOn(t, [t, tos], seeded(2), undefined, picks);
+    expect(new Set([a.text, b.text])).toEqual(new Set(["One", "Two"]));
+    expect(rollOn(tos, [t, tos], seeded(3), undefined, b.picks).text).toMatch(/Three|Four/);
+  });
+  it("a pattern table with a heavy row still gets to its other row (Codex on #537)", () => {
+    const helper = T("Helper", "Foo");
+    const t = T("Colors", "99x {{table:Helper}} red\n{{table:Helper}} blue");
+    let picks: SessionPicks = NO_PICKS;
+    const out: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const r = rollOn(t, [t, helper], seeded(10 + i), undefined, picks);
+      picks = r.picks;
+      out.push(r.text);
+    }
+    expect(new Set(out)).toEqual(new Set(["Foo red", "Foo blue"]));
+  });
+  it("treasure fits where it's found (review #541)", () => {
+    for (const src of TREASURE_SOURCES) {
+      const t = BUILT_IN_TABLES.find((x) => x.name === treasureTableFor(src));
+      expect(t, src).toBeTruthy();
+      expect(parseEntries(t!.rows).entries.length, src).toBeGreaterThanOrEqual(14);
+      expect(t!.helper).toBe(true);
+    }
+    expect(parseEntries(BUILT_IN_TABLES.find((x) => x.name === "Weather")!.rows).entries.length).toBeGreaterThanOrEqual(40);
+    expect(parseEntries(BUILT_IN_TABLES.find((x) => x.name === "Treasure")!.rows).entries.length).toBeGreaterThanOrEqual(25);
   });
   it("counts every mix a pattern table can make", () => {
     const names = BUILT_IN_TABLES.find((t) => t.name === "Names")!;

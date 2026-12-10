@@ -17,6 +17,8 @@ import { DEVELOP, freeShortGoal, home as homeOf, ideaLine, ideaNotes, LINE_MAX }
 import { readPrep } from "@/features/sessions/prep";
 import type { Json } from "@/lib/supabase/types";
 
+import { backPath } from "@/lib/back-path";
+
 const uuid = z.uuid();
 const list = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -118,8 +120,9 @@ export async function saveEntity(form: FormData) {
   await saveLinks(id, v.type, v.md, v.dmMd, { ...fields.open, ...fields.dm }, def.fields);
 
   revalidatePath(`/w/${v.worldId}`, "layout");
-  // Replace, so Back from the saved entry skips the form (Carter, Dec 4).
-  redirect(`/w/${v.worldId}/lore/${id}`, RedirectType.replace);
+  // Replace, so Back from the saved entry skips the form (Carter, Dec 4). An edit opened from a
+  // story page (Mysteries, Character Arcs…) goes back there instead (review #542).
+  redirect(backPath(v.worldId, form.get("back")) ?? `/w/${v.worldId}/lore/${id}`, RedirectType.replace);
 }
 
 

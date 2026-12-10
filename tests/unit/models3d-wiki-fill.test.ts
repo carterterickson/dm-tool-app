@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeWikiFill, wikiFillFields } from "@/features/models3d/wiki-fill-fields";
+import { dropBorrowed, mentionLines, placeOnly, mergeWikiFill, nameWords, tagFor, wikiFillFields } from "@/features/models3d/wiki-fill-fields";
 
 describe("wiki fill for 3D and picture requests (note #516)", () => {
   it("asks only for free-text fields, never chips, colours, pictures or detail level", () => {
@@ -14,5 +14,32 @@ describe("wiki fill for 3D and picture requests (note #516)", () => {
     const { answers, filled } = mergeWikiFill({ face: "My face note", pose: "" }, { face: "Wiki face", pose: "Wringing a rag", wear: "  ", hair: "Grey, cropped" });
     expect(answers).toEqual({ face: "My face note", pose: "Wringing a rag", hair: "Grey, cropped" });
     expect(filled).toEqual(["pose", "hair"]);
+  });
+});
+
+describe("only details about the entry itself (review #528/#529)", () => {
+  const lanternrock = "Lanternrock (location)\naspects: Wind that screams through the stair\nOil-black walls\nThe lamp hums when it's lit\nwho: @[Sister Ilse Thorne](11111111-1111-1111-1111-111111111111) and two novices";
+  it("keeps only the lines of another entry that name her", () => {
+    const lines = mentionLines(lanternrock, nameWords("Sister Ilse Thorne"), "11111111-1111-1111-1111-111111111111");
+    expect(lines).toEqual(["who: @[Sister Ilse Thorne](11111111-1111-1111-1111-111111111111) and two novices"]);
+    expect(nameWords("Sister Ilse Thorne")).not.toContain("sister");
+  });
+  it("tags places as settings", () => {
+    expect(tagFor("entity", "location")).toBe("setting");
+    expect(tagFor("entity", "npc")).toBe("other");
+    expect(tagFor("session")).toBe("story");
+  });
+  it("drops lines lifted from a place, keeps lines about her", () => {
+    const own = "Sister Ilse Thorne (npc)\nKeeper of Lanternrock, devout and frightened. Grey keeper's habit.";
+    const out = dropBorrowed({ mood: "Oil-black walls\nWind that screams through the stair", outfit: "Grey keeper's habit\nOil-blackened apron" }, own, lanternrock);
+    expect(out).toEqual({ outfit: "Grey keeper's habit\nOil-blackened apron" });
+  });
+
+  it("keeps details about her written in a place's entry (Codex on #544)", () => {
+    const place = "Lanternrock (location)\nOil-black walls\nIlse wears a red velvet cloak and has a scar across her left cheek.";
+    const words = nameWords("Sister Ilse Thorne");
+    const own = "Sister Ilse Thorne (npc)";
+    const out = dropBorrowed({ outfit: "Red velvet cloak", face: "A scar across her left cheek", mood: "Oil-black walls" }, own, placeOnly(place, words, "x"));
+    expect(out).toEqual({ outfit: "Red velvet cloak", face: "A scar across her left cheek" });
   });
 });

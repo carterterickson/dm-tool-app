@@ -42,9 +42,12 @@ export function EntityForm({
   campaigns,
   index,
   cancelHref,
+  back,
   draft,
   cultures = [],
 }: {
+  /** Where Save goes afterwards instead of the entry (review #542), e.g. Mysteries. */
+  back?: string;
   /** The world's cultures, for the name generator. */
   cultures?: CultureSample[];
   worldId: string;
@@ -72,6 +75,7 @@ export function EntityForm({
     <form action={saveEntity} className="flex flex-col gap-4">
       <input type="hidden" name="worldId" value={worldId} />
       {entity && <input type="hidden" name="id" value={entity.id} />}
+      {back && <input type="hidden" name="back" value={back} />}
 
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className={label}>

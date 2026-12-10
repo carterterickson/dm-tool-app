@@ -74,6 +74,10 @@ test("#473 and #516: model links survive a reset; the request page has no brief 
     await page.getByRole("button", { name: /The character/ }).click();
     await expect(page.getByLabel("Face")).toHaveValue("Pale, tired eyes; lips moving in prayer");
     await expect(page.getByLabel("Must be right")).toHaveValue("The oily rag in her hands");
+    // Review #528/#529: Lanternrock's walls and wind describe the place, not Ilse.
+    expect(JSON.stringify((await (await page.request.get("http://127.0.0.1:54420/_log")).json()).log.at(-1).prompt)).not.toContain("Oil-black walls");
+    await page.getByRole("button", { name: /Light and effects/ }).click();
+    await expect(page.getByLabel("Light and effects")).toHaveValue("");
   }
   await shot(page, "516-request");
 });

@@ -151,8 +151,11 @@ export function nearSame(a: string, b: string): boolean {
 
 /** Draws on a table, following nested references and filling inline amounts. */
 export function rollOn(table: RandomTable, tables: RandomTable[], rng: Rng, scope?: string, picks?: SessionPicks): RollOutcome & { picks: SessionPicks } {
-  const attempt = (): { out: RollOutcome; used: Record<string, string[]> } => {
-    const used: Record<string, string[]> = Object.fromEntries(Object.entries(picks?.used ?? {}).map(([k, v]) => [k, [...v]]));
+  // `strict`: pattern-only tables also skip the patterns already drawn (used after a few near copies).
+  const attempt = (strict: boolean): { out: RollOutcome; used: Record<string, string[]> } => {
+    // Own keys only, so a table named "constructor" or "toString" works (Codex on #537).
+    const used: Record<string, string[]> = Object.create(null);
+    for (const [k, v] of Object.entries(picks?.used ?? {})) if (Array.isArray(v)) used[k] = [...v];
     const steps: Step[] = [];
     const run = (t: RandomTable, depth: number, path: string[]): string => {
       const key = norm(t.name);
@@ -160,8 +163,8 @@ export function rollOn(table: RandomTable, tables: RandomTable[], rng: Rng, scop
       // A table made only of patterns ("{{table:First names}} {{table:Family names}}") reuses them:
       // the lists inside give the variety and don't repeat.
       const builder = parsed.entries.every((e) => new RegExp(NEST.source, "i").test(e.result));
-      const { entry, reset } = drawEntry(parsed, picks && !builder ? (used[key] ?? []) : [], rng);
-      if (picks && entry && !builder) used[key] = reset ? [entry.result] : [...(used[key] ?? []), entry.result];
+      const { entry, reset } = drawEntry(parsed, picks && (!builder || strict) ? (used[key] ?? []) : [], rng);
+      if (picks && entry) used[key] = reset ? [entry.result] : [...(used[key] ?? []), entry.result];
       const raw = entry ? entry.result : "(this table is empty)";
       const step: Step = { table: t.name, result: raw, depth };
       steps.push(step);
@@ -175,12 +178,13 @@ export function rollOn(table: RandomTable, tables: RandomTable[], rng: Rng, scop
       step.result = text;
       return text;
     };
-    return { out: { table: table.name, text: run(table, 0, [norm(table.name)]), steps }, used };
+    return { out: { table: table.name, text: run(table, 0, [norm(table.name)]), steps }, used: { ...used } };
   };
-  let best = attempt();
+  let best = attempt(false);
   if (picks) {
-    // A fresh entry can still read like an earlier result (a two-part name, a reworded rumor): draw again.
-    for (let i = 1; i < TRIES && picks.results.some((r) => nearSame(r, best.out.text)); i++) best = attempt();
+    // A fresh entry can still read like an earlier result (a two-part name, a reworded rumor): draw
+    // again. After a few tries, pattern tables stop reusing patterns too (Codex on #537).
+    for (let i = 1; i < TRIES && picks.results.some((r) => nearSame(r, best.out.text)); i++) best = attempt(i >= 3);
   }
   const next: SessionPicks = picks ? { used: best.used, results: [...picks.results, best.out.text].slice(-500) } : NO_PICKS;
   return { ...best.out, picks: next };

@@ -7,6 +7,7 @@ import { addFlowData } from "@/features/create/data";
 import { EntityForm } from "@/features/lore/entity-form";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
+import { backPath } from "@/lib/back-path";
 
 export const metadata: Metadata = { title: pageTitle("Edit") };
 
@@ -20,7 +21,10 @@ export default function EditEntityPage(props: Props) {
 
 async function EditEntity({ params, searchParams }: Props) {
   const { worldId, entityId } = await params;
-  const draft = (await searchParams).draft === "ai";
+  const sp = await searchParams;
+  const draft = sp.draft === "ai";
+  // Review #542: from Mysteries (and other story pages), Save and Cancel go back there.
+  const back = backPath(worldId, sp.back);
   const [data, index, world, extra] = await Promise.all([getEntity(entityId), entityIndex(worldId), getWorld(worldId), addFlowData(worldId)]);
   if (!data || !world || data.entity.world_id !== worldId) notFound();
   const e = data.entity;
@@ -33,7 +37,7 @@ async function EditEntity({ params, searchParams }: Props) {
   return (
     <>
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-        <BackLink href={`/w/${worldId}/lore/${e.id}`} label={e.name} />
+        <BackLink href={back ?? `/w/${worldId}/lore/${e.id}`} label={back ? "Back" : e.name} />
         <h1 className="text-2xl font-semibold tracking-tight">{draft ? `Finish ${e.name}` : `Edit ${e.name}`}</h1>
         {ai && (
           <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${ai.ok ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
@@ -49,7 +53,8 @@ async function EditEntity({ params, searchParams }: Props) {
           worldId={worldId}
           campaigns={world.campaigns.filter((c) => !c.archived_at)}
           index={index}
-          cancelHref={`/w/${worldId}/lore/${entityId}`}
+          cancelHref={back ?? `/w/${worldId}/lore/${entityId}`}
+          back={back ?? undefined}
           entity={{
             id: e.id,
             type: e.type,

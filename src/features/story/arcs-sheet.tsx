@@ -5,6 +5,7 @@ import { ARC_STAGES, ARC_TYPES, arcTraySlot, arcView, GLOSSARY, plainMentions } 
 import { gist, hasMore } from "@/features/ai/gist";
 import { ArcAi } from "./arc-ai";
 import { PencilIcon } from "@/features/ai/field-ai";
+import { editHref } from "@/lib/back-path";
 import { AutoSelect } from "./auto-select";
 import { QuestionRoller } from "./question-roller";
 import { Badge, Empty, lore, type Ctx } from "./ui";
@@ -50,7 +51,7 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
                 </Link>
                 {a.pc.fields.player && <span className="text-xs text-muted">{a.pc.fields.player}</span>}
                 {/* Always here, whatever is filled in (review #500). */}
-                <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit#ef-arc_question`} aria-label={`Edit ${a.pc.name}'s arc`} className="-ml-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-xs font-medium text-accent hover:bg-surface-2">
+                <Link href={editHref(ctx.worldId, a.pc.id, `/w/${ctx.worldId}/c/${ctx.campaignId}/story/characters`, "#ef-arc_question")} aria-label={`Edit ${a.pc.name}'s arc`} className="-ml-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-xs font-medium text-accent hover:bg-surface-2">
                   <PencilIcon /> Edit arc
                 </Link>
                 {needsMoment.has(a.pc.id) && <Badge tone="warn">needs a moment</Badge>}

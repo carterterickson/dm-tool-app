@@ -5,9 +5,9 @@ import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTr
 import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
 import { FieldAi } from "@/features/ai/field-ai";
 import { createStub } from "@/features/lore/actions";
-import { BUILT_IN_TABLES } from "./builtins";
+import { BUILT_IN_TABLES, TREASURE_SOURCES, treasureTableFor } from "./builtins";
 import { tableHint } from "./table-ai";
-import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, resultCount, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
+import { findTable, fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, resultCount, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
 import { EMPTY_PICKS, readPicks, subscribePicks, writePicks } from "./session-picks";
 
 type Place = { id: string; name: string; type: string };
@@ -74,14 +74,19 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
   const scopeName = (id?: string) => places.find((p) => p.id === id)?.name;
 
   const picks = useSyncExternalStore(subscribePicks, () => readPicks(worldId), () => EMPTY_PICKS);
-  const doRoll = (table: RandomTable) => {
+  // Review #541: built-in treasure fits where it's found ("" = anywhere).
+  const [foundOn, setFoundOn] = useState("");
+  const isTreasure = (t: RandomTable) => !!t.builtIn && t.name === "Treasure";
+  const doRoll = (table: RandomTable, source = foundOn) => {
+    const from = isTreasure(table) && source ? (findTable(treasureTableFor(source), all) ?? table) : table;
     // No repeats this session (review #511): the draw skips what's already come up.
-    const out = rollOn(table, all, Math.random, scope || undefined, readPicks(worldId));
+    const out = rollOn(from, all, Math.random, scope || undefined, readPicks(worldId));
     writePicks(worldId, out.picks);
     setLast({ table, out });
     setShowSteps(false);
     setError("");
-    const item: HistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, table: table.name, text: out.text, at: Date.now() };
+    const label = from === table ? table.name : `Treasure · ${source.toLowerCase()}`;
+    const item: HistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, table: label, text: out.text, at: Date.now() };
     writeHistory(historyKey, pushHistory(readHistory(historyKey), item));
   };
 
@@ -144,6 +149,26 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
               Roll again
             </button>
           </div>
+          {isTreasure(last.table) && (
+            <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
+              Found on or in
+              <select
+                className={`${select} max-w-xs`}
+                value={foundOn}
+                onChange={(e) => {
+                  setFoundOn(e.target.value);
+                  doRoll(last.table, e.target.value);
+                }}
+              >
+                <option value="">Anywhere</option>
+                {TREASURE_SOURCES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <p className="text-xl leading-snug font-medium" data-testid="roll-result">
             {plainResult(last.out.text)}
           </p>

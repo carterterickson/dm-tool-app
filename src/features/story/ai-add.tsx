@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { usePathname } from "next/navigation";
+import { editHref } from "@/lib/back-path";
 import { PencilIcon, useFieldAi, type OptionView } from "@/features/ai/field-ai";
 import type { FieldSuggestInput, suggestFields } from "@/features/ai/field-suggest";
 import { aiQuickAdd } from "./actions";
@@ -41,6 +43,7 @@ export function AiAdd({
   /** Stand-in for the server call (dev previews). */
   call?: typeof suggestFields;
 }) {
+  const pathname = usePathname();
   const [saving, start] = useTransition();
   const [note, setNote] = useState("");
   // The last entry added, so the DM can fix it right away (card #426: editable after, too).
@@ -79,7 +82,7 @@ export function AiAdd({
           {!saving && added && (
             // A real button, not a small inline word, so it can't be missed (review #503).
             <Link
-              href={`/w/${worldId}/lore/${added.id}/edit`}
+              href={editHref(worldId, added.id, pathname)}
               className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-accent hover:border-accent"
               aria-label={`Edit ${added.name}`}
             >

@@ -5,8 +5,8 @@ import { button } from "@/components/ui/styles";
 import { SoundBoard } from "@/features/audio/sound-board";
 import { TreasureRoller } from "@/features/worldbuilding/economy-tools";
 import { MOODS } from "@/features/worldbuilding/types";
-import { BUILT_IN_TABLES } from "@/features/tables/builtins";
-import { plainResult, rollOn, tablesFor, type RandomTable, type RollOutcome } from "@/features/tables/random";
+import { BUILT_IN_TABLES, TREASURE_SOURCES, treasureTableFor } from "@/features/tables/builtins";
+import { findTable, plainResult, rollOn, tablesFor, type RandomTable, type RollOutcome } from "@/features/tables/random";
 import { readPicks, writePicks } from "@/features/tables/session-picks";
 import { HouseRulesQuickRef } from "@/features/worldbuilding/views/rules";
 import type { WbRow } from "@/features/worldbuilding/ui";
@@ -70,13 +70,17 @@ export function CockpitTableRoll({ worldId, extras, onLog }: { worldId?: string;
   const builtIn = visible.filter((t) => t.builtIn);
   const [pick, setPick] = useState(visible[0]?.id ?? "");
   const [last, setLast] = useState<{ table: string; out: RollOutcome; logged: boolean } | null>(null);
+  const [foundOn, setFoundOn] = useState("");
   const table = visible.find((t) => t.id === pick) ?? visible[0];
   if (!table) return null;
+  const treasure = !!table.builtIn && table.name === "Treasure";
   const roll = () => {
+    // Review #541: treasure that fits where it's found.
+    const from = treasure && foundOn ? (findTable(treasureTableFor(foundOn), all) ?? table) : table;
     // Same session memory as the Random tables page: nothing repeats tonight (review #511).
-    const out = rollOn(table, all, Math.random, undefined, worldId ? readPicks(worldId) : undefined);
+    const out = rollOn(from, all, Math.random, undefined, worldId ? readPicks(worldId) : undefined);
     if (worldId) writePicks(worldId, out.picks);
-    setLast({ table: table.name, out, logged: false });
+    setLast({ table: from === table ? table.name : `Treasure · ${foundOn.toLowerCase()}`, out, logged: false });
   };
   const log = async () => {
     if (!last) return;
@@ -94,6 +98,15 @@ export function CockpitTableRoll({ worldId, extras, onLog }: { worldId?: string;
         </select>
         <button type="button" onClick={roll} aria-label="Roll on table" className={button}>Roll</button>
       </div>
+      {treasure && (
+        <label className="flex items-center gap-2 text-xs text-muted">
+          Found on or in
+          <select value={foundOn} onChange={(e) => setFoundOn(e.target.value)} className="min-h-11 sm:min-h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-sm text-text">
+            <option value="">Anywhere</option>
+            {TREASURE_SOURCES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+      )}
       {last && (
         <div aria-live="polite" className="flex flex-col gap-1 rounded-md border border-accent bg-accent-soft p-3 text-sm">
           <span className="text-xs text-muted">{last.table}</span>

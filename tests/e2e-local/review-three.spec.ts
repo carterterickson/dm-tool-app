@@ -79,7 +79,27 @@ test("#503 Mysteries: a clear Edit after adding, and on every clue and conclusio
   const clue = page.getByRole("link", { name: "Edit Ship's bells in the manor cellar" });
   await expect(clue).toBeVisible();
   await clue.click();
-  await expect(page).toHaveURL(/\/lore\/[0-9a-f-]{36}\/edit/);
+  await expect(page).toHaveURL(/\/lore\/[0-9a-f-]{36}\/edit\?back=/);
+  // Review #542: Save goes back to Mysteries, not the wiki.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/story\/mysteries$/);
+  await expect(page.getByRole("heading", { name: "Mysteries" }).first()).toBeVisible();
+});
+
+test("#541 treasure fits where it's found; Weather has a long list", async ({ page }) => {
+  await page.goto("/sample/w/build/tables");
+  await expect(page.getByRole("button", { name: /^Weather\s*4\d entries/ })).toBeVisible();
+  await page.getByRole("button", { name: /^Treasure/ }).first().click();
+  const found = page.getByLabel("Found on or in");
+  await expect(found).toBeVisible();
+  await found.selectOption("A noble");
+  await expect(page.getByRole("heading", { name: "Treasure" }).or(page.getByText("Treasure", { exact: true })).first()).toBeVisible();
+  const nobleWords = /purse|signet|cloak pin|lover|snuffbox|masked ball|chain of office|hunting lodge|portrait|gems|rapier|debts|perfume|family history|vault|earring/i;
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByTestId("roll-result")).toHaveText(nobleWords);
+    await page.getByRole("button", { name: "Roll again" }).click();
+  }
+  await shot(page, "541-treasure", page.locator("section[aria-live]"));
 });
 
 test("#500 arcs: options stay, switch, edit, come back saved; Edit arc under every name; row lines up", async ({ page }) => {

@@ -101,7 +101,7 @@ export function EntityView({
           {embed("stat", name)}
           {link && (
             <Link href={`/library?q=${encodeURIComponent(name.trim())}`} className="mt-1 inline-block text-sm text-muted underline-offset-2 hover:underline">
-              Open in the Library
+              Open in Books and rules
             </Link>
           )}
         </div>
@@ -121,7 +121,7 @@ export function EntityView({
         <StatBlock m={s.data as unknown as MonsterData} source={s.source} />
         {link && (
           <Link href={`/library?q=${encodeURIComponent(s.name)}`} className="mt-1 inline-block text-sm text-muted underline-offset-2 hover:underline">
-            Open in the Library
+            Open in Books and rules
           </Link>
         )}
       </div>
@@ -252,7 +252,7 @@ export function EntityView({
                 <svg aria-hidden viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 20h16M5.5 20V5h3v15M8.5 20V7h3v13M13 20.2 15.6 6.4l2.9.6L16 20.7" />
                 </svg>
-                Open in the Library
+                Open in Books and rules
               </Link>
             )}
             <Link href={`${href(entity.id)}/edit`} className={`${buttonQuiet} min-h-9 shrink-0`}>

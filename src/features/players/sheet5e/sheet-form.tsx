@@ -18,7 +18,7 @@ const h2 = "font-display text-base font-semibold";
 const h3 = "text-[11px] font-semibold uppercase tracking-wide text-muted";
 const tag = "shrink-0 whitespace-nowrap rounded-full border border-border px-1.5 text-[10.5px] font-medium text-muted";
 const num = "font-semibold tabular-nums";
-const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-sm text-text";
+const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm text-text";
 const SECTIONS = [
   ["combat", "Combat"],
   ["attacks", "Attacks"],
@@ -397,7 +397,7 @@ export function Sheet5eForm({
             </span>
             <label className="flex items-center gap-1 text-[11px] text-muted">
               Temp
-              <input className="w-9 rounded border border-border bg-surface text-center text-xs" inputMode="numeric" aria-label="Temporary hit points" value={String(s.temp)} onChange={(e) => up({ temp: Math.max(0, toInt(e.target.value)) })} />
+              <input className="w-9 rounded border border-border bg-surface text-center text-base sm:text-xs" inputMode="numeric" aria-label="Temporary hit points" value={String(s.temp)} onChange={(e) => up({ temp: Math.max(0, toInt(e.target.value)) })} />
             </label>
           </div>
           <button type="button" className={`${buttonQuiet} size-9 min-h-9 px-0 sm:min-h-9`} aria-label="Heal 1 hit point" onClick={() => up({ hp: Math.min(d.hpMax, hpCur + 1) })}>

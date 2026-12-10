@@ -6,7 +6,7 @@ test("answers a queued entry's questions by tapping and typing", async ({
   await page.goto("/dev/queue");
   const ember = page.getByRole("article", { name: "Ember Lance" });
   const save = ember.getByRole("button", {
-    name: /questions? left|Save to library/,
+    name: /questions? left|Save to Books and rules/,
   });
   await expect(ember).toContainText(
     'Range reads "60 feet"; the SRD 5.2.1 prints "90 feet".',
@@ -24,7 +24,7 @@ test("answers a queued entry's questions by tapping and typing", async ({
   await ember.getByRole("button", { name: "90 feet (the SRD 5.2.1)" }).click();
   await expect(ember).not.toContainText('Range reads "60 feet"');
   await ember.getByRole("button", { name: "Use the SRD 5.2.1's text" }).click();
-  await expect(save).toHaveText("Save to library");
+  await expect(save).toHaveText("Save to Books and rules");
   await expect(save).toBeEnabled();
 
   // A value nobody could read is typed over the best guess.
@@ -34,6 +34,6 @@ test("answers a queued entry's questions by tapping and typing", async ({
   const text = needle.getByLabel("Text as read");
   await text.fill((await text.inputValue()).replace("3:0", "3d6"));
   await expect(
-    needle.getByRole("button", { name: "Save to library" }),
+    needle.getByRole("button", { name: "Save to Books and rules" }),
   ).toBeEnabled();
 });

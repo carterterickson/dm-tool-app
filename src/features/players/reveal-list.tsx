@@ -6,7 +6,7 @@ import { TypeBadge } from "@/features/lore/mention-textarea";
 import { filterReveal, type RevealRow as Row } from "./reveal-filter";
 import { TIER_LABEL } from "./wiki";
 
-const select = "min-h-11 shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text sm:min-h-9";
+const select = "min-h-11 shrink-0 rounded-md border border-border bg-surface px-2 text-base text-text sm:text-sm sm:min-h-9";
 
 /**
  * "What players can see": a short scrolling box with search and a level filter,

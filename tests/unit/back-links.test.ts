@@ -55,7 +55,7 @@ describe("back links", () => {
     expect(parentOf("/w/a/c/b/story/arcs")).toEqual({ href: "/w/a/c/b/story", label: "Story" });
     expect(parentOf("/w/a/c/b/s/s1/recap")).toEqual({ href: "/w/a/c/b/remember", label: "After" });
     expect(parentOf("/w/a/maps/m1")).toEqual({ href: "/w/a/maps", label: "Maps" });
-    expect(parentOf("/library/e/x")).toEqual({ href: "/library", label: "Library" });
+    expect(parentOf("/library/e/x")).toEqual({ href: "/library", label: "Books and rules" });
     expect(parentOf("/library/import/auto")).toEqual({ href: "/library/import", label: "Import" });
   });
 

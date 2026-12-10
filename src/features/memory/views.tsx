@@ -124,7 +124,7 @@ export function ConsequencesDue({
         <h2 className={h2}>Consequences {due.length > 0 && <span className="text-warn">· {due.length} due</span>}</h2>
         <Link href={`/w/${worldId}/lore/new?type=consequence&campaign=${campaignId}`} className="text-xs text-muted hover:underline">Add</Link>
       </div>
-      {due.length + watch.length === 0 && <p className="text-sm text-muted">Nothing pending. Log one from the cockpit with “⇢ Consequence” when the party does something that should come back.</p>}
+      {due.length + watch.length === 0 && <p className="text-sm text-muted">Nothing pending. Log one from the Run screen with “⇢ Consequence” when the party does something that should come back.</p>}
       <ul className="flex flex-col gap-1 text-sm">
         {due.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2">
@@ -306,7 +306,7 @@ export function SessionTabs({ base, sessionId, current }: { base: string; sessio
     ["prep", "Prep", `${base}/s/${sessionId}`],
     ["after", "After", `${base}/s/${sessionId}/after`],
     ["debrief", "Debrief", `${base}/s/${sessionId}/debrief`],
-    ["log", "Table log", `${base}/s/${sessionId}/log`],
+    ["log", "Session log", `${base}/s/${sessionId}/log`],
     ["recap", "Recap", `${base}/s/${sessionId}/recap`],
   ] as const;
   return (

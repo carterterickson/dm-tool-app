@@ -20,7 +20,7 @@ const data = (md: string): EntityViewData => ({
 });
 
 describe("stat block Library link", () => {
-  it("shows Open in the Library under a Library creature", () => {
+  it("shows Open in Books and rules under a Library creature", () => {
     const html = renderToStaticMarkup(
       <EntityView
         worldId="w1"
@@ -29,11 +29,11 @@ describe("stat block Library link", () => {
         entries={{ "creature:goblin": { id: "g1", kind: "creature", name: "Goblin", summary: "Small humanoid", source: "Homebrew", data: null } }}
       />,
     );
-    expect(html).toContain("Open in the Library");
+    expect(html).toContain("Open in Books and rules");
     expect(html).toContain('href="/library?q=Goblin"');
   });
 
-  it("puts one Open in the Library button in the top card for a creature's stat block (#234)", () => {
+  it("puts one Open in Books and rules button in the top card for a creature's stat block (#234)", () => {
     const d = data("");
     d.entity.fields = { statblock: "Goblin" };
     const html = renderToStaticMarkup(
@@ -44,9 +44,9 @@ describe("stat block Library link", () => {
         entries={{ "creature:goblin": { id: "g1", kind: "creature", name: "Goblin", summary: "Small humanoid", source: "Homebrew", data: null } }}
       />,
     );
-    expect(html.split("Open in the Library")).toHaveLength(2);
+    expect(html.split("Open in Books and rules")).toHaveLength(2);
     // The button is in the header, before the stat block.
-    expect(html.indexOf("Open in the Library")).toBeLessThan(html.indexOf("</header>"));
+    expect(html.indexOf("Open in Books and rules")).toBeLessThan(html.indexOf("</header>"));
   });
 
   it("offers to find or make a creature that isn't there", () => {

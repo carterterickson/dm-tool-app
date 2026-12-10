@@ -104,7 +104,7 @@ test("#541 treasure fits where it's found; Weather has a long list", async ({ pa
 
 test("#500 arcs: options stay, switch, edit, come back saved; Edit arc under every name; row lines up", async ({ page }) => {
   await page.goto("/sample/c/story/characters");
-  const sheet = page.getByRole("table", { name: "Character Arcs sheet" });
+  const sheet = page.getByRole("table", { name: "Character arcs sheet" });
   for (const pc of ["Brannoc Ashby", "Seraphine Vold", "Tamsin Reed", "Wren Talloway"]) await expect(sheet.getByRole("link", { name: `Edit ${pc}'s arc` })).toBeVisible();
 
   const row = sheet.getByRole("row", { name: "Seraphine Vold" });

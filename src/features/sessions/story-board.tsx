@@ -121,9 +121,9 @@ function AddForm({ worldId, campaignId, type, placeholder, secretId, small }: { 
       <label className="sr-only" htmlFor={`add-${type}-${secretId ?? ""}`}>
         New {typeDef(type).label}
       </label>
-      <input id={`add-${type}-${secretId ?? ""}`} name="name" required maxLength={200} placeholder={placeholder} className={`${input} ${small ? "min-h-9 text-sm" : ""}`} />
+      <input id={`add-${type}-${secretId ?? ""}`} name="name" required maxLength={200} placeholder={placeholder} className={`${input} ${small ? "min-h-9 sm:text-sm" : ""}`} />
       {type === "secret" && (
-        <select name="importance" defaultValue="2" aria-label="Importance" className="min-h-11 sm:min-h-9 rounded-md border border-border bg-surface px-2 text-sm">
+        <select name="importance" defaultValue="2" aria-label="Importance" className="min-h-11 sm:min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
           <option value="1">●</option>
           <option value="2">●●</option>
           <option value="3">●●●</option>

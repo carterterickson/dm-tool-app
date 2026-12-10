@@ -12,7 +12,7 @@ export const lore = (ctx: Ctx, id: string) => `/w/${ctx.worldId}/lore/${id}`;
 
 const TABS = [
   { key: "story", label: "Threads and secrets", path: "story" },
-  { key: "characters", label: "Character Arcs", path: "story/characters" },
+  { key: "characters", label: "Character arcs", path: "story/characters" },
   { key: "arcs", label: "Story arcs", path: "story/arcs" },
   { key: "mysteries", label: "Mysteries", path: "story/mysteries" },
   { key: "world", label: "World turn", path: "world" },
@@ -76,7 +76,7 @@ export function AddForm({ ctx, type, placeholder, fields = {}, small, children }
       <label className="sr-only" htmlFor={id}>
         New {typeDef(type).label}
       </label>
-      <input id={id} name="name" required maxLength={200} placeholder={placeholder} className={`${input} min-w-0 flex-1 ${small ? "min-h-9 text-sm" : ""}`} />
+      <input id={id} name="name" required maxLength={200} placeholder={placeholder} className={`${input} min-w-0 flex-1 ${small ? "min-h-9 sm:text-sm" : ""}`} />
       {children}
       <button className={`${buttonQuiet} shrink-0 ${small ? "min-h-9" : ""}`}>Add</button>
     </form>

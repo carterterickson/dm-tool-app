@@ -99,7 +99,7 @@ const AREAS: Area[] = [
     inCampaign: [/^\/(story|world)(\/|$)/],
     subs: ({ c }) => [
       { label: "Threads and secrets", href: `${c}/story` },
-      { label: "Character Arcs", href: `${c}/story/characters` },
+      { label: "Character arcs", href: `${c}/story/characters` },
       { label: "Story arcs", href: `${c}/story/arcs` },
       { label: "Mysteries", href: `${c}/story/mysteries` },
       { label: "World turn", href: `${c}/world` },

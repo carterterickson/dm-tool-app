@@ -8,7 +8,7 @@ import type { RelInput } from "./relationship-actions";
 
 const ATTITUDES = [3, 2, 1, 0, -1, -2, -3];
 export const attitudeText = (n: number) => (n > 0 ? `+${n} warm` : n < 0 ? `${n} hostile` : "0 neutral");
-const field = "min-h-9 rounded-md border border-border bg-surface px-2 text-sm";
+const field = "min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 
 /** Add a typed relationship (T-01.05.01): who, kind, how it reads both ways, attitude, since, note. */
 export function RelationshipForm({

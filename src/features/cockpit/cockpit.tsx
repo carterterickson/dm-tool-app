@@ -667,7 +667,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             )}
             {!wide && !blockMode && lifeline}
 
-            <nav aria-label="Cockpit panes" className={`${fit ? "shrink-0" : "sticky top-[61px] z-[4]"} -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5`}>
+            <nav aria-label="Run screen panes" className={`${fit ? "shrink-0" : "sticky top-[61px] z-[4]"} -mx-3 flex gap-1.5 overflow-x-auto border-b border-border bg-bg px-3 py-2 sm:mx-0 sm:rounded-xl sm:border sm:bg-surface sm:p-1.5`}>
               {tabs.map(([k, label], i) => (
                 <button
                   key={k}

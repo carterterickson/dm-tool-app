@@ -16,7 +16,7 @@ test("Run fits the screen, Off script is always there, spares can be swapped in"
   await expect(off).toBeVisible();
   await expect(page.getByRole("button", { name: "Off-script!" })).toHaveCount(0);
   // Blocks are the scenes (note on #400): no Scene tab, no second Spares list.
-  await expect(page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: /^Scene/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: /^Scene/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Spares", exact: true })).toHaveCount(0);
 
   // Instant details: every label stays inside its button.

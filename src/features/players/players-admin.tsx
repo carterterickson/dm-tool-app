@@ -39,7 +39,7 @@ export type PlayersAdminActions = {
 const h2 = "text-lg font-semibold";
 const small = "text-sm text-muted";
 // Fixed-width select (the shared input style is full width).
-const select = "min-h-11 sm:min-h-9 shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text";
+const select = "min-h-11 sm:min-h-9 shrink-0 rounded-md border border-border bg-surface px-2 text-base text-text sm:text-sm";
 
 /** Bar colors for what the party can see, from hidden to full. */
 const TIER_BAR: Record<string, string> = { hidden: "bg-surface-2", name: "bg-[var(--heat-1)]", partial: "bg-[var(--heat-2)]", full: "bg-accent" };
@@ -278,7 +278,7 @@ export function PlayersAdmin({
                     </span>
                   </div>
                   <div className="flex gap-2">
-                    <input readOnly value={url} aria-label="Invite link" className={`${input} font-mono text-xs`} />
+                    <input readOnly value={url} aria-label="Invite link" className={`${input} font-mono sm:text-xs`} />
                     <CopyButton text={url} />
                     <form action={actions.revokeInvite}>
                       {ids}

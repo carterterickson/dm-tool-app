@@ -406,7 +406,7 @@ function StartFrom({ kind, onCopy, onBlank, preview }: { kind: HomebrewKind; onC
   return (
     <>
       <label className={label}>
-        Copy one from the Library
+        Copy one from Books and rules
         <input
           type="search"
           value={q}
@@ -419,7 +419,7 @@ function StartFrom({ kind, onCopy, onBlank, preview }: { kind: HomebrewKind; onC
         />
       </label>
       {shown.length > 0 && (
-        <ul id={`${kind}-matches`} aria-label="Library matches" className="flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border">
+        <ul id={`${kind}-matches`} aria-label="Books and rules matches" className="flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border">
           {shown.map((h) => (
             <li key={h.id}>
               <button type="button" onClick={() => pick(h)} disabled={pending} className="flex min-h-11 w-full items-baseline gap-2 px-3 py-2 text-left text-sm hover:bg-surface-2">
@@ -430,7 +430,7 @@ function StartFrom({ kind, onCopy, onBlank, preview }: { kind: HomebrewKind; onC
           ))}
         </ul>
       )}
-      {term.length >= 2 && hits.q === term && shown.length === 0 && <p className="text-sm text-muted">Nothing in the Library called &ldquo;{term}&rdquo;.</p>}
+      {term.length >= 2 && hits.q === term && shown.length === 0 && <p className="text-sm text-muted">Nothing in Books and rules called &ldquo;{term}&rdquo;.</p>}
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <span>or</span>
         <button
@@ -684,7 +684,7 @@ export function MonsterEditor({ preview, copied, entries, ai }: { preview?: bool
               <Field k="alignment" text="Alignment" f={f} set={set} hint="Chaotic evil" />
             </div>
           </Step>
-          <Step n={3} title="Picture" hint="Optional. It shows on its Library page and stat block.">
+          <Step n={3} title="Picture" hint="Optional. It shows on its Books and rules page and stat block.">
             <PicturePicker value={image} onChange={setImage} name={f.name} />
           </Step>
           <Step n={4} title="Core numbers" hint="Armor Class, Hit Points and challenge rating: the numbers you check most at the table.">
@@ -810,7 +810,7 @@ export function SpellEditor({ preview, entries, copied, ai }: { preview?: boolea
               <input value={s.classes.join(", ")} onChange={(e) => set("classes", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} placeholder="Druid, Wizard" className={input} />
             </label>
           </Step>
-          <Step n={3} title="Picture" hint="Optional. It shows on its Library page and stat block.">
+          <Step n={3} title="Picture" hint="Optional. It shows on its Books and rules page and stat block.">
             <PicturePicker value={image} onChange={setImage} name={s.name} />
           </Step>
           <Step n={4} title="Casting" hint="How it's cast and how long it lasts.">
@@ -940,7 +940,7 @@ export function ItemEditor({ preview, entries, copied, ai }: { preview?: boolean
               </label>
             )}
           </Step>
-          <Step n={3} title="Picture" hint="Optional. It shows on its Library page and stat block.">
+          <Step n={3} title="Picture" hint="Optional. It shows on its Books and rules page and stat block.">
             <PicturePicker value={image} onChange={setImage} name={i.name} />
           </Step>
           <Step n={4} title="What it does" hint={type.base === "Weapon" ? "Say its bonus and any extra damage, like “+1 to attack and damage rolls; 2d6 Fire damage on a hit.”" : undefined}>
@@ -1008,7 +1008,7 @@ export function HomebrewImport({ preview }: { preview?: boolean }) {
     <div className={`${card} flex flex-col gap-3`}>
       <label className={label}>
         Paste JSON or a stat block
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={'[{ "name": "Bog Wight", "challenge_rating": 3, "armor_class": 14, "hit_points": 45, … }]'} className={`${textarea} font-mono text-xs`} />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder={'[{ "name": "Bog Wight", "challenge_rating": 3, "armor_class": 14, "hit_points": 45, … }]'} className={`${textarea} font-mono sm:text-xs`} />
       </label>
       <p className="text-xs text-muted">Reads the SRD (5e-bits) and Open5e JSON shapes, one entry or a list, and stat block, spell or item text copied from a PDF.</p>
       <div>

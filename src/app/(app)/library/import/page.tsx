@@ -29,7 +29,7 @@ async function Import() {
             href="/library"
             className="text-sm text-muted underline-offset-2 hover:underline"
           >
-            Back to library
+            Back to Books and rules
           </Link>
         </div>
         <p className="max-w-prose text-sm text-muted">

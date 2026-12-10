@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EntryDetail } from "@/features/library/entry-detail";
 import { pageTitle } from "@/lib/site";
 
-export const metadata: Metadata = { title: pageTitle("Library") };
+export const metadata: Metadata = { title: pageTitle("Books and rules") };
 
 /** One Library entry (T-12.10): where a wiki mention of a creature, spell or item leads. */
 export default function LibraryEntryPage(props: PageProps<"/library/e/[id]">) {

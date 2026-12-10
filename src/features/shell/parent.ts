@@ -25,7 +25,7 @@ const RULES: Rule[] = [
   [/^\/review\/?$/, root],
   [/^\/library\/import\/auto\/?$/, () => ({ href: "/library/import", label: "Import" })],
   [/^\/library\/queue\/?$/, () => ({ href: "/library/import", label: "Import" })],
-  [/^\/library\/[^/]+(\/.*)?$/, () => ({ href: "/library", label: "Library" })],
+  [/^\/library\/[^/]+(\/.*)?$/, () => ({ href: "/library", label: "Books and rules" })],
 
   // Campaign pages (more specific than the world rules below)
   [rx(C), root], // Home

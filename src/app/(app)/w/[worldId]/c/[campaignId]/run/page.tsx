@@ -32,7 +32,7 @@ async function Run({ params }: Props) {
       <EmptyState
         icon="calendar"
         title="No session to run yet"
-        hint="Run opens a session's cockpit: timer, scenes, notes and NPCs. This campaign doesn't have one yet."
+        hint="Run opens a session's Run screen: timer, scenes, notes and NPCs. This campaign doesn't have one yet."
         action={
           <form action={createSession} className="flex flex-wrap justify-center gap-2">
             <input type="hidden" name="campaignId" value={campaignId} />

@@ -266,7 +266,7 @@ export function ScenePart({
             <div className="flex flex-wrap items-center gap-2">
               <h5 className="mr-auto text-sm font-semibold">Map</h5>
               {draftButton}
-              <select aria-label="Ground" value={scene.ground} onChange={(e) => set({ ...scene, ground: e.target.value as Ground }, true)} className={`${select} h-9 w-auto! text-sm`}>
+              <select aria-label="Ground" value={scene.ground} onChange={(e) => set({ ...scene, ground: e.target.value as Ground }, true)} className={`${select} h-9 w-auto! sm:text-sm`}>
                 {GROUNDS.map((g) => (
                   <option key={g} value={g}>
                     {GROUND_LABEL[g]}
@@ -277,7 +277,7 @@ export function ScenePart({
                 aria-label="Add to the map"
                 value=""
                 onChange={(e) => e.target.value && addFeature(e.target.value as FeatureKind)}
-                className={`${select} h-9 w-auto! text-sm`}
+                className={`${select} h-9 w-auto! sm:text-sm`}
               >
                 <option value="">Add to the map…</option>
                 <optgroup label="Things">
@@ -449,7 +449,7 @@ function SectionEditor({
           <fieldset key={j} className="flex flex-col gap-2 rounded-md border border-border p-3">
             <legend className="px-1 text-xs font-semibold text-muted">{t.name || `New ${THING_KIND_LABEL[t.kind]}`}</legend>
             <div className="flex flex-wrap gap-2">
-              <select aria-label="Kind" value={t.kind} onChange={(e) => onThing(j, { kind: e.target.value as ThingKind }, true)} className={`${select} h-9 w-auto! text-sm`}>
+              <select aria-label="Kind" value={t.kind} onChange={(e) => onThing(j, { kind: e.target.value as ThingKind }, true)} className={`${select} h-9 w-auto! sm:text-sm`}>
                 {(Object.keys(THING_KIND_LABEL) as ThingKind[]).map((k) => (
                   <option key={k} value={k}>
                     {THING_KIND_LABEL[k]}

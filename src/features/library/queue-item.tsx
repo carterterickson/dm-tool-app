@@ -195,7 +195,7 @@ export function QueueItem({
     return (
       <p className={`${card} text-sm text-muted`}>
         {String(result.obj.name || entry.name)}{" "}
-        {state === "saved" ? "saved to your library." : "set aside."}
+        {state === "saved" ? "saved to Books and rules." : "set aside."}
       </p>
     );
 
@@ -331,7 +331,7 @@ export function QueueItem({
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Text as read</span>
           <textarea
-            className={`${input} min-h-60 py-2 font-mono text-sm`}
+            className={`${input} min-h-60 py-2 font-mono sm:text-sm`}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
@@ -356,7 +356,7 @@ export function QueueItem({
         >
           {open.length
             ? `${open.length} question${open.length > 1 ? "s" : ""} left`
-            : "Save to library"}
+            : "Save to Books and rules"}
         </button>
         <button
           type="button"

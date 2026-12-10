@@ -131,7 +131,7 @@ export function WorldTurn({ worldId, campaignId, input: world, preview, flavor }
               <div className="flex items-start gap-2">
                 <input type="checkbox" checked={c.keep} onChange={(e) => set(c.key, { keep: e.target.checked })} aria-label={`Keep: ${c.text}`} className="mt-3 size-5 shrink-0 accent-[var(--color-accent)]" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <input value={c.text} onChange={(e) => set(c.key, { text: e.target.value })} maxLength={200} aria-label={`Event from ${c.sourceName}`} className={`${input} min-h-9 text-sm`} />
+                  <input value={c.text} onChange={(e) => set(c.key, { text: e.target.value })} maxLength={200} aria-label={`Event from ${c.sourceName}`} className={`${input} min-h-9 sm:text-sm`} />
                   <span className="text-xs text-muted">
                     {c.sourceName} · {c.roll}
                     {c.effects.map((fx, i) => (

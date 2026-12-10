@@ -1265,7 +1265,7 @@ export function MapWorkspace({
             ))}
             {!state.tokens.length && (
               <li className="text-sm text-muted">
-                No tokens yet. Add one or place the combatants from the cockpit.
+                No tokens yet. Add one or place the combatants from the Run screen.
               </li>
             )}
           </ul>

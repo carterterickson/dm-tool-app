@@ -6,7 +6,7 @@ import { homeIdea } from "./actions";
 import { HOMES, type Home } from "./intake";
 
 type Opt = { id: string; label: string };
-const small = "min-h-9 min-w-0 rounded-md border border-border bg-surface px-2 text-sm";
+const small = "min-h-9 min-w-0 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 
 /** Give an idea one home: the second picker changes with the home (session, PC or faction). */
 export function HomePicker({ id, worldId, sessions, pcs, factions }: { id: string; worldId: string; sessions: Opt[]; pcs: Opt[]; factions: Opt[] }) {

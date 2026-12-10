@@ -250,7 +250,7 @@ export function AfterFlow(p: Props) {
                 Transcript
                 <span className="font-normal text-muted">Paste it, or open a text, .vtt or .srt file from your phone app. It stays in this browser; only the AI draft reads it.</span>
               </label>
-              <textarea id="after-transcript" className={`${textarea} min-h-40 font-mono text-sm`} value={transcript} onChange={(e) => keepTranscript(e.target.value)} placeholder="DM: You push open the door of the Drowned Eel…" />
+              <textarea id="after-transcript" className={`${textarea} min-h-40 font-mono sm:text-sm`} value={transcript} onChange={(e) => keepTranscript(e.target.value)} placeholder="DM: You push open the door of the Drowned Eel…" />
               <div className="flex flex-wrap items-center gap-2">
                 <label className={`${buttonQuiet} cursor-pointer`}>
                   Open a file

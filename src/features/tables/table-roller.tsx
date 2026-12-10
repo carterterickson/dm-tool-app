@@ -410,7 +410,7 @@ function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; pl
       <label className="flex flex-col gap-1 text-sm font-medium">
         Entries
         <textarea
-          className={`${textarea} font-mono text-sm`}
+          className={`${textarea} font-mono sm:text-sm`}
           rows={6}
           value={text}
           onChange={(e) => setText(e.target.value)}

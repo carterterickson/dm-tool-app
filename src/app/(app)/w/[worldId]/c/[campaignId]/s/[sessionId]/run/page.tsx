@@ -19,7 +19,7 @@ import { campaignDate, describeDate } from "@/features/story/campaign-date";
 import { TableStory } from "@/features/story/table-story";
 import { pageTitle } from "@/lib/site";
 
-export const metadata: Metadata = { title: pageTitle("Cockpit") };
+export const metadata: Metadata = { title: pageTitle("Run") };
 
 type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/run">;
 

@@ -256,7 +256,7 @@ async function SessionPrep({ params }: Props) {
               links={[
                 { label: "After the session", href: `${base}/s/${session.id}/after` },
                 { label: "Debrief", href: `${base}/s/${session.id}/debrief` },
-                { label: "Table log", href: `${base}/s/${session.id}/log` },
+                { label: "Session log", href: `${base}/s/${session.id}/log` },
                 { label: "Recap", href: `${base}/s/${session.id}/recap` },
               ]}
             />

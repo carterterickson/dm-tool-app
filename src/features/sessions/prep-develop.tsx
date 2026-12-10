@@ -212,7 +212,7 @@ export function DevelopBlocks({
           </div>
           {/* Parts by name, so any part (Handout or puzzle, Foes…) is one pick away; the bar below shows progress. */}
           <div className="flex items-center gap-2">
-            <select value={pi} onChange={(e) => setPart(Number(e.target.value))} aria-label="Part" className={`${select} h-9 max-w-56 text-sm`}>
+            <select value={pi} onChange={(e) => setPart(Number(e.target.value))} aria-label="Part" className={`${select} h-9 max-w-56 sm:text-sm`}>
               {parts.map((p, i) => (
                 <option key={p.key} value={i}>
                   {`${i + 1}. ${p.label}${d.done.includes(p.key) ? " ✓" : ""}`}

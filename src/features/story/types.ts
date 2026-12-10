@@ -87,7 +87,7 @@ export const M3_TYPES: TypeDef[] = [
     key: "situation",
     label: "Situation",
     plural: "Situations",
-    badge: "Si",
+    badge: "Sn",
     scope: "campaign",
     statuses: ["brewing", "active", "resolved"],
     summaryHint: "The conflict in one line",

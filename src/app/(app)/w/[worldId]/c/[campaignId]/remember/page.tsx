@@ -23,7 +23,7 @@ import { Markdown } from "@/lib/markdown";
 import { pageTitle } from "@/lib/site";
 import { EmptyState } from "@/components/ui/empty-state";
 
-export const metadata: Metadata = { title: pageTitle("Remember") };
+export const metadata: Metadata = { title: pageTitle("After the session") };
 
 type Props = PageProps<"/w/[worldId]/c/[campaignId]/remember">;
 
@@ -106,12 +106,12 @@ async function Remember({ params }: Props) {
             },
             {
               href: `${base}/digest`,
-              title: "Digest",
+              title: "Catch-up",
               sub: "Last 3 sessions on one page",
             },
             {
               href: `${base}/chronicle`,
-              title: "Chronicle",
+              title: "Story so far",
               sub: "Every recap as one story",
             },
           ].map((t) => (
@@ -259,7 +259,7 @@ async function Remember({ params }: Props) {
                   <Step n={readAloud ? 2 : 1} title="Expect at the table">
                     {cons.due.length + hot.length === 0 && !where && (
                       <p className="text-muted">
-                        Nothing flagged. Add consequences from the cockpit as
+                        Nothing flagged. Add consequences from the Run screen as
                         they happen.
                       </p>
                     )}
@@ -400,7 +400,7 @@ async function Remember({ params }: Props) {
                           href={`${base}/s/${s.id}/log`}
                           className="text-muted underline-offset-2 hover:underline"
                         >
-                          Log
+                          Session log
                         </Link>
                         {!s.debriefed_at && s.status === "played" && (
                           <Link
@@ -457,7 +457,7 @@ async function Remember({ params }: Props) {
             </div>
             {cons.due.length + cons.watch.length === 0 && (
               <p className="text-sm text-muted">
-                Nothing pending. Log one from the cockpit with “⇢ Consequence”
+                Nothing pending. Log one from the Run screen with “⇢ Consequence”
                 when the party does something that should come back.
               </p>
             )}

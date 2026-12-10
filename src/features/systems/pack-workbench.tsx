@@ -50,7 +50,7 @@ export function PackWorkbench({ defaultPack, partyLevels }: { defaultPack?: stri
       <div className="grid gap-4 lg:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-medium">
           Paste a stat block
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} className={`${input} py-2 font-mono text-sm`} />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} className={`${input} py-2 font-mono sm:text-sm`} />
         </label>
 
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">

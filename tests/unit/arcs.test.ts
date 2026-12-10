@@ -5,7 +5,7 @@ import type { StoryRow } from "@/features/sessions/prep";
 
 const row = (id: string, type: string, fields: Record<string, string>, status = "active"): StoryRow => ({ id, name: id, type, status, summary: "", fields });
 
-describe("Character Arcs sheet", () => {
+describe("Character arcs sheet", () => {
   it("reports which half of the arc is missing", () => {
     expect(arcView(row("a", "pc", {})).missing).toBe("both");
     expect(arcView(row("a", "pc", { struggle: "guilt" })).missing).toBe("obstacle");

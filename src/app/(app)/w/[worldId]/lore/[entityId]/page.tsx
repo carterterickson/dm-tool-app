@@ -29,7 +29,7 @@ import { playersKnow } from "@/features/wiki/data";
 import { PlayersKnow } from "@/features/wiki/players-know";
 import { EntityModel } from "@/features/models3d/entity-model";
 
-export const metadata: Metadata = { title: pageTitle("Lore") };
+export const metadata: Metadata = { title: pageTitle("Wiki") };
 
 type Props = PageProps<"/w/[worldId]/lore/[entityId]">;
 

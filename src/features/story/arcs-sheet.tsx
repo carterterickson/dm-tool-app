@@ -19,7 +19,7 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
   const views = pcs.map(arcView);
   return (
     <div className="flex flex-col gap-3">
-      <div role="table" aria-label="Character Arcs sheet" className="flex flex-col rounded-lg border border-border bg-surface">
+      <div role="table" aria-label="Character arcs sheet" className="flex flex-col rounded-lg border border-border bg-surface">
         <div role="row" className="hidden gap-3 border-b border-border px-3 py-2 text-xs font-semibold text-muted uppercase md:grid md:grid-cols-[9rem_8.5rem_1fr_1fr_9rem]">
           <span role="columnheader">PC</span>
           <span role="columnheader">Arc type</span>

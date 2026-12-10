@@ -50,7 +50,7 @@ test("Back after a sidebar click goes to the page you clicked from, not its pare
   const nav = page.locator('nav[aria-label="Areas"]').locator("visible=true");
   await nav.getByRole("link", { name: "Maps", exact: true }).click();
   await expect(page).toHaveURL(/\/maps$/);
-  await nav.getByRole("link", { name: "Library", exact: true }).click();
+  await nav.getByRole("link", { name: "Books and rules", exact: true }).click();
   await expect(page).toHaveURL(/\/library$/);
   await back(page);
   await expect(page).toHaveURL(/\/maps$/);

@@ -42,11 +42,11 @@ export function CharactersBoard({
 
   return (
     <div className="flex flex-col gap-8">
-      <Section id="arcs-sheet" title="Character Arcs sheet" hint="Each PC gets an external obstacle paired with an internal struggle. Prep step 2 reads this sheet." dm>
+      <Section id="arcs-sheet" title="Character arcs sheet" hint="Each PC gets an external obstacle paired with an internal struggle. Prep step 2 reads this sheet." dm>
         <ArcsSheet ctx={ctx} pcs={pcs} preview={preview} needsMoment={new Set(spot.filter((s) => s.needsMoment).map((s) => s.pc.id))} />
       </Section>
 
-      <Section id="spotlight" title="Spotlight" hint={recent.length ? `Moments per PC, sessions ${recent.join(", ")}: cockpit log plus debrief spotlight ticks.` : "Appears after the first played session. Log moments from the cockpit."}>
+      <Section id="spotlight" title="Spotlight" hint={recent.length ? `Moments per PC, sessions ${recent.join(", ")}: Run screen log plus debrief spotlight ticks.` : "Appears after the first played session. Log moments from the Run screen."}>
         {spot.length === 0 ? (
           <Empty>No PCs yet. Add them on the Threads and secrets tab or in Lore.</Empty>
         ) : (

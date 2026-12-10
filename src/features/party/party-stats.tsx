@@ -8,7 +8,7 @@ import { STAT_KEYS, parseParty, type StatKey, type Stats } from "./quick-stats";
 
 type Pc = { id: string; name: string; fields: Record<string, string> };
 
-const cell = "min-h-10 w-full min-w-0 rounded-md border border-border bg-surface px-2 text-center font-mono text-sm text-text";
+const cell = "min-h-10 w-full min-w-0 rounded-md border border-border bg-surface px-2 text-center font-mono text-base text-text sm:text-sm";
 
 /** One form for the whole party's numbers, with paste-to-fill (T-12.07.01). */
 export function PartyStats({ worldId, pcs, preview = false }: { worldId: string; pcs: Pc[]; preview?: boolean }) {
@@ -101,7 +101,7 @@ export function PartyStats({ worldId, pcs, preview = false }: { worldId: string;
           <label className="flex flex-col gap-1 text-sm">
             One character per line
             <textarea
-              className={`${textarea} font-mono text-sm`}
+              className={`${textarea} font-mono sm:text-sm`}
               rows={4}
               value={paste}
               onChange={(e) => setPaste(e.target.value)}

@@ -25,7 +25,7 @@ const INTRO: Record<string, string> = {
   "": "Fill gaps, brainstorm, or write freely; every idea is checked against what already exists. The areas below use normal lore entries, so everything links and searches.",
   peoples: "Give NPCs and places a consistent flavor. Sample names teach the generator how a culture sounds.",
   pantheon: "Gods, what they want, who they hate, and who serves them.",
-  rules: "The laws of your world, the basics, magic systems and house rules. House rules marked for the cockpit show up next to combat.",
+  rules: "The laws of your world, the basics, magic systems and house rules. House rules marked for the Run screen show up next to combat.",
   tables: "Tap a table to roll. Your own tables can nest others with {{table:Name}}, and a table set to a region or culture wins there.",
   travel: "Plan a trip day by day with weather and encounter checks, log what each character does between adventures, and move the calendar when time passes.",
   economy: "Prices, shops and treasure without improvising every number.",

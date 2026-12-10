@@ -19,7 +19,7 @@ const CRS = ["0", "1/8", "1/4", "1/2", ...Array.from({ length: 30 }, (_, i) => S
 const TYPES = ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "humanoid", "monstrosity", "ooze", "plant", "undead"];
 const TONE: Record<string, string> = { Low: "text-good", Moderate: "text-accent", High: "text-warn", "Beyond High": "text-bad", Easy: "text-good", Hard: "text-warn", Deadly: "text-bad" };
 const n = (v: number) => v.toLocaleString("en-US");
-const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-sm";
+const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't save");
 
 /** Encounter builder (F-04.05): monster groups, a live difficulty meter, tactics and waves. */
@@ -186,7 +186,7 @@ export function EncounterBuilder({
                   CR {formatCr(cr)} · {n(groupXp(pack, g, info))} XP each{hp ? ` · HP ${hp}` : ""}
                   {ac ? ` · AC ${ac}` : ""}
                   {info?.type ? ` · ${info.type}` : ""}
-                  {g.libId && !info ? " · not in your library" : ""}
+                  {g.libId && !info ? " · not in Books and rules" : ""}
                 </p>
                 <input aria-label={`Tactics for ${g.name}`} className={`${small} w-full`} value={g.tactics} maxLength={300} placeholder="Tactics: stay at range, flee at half HP…" onChange={(e) => patch(i, { tactics: e.target.value })} />
               </li>
@@ -225,7 +225,7 @@ export function EncounterBuilder({
         {!saved && !msg && <p className="text-sm text-muted">Unsaved changes</p>}
         {runHref && (
           <Link href={runHref} className="ml-auto text-sm text-muted underline">
-            Run it: cockpit › Combat › Add encounter
+            Run it: Run › Combat › Add encounter
           </Link>
         )}
       </div>

@@ -35,7 +35,7 @@ export function ArcMarker({ worldId, campaignId, rows, sessionNumber }: { worldI
                   <input type="hidden" name="arcId" value={l.id} />
                   <input type="hidden" name="session" value={sessionNumber} />
                   <label className="sr-only" htmlFor={`beat-${l.id}`}>New beat for {l.name}</label>
-                  <select id={`beat-${l.id}`} name="beatId" defaultValue={next?.id} className="min-h-11 sm:min-h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-sm text-text">
+                  <select id={`beat-${l.id}`} name="beatId" defaultValue={next?.id} className="min-h-11 sm:min-h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 text-base sm:text-sm text-text">
                     {options.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name} ({b.status || "planned"})

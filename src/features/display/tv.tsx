@@ -33,7 +33,7 @@ type Ping = { id: number; x: number; y: number };
  * last pushed. Reconnects by saying hello whenever it opens or becomes visible again.
  */
 export function Tv() {
-  const [scene, setScene] = useState<DisplayScene>({ mode: "title", title: "Waiting for the DM", subtitle: "Open a map or press “Show on TV” in the cockpit." });
+  const [scene, setScene] = useState<DisplayScene>({ mode: "title", title: "Waiting for the DM", subtitle: "Open a map or press “Show on TV” in the Run screen." });
   const [frame, setFrame] = useState<{ key: string; url: string } | null>(null);
   const [pings, setPings] = useState<Ping[]>([]);
   const [idle, setIdle] = useState(false);

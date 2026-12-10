@@ -34,7 +34,7 @@ async function Encounters({ params }: Props) {
           {campaign.name}
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Encounters</h1>
-        <p className="text-sm text-muted">Build fights ahead of time, check them against the party, then add them to initiative from the cockpit.</p>
+        <p className="text-sm text-muted">Build fights ahead of time, check them against the party, then add them to initiative from the Run screen.</p>
       </div>
       <EncounterList
         worldId={worldId}

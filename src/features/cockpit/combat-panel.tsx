@@ -8,7 +8,7 @@ import type { CockpitApi, CockpitEncounters, RuleHit } from "./api";
 import { EncounterAdd } from "./encounter-add";
 import { EmptyState } from "@/components/ui/empty-state";
 
-const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-sm";
+const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 
 /** Initiative and combat tracker UI (F-05.03). State lives in the parent; this dispatches. */
 export function CombatPanel({

@@ -131,7 +131,7 @@ function IdeasTab({ worldId, campaignId, job: slotJob, api, context, onAdded }: 
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-muted">
           Anything it should have? (optional)
-          <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 400))} rows={1} placeholder="A chase on the rooftops, Pell's sister…" aria-label="Anything it should have" className={`${textarea} text-sm`} />
+          <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 400))} rows={1} placeholder="A chase on the rooftops, Pell's sister…" aria-label="Anything it should have" className={`${textarea} sm:text-sm`} />
         </label>
       </div>
       <div>
@@ -153,7 +153,7 @@ function IdeasTab({ worldId, campaignId, job: slotJob, api, context, onAdded }: 
                 <TypeBadge type={idea.type} />
                 <div className="min-w-0 flex-1">
                   {edits[idea.name] ? (
-                    <input value={edits[idea.name].name} onChange={(e) => setEdits((x) => ({ ...x, [idea.name]: { ...x[idea.name], name: e.target.value.slice(0, 200) } }))} aria-label={`Name of ${idea.name}`} className={`${input} text-sm font-semibold`} />
+                    <input value={edits[idea.name].name} onChange={(e) => setEdits((x) => ({ ...x, [idea.name]: { ...x[idea.name], name: e.target.value.slice(0, 200) } }))} aria-label={`Name of ${idea.name}`} className={`${input} sm:text-sm font-semibold`} />
                   ) : (
                     <p className="text-sm font-semibold">{idea.name}</p>
                   )}

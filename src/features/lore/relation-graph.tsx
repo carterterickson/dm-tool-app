@@ -162,7 +162,7 @@ export function RelationGraph({
             </label>
             <select
               id="fam-pick"
-              className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm"
+              className="min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm"
               value={familyRoot ?? ""}
               onChange={(e) => setPicked(e.target.value || undefined)}
             >
@@ -372,7 +372,7 @@ export function RelationGraph({
             </label>
             <select
               id="rel-pick"
-              className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm"
+              className="min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm"
               value={picked ?? ""}
               onChange={(e) => setPicked(e.target.value || undefined)}
             >

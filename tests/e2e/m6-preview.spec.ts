@@ -44,7 +44,7 @@ test("cosmos, rules, sound and systems render", async ({ page }) => {
   await page.goto("/dev/m6/cosmos");
   await expect(page.getByRole("img", { name: /6 planes, 5 connections/ })).toBeVisible();
   await page.goto("/dev/m6/rules");
-  await expect(page.getByText("In cockpit").first()).toBeVisible();
+  await expect(page.getByText("On the Run screen").first()).toBeVisible();
   await expect(page.getByText("D&D 5e (2024)")).toBeVisible();
   await page.goto("/dev/m6/sound");
   await page.getByRole("button", { name: /^tavern/i }).click();

@@ -24,7 +24,7 @@ const DEFS: Def[] = [
   { label: "Ask your campaign", area: "After", path: "/ask", campaign: true, keywords: "ask question ai notes answer search" },
   { label: "Story: threads and secrets", area: "Story", path: "/story", campaign: true, keywords: "story threads secrets clues" },
   { label: "Story arcs", area: "Story", path: "/story/arcs", campaign: true, keywords: "arcs storyline beats" },
-  { label: "Character Arcs", area: "Story", path: "/story/characters", campaign: true, keywords: "characters character arcs pc arcs spotlight goals" },
+  { label: "Character arcs", area: "Story", path: "/story/characters", campaign: true, keywords: "characters character arcs pc arcs spotlight goals" },
   { label: "Mysteries", area: "Story", path: "/story/mysteries", campaign: true, keywords: "mysteries three clue conclusions clue map foreshadowing puzzles" },
   { label: "World turn", area: "Story", path: "/world", campaign: true, keywords: "world turn fronts clocks factions renown rumors agendas living" },
   { label: "News sheet for players", area: "Story", path: "/world/news", campaign: true, keywords: "news sheet newspaper broadsheet rumors" },

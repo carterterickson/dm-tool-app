@@ -6,7 +6,7 @@ import { StoryTabs } from "@/features/story/ui";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 
-export const metadata: Metadata = { title: pageTitle("Characters") };
+export const metadata: Metadata = { title: pageTitle("Character arcs") };
 
 type Props = PageProps<"/w/[worldId]/c/[campaignId]/story/characters">;
 
@@ -27,7 +27,7 @@ async function Body({ params }: Props) {
   return (
     <>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Character Arcs</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Character arcs</h1>
         <StoryTabs ctx={ctx} active="characters" />
         <CharactersBoard ctx={ctx} rows={rows} events={events} sessions={sessions} links={links} />
       </main>

@@ -434,7 +434,7 @@ function PickStep({ worldId, campaignId, fields, pending, onSave }: { worldId: s
       <p className="text-sm">
         Next, each player starts their arc.{" "}
         <Link href={`/w/${worldId}/c/${campaignId}/story/characters`} className="font-medium text-accent underline-offset-2 hover:underline">
-          Open the Character Arcs sheet
+          Open the Character arcs sheet
         </Link>
       </p>
     </div>

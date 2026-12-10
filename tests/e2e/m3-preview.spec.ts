@@ -185,7 +185,7 @@ test("homebrew: build a monster with a live stat block, copy one from the Librar
   // Matches show as you type; there is no Find button.
   await page.getByLabel("Copy and modify a creature").fill("goblin");
   await expect(page.getByRole("button", { name: "Find" })).toHaveCount(0);
-  await page.getByRole("list", { name: "Library matches" }).getByRole("button", { name: /Goblin Warrior/ }).click();
+  await page.getByRole("list", { name: "Books and rules matches" }).getByRole("button", { name: /Goblin Warrior/ }).click();
   await expect(page.getByRole("status")).toHaveText("Copied Goblin Warrior. Make changes below, then save it.");
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Goblin Warrior");
   await page.getByLabel("Name", { exact: true }).fill("Goblin Mudrunner");
@@ -277,7 +277,7 @@ test("cockpit: session timer counts down and nudges for a cliffhanger", async ({
   await page.goto("/dev/m1/cockpit");
   // Laptops keep the timer in the sidebar's Time card; phones find it under Tools.
   if (!(await page.getByRole("complementary", { name: "Quick tools" }).isVisible()))
-    await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools" }).click();
+    await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Tools" }).click();
   const timer = page.getByLabel("Session timer");
   await expect(timer).toHaveText("Set end time");
   await timer.click();
@@ -411,9 +411,9 @@ test("merge rows show a linked place's name, not its id", async ({ page }) => {
   await expect(home).not.toContainText("00000000-0000");
 });
 
-test("characters: Character Arcs sheet pairs obstacles with struggles and rolls a leading question", async ({ page }) => {
+test("characters: Character arcs sheet pairs obstacles with struggles and rolls a leading question", async ({ page }) => {
   await page.goto("/dev/m3/characters");
-  const sheet = page.getByRole("table", { name: "Character Arcs sheet" });
+  const sheet = page.getByRole("table", { name: "Character arcs sheet" });
   const mira = sheet.getByRole("row", { name: "Mira" });
   await expect(page.getByLabel("Arc type for Mira")).toHaveValue("connecting");
   await expect(page.getByLabel("Arc stage for Mira")).toHaveValue("rising action");
@@ -462,14 +462,14 @@ test("world: each faction card has an Edit link and a goal clock picker (reviews
 
 test("story pages: laptops use the sidebar, phones get all six as tabs (reviews #199, #294)", async ({ page }) => {
   await page.goto("/dev/m3/characters");
-  await expect(page.getByRole("heading", { level: 1, name: "Character Arcs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Character arcs" })).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Story sections" });
   if ((page.viewportSize()?.width ?? 1280) < 640) {
-    await expect(tabs.getByRole("link")).toHaveText(["Threads and secrets", "Character Arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
-    await expect(tabs.getByRole("link", { name: "Character Arcs" })).toHaveAttribute("aria-current", "page");
+    await expect(tabs.getByRole("link")).toHaveText(["Threads and secrets", "Character arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
+    await expect(tabs.getByRole("link", { name: "Character arcs" })).toHaveAttribute("aria-current", "page");
   } else {
     await expect(tabs).toBeHidden();
-    await expect(page.getByRole("list", { name: "Story pages" }).getByRole("link")).toHaveText(["Threads and secrets", "Character Arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
+    await expect(page.getByRole("list", { name: "Story pages" }).getByRole("link")).toHaveText(["Threads and secrets", "Character arcs", "Story arcs", "Mysteries", "World turn", "Factions and clocks"]);
   }
 });
 
@@ -512,7 +512,7 @@ test("homebrew: balance step shows Weak / Fair / Strong, a tip and the 3 closest
 
 test("characters: arc AI options open side by side in a tray under the PC's row (notes on #344, #482)", async ({ page }) => {
   await page.goto("/dev/m3/characters");
-  const tamsin = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Tamsin" });
+  const tamsin = page.getByRole("table", { name: "Character arcs sheet" }).getByRole("row", { name: "Tamsin" });
   const cell = tamsin.getByRole("cell").filter({ hasText: "Internal struggle" });
   await cell.getByRole("button", { name: "Suggest a struggle for Tamsin with AI" }).click();
   const tray = tamsin.getByRole("group", { name: "AI suggestions: struggles for Tamsin" });
@@ -538,7 +538,7 @@ test("characters: arc AI options open side by side in a tray under the PC's row 
   await expect(tray).toBeHidden();
 
   // A long saved obstacle reads as one line; More opens the whole text.
-  const mira = page.getByRole("table", { name: "Character Arcs sheet" }).getByRole("row", { name: "Mira" });
+  const mira = page.getByRole("table", { name: "Character arcs sheet" }).getByRole("row", { name: "Mira" });
   await expect(mira.getByText("Her patron, the thing beneath Duskport, wants the Lantern lit.", { exact: true })).toBeVisible();
   await expect(mira.getByText(/Midsummer vote/)).toBeHidden();
   await mira.getByText("More", { exact: true }).click();

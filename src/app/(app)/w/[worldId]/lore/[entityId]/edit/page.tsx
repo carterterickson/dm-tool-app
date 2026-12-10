@@ -9,7 +9,7 @@ import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 import { backPath } from "@/lib/back-path";
 
-export const metadata: Metadata = { title: pageTitle("Edit") };
+export const metadata: Metadata = { title: pageTitle("Edit wiki entry") };
 
 type Props = PageProps<"/w/[worldId]/lore/[entityId]/edit">;
 

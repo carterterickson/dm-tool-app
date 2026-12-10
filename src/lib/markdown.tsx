@@ -249,7 +249,7 @@ export function renderInline(text: string, opts: Opts, keyBase = "i"): ReactNode
       if (target) out.push(<MentionLink key={key} {...target} />);
       else if (opts.resolveLib)
         out.push(
-          <span key={key} className="mention mention-missing" title="Not in your library">
+          <span key={key} className="mention mention-missing" title="Not in Books and rules">
             {m[14]}
           </span>,
         );

@@ -11,7 +11,7 @@ const STEPS: { title: string; where: string; body: string[] }[] = [
     body: [
       "Name the world, then add a campaign. A new campaign walks you through short setup steps: pitch, truths, starting place, adventure sites, threats, its name and session zero. Skip any of them.",
       "Have notes already? Lore → Import notes reads an Obsidian vault, Markdown files or Google Docs exports.",
-      "Add each player character as a PC in Lore so the cockpit can track them.",
+      "Add each player character as a PC in Lore so the Run screen can track them.",
     ],
   },
   {
@@ -25,7 +25,7 @@ const STEPS: { title: string; where: string; body: string[] }[] = [
   },
   {
     title: "Run the table",
-    where: "Run tab (the cockpit)",
+    where: "Run screen",
     body: [
       "Left: the agenda, tick things off as they happen. Middle: combat or notes. Right: search, dice, tables and music.",
       "Off-script? The lifeline makes a quick NPC, place, rumor, encounter or complication. Save the good ones; they're tagged as improvised.",

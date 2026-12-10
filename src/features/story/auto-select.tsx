@@ -8,7 +8,7 @@ export function AutoSelect({ name, value, options, label, placeholder }: { name:
       defaultValue={value}
       aria-label={label}
       onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      className="min-h-8 rounded border border-border bg-surface px-1 text-xs text-text"
+      className="min-h-8 rounded border border-border bg-surface px-1 text-base text-text sm:text-xs"
     >
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((o) => (

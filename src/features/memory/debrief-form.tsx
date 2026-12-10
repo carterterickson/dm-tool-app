@@ -95,7 +95,7 @@ export function DebriefForm({
       </p>
 
       <details className={box}>
-        <summary className="cursor-pointer text-sm font-medium">Table log ({events.length} entries)</summary>
+        <summary className="cursor-pointer text-sm font-medium">Session log ({events.length} entries)</summary>
         <ul className="flex flex-col gap-1 text-sm">
           {events.map((e) => (
             <li key={e.id} className="flex gap-2">
@@ -111,7 +111,7 @@ export function DebriefForm({
           <h2 id="who" className={h2}>Who and what showed up</h2>
           <span className="text-xs text-muted">{approvedCount} of {proposals.length} will be added to their history</span>
         </div>
-        {proposals.length === 0 && <p className="text-sm text-muted">Nothing linked in the log. Mention people and places with @ in cockpit notes and they show up here.</p>}
+        {proposals.length === 0 && <p className="text-sm text-muted">Nothing linked in the log. Mention people and places with @ in Run screen notes and they show up here.</p>}
         <ul className="flex flex-col divide-y divide-border">
           {proposals.map((p) => {
             const dec = decision(p);

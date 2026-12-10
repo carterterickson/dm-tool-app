@@ -15,7 +15,7 @@ export function DiceIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-const small = `${input} min-h-9 py-1 text-sm`;
+const small = `${input} min-h-9 py-1 sm:text-sm`;
 
 /**
  * Random name button. People get Gender, Ancestry (plus the world's own cultures) and Class

@@ -25,7 +25,7 @@ export function SessionList({ worldId, campaignId, sessions }: { worldId: string
             {next.title && `: ${next.title}`}
           </span>
           <span className="text-sm text-muted">
-            {next.status === "live" ? "Live now. Open the cockpit." : next.status === "prepped" ? "Prepped. Ready to run." : "Open prep"}
+            {next.status === "live" ? "Live now. Open the Run screen." : next.status === "prepped" ? "Prepped. Ready to run." : "Open prep"}
             {next.play_date && ` · ${next.play_date}`}
           </span>
         </Link>

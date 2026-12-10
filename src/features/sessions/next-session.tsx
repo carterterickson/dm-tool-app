@@ -119,7 +119,7 @@ export function NextSession({
         <h2 className={h}>The party</h2>
         {pcs.length === 0 && (
           <p className="text-sm text-muted">
-            No PCs yet. <Link href={`/w/${worldId}/lore/new?type=pc&campaign=${campaignId}`} className="underline">Add one</Link> to get per-PC hooks and a party strip in the cockpit.
+            No PCs yet. <Link href={`/w/${worldId}/lore/new?type=pc&campaign=${campaignId}`} className="underline">Add one</Link> to get per-PC hooks and a party strip in the Run screen.
           </p>
         )}
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

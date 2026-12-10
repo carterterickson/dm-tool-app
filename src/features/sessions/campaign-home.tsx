@@ -192,7 +192,7 @@ export function CampaignHome({
                   {gist(last.recap, 280) ? <p className="story line-clamp-4 text-[0.95rem] text-muted">{gist(last.recap, 280)}</p> : <Empty>No recap yet. Write one from the debrief.</Empty>}
                   <p className="flex flex-wrap gap-x-4 pt-1">
                     <Link href={`${base}/s/${last.id}/log`} className={more}>
-                      Table log
+                      Session log
                     </Link>
                     <Link href={`${base}/chronicle`} className={more}>
                       Story so far
@@ -250,7 +250,7 @@ export function CampaignHome({
               )}
             </Card>
 
-            <Card title="Character arcs" label="Character arcs" href={`${base}/story/characters`} linkText="Open Character Arcs">
+            <Card title="Character arcs" label="Character arcs" href={`${base}/story/characters`} linkText="Open Character arcs">
               <p className="-mt-2 text-xs text-muted">Most in need of attention first.</p>
               {pcs.length === 0 && (
                 <Empty>
@@ -287,7 +287,7 @@ export function CampaignHome({
               <p className="-mt-2 text-xs text-muted">
                 {worldTurnReady ? "Done for this session." : "Not run yet for this session. Closest to their goal first."}
               </p>
-              {world.length === 0 && <Empty>No factions or fronts yet. Add them on the Living world page.</Empty>}
+              {world.length === 0 && <Empty>No factions or fronts yet. Add them on the World turn page.</Empty>}
               <ul className="flex flex-col divide-y divide-border">
                 {world.map((m) => (
                   <li key={m.id}>

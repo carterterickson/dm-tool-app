@@ -104,7 +104,7 @@ test.describe("Run around blocks", () => {
       test.skip(isMobile, "laptop layout");
       await page.setViewportSize(size);
       await page.goto("/dev/m1/cockpit/blocks", { waitUntil: "networkidle" });
-      await expect(page.getByRole("navigation", { name: "Cockpit panes" })).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "Run screen panes" })).toHaveCount(0);
       for (const col of ["run-left", "run-middle", "run-right"]) await expect(page.getByTestId(col)).toBeInViewport({ ratio: 0.9 });
       expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= window.innerHeight + 1)).toBe(true);
       // The story panels get the column's height, not 150px boxes.

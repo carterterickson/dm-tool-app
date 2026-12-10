@@ -13,7 +13,7 @@ export type NpcCardAiCall = (req: { npcId: string; name: string; want: string; y
 type About = { want: string; yes: string; no: string; voice: string };
 const EMPTY: About = { want: "", yes: "", no: "", voice: "" };
 
-const field = `${input} min-h-10 py-2 text-sm`;
+const field = `${input} min-h-10 py-2 sm:text-sm`;
 const iconBtn = "grid size-9 shrink-0 place-items-center rounded-md border border-border text-muted hover:bg-surface-2 hover:text-text disabled:opacity-50";
 
 /**
@@ -241,7 +241,7 @@ function Text({ id, label, rows, value, onChange }: { id: string; label: string;
       <label htmlFor={id} className="text-xs font-medium text-muted">
         {label}
       </label>
-      <textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} maxLength={800} className={`${input} py-2 text-sm`} />
+      <textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} maxLength={800} className={`${input} py-2 sm:text-sm`} />
     </div>
   );
 }

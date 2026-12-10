@@ -91,7 +91,7 @@ export function CommandPalette({
     { id: "place", label: t ? `New place “${t}”` : "New place", href: addHref("location", { worldId, campaignId, name: t }) },
     { id: "add", label: "Add something else…" },
     { id: "idea", label: "Capture an idea", href: `/w/${worldId}/inbox` },
-    ...(campaignId ? [{ id: "run", label: "Open the table cockpit", href: `/w/${worldId}/c/${campaignId}/run` }] : []),
+    ...(campaignId ? [{ id: "run", label: "Open the Run screen", href: `/w/${worldId}/c/${campaignId}/run` }] : []),
   ];
 
   const found = pages.length + results.length;

@@ -67,7 +67,7 @@ test("Books and rules (the Library) opens beside the sidebar and the tabs lead b
   await page.goto("/library");
   await expect(page).toHaveURL(/\/library$/);
   await expect(nav(page)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Books and rules" })).toBeVisible();
   await openArea(page, "Story");
   await expect(page).toHaveURL(new RegExp(`/w/${W}/c/${C}/story$`));
 });

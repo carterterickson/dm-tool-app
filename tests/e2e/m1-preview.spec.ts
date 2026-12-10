@@ -44,7 +44,7 @@ test("cockpit: damage, conditions, next turn and the off-script button", async (
 
 test("cockpit: pin a stat block from search; its numbers are plain text, not roll buttons", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Lore" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Lore" }).click();
   await page.getByLabel("Search lore and rules").fill("goblin");
   await page.getByRole("button", { name: /Goblin Warrior/ }).first().click();
   const block = page.getByRole("article", { name: "Goblin Warrior stat block" });
@@ -82,7 +82,7 @@ test("@-mention autocomplete links an entity in notes", async ({ page }) => {
 
 test("cockpit: reveal a secret to chosen PCs and advance the in-world clock", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  const tools = page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools" });
+  const tools = page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Tools" });
   if (!(await page.getByRole("complementary", { name: "Quick tools" }).isVisible())) await tools.click();
   const clock = page.getByRole("group", { name: "In-world clock" });
   await expect(clock).toContainText("Day 3 15:40 afternoon");
@@ -251,7 +251,7 @@ test("session zero: build the world together in six steps (Session −1/0)", asy
   await pick.getByLabel("For session 1").selectOption("Smugglers are bribing the lamp keeper");
   await pick.getByRole("checkbox", { name: "Smugglers are bribing the lamp keeper" }).uncheck();
   await expect(pick.getByLabel("For session 1")).toHaveValue("");
-  await expect(pick.getByRole("link", { name: "Open the Character Arcs sheet" })).toHaveAttribute("href", /\/c\/[^/]+\/story\/characters$/);
+  await expect(pick.getByRole("link", { name: "Open the Character arcs sheet" })).toHaveAttribute("href", /\/c\/[^/]+\/story\/characters$/);
 });
 
 test("session zero: one entry box builds each list, and AI help fills genre, name, conflicts and the cast (notes #226, #239)", async ({ page }) => {
@@ -381,7 +381,7 @@ test("scenes: read-aloud, dialogue branches, outcomes, reorder and might-not-hap
 
 test("cockpit scene pane shows the next scene open", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   const scenes = page.getByRole("region", { name: "Scenes" });
   await expect(scenes.getByText("Smoke from the hearth")).toBeVisible();
   // Later scenes start collapsed.
@@ -518,6 +518,6 @@ test("cockpit: the TV button in the header jumps to the TV controls", async ({ p
   await page.goto("/dev/m1/cockpit");
   await page.getByRole("button", { name: "TV", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open TV window" })).toBeInViewport();
-  await expect(page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools & TV" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Tools & TV" })).toHaveAttribute("aria-pressed", "true");
 });
 

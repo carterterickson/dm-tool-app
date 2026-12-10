@@ -12,7 +12,7 @@ import { WorldTurn } from "./world-turn";
 import { FactionClockPicker } from "./faction-clock";
 import { Card, CardBody, CardFooter, CardHeader, CardPart } from "@/components/ui/card-parts";
 
-const pick = "min-h-11 sm:min-h-9 max-w-[45%] shrink-0 rounded-md border border-border bg-surface px-2 text-sm text-text";
+const pick = "min-h-11 sm:min-h-9 max-w-[45%] shrink-0 rounded-md border border-border bg-surface px-2 text-base text-text sm:text-sm";
 const ATT: Record<string, "bad" | "warn" | "muted" | "good" | "accent"> = { hostile: "bad", wary: "warn", neutral: "muted", friendly: "good", allied: "accent" };
 
 /**
@@ -123,7 +123,7 @@ export function WorldBoard({ ctx, rows, preview, aiFlavor, view }: { ctx: Ctx; r
         </div>
       </Section>
 
-      <Section id="clocks" title="Clocks" hint="Tick from here or the cockpit. A full clock becomes a world event and starts its next clock.">
+      <Section id="clocks" title="Clocks" hint="Tick from here or the Run screen. A full clock becomes a world event and starts its next clock.">
         <AddForm ctx={ctx} type="clock" placeholder="What is advancing, e.g. Ritual of the Deep">
           <label className="sr-only" htmlFor="clock-seg">Segments</label>
           <select id="clock-seg" name="f_segments" defaultValue="6" className={pick}>

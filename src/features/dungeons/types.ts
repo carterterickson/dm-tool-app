@@ -46,7 +46,7 @@ export const DUNGEON_TYPES: TypeDef[] = [
     key: "trap",
     label: "Trap",
     plural: "Traps",
-    badge: "Tr",
+    badge: "Tp",
     scope: "world",
     statuses: ["armed", "sprung", "disarmed"],
     summaryHint: "The trap in a few words: “Poison needle in the lock”",

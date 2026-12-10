@@ -5,7 +5,7 @@ import type { Action, CombatState } from "@/features/combat/combat";
 import { roundCombatants, waves } from "@/features/encounters/encounter";
 import type { CockpitEncounters } from "./api";
 
-const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-sm";
+const small = "min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 
 /** "Add encounter" (T-04.05.06): a prepared fight, or one of its waves, straight into initiative. */
 export function EncounterAdd({ encounters, state, dispatch }: { encounters: CockpitEncounters; state: CombatState; dispatch: (a: Action) => void }) {

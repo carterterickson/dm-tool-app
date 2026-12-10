@@ -14,7 +14,7 @@ export type Idea = { id: string; name: string; md: string; created_at: string; g
 export type MergeTarget = { id: string; name: string; type: string };
 export type AttachSession = { id: string; label: string };
 
-const small = "min-h-9 min-w-0 rounded-md border border-border bg-surface px-2 text-sm";
+const small = "min-h-9 min-w-0 rounded-md border border-border bg-surface px-2 text-base sm:text-sm";
 
 /** Phone quick capture and triage (F-01.08): type, save, sort later. */
 export function Inbox({
@@ -91,7 +91,7 @@ export function Inbox({
                   <label className="sr-only" htmlFor={`t-${i.id}`}>
                     Make it a
                   </label>
-                  <select id={`t-${i.id}`} name="type" className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm">
+                  <select id={`t-${i.id}`} name="type" className="min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
                     {LORE_TYPES.map((t) => (
                       <option key={t.key} value={t.key}>
                         {t.label}

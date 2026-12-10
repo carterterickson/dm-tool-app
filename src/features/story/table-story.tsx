@@ -68,7 +68,7 @@ export function TableStory({ ctx, rows, preview }: { ctx: Ctx; rows: StoryRow[];
           <RumorRoller worldId={ctx.worldId} campaignId={ctx.campaignId} rows={rows} places={places} preview={preview} />
         </div>
       </details>
-      <Link href={world} className="text-xs text-muted underline">Open the living world</Link>
+      <Link href={world} className="text-xs text-muted underline">Open the world turn</Link>
     </section>
   );
 }

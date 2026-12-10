@@ -72,7 +72,7 @@ test("table mode: dim, high contrast and large text, remembered on reload", asyn
 
 test("pinned NPC shows a roleplay card: how to say the name, lines, pressure and what they know", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Lore" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Lore" }).click();
   await page.getByLabel("Search lore and rules").fill("Ysolde");
   await page.getByLabel("Search lore and rules").press("Enter");
   const card = page.getByLabel("Roleplay");
@@ -84,7 +84,7 @@ test("pinned NPC shows a roleplay card: how to say the name, lines, pressure and
 
 test("NPC attitude meter: warmer logs the change to session notes", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Lore" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Lore" }).click();
   await page.getByLabel("Search lore and rules").fill("Ysolde");
   await page.getByLabel("Search lore and rules").press("Enter");
   const meter = page.getByRole("group", { name: "Ysolde Varn's attitude" });
@@ -105,7 +105,7 @@ test("a secret revealed this session drops off the NPC's Knows line", async ({ p
   await secret.getByRole("button", { name: "Revealed…" }).click();
   await secret.getByText("Rook").click();
   await secret.getByRole("button", { name: "Reveal to Rook" }).click();
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Lore" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Lore" }).click();
   await page.getByLabel("Search lore and rules").fill("Ysolde");
   await page.getByLabel("Search lore and rules").press("Enter");
   const card = page.getByLabel("Roleplay");
@@ -121,7 +121,7 @@ test("scene focus: Now card moves to the next scene, panes switch with number ke
   await now.getByRole("button", { name: "Done, next scene" }).click();
   await expect(now.getByRole("heading", { name: "Ash on the water" })).toBeVisible();
   // The scene list stays in step with the Now card.
-  const panes = page.getByRole("navigation", { name: "Cockpit panes" });
+  const panes = page.getByRole("navigation", { name: "Run screen panes" });
   await panes.getByRole("button", { name: "Scene" }).click();
   await expect(page.getByRole("listitem", { name: "Scene: Bargain at the Drowned Eel" })).toContainText("played");
   if (!isMobile) {
@@ -139,7 +139,7 @@ test("scene focus: Now card moves to the next scene, panes switch with number ke
 test("only the chosen pane shows, even on a wide screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
-  const panes = page.getByRole("navigation", { name: "Cockpit panes" });
+  const panes = page.getByRole("navigation", { name: "Run screen panes" });
   await panes.getByRole("button", { name: "Agenda" }).click();
   await expect(page.getByRole("region", { name: "Agenda" })).toBeVisible();
   await panes.getByRole("button", { name: "Combat" }).click();
@@ -164,7 +164,7 @@ test("quick-tools sidebar stays on screen while the page scrolls", async ({ page
   test.skip(isMobile, "laptop sidebar");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   await page.mouse.wheel(0, 1500);
   await page.waitForTimeout(200);
   const box = await page.getByRole("complementary", { name: "Quick tools" }).boundingBox();
@@ -203,7 +203,7 @@ test("the display settings gear sits to the right of Off-script!", async ({ page
 
 test("links from Run open inside Run, and Back to Run closes them", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   const before = page.url();
   await page.getByRole("link", { name: "New scene" }).click();
   const viewer = page.getByRole("dialog");
@@ -222,7 +222,7 @@ test("a map opened from Run gets the large view, not a side panel", async ({ pag
   test.skip(isMobile, "phones always use the full width");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click(); // hydrated
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click(); // hydrated
   await expect(page.getByRole("button", { name: "Done, next scene" })).toBeVisible();
   // Tests run signed out, so the framed map page would bounce to /login and the view would
   // resize to a panel before we measure. Serve a stub at the map's address so it stays put.
@@ -241,7 +241,7 @@ test("a map opened from Run gets the large view, not a side panel", async ({ pag
 
 test("Esc inside the opened page closes it too", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   await page.getByRole("link", { name: "New scene" }).click();
   const viewer = page.getByRole("dialog");
   await expect(viewer).toBeVisible();
@@ -258,7 +258,7 @@ test("the viewer widens when a link inside it moves on to a map", async ({ page,
   test.skip(isMobile, "phones always use the full width");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   await page.getByRole("link", { name: "New scene" }).click();
   const viewer = page.getByRole("dialog");
   await page.frameLocator("iframe").locator("body").waitFor();
@@ -288,7 +288,7 @@ test("before play, Start session sits by Off-script! and asks who's at the table
 
 test("NPCs card lists tonight's NPCs, and one opens inside Run", async ({ page, isMobile }) => {
   await page.goto("/dev/m1/cockpit");
-  if (isMobile) await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools" }).click();
+  if (isMobile) await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Tools" }).click();
   const card = page.getByRole("region", { name: "NPCs" });
   await expect(card).toBeVisible();
   const first = card.getByRole("listitem").first().getByRole("link");
@@ -300,7 +300,7 @@ test("NPCs card lists tonight's NPCs, and one opens inside Run", async ({ page, 
 
 test("New scene is a button, and the New scene form offers AI ideas that fill it in", async ({ page }) => {
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Scene" }).click();
+  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
   const link = page.getByRole("link", { name: "New scene" });
   await expect(link).toHaveClass(/border/);
   await page.goto("/dev/m1/new-scene");

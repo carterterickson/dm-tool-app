@@ -19,7 +19,7 @@ type Status = "connecting" | "live" | "error";
 export function LiveRelay({ campaignId, playUrl }: { campaignId: string; playUrl: string }) {
   const [status, setStatus] = useState<Status>("connecting");
   const [sent, setSent] = useState(0);
-  const [last, setLast] = useState<string>("Nothing yet. Open the TV from the session cockpit and show something.");
+  const [last, setLast] = useState<string>("Nothing yet. Open the TV from the Run screen and show something.");
   const [qr, setQr] = useState<string | null>(null);
   const tvRef = useRef<BroadcastChannel | null>(null);
 

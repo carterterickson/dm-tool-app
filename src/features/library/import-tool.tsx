@@ -419,7 +419,7 @@ export function ImportTool({
             <label className="flex flex-col gap-1 text-sm">
               <span className="font-medium">Text read from the page</span>
               <textarea
-                className={`${input} min-h-64 py-2 font-mono text-sm`}
+                className={`${input} min-h-64 py-2 font-mono sm:text-sm`}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Select a stat block and press Read selection. Fix typos here; the preview updates as you type."

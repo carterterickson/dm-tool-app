@@ -76,7 +76,7 @@ export function WikiBar({
           <label htmlFor="wiki-campaign" className="text-muted">
             Campaign
           </label>
-          <select id="wiki-campaign" name="campaign" defaultValue={c} className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm">
+          <select id="wiki-campaign" name="campaign" defaultValue={c} className="min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
             {campaigns.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}

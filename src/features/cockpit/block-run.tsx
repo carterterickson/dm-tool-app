@@ -851,7 +851,7 @@ export function OffScriptPanel({ s, details, onLog }: { s: BlockRunState; detail
                 // Card #426: the reskin is the DM's to change before it's swapped in.
                 <div className="flex flex-col gap-1.5 rounded-md border border-accent/30 bg-accent-soft p-2">
                   <span className="text-xs font-semibold text-accent">Reskinned (change anything before you swap it in)</span>
-                  <input value={reskin.value.name} onChange={(e) => setReskin({ ...reskin, value: { ...reskin.value!, name: e.target.value.slice(0, 200) } })} aria-label="Reskinned name" className={`${input} text-sm font-semibold`} />
+                  <input value={reskin.value.name} onChange={(e) => setReskin({ ...reskin, value: { ...reskin.value!, name: e.target.value.slice(0, 200) } })} aria-label="Reskinned name" className={`${input} sm:text-sm font-semibold`} />
                   <AutoBox value={reskin.value.read_aloud} onChange={(v) => setReskin({ ...reskin, value: { ...reskin.value!, read_aloud: v } })} label="Reskinned read-aloud" />
                   <AutoBox value={reskin.value.npc_lines} onChange={(v) => setReskin({ ...reskin, value: { ...reskin.value!, npc_lines: v } })} label="Reskinned NPC lines" />
                 </div>

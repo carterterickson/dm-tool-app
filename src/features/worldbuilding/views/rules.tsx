@@ -117,7 +117,7 @@ export function RulesView({ worldId, rows }: { worldId: string; rows: WbRow[] })
 
       <section className="flex flex-col gap-3">
         <SectionHead title="House rules" worldId={worldId} type="house_rule" count={house.length} />
-        {house.length === 0 && <Empty>No house rules yet. Mark one “Show in cockpit” and it sits next to the initiative tracker.</Empty>}
+        {house.length === 0 && <Empty>No house rules yet. Mark one “Show on the Run screen” and it sits next to the initiative tracker.</Empty>}
         {topics.map((t) => (
           <div key={t} className="flex flex-col gap-1">
             <h3 className="text-xs font-semibold text-muted capitalize">{t}</h3>
@@ -128,7 +128,7 @@ export function RulesView({ worldId, rows }: { worldId: string; rows: WbRow[] })
                   <li key={h.id} className={`flex flex-col gap-0.5 px-3 py-2 ${h.status === "retired" ? "opacity-60" : ""}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <EntityName worldId={worldId} row={h} />
-                      {h.fields.quick === "yes" && h.status !== "retired" && <Chip tone="accent">In cockpit</Chip>}
+                      {h.fields.quick === "yes" && h.status !== "retired" && <Chip tone="accent">On the Run screen</Chip>}
                       {h.status && h.status !== "active" && <Chip>{h.status}</Chip>}
                     </div>
                     {h.summary && <p className="text-sm">{h.summary}</p>}

@@ -6,7 +6,7 @@ import { StoryTabs } from "@/features/story/ui";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 
-export const metadata: Metadata = { title: pageTitle("Arcs") };
+export const metadata: Metadata = { title: pageTitle("Story arcs") };
 
 type Props = PageProps<"/w/[worldId]/c/[campaignId]/story/arcs">;
 

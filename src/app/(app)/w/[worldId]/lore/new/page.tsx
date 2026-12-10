@@ -9,7 +9,7 @@ import { NewEntry } from "@/features/lore/new-entry";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 
-export const metadata: Metadata = { title: pageTitle("Add") };
+export const metadata: Metadata = { title: pageTitle("Add to the wiki") };
 
 type Props = PageProps<"/w/[worldId]/lore/new">;
 

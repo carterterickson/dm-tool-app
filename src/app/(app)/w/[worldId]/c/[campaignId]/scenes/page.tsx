@@ -30,7 +30,7 @@ async function Scenes({ params }: Props) {
           {campaign.name}
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Scenes</h1>
-        <p className="text-sm text-muted">Scenes you might run: goal, read-aloud text, NPC lines and possible outcomes. The order is only a suggestion. The cockpit shows them in the agenda.</p>
+        <p className="text-sm text-muted">Scenes you might run: goal, read-aloud text, NPC lines and possible outcomes. The order is only a suggestion. The Run screen shows them in the agenda.</p>
       </div>
       <SceneList worldId={worldId} campaignId={campaignId} scenes={scenes} index={index} />
     </main>

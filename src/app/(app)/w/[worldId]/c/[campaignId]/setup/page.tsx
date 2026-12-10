@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { LiveSetupWizard } from "@/features/setup/live";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
@@ -11,9 +10,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/setup">;
 
 export default function SetupPage(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <SetupBody {...props} />
-    </Suspense>
+    <SetupBody {...props} />
   );
 }
 

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { card } from "@/components/ui/styles";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { DeleteWorld } from "@/features/sample/sample-ui";
 import { CalmToggle } from "@/features/shell/calm-toggle";
 import { setWorldArchived } from "@/features/worlds/actions";
@@ -21,9 +19,7 @@ type Props = PageProps<"/w/[worldId]/settings">;
  */
 export default function SettingsPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading settings…" />}>
-      <Settings {...props} />
-    </Suspense>
+    <Settings {...props} />
   );
 }
 

@@ -24,7 +24,6 @@ import { PlaceMaps } from "@/features/maps/place-maps";
 import { PlaceParty } from "@/features/places/place-party";
 import { pageTitle } from "@/lib/site";
 import { entityPortraitInfo } from "@/features/assets/data";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getWorld } from "@/features/worlds/data";
 import { playersKnow } from "@/features/wiki/data";
 import { PlayersKnow } from "@/features/wiki/players-know";
@@ -36,9 +35,7 @@ type Props = PageProps<"/w/[worldId]/lore/[entityId]">;
 
 export default function EntityPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Entity {...props} />
-    </Suspense>
+    <Entity {...props} />
   );
 }
 

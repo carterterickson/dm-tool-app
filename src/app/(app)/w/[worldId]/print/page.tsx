@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { listEntities } from "@/features/lore/data";
 import { portraitUrls } from "@/features/print/data";
 import { PrintPage, readKind } from "@/features/print/print-page";
 import { getWorld, requireUser } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Print") };
 
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/print">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Print {...props} />
-    </Suspense>
+    <Print {...props} />
   );
 }
 

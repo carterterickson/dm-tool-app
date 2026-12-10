@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { z } from "zod";
 import { getMap, listMaps, runHref, tokenArt } from "@/features/assets/data";
 import type { CombatState } from "@/features/combat/combat";
@@ -10,7 +9,6 @@ import { LiveWorldMap } from "@/features/maps/live-world-map";
 import { campaignPlaces } from "@/features/places/data";
 import { activeCombat } from "@/features/sessions/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Battle map") };
 
@@ -18,9 +16,7 @@ type Props = PageProps<"/w/[worldId]/maps/[mapId]">;
 
 export default function MapPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Opening the map…" />}>
-      <MapView {...props} />
-    </Suspense>
+    <MapView {...props} />
   );
 }
 

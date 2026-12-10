@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
 import { assembleAfter } from "@/features/after/assemble";
 import { publishedSecrets } from "@/features/after/data";
@@ -12,7 +11,6 @@ import { renownTracks } from "@/features/renown/data";
 import { readAutoRenown } from "@/features/renown/renown";
 import { RenownAuto } from "@/features/renown/renown-auto";
 import { requireUser } from "@/features/worlds/data";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 // The AI recap can read a long transcript.
 export const maxDuration = 300;
@@ -23,9 +21,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/after">;
 
 export default function AfterPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Reading tonight's log…" />}>
-      <After {...props} />
-    </Suspense>
+    <After {...props} />
   );
 }
 

@@ -1,14 +1,12 @@
 import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { restoreRevision } from "@/features/history/actions";
 import { revisionsFor } from "@/features/history/data";
 import { snapshotOf } from "@/features/history/diff";
 import { VersionHistory } from "@/features/history/history-views";
 import { getEntity } from "@/features/lore/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("History") };
 
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/lore/[entityId]/history">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <History {...props} />
-    </Suspense>
+    <History {...props} />
   );
 }
 

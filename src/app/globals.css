@@ -419,6 +419,59 @@ h3 {
     .skeleton { animation: skeleton-pulse 1.4s ease-in-out infinite; }
   }
 }
+/* NavTransition (soft dissolve): while the next page loads, the current one softens and dims
+   and a light sweeps across it; the bar below runs along the top. */
+.nav-stage[data-waiting] {
+  position: relative;
+  opacity: 0.55;
+  transition: opacity 0.22s ease, filter 0.22s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-stage[data-waiting] { filter: saturate(0.7); }
+  .nav-stage[data-waiting]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface) 75%, transparent) 50%, transparent 70%);
+    background-size: 250% 100%;
+    animation: nav-sweep 1.3s ease-in-out infinite;
+  }
+}
+/* Laptops also soften the page. Phones skip the blur: a blurred layer the height of a long
+   page can drop out on phone GPUs and leave the screen blank, the very thing this avoids. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 768px) {
+  .nav-stage[data-waiting] { filter: blur(2px) saturate(0.7); }
+}
+@keyframes nav-sweep {
+  from { background-position: 120% 0; }
+  to { background-position: -20% 0; }
+}
+/* NavProgress: a thin bar at the very top while the next page loads. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 70;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--accent-soft);
+}
+.nav-progress > span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-progress > span { animation: nav-progress-slide 1.1s ease-in-out infinite; }
+}
+@keyframes nav-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
 @keyframes skeleton-pulse {
   50% { opacity: 0.55; }
 }
@@ -513,6 +566,10 @@ html[data-calm] *::before,
 html[data-calm] *::after {
   animation: none !important;
   transition-duration: 0s !important;
+}
+/* Calm mode: the page waiting for the next one only dims, with no blur or colour fade. */
+html[data-calm] .nav-stage[data-waiting] {
+  filter: none;
 }
 @media (prefers-reduced-motion: reduce) {
   #main-content h1,

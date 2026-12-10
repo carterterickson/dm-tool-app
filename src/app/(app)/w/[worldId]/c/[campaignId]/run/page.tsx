@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { createSession } from "@/features/sessions/actions";
 import { listSessions } from "@/features/sessions/data";
@@ -19,9 +17,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/run">;
  */
 export default function RunPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Opening the cockpit…" />}>
-      <Run {...props} />
-    </Suspense>
+    <Run {...props} />
   );
 }
 

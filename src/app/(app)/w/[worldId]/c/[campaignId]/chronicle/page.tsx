@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
 import { makeResolver } from "@/features/lore/resolver";
 import { playedSessions } from "@/features/memory/data";
 import { Chronicle } from "@/features/memory/views";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Story so far") };
 
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/chronicle">;
 
 export default function ChroniclePage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <ChronicleBody {...props} />
-    </Suspense>
+    <ChronicleBody {...props} />
   );
 }
 

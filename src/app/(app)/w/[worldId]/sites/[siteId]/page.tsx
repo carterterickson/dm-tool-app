@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { z } from "zod";
 import { getSite } from "@/features/dungeons/data";
 import { LiveDungeonRun } from "@/features/dungeons/live-run";
@@ -12,9 +11,7 @@ type Props = PageProps<"/w/[worldId]/sites/[siteId]">;
 
 export default function SitePage(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Opening the dungeon…</p>}>
-      <SiteView {...props} />
-    </Suspense>
+    <SiteView {...props} />
   );
 }
 

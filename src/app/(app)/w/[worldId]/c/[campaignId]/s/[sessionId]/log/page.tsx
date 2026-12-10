@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
 import { makeResolver } from "@/features/lore/resolver";
 import { sessionAppearances, sessionCombats } from "@/features/memory/data";
 import { SessionLog, SessionTabs } from "@/features/memory/views";
 import { getSession, sessionEvents } from "@/features/sessions/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Session log") };
 
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/log">;
 
 export default function LogPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading the log…" />}>
-      <Log {...props} />
-    </Suspense>
+    <Log {...props} />
   );
 }
 

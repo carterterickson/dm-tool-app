@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { io } from "next/cache";
 import { z } from "zod";
 import { builtDesign } from "@/features/maps/builder/data";
@@ -8,7 +7,6 @@ import { LiveMapBuilder } from "@/features/maps/builder/live-builder";
 import { TEMPLATES } from "@/features/maps/builder/templates";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Build a map") };
 
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/maps/build">;
 
 export default function BuildMapPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Opening the map maker…" />}>
-      <Build {...props} />
-    </Suspense>
+    <Build {...props} />
   );
 }
 

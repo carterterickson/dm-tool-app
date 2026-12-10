@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { listCreatureNames, listMyBooks } from "@/features/library/data";
 import { ImportTool } from "@/features/library/import-tool";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Import from a PDF") };
 
 export default function ImportPage() {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Import />
-    </Suspense>
+    <Import />
   );
 }
 

@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { debriefData } from "@/features/memory/data";
 import { LiveDebrief } from "@/features/memory/live";
 import { SessionTabs } from "@/features/memory/views";
 import { ArcMarker } from "@/features/story/arc-marker";
 import { livingStory } from "@/features/story/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Debrief") };
 
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/debrief">;
 
 export default function DebriefPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Reading the table log…" />}>
-      <Debrief {...props} />
-    </Suspense>
+    <Debrief {...props} />
   );
 }
 

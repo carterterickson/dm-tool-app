@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { typeDef } from "@/features/lore/registry";
 import { getModelRequest } from "@/features/models3d/data";
@@ -8,7 +7,6 @@ import { entryContext } from "@/features/models3d/prefill";
 import { RequestFlow } from "@/features/models3d/request-flow";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Edit 3D model request") };
 
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/assets/models/[requestId]/edit">;
 
 export default function EditRequestPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <EditRequest {...props} />
-    </Suspense>
+    <EditRequest {...props} />
   );
 }
 

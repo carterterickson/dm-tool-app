@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { entriesById } from "@/features/compendium/data";
 import { MonsterWorkshop, type WorkshopTab } from "@/features/compendium/monster-workshop";
 import { featureReady } from "@/features/ai/client";
@@ -12,9 +11,7 @@ const TAB_FOR = { creature: "build", spell: "spell", magic_item: "item" } as con
 
 export default function Page(props: PageProps<"/library/monsters">) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Workshop {...props} />
-    </Suspense>
+    <Workshop {...props} />
   );
 }
 

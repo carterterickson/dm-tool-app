@@ -1,6 +1,5 @@
 import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { listEntities } from "@/features/lore/data";
 import { customLabels } from "@/features/lore/connections";
 import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
@@ -15,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/lore/duplicates">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Duplicates {...props} />
-    </Suspense>
+    <Duplicates {...props} />
   );
 }
 

@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     "/api/sample-world": ["./src/features/sample/art/**/*"],
   },
   partialPrefetching: true,
+  experimental: { staleTimes: { dynamic: 120 } },
   turbopack: {
     rules: {
       "*.css": {

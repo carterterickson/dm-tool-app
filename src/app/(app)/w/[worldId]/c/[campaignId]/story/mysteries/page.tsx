@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { livingStory } from "@/features/story/data";
 import { MysteriesBoard } from "@/features/story/mysteries-board";
 import { StoryTabs } from "@/features/story/ui";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Mysteries") };
 
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/story/mysteries">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Body {...props} />
-    </Suspense>
+    <Body {...props} />
   );
 }
 

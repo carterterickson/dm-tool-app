@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { featureReady } from "@/features/ai/client";
 import { entityIndex, listEntities } from "@/features/lore/data";
 import { RULE_TYPE } from "@/features/worldbuilding/buddy";
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/build/idea">;
 
 export default function BuddyPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Loader {...props} />
-    </Suspense>
+    <Loader {...props} />
   );
 }
 

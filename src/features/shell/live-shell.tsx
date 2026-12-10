@@ -6,6 +6,7 @@ import { areaForPath, campaignInPath, isBarePath, shellContext, worldInPath } fr
 import { AreaOverrideProvider, type Override } from "./area-override";
 import { UpSlotProvider, type PageUp } from "@/components/ui/back-link";
 import { parentOf } from "./parent";
+import { NavTransition } from "./nav-progress";
 import { ShellFrame, type ShellWorld } from "./shell-frame";
 
 /**
@@ -68,7 +69,9 @@ export function LiveShell({
       here={{ pathname, search: params.toString() }}
     >
       <UpSlotProvider value={setPageUp}>
-        <AreaOverrideProvider set={setOverride}>{children}</AreaOverrideProvider>
+        <AreaOverrideProvider set={setOverride}>
+          <NavTransition>{children}</NavTransition>
+        </AreaOverrideProvider>
       </UpSlotProvider>
     </ShellFrame>
   );

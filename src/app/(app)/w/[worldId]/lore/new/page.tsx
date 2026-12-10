@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { GuidedCreate } from "@/features/create/guided-create";
 import { addFlowData } from "@/features/create/data";
 import { idList } from "@/features/create/plan";
@@ -9,7 +8,6 @@ import { featureReady } from "@/features/ai/client";
 import { NewEntry } from "@/features/lore/new-entry";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Add") };
 
@@ -17,9 +15,7 @@ type Props = PageProps<"/w/[worldId]/lore/new">;
 
 export default function NewEntityPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <NewEntity {...props} />
-    </Suspense>
+    <NewEntity {...props} />
   );
 }
 

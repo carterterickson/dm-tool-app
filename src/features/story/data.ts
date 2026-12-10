@@ -45,18 +45,22 @@ export async function livingStory(worldId: string, campaignId: string): Promise<
 export async function spotlightEvents(campaignId: string, pcIds: string[]): Promise<SpotlightEvent[]> {
   if (pcIds.length === 0) return [];
   const { supabase } = await requireUser();
-  const { data, error } = await supabase
-    .from("session_events")
-    .select("entity_id, kind, session:sessions(number)")
-    .eq("campaign_id", campaignId)
-    .in("entity_id", pcIds)
-    .limit(5000);
+  // Both reads at once: one round trip instead of two.
+  const [{ data, error }, debrief] = await Promise.all([
+    supabase
+      .from("session_events")
+      .select("entity_id, kind, session:sessions(number)")
+      .eq("campaign_id", campaignId)
+      .in("entity_id", pcIds)
+      .limit(5000),
+    debriefSpotlight(campaignId, new Set(pcIds)),
+  ]);
   if (error) throw new Error(error.message);
   const logged = (data ?? []).flatMap((e) => {
     const s = Array.isArray(e.session) ? e.session[0] : e.session;
     return s ? [{ entity_id: e.entity_id, kind: e.kind, session: s.number }] : [];
   });
-  return [...logged, ...(await debriefSpotlight(campaignId, new Set(pcIds)))];
+  return [...logged, ...debrief];
 }
 
 /**

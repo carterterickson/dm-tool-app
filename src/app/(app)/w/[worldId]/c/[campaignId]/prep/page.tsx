@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { listSessions } from "@/features/sessions/data";
 import { pageTitle } from "@/lib/site";
 
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/prep">;
  */
 export default function PrepPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Opening prep…" />}>
-      <ToNextSession {...props} />
-    </Suspense>
+    <ToNextSession {...props} />
   );
 }
 

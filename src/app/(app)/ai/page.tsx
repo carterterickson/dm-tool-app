@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { aiOverview } from "@/features/ai/client";
 import { AI_FEATURES, budgetState, type AiFeature } from "@/features/ai/config";
 import { AiSettingsForm } from "@/features/ai/settings-form";
@@ -8,15 +7,12 @@ import { keyHint, readLocalKey } from "@/features/ai/local-key";
 import { LocalAiKeyForm } from "@/features/ai/local-key-form";
 import { LOCAL_MODE } from "@/lib/local-mode";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("AI") };
 
 export default function AiPage() {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Ai />
-    </Suspense>
+    <Ai />
   );
 }
 

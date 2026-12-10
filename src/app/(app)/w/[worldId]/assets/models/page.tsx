@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
 import { listModelRequests } from "@/features/models3d/data";
 import { EntryPicker } from "@/features/models3d/entry-picker";
@@ -9,7 +8,6 @@ import { ModelQueue, type QueueTripo } from "@/features/models3d/queue";
 import { tripoAccount, worldTries } from "@/features/models3d/tripo/data";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("3D models") };
 
@@ -17,9 +15,7 @@ type Props = PageProps<"/w/[worldId]/assets/models">;
 
 export default function ModelsPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading 3D models…" />}>
-      <Models {...props} />
-    </Suspense>
+    <Models {...props} />
   );
 }
 

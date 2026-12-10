@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { getModelRequest } from "@/features/models3d/data";
 import { ModelReview } from "@/features/models3d/review";
 import { requestTries, tripoAccount } from "@/features/models3d/tripo/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("3D model request") };
 
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/assets/models/[requestId]">;
 
 export default function RequestPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Request {...props} />
-    </Suspense>
+    <Request {...props} />
   );
 }
 

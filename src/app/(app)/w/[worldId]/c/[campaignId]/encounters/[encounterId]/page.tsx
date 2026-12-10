@@ -2,7 +2,6 @@ import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { findMonsters, monsterById, saveFoes } from "@/features/encounters/actions";
 import { campaignEncounters, monstersFor } from "@/features/encounters/data";
 import { partyProfile } from "@/features/encounters/encounter";
@@ -18,9 +17,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/encounters/[encounterId]">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Encounter {...props} />
-    </Suspense>
+    <Encounter {...props} />
   );
 }
 

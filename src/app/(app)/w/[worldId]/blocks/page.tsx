@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { BlocksShelf } from "@/features/blocks/blocks-shelf";
 import { worldBlocks } from "@/features/blocks/data";
 import { getWorld } from "@/features/worlds/data";
@@ -13,9 +11,7 @@ type Props = PageProps<"/w/[worldId]/blocks">;
 
 export default function BlocksPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading blocks…" />}>
-      <Loader {...props} />
-    </Suspense>
+    <Loader {...props} />
   );
 }
 

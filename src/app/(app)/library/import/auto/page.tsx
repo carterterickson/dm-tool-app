@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { listMyBooks, listNames } from "@/features/library/data";
 import { AutoImportTool } from "@/features/library/auto-import-tool";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Import a whole book") };
 
 export default function AutoImportPage() {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <AutoImport />
-    </Suspense>
+    <AutoImport />
   );
 }
 

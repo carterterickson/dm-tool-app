@@ -19,15 +19,12 @@ import { LibraryBrowse } from "@/features/library/library-browse";
 import { LibraryPanel, libraryDetail, libraryGrid, libraryMain } from "@/features/library/library-panel";
 import { pageTitle } from "@/lib/site";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Library") };
 
 export default function LibraryPage({ searchParams }: PageProps<"/library">) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading library…" />}>
-      <Library searchParams={searchParams} />
-    </Suspense>
+    <Library searchParams={searchParams} />
   );
 }
 

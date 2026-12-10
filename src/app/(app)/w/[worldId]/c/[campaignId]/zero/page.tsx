@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
 import { getWorld } from "@/features/worlds/data";
 import { addBuildEntry, saveAnswer, saveBonds, saveBuildFields, saveGuide, savePcFields } from "@/features/zero/actions";
@@ -15,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/zero">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Zero {...props} />
-    </Suspense>
+    <Zero {...props} />
   );
 }
 

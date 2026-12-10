@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { restoreRevision } from "@/features/history/actions";
 import { recentlyChanged, trash } from "@/features/history/data";
 import { activity } from "@/features/history/diff";
 import { WorldHistory } from "@/features/history/history-views";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Changes & trash") };
 
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/history">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <History {...props} />
-    </Suspense>
+    <History {...props} />
   );
 }
 

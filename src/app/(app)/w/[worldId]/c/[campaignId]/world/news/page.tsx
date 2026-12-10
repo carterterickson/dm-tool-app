@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { livingStory } from "@/features/story/data";
 import { NewsSheet } from "@/features/story/news-sheet";
 import { PrintButton } from "@/features/story/print-button";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("News sheet") };
 
@@ -15,9 +13,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/world/news">;
 /** Printable news sheet for the players. No app shell, so it prints or casts cleanly. */
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Body {...props} />
-    </Suspense>
+    <Body {...props} />
   );
 }
 

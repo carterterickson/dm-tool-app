@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { LiveRelay } from "@/features/players/live-relay";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LocalDevNotice } from "@/components/ui/local-dev-notice";
 
 export const metadata: Metadata = { title: pageTitle("Phones") };
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/players/live">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Relay {...props} />
-    </Suspense>
+    <Relay {...props} />
   );
 }
 

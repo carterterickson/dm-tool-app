@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { inviteState } from "@/features/players/wiki";
 import { planMeeting, prepFirstSession, saveStartText, setStartPath, startInvite } from "@/features/start/actions";
 import { StartFlow } from "@/features/start/start-flow";
@@ -19,9 +17,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/start">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Start {...props} />
-    </Suspense>
+    <Start {...props} />
   );
 }
 

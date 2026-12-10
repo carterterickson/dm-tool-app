@@ -2,7 +2,6 @@ import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex, getEntity } from "@/features/lore/data";
 import type { MergeSide } from "@/features/lore/duplicates";
 import { mergeEntities } from "@/features/lore/merge-actions";
@@ -16,9 +15,7 @@ type Props = PageProps<"/w/[worldId]/lore/merge/[keepId]/[dropId]">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Merge {...props} />
-    </Suspense>
+    <Merge {...props} />
   );
 }
 

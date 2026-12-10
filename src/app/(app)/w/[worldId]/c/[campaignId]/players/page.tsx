@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import * as actions from "@/features/players/actions";
 import { dmPlayersPage } from "@/features/players/data";
 import { card } from "@/components/ui/styles";
 import { PlayersAdmin } from "@/features/players/players-admin";
 import { pendingCount } from "@/features/proposals/data";
 import { getWorld } from "@/features/worlds/data";
+import { early } from "@/lib/early";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LocalDevNotice } from "@/components/ui/local-dev-notice";
 
 export const metadata: Metadata = { title: pageTitle("Players") };
@@ -19,19 +18,18 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/players">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Players {...props} />
-    </Suspense>
+    <Players {...props} />
   );
 }
 
 async function Players({ params }: Props) {
   const { worldId, campaignId } = await params;
+  const load = early(Promise.all([dmPlayersPage(campaignId), pendingCount(campaignId).catch(() => 0)]));
   const world = await getWorld(worldId);
   if (!world?.campaigns.some((c) => c.id === campaignId)) notFound();
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
-  const [data, waiting] = await Promise.all([dmPlayersPage(campaignId), pendingCount(campaignId).catch(() => 0)]);
+  const [data, waiting] = await load;
   return (
     <>
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">

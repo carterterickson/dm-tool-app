@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { button, buttonQuiet, input } from "@/components/ui/styles";
 import { BrainstormPanel } from "@/features/ai/brainstorm-panel";
 import { featureReady } from "@/features/ai/client";
@@ -34,7 +33,6 @@ import { CampaignClock } from "@/features/story/campaign-clock";
 import { campaignDate, describeDate } from "@/features/story/campaign-date";
 import { campaignClock } from "@/features/story/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Prep") };
 
@@ -42,45 +40,47 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]">;
 
 export default function SessionPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading prep…" />}>
-      <SessionPrep {...props} />
-    </Suspense>
+    <SessionPrep {...props} />
   );
 }
 
 async function SessionPrep({ params }: Props) {
   const { worldId, campaignId, sessionId } = await params;
-  const [session, sessions, story, index, clock, ai] = await Promise.all([
+  // Everything that needs only the URL loads at once; the rest waits only for what it uses.
+  // (Each wait here is a round trip to the database, so fewer rounds = a faster page.)
+  const { supabase } = await requireUser();
+  const [session, sessions, story, index, clock, ai, remindAi, prepAi, living, blocks, { data: inbox }] = await Promise.all([
     getSession(sessionId),
     listSessions(campaignId),
     campaignStory(campaignId),
     entityIndex(worldId),
     campaignClock(worldId, campaignId),
     featureReady("brainstorm"),
-  ]);
-  if (!session || session.campaign_id !== campaignId) notFound();
-  const [remindAi, prepAi, living, npcs, blocks] = await Promise.all([
     featureReady("reminders"),
     featureReady("prep"),
     livingStory(worldId, campaignId),
-    npcCardOptions(worldId, campaignId, session.number),
     prepBlocks(worldId),
+    supabase.from("entities").select("id, name, fields").eq("world_id", worldId).eq("type", "inbox").is("archived_at", null).order("created_at", { ascending: false }).limit(1000),
   ]);
-  const { supabase } = await requireUser();
-  const { data: inbox } = await supabase.from("entities").select("id, name, fields").eq("world_id", worldId).eq("type", "inbox").is("archived_at", null).order("created_at", { ascending: false }).limit(1000);
+  if (!session || session.campaign_id !== campaignId) notFound();
   // Rank the whole inbox (names and fields only), so old parked ideas and requests still reach the shelf.
   const shelf = (inbox ?? []).map((r) => ({ id: r.id, name: r.name, fields: (r.fields ?? {}) as Record<string, string> }));
   const last = sessions.find((s) => s.number < session.number) ?? null;
-  const [lastEvents, lastSession] = last ? await Promise.all([sessionEvents(last.id), getSession(last.id)]) : [[], null];
-  const reminders = await sessionReminders(campaignId, session.id, sessions.filter((s) => s.number < session.number).map((s) => s.id));
+  const pcs = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
+  const [npcs, lastEvents, lastSession, reminders, pcEvents] = await Promise.all([
+    npcCardOptions(worldId, campaignId, session.number),
+    last ? sessionEvents(last.id) : [],
+    last ? getSession(last.id) : null,
+    sessionReminders(campaignId, session.id, sessions.filter((s) => s.number < session.number).map((s) => s.id)),
+    spotlightEvents(campaignId, pcs.map((p) => p.id)),
+  ]);
   const lastNotes = lastEvents.filter((e) => ["note", "moment"].includes(e.kind));
   const secrets = carryForwardSecrets(story);
-  const pcs = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
   // Only sessions that happened: a planned session between them would read as an empty one.
   const played = sessions
     .filter((s) => s.number < session.number && (s.status === "played" || s.status === "live"))
     .map((s) => s.number);
-  const spot = spotlight(pcs, await spotlightEvents(campaignId, pcs.map((p) => p.id)), played);
+  const spot = spotlight(pcs, pcEvents, played);
   const lastAttendance = readPrep(lastSession?.prep).attendance;
   const needsMoment = new Set(spot.filter((r) => r.needsMoment).map((r) => r.pc.id));
   const reference = {

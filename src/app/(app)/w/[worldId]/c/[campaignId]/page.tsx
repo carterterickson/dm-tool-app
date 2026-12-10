@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { worldCover } from "@/features/assets/data";
 import { pendingCount } from "@/features/proposals/data";
 import { campaignStory, getSession, listSessions, sessionEvents } from "@/features/sessions/data";
@@ -15,7 +14,6 @@ import { pageTitle } from "@/lib/site";
 import { renownTracks } from "@/features/renown/data";
 import { readAutoRenown } from "@/features/renown/renown";
 import { RenownAuto } from "@/features/renown/renown-auto";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Campaign") };
 
@@ -23,37 +21,36 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]">;
 
 export default function CampaignPage({ params }: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading campaign…" />}>
-      <Campaign params={params} />
-    </Suspense>
+    <Campaign params={params} />
   );
 }
 
 async function Campaign({ params }: Pick<Props, "params">) {
   const { worldId, campaignId } = await params;
-  const world = await getWorld(worldId);
-  const campaign = world?.campaigns.find((c) => c.id === campaignId);
-  if (!world || !campaign) notFound();
-  const [sessions, waiting, story, living, cover] = await Promise.all([
+  // Everything that needs only the URL loads at once; the rest waits only for what it uses.
+  const [world, sessions, waiting, story, living, cover, blocks, tracks] = await Promise.all([
+    getWorld(worldId),
     listSessions(campaignId),
     pendingCount(campaignId).catch(() => 0),
     campaignStory(campaignId).catch(() => []),
     livingStory(worldId, campaignId).catch(() => null),
     worldCover(worldId).catch(() => null),
+    prepBlocks(worldId).catch(() => []),
+    renownTracks(campaignId).catch(() => []),
   ]);
+  const campaign = world?.campaigns.find((c) => c.id === campaignId);
+  if (!world || !campaign) notFound();
   const next = [...sessions].reverse().find((s) => s.status !== "played");
   // Seeded exactly like the session's prep page (last session's notes included),
   // so Home shows the same "steps ready" count and next step as that page.
   const last = next ? sessions.find((s) => s.number < next.number) : sessions[0];
   const pcRows = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
   const played = sessions.find((s) => s.status === "played");
-  const [nextSession, lastSession, lastEvents, events, blocks, tracks, playedSession] = await Promise.all([
+  const [nextSession, lastSession, lastEvents, events, playedSession] = await Promise.all([
     next ? getSession(next.id) : null,
     last ? getSession(last.id) : null,
     next && last ? sessionEvents(last.id) : [],
     spotlightEvents(campaignId, pcRows.map((p) => p.id)).catch(() => []),
-    next ? prepBlocks(world.id).catch(() => []) : [],
-    renownTracks(campaignId).catch(() => []),
     played && played.id !== last?.id ? getSession(played.id) : null,
   ]);
   const auto = readAutoRenown(((((playedSession ?? (played && played.id === last?.id ? lastSession : null))?.prep) ?? {}) as Record<string, unknown>).renown_auto);

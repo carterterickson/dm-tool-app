@@ -1,14 +1,12 @@
 import { BackLink } from "@/components/ui/back-link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex, getEntity } from "@/features/lore/data";
 import { draftRest } from "@/features/create/draft";
 import { addFlowData } from "@/features/create/data";
 import { EntityForm } from "@/features/lore/entity-form";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Edit") };
 
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/lore/[entityId]/edit">;
 
 export default function EditEntityPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading… (an AI draft takes about 15 seconds)" />}>
-      <EditEntity {...props} />
-    </Suspense>
+    <EditEntity {...props} />
   );
 }
 

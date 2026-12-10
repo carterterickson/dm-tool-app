@@ -20,19 +20,22 @@ async function sign(supabase: Supabase, paths: string[]): Promise<Map<string, st
 /** Every asset in a world, newest first, with signed URLs and entity links. */
 export async function listAssets(worldId: string): Promise<AssetRow[]> {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.from("assets").select("*").eq("world_id", worldId).order("created_at", { ascending: false }).limit(1000);
-  if (error) throw new Error(error.message);
-  const rows = data ?? [];
-  const { data: links } = await supabase.from("asset_links").select("asset_id, entity_id, role").eq("world_id", worldId);
-  const ids = [...new Set((links ?? []).map((l) => l.entity_id))];
-  const { data: ents } = ids.length ? await supabase.from("entities").select("id, name").in("id", ids) : { data: [] };
-  const names = new Map((ents ?? []).map((e) => [e.id, e.name]));
-  const urls = await sign(supabase, rows.flatMap((r) => [r.path, r.thumb_path ?? ""]));
-  const [{ data: onMaps }, { data: onHandouts }, { data: models }] = await Promise.all([
+  // All reads at once, then names and signed links together: two round trips instead of five.
+  const [{ data, error }, { data: links }, { data: onMaps }, { data: onHandouts }, { data: models }] = await Promise.all([
+    supabase.from("assets").select("*").eq("world_id", worldId).order("created_at", { ascending: false }).limit(1000),
+    supabase.from("asset_links").select("asset_id, entity_id, role").eq("world_id", worldId),
     supabase.from("maps").select("id, name, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
     supabase.from("handouts").select("id, title, asset_id").eq("world_id", worldId).not("asset_id", "is", null),
     supabase.from("model_requests").select("model_asset_id, render_asset_id").eq("world_id", worldId).not("model_asset_id", "is", null).not("render_asset_id", "is", null),
   ]);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const ids = [...new Set((links ?? []).map((l) => l.entity_id))];
+  const [{ data: ents }, urls] = await Promise.all([
+    ids.length ? supabase.from("entities").select("id, name").in("id", ids) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    sign(supabase, rows.flatMap((r) => [r.path, r.thumb_path ?? ""])),
+  ]);
+  const names = new Map((ents ?? []).map((e) => [e.id, e.name]));
   // A .glb has no picture of its own: its card shows the render that came with it.
   const pathOf = new Map(rows.map((r) => [r.id, r.thumb_path ?? r.path]));
   const renderOf = new Map((models ?? []).map((m) => [m.model_asset_id!, pathOf.get(m.render_asset_id!) ?? ""]));
@@ -102,10 +105,13 @@ export type MapCard = { id: string; name: string; kind: string; tags: string[]; 
 
 export async function listMaps(worldId: string): Promise<MapCard[]> {
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.from("maps").select("id, name, kind, tags, asset_id, updated_at, grid, parent_id, features").eq("world_id", worldId).order("updated_at", { ascending: false });
+  // Each map's picture paths come along with it (one round trip instead of two).
+  const { data, error } = await supabase.from("maps").select("id, name, kind, tags, asset_id, updated_at, grid, parent_id, features, asset:assets(id, path, thumb_path)").eq("world_id", worldId).order("updated_at", { ascending: false });
   if (error) throw new Error(error.message);
-  const assetIds = (data ?? []).map((m) => m.asset_id).filter((x): x is string => !!x);
-  const { data: assets } = assetIds.length ? await supabase.from("assets").select("id, path, thumb_path").in("id", assetIds) : { data: [] };
+  const assets = (data ?? []).flatMap((m) => {
+    const a = Array.isArray(m.asset) ? m.asset[0] : m.asset;
+    return a ? [a] : [];
+  });
   const byId = new Map((assets ?? []).map((a) => [a.id, a]));
   const urls = await sign(supabase, (assets ?? []).map((a) => a.thumb_path ?? a.path));
   // A pin on a bigger map that opens this one also files it inside that map.
@@ -124,11 +130,12 @@ export async function listMaps(worldId: string): Promise<MapCard[]> {
  */
 export async function worldCover(worldId: string): Promise<{ src: string; mapId: string; name: string } | null> {
   const { supabase } = await requireUser();
-  const { data } = await supabase.from("maps").select("id, name, kind, asset_id, parent_id, updated_at").eq("world_id", worldId).not("asset_id", "is", null).order("updated_at", { ascending: false });
+  // The picture's path comes along with the map (one round trip instead of two).
+  const { data } = await supabase.from("maps").select("id, name, kind, asset_id, parent_id, updated_at, asset:assets(path)").eq("world_id", worldId).not("asset_id", "is", null).order("updated_at", { ascending: false });
   const rank = (m: { kind: string; parent_id: string | null }) => (m.kind === "world" ? 0 : m.kind === "region" ? 1 : 2) + (m.parent_id ? 3 : 0);
   const pick = [...(data ?? [])].sort((a, b) => rank(a) - rank(b))[0];
   if (!pick?.asset_id || rank(pick) > 1) return null;
-  const { data: a } = await supabase.from("assets").select("path").eq("id", pick.asset_id).maybeSingle();
+  const a = Array.isArray(pick.asset) ? pick.asset[0] : pick.asset;
   if (!a) return null;
   const { data: s } = await supabase.storage.from("assets").createSignedUrl(a.path, 12 * HOUR);
   return s?.signedUrl ? { src: s.signedUrl, mapId: pick.id, name: pick.name } : null;
@@ -218,10 +225,15 @@ export async function imageChoices(worldId: string) {
  */
 export async function worldPortraits(worldId: string): Promise<Record<string, string>> {
   const { supabase } = await requireUser();
-  const { data: links } = await supabase.from("asset_links").select("asset_id, entity_id").eq("world_id", worldId).eq("role", "portrait").limit(1000);
+  // The pictures' paths come along with the links (one round trip instead of two).
+  const { data: links } = await supabase.from("asset_links").select("asset_id, entity_id, asset:assets(path, thumb_path)").eq("world_id", worldId).eq("role", "portrait").limit(1000);
   if (!links?.length) return {};
-  const { data: assets } = await supabase.from("assets").select("id, path, thumb_path").in("id", [...new Set(links.map((l) => l.asset_id))]);
-  const byId = new Map((assets ?? []).map((a) => [a.id, a.thumb_path ?? a.path]));
+  const byId = new Map(
+    links.flatMap((l) => {
+      const a = Array.isArray(l.asset) ? l.asset[0] : l.asset;
+      return a ? [[l.asset_id, a.thumb_path ?? a.path] as const] : [];
+    }),
+  );
   const urls = await sign(supabase, [...byId.values()]);
   const out: Record<string, string> = {};
   for (const l of links) {

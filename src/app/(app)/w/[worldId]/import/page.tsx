@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
 import { LiveImportNotes } from "@/features/vault/live";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Import notes") };
 
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/import">;
 
 export default function ImportPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <ImportBody {...props} />
-    </Suspense>
+    <ImportBody {...props} />
   );
 }
 

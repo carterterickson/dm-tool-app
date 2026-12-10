@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { LiveShell } from "@/features/shell/live-shell";
 import { defaultWorldId, listWorlds } from "@/features/worlds/data";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 /**
  * The app shell for every world page and the Library. Next.js keeps a layout mounted
@@ -20,7 +21,7 @@ async function Shell({ children }: { children: ReactNode }) {
   const [worlds, lastWorld] = await Promise.all([listWorlds(), defaultWorldId()]);
   return (
     <LiveShell worlds={worlds} defaultWorldId={lastWorld}>
-      {children}
+      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
     </LiveShell>
   );
 }

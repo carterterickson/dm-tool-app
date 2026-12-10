@@ -8,7 +8,6 @@ import { entityIndex } from "@/features/lore/data";
 import { getWorld } from "@/features/worlds/data";
 import { ShareHandouts } from "@/features/players/sharing";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Handouts") };
 
@@ -16,9 +15,7 @@ type Props = PageProps<"/w/[worldId]/handouts">;
 
 export default function HandoutsPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading handouts…" />}>
-      <Handouts {...props} />
-    </Suspense>
+    <Handouts {...props} />
   );
 }
 

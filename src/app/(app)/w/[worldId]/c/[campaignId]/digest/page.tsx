@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { entityIndex } from "@/features/lore/data";
 import { makeResolver } from "@/features/lore/resolver";
 import { eventsFor, playedSessions, sessionAppearances } from "@/features/memory/data";
@@ -11,7 +10,6 @@ import { campaignStory } from "@/features/sessions/data";
 import { threadStatus } from "@/features/sessions/prep";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Catch-up") };
 
@@ -19,9 +17,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/digest">;
 
 export default function DigestPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <DigestBody {...props} />
-    </Suspense>
+    <DigestBody {...props} />
   );
 }
 

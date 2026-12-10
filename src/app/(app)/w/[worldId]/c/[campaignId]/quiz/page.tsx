@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { trainerData } from "@/features/memory/data";
 import { LiveQuiz } from "@/features/memory/live";
 import { familiarity, generateCards, pickQuiz } from "@/features/memory/trainer";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Memory quiz") };
 
@@ -13,9 +11,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/quiz">;
 
 export default function QuizPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Shuffling cards…" />}>
-      <QuizBody {...props} />
-    </Suspense>
+    <QuizBody {...props} />
   );
 }
 

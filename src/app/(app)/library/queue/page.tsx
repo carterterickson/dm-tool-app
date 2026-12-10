@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { listNames, listQueue } from "@/features/library/data";
 import { QueueItem, type QueuedEntry } from "@/features/library/queue-item";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Import queue") };
 
 export default function QueuePage() {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Queue />
-    </Suspense>
+    <Queue />
   );
 }
 

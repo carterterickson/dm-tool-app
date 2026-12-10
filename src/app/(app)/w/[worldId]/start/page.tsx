@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { BackLink } from "@/components/ui/back-link";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LeaveLink } from "@/features/start/leave-link";
 import { startCampaign } from "@/features/start/actions";
 import { Housekeeping } from "@/features/start/housekeeping";
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/start">;
 
 export default function StartPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Start {...props} />
-    </Suspense>
+    <Start {...props} />
   );
 }
 

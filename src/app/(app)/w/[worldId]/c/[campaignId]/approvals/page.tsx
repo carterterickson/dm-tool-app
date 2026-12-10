@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { approveMany, decideProposal } from "@/features/proposals/actions";
 import { ApprovalInbox } from "@/features/proposals/approval-inbox";
 import { dmProposals } from "@/features/proposals/data";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LocalDevNotice } from "@/components/ui/local-dev-notice";
 
 export const metadata: Metadata = { title: pageTitle("Approvals") };
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/approvals">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Approvals {...props} />
-    </Suspense>
+    <Approvals {...props} />
   );
 }
 

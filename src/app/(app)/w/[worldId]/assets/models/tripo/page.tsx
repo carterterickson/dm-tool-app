@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { BackLink } from "@/components/ui/back-link";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { tripoAccount, worldTries } from "@/features/models3d/tripo/data";
 import { TripoLog } from "@/features/models3d/tripo-log";
 import { getWorld } from "@/features/worlds/data";
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/assets/models/tripo">;
 
 export default function TripoLogPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading the 3D model log…" />}>
-      <Log {...props} />
-    </Suspense>
+    <Log {...props} />
   );
 }
 

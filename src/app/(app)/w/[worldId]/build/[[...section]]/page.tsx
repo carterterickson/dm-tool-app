@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
 import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
 import { LORE_TYPES } from "@/features/lore/registry";
@@ -10,7 +9,6 @@ import { upcomingMentions, worldbuildingRows, worldLinks, worldSessions } from "
 import { isSection, WorldbuildingSection } from "@/features/worldbuilding/views/section";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Worldbuilding") };
 
@@ -20,9 +18,7 @@ const LORE = new Set(LORE_TYPES.map((t) => t.key));
 
 export default function WorldbuildingPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Worldbuilding {...props} />
-    </Suspense>
+    <Worldbuilding {...props} />
   );
 }
 

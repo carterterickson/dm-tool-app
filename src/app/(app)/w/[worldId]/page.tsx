@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { card } from "@/components/ui/styles";
 import { setCampaignArchived } from "@/features/worlds/actions";
 import { AddCampaignTile } from "@/features/worlds/add-campaign";
 import { getWorld, rememberWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { SampleWorldButton } from "@/features/sample/sample-ui";
 import { SAMPLE_MARKER } from "@/features/sample/marker";
 
@@ -26,9 +24,7 @@ export const metadata: Metadata = { title: pageTitle("World overview") };
 
 export default function WorldPage({ params }: PageProps<"/w/[worldId]">) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading world…" />}>
-      <World params={params} />
-    </Suspense>
+    <World params={params} />
   );
 }
 

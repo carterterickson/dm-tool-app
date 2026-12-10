@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import type { CombatState } from "@/features/combat/combat";
 import { AskBox } from "@/features/ai/ask-box";
 import { featureReady } from "@/features/ai/client";
@@ -19,7 +18,6 @@ import { CampaignClock } from "@/features/story/campaign-clock";
 import { campaignDate, describeDate } from "@/features/story/campaign-date";
 import { TableStory } from "@/features/story/table-story";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Cockpit") };
 
@@ -27,9 +25,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/run">;
 
 export default function RunSessionPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Opening the cockpit…" />}>
-      <RunSession {...props} />
-    </Suspense>
+    <RunSession {...props} />
   );
 }
 

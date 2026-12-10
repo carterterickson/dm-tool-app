@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { z } from "zod";
 import { BackLink } from "@/components/ui/back-link";
 import { typeDef } from "@/features/lore/registry";
@@ -10,7 +9,6 @@ import { entryContext } from "@/features/models3d/prefill";
 import { RequestFlow } from "@/features/models3d/request-flow";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("New 3D model request") };
 
@@ -18,9 +16,7 @@ type Props = PageProps<"/w/[worldId]/assets/models/new">;
 
 export default function NewModelPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <NewModel {...props} />
-    </Suspense>
+    <NewModel {...props} />
   );
 }
 

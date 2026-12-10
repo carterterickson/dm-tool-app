@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { button, buttonQuiet } from "@/components/ui/styles";
 import { AskBox } from "@/features/ai/ask-box";
 import { featureReady } from "@/features/ai/client";
@@ -23,7 +22,6 @@ import { getWorld } from "@/features/worlds/data";
 import { Markdown } from "@/lib/markdown";
 import { pageTitle } from "@/lib/site";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Remember") };
 
@@ -31,9 +29,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/remember">;
 
 export default function RememberPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Remember {...props} />
-    </Suspense>
+    <Remember {...props} />
   );
 }
 

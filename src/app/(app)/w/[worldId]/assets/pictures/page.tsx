@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { EntryPicker } from "@/features/models3d/entry-picker";
 import { entryGroups } from "@/features/models3d/groups";
 import { entityIndex } from "@/features/lore/data";
@@ -16,9 +14,7 @@ type Props = PageProps<"/w/[worldId]/assets/pictures">;
 
 export default function PicturesPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading AI pictures…" />}>
-      <Pictures {...props} />
-    </Suspense>
+    <Pictures {...props} />
   );
 }
 

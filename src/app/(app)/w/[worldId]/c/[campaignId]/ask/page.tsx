@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { AskBox } from "@/features/ai/ask-box";
 import { featureReady } from "@/features/ai/client";
 import { dmCampaign } from "@/features/ai/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Ask your campaign") };
 export const maxDuration = 120;
@@ -14,9 +12,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/ask">;
 
 export default function AskPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading…" />}>
-      <Ask {...props} />
-    </Suspense>
+    <Ask {...props} />
   );
 }
 

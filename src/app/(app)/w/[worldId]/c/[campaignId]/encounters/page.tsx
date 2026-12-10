@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { createEncounter } from "@/features/encounters/actions";
 import { campaignEncounters, monstersFor } from "@/features/encounters/data";
 import { EncounterList } from "@/features/encounters/encounter-list";
@@ -16,9 +15,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/encounters">;
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="px-4 py-8 text-muted">Loading…</p>}>
-      <Encounters {...props} />
-    </Suspense>
+    <Encounters {...props} />
   );
 }
 

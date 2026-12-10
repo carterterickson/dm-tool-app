@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { currentReviewConfig, isReviewer } from "@/features/review/config";
 import { ReviewList } from "@/features/review/review-list";
 import { loadReview } from "@/features/review/service";
@@ -12,9 +10,7 @@ export const metadata: Metadata = { title: pageTitle("Review") };
 
 export default function ReviewPage() {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading review list…" />}>
-      <Review />
-    </Suspense>
+    <Review />
   );
 }
 

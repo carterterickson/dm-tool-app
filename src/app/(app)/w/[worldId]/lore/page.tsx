@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { worldPortraits } from "@/features/assets/data";
 import { entityIndex, listEntities, tagCounts } from "@/features/lore/data";
 import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
@@ -17,8 +16,8 @@ import { campaignScopeInputs } from "@/features/wiki/data";
 import { PlayersView } from "@/features/wiki/players-view";
 import { campaignScopeIds, readScope, searchRows } from "@/features/wiki/scope";
 import { WikiBar } from "@/features/wiki/wiki-bar";
+import { early } from "@/lib/early";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Wiki") };
 
@@ -26,9 +25,7 @@ type Props = PageProps<"/w/[worldId]/lore">;
 
 export default function LorePage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading lore…" />}>
-      <Lore {...props} />
-    </Suspense>
+    <Lore {...props} />
   );
 }
 
@@ -39,6 +36,11 @@ async function Lore({ params, searchParams }: Props) {
   const tag = typeof sp.tag === "string" ? sp.tag : undefined;
   // A shelf (People & cultures, Places…) is a set of types; a type picked inside it wins.
   const shelf = type ? undefined : shelfByKey(typeof sp.shelf === "string" ? sp.shelf : undefined);
+  // World-wide reads start now, alongside the world check.
+  const allLoad = early(listEntities(worldId, { types: LORE_TYPES.map((t) => t.key) }));
+  const indexLoad = early(type || tag || shelf ? Promise.resolve(undefined) : entityIndex(worldId));
+  const portraitsLoad = worldPortraits(worldId).catch(() => ({}));
+  const settledLoad = settledPairs(worldId).catch(() => new Set<string>());
   const world = await getWorld(worldId);
   if (!world) notFound();
   const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -61,7 +63,7 @@ async function Lore({ params, searchParams }: Props) {
   );
   // View as players: the rows come from player_wiki(), filtered in Postgres; nothing DM-only is loaded.
   if (asPlayers && campaign) {
-    const [rows, all] = await Promise.all([playerWiki(campaign.id), listEntities(worldId, { types: LORE_TYPES.map((t) => t.key) })]);
+    const [rows, all] = await Promise.all([playerWiki(campaign.id), allLoad]);
     const shown = searchRows(
       (rows ?? []).filter((r) => r.type !== "pc"),
       q,
@@ -75,10 +77,10 @@ async function Lore({ params, searchParams }: Props) {
     );
   }
   const [all, index, portraits, settled, scoped, books] = await Promise.all([
-    listEntities(worldId, { types: LORE_TYPES.map((t) => t.key) }),
-    type || tag || shelf ? Promise.resolve(undefined) : entityIndex(worldId),
-    worldPortraits(worldId).catch(() => ({})),
-    settledPairs(worldId).catch(() => new Set<string>()),
+    allLoad,
+    indexLoad,
+    portraitsLoad,
+    settledLoad,
     scope === "campaign" && campaign ? campaignScopeInputs(worldId, campaign.id) : Promise.resolve(null),
     scope === "everything" && q ? searchLibrary(q).catch(() => []) : Promise.resolve([]),
   ]);

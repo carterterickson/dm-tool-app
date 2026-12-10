@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { featureReady } from "@/features/ai/client";
 import { TranscriptPanel } from "@/features/ai/transcript-panel";
 import { entityIndex } from "@/features/lore/data";
@@ -11,7 +10,6 @@ import { campaignStory, getSession } from "@/features/sessions/data";
 import { missing, readPrep } from "@/features/sessions/prep";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 // Reading a long transcript can take a couple of minutes.
 export const maxDuration = 300;
@@ -22,9 +20,7 @@ type Props = PageProps<"/w/[worldId]/c/[campaignId]/s/[sessionId]/recap">;
 
 export default function RecapPage(props: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading recap…" />}>
-      <Recap {...props} />
-    </Suspense>
+    <Recap {...props} />
   );
 }
 

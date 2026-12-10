@@ -43,6 +43,9 @@ export function CreatureDrawer({
   const [type, setType] = useState("");
   const [mine, setMine] = useState(false);
   const [hits, setHits] = useState<CreatureHit[] | null>(null);
+  // The words the shown hits were fetched for; while a newer search runs, the list narrows
+  // right away by name and says "Searching…" (card #545: results felt like they waited for Enter).
+  const [hitsFor, setHitsFor] = useState("");
   const [count, setCount] = useState("1");
   const [busy, setBusy] = useState<string | null>(null);
   const [prepped, setPrepped] = useState<MapEncounters | null>(null);
@@ -66,19 +69,32 @@ export function CreatureDrawer({
   useEffect(() => {
     if (!api.browseCreatures) return;
     let stale = false;
+    const key = JSON.stringify([q, cr, type, mine]);
     const t = setTimeout(() => {
       api.browseCreatures!({ q, cr, type, mine })
-        .then((h) => !stale && setHits(h))
-        .catch(() => !stale && setHits([]));
-    }, 200);
+        .then((h) => {
+          if (stale) return;
+          setHits(h);
+          setHitsFor(key);
+        })
+        .catch(() => {
+          if (stale) return;
+          setHits([]);
+          setHitsFor(key);
+        });
+    }, 150);
     return () => {
       stale = true;
       clearTimeout(t);
     };
   }, [api, q, cr, type, mine]);
 
+  const searching = hits !== null && hitsFor !== JSON.stringify([q, cr, type, mine]);
+  const words = q.trim().toLowerCase();
+  const shown = searching && words ? hits.filter((h) => h.name.toLowerCase().includes(words)) : hits;
+
   return (
-    <section aria-label="Add creatures" className="flex min-h-0 flex-col gap-2">
+    <section aria-label="Add creatures" className="flex min-h-0 flex-col gap-2 [&>*:not(ul)]:shrink-0">
       <div className="flex items-center gap-2">
         <h2 className="mr-auto text-sm font-semibold">Add creatures</h2>
         <button type="button" onClick={onClose} className="text-sm text-muted hover:text-text" aria-label="Close Add creatures" title="Close (T)">
@@ -141,8 +157,13 @@ export function CreatureDrawer({
       </div>
       <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto" aria-label="Creatures">
         {hits === null && <li className="text-sm text-muted">Loading…</li>}
-        {hits?.length === 0 && <li className="text-sm text-muted">Nothing matches. Try fewer filters.</li>}
-        {hits?.map((h) => (
+        {searching && (
+          <li className="text-xs text-muted" role="status">
+            Searching…
+          </li>
+        )}
+        {!searching && shown?.length === 0 && <li className="text-sm text-muted">Nothing matches. Try fewer filters.</li>}
+        {shown?.map((h) => (
           <li key={h.id} className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-surface-2">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{h.name}</span>

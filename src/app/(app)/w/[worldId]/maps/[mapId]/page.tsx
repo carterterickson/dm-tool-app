@@ -83,7 +83,7 @@ async function MapView({ params, searchParams }: Props) {
  * The party the fight's difficulty is rated against: the session's campaign, else the campaign
  * with the most PCs (a map can be opened outside a session).
  */
-function mapParty(people: { type: string; summary: string | null; status: string | null; name: string; campaign_id: string | null; fields: unknown }[], run: string | null) {
+function mapParty(people: { id: string; type: string; summary: string | null; status: string | null; name: string; campaign_id: string | null; fields: unknown }[], run: string | null) {
   const pcs = people.filter((p) => p.type === "pc");
   const counts = new Map<string, number>();
   for (const p of pcs) if (p.campaign_id) counts.set(p.campaign_id, (counts.get(p.campaign_id) ?? 0) + 1);
@@ -93,5 +93,12 @@ function mapParty(people: { type: string; summary: string | null; status: string
     campaignId: campaign ?? null,
     levels: partyProfile(pcs.filter((p) => p.campaign_id === campaign).map((p) => ({ name: p.name, summary: p.summary ?? "", status: p.status ?? "" }))).levels,
     system: (setting?.fields as Record<string, string> | null)?.system ?? null,
+    // The PCs join the turn order on the map (#545), with Run's numbers (sheet HP, AC, initiative bonus).
+    pcs: pcs
+      .filter((p) => p.campaign_id === campaign && !["retired", "dead", "absent"].includes(p.status ?? ""))
+      .map((p) => {
+        const f = (p.fields ?? {}) as Record<string, string>;
+        return { id: p.id, name: p.name, hpMax: Number(f.hp_max) || 10, ac: Number(f.ac) || null, initBonus: Number(f.init) || 0 };
+      }),
   };
 }

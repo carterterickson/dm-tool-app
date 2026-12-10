@@ -247,7 +247,7 @@ export function BattleMap({
     }
     const p = toMap(e.clientX, e.clientY);
     setHover(p);
-    if (area && e.buttons) setArea({ ...area, b: p });
+    if (area && e.buttons && tool === "area" && !spaceHeld) setArea({ ...area, b: p });
     if (!drag) return;
     switch (drag.kind) {
       case "pan": {

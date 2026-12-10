@@ -47,10 +47,14 @@ test("a prepped encounter fights on the map; the TV shows blood and turn flags, 
   const turnOrder = page.getByRole("list", { name: "Turn order" }).first();
   await expect(turnOrder).toContainText("Brine Ghoul A");
   await expect(turnOrder).toContainText("Brine Ghoul B");
+  // The party joins with the first foes (card #545), so PCs take turns too.
+  await expect(turnOrder).toContainText("Brannoc");
   await expect(page.getByLabel("Difficulty")).toContainText("XP");
 
   await fightPanel.getByRole("button", { name: /Roll initiative|Start fight/ }).first().click();
   if (await fightPanel.getByRole("button", { name: "Start fight" }).isVisible()) await fightPanel.getByRole("button", { name: "Start fight" }).click();
+  // Rounds count up with time passed (6 seconds a round).
+  await expect(fightPanel.getByLabel("Round")).toContainText("Round 1");
 
   // Hurt Ghoul A to about a third: bloodied look on the TV, no numbers.
   await page.getByRole("button", { name: /^Brine Ghoul A HP/ }).click();

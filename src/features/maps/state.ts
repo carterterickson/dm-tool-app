@@ -4,7 +4,7 @@
 
 import type { CombatState } from "@/features/combat/combat";
 import { order } from "@/features/combat/combat";
-import { distToSegment, pointInPolygon, snapToken, type Grid, type Pt } from "./geometry";
+import { distToSegment, pointInPolygon, snapArea, snapToken, type Grid, type Pt } from "./geometry";
 
 export type FogShape =
   | { kind: "poly"; points: Pt[] }
@@ -244,4 +244,29 @@ export function carryAreaLinks(old: FogArea[], fresh: FogArea[]): FogArea[] {
     if (best) best.entityId = o.entityId;
   }
   return out;
+}
+
+/**
+ * Rooms and drawn fog re-fitted to a new grid (#540: switching to hexes left old boxes square).
+ * Brush strokes keep their shape; rooms the map maker owns ("b-") follow the maker instead.
+ */
+export function refitToGrid(state: MapState, g: Grid): MapState {
+  if (g.type === "none") return state;
+  return {
+    ...state,
+    fog: {
+      ...state.fog,
+      ops: state.fog.ops.map((o) => {
+        if (o.kind !== "poly" || o.id.startsWith("b-")) return o;
+        const points = snapArea(g, o.points, o.op);
+        return points ? { ...o, points } : o;
+      }),
+    },
+    areas: state.areas.map((a) => {
+      if (a.id.startsWith("b-")) return a;
+      // A room is revealed as a whole later, so its edge plays safe the same way as a reveal.
+      const points = snapArea(g, a.points, "reveal");
+      return points ? { ...a, points } : a;
+    }),
+  };
 }

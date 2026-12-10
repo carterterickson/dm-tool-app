@@ -5,10 +5,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CONDITIONS, current, order, type Action, type Combatant, type CombatState } from "@/features/combat/combat";
-import { buttonQuiet } from "@/components/ui/styles";
+import { button, buttonQuiet } from "@/components/ui/styles";
 import { fightDifficulty } from "./fight";
 
 const small = buttonQuiet.replace("px-4", "px-2.5");
+// Solid buttons are built whole: adding colours on top of the quiet button lost to its own (#545).
+const primary = button.replace("px-4", "px-2.5");
+const danger = button.replace("px-4", "px-2.5").replace("border-accent bg-accent", "border-bad bg-bad").replace("text-accent-text", "text-white");
+
+/** Game time for a round count: a round is 6 seconds. */
+export function roundTime(rounds: number) {
+  const s = Math.max(0, rounds) * 6;
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ""}`;
+}
 const SIDE_DOT: Record<Combatant["side"], string> = { pc: "#3b6fd1", ally: "#2f8f6a", foe: "#b23a3a" };
 
 export function FightPanel({
@@ -20,7 +29,10 @@ export function FightPanel({
   untracked,
   onEnd,
   party,
+  onAddParty,
 }: {
+  /** Adds the campaign's PCs who aren't in the fight yet; absent when all are in. */
+  onAddParty?: () => void;
   combat: CombatState;
   /** The campaign's party, for the difficulty line. */
   party?: { levels: number[]; system?: string | null };
@@ -42,24 +54,38 @@ export function FightPanel({
   const [confirmEnd, setConfirmEnd] = useState(false);
 
   return (
-    <section aria-label="Fight" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-sm font-semibold">{started ? `Turn order · Round ${combat.round}` : "Fight"}</h2>
-        {untracked > 0 && (
-          <button type="button" className={small} onClick={onAddAllTokens}>
-            Add all tokens
-          </button>
+    <section aria-label="Fight" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold">{started ? "Turn order" : "Fight"}</h2>
+        {started && (
+          <span className="text-xs text-muted tabular-nums" aria-label="Round" title="A round is 6 seconds of game time">
+            Round {combat.round} · {roundTime(combat.round)}
+          </span>
         )}
       </div>
       {party && <Difficulty combat={combat} party={party} />}
       {list.length === 0 ? (
-        <p className="text-sm text-muted">Add creatures from the left, or press Add all tokens to fight with what&apos;s on the map.</p>
+        <p className="text-sm text-muted">Add creatures from the left, the party, or the tokens already on the map.</p>
       ) : (
         <ol className="flex flex-col gap-0.5" aria-label="Turn order">
           {inOrder.map((c) => (
             <Row key={c.id} c={c} active={c.id === active?.id} selected={c.id === selected} dispatch={dispatch} onSelect={onSelect} hpOpen={hpFor === c.id} setHpFor={setHpFor} />
           ))}
         </ol>
+      )}
+      {(untracked > 0 || onAddParty) && (
+        <div className="flex flex-wrap gap-1.5">
+          {onAddParty && (
+            <button type="button" className={small} onClick={onAddParty}>
+              + The party
+            </button>
+          )}
+          {untracked > 0 && (
+            <button type="button" className={small} onClick={onAddAllTokens}>
+              + Tokens on the map ({untracked})
+            </button>
+          )}
+        </div>
       )}
       {waiting.length > 0 && (
         <div className="flex flex-col gap-1 rounded-md border border-dashed border-border p-2" aria-label="Waiting to join">
@@ -75,13 +101,13 @@ export function FightPanel({
         </div>
       )}
       {list.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
           {started ? (
             <>
               <button type="button" className={small} aria-label="Undo turn" title="Back one turn (P)" onClick={() => dispatch({ type: "prev" })}>
                 ↶
               </button>
-              <button type="button" className={`${small} border-accent bg-accent text-accent-text hover:bg-accent`} title="Next turn (N)" onClick={() => dispatch({ type: "next" })}>
+              <button type="button" className={primary} title="Next turn (N)" onClick={() => dispatch({ type: "next" })}>
                 Next ▸
               </button>
             </>
@@ -94,7 +120,7 @@ export function FightPanel({
               )}
               <button
                 type="button"
-                className={`${small} border-accent bg-accent text-accent-text hover:bg-accent`}
+                className={primary}
                 onClick={() => {
                   dispatch({ type: "rollInit", onlyMissing: true });
                   dispatch({ type: "start" });
@@ -105,7 +131,7 @@ export function FightPanel({
             </>
           )}
           {confirmEnd ? (
-            <span className="flex items-center gap-1 text-xs">
+            <span className="ml-auto flex items-center gap-1 text-xs">
               End?
               <button
                 type="button"
@@ -238,7 +264,7 @@ function HpFlyout({ c, dispatch, onClose }: { c: Combatant; dispatch: (a: Action
         placeholder="How much? Enter = damage"
       />
       <div className="grid grid-cols-2 gap-1.5">
-        <button type="button" className={`${small} border-bad bg-bad text-white hover:bg-bad`} onClick={() => act({ type: "damage", id: c.id, amount })}>
+        <button type="button" className={danger} onClick={() => act({ type: "damage", id: c.id, amount })}>
           − Damage
         </button>
         <button type="button" className={small} onClick={() => act({ type: "heal", id: c.id, amount })}>

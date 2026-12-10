@@ -23,7 +23,10 @@ export function TvControls({
   images = [],
   openButton = true,
   liveElsewhere = false,
+  className = "flex flex-col gap-2",
 }: {
+  /** The map page draws it as one of its sidebar blocks. */
+  className?: string;
   openButton?: boolean;
   /** True while another source (the live map) owns the TV, so atmosphere changes must not replay an old card. */
   liveElsewhere?: boolean;
@@ -64,7 +67,7 @@ export function TvControls({
   const say = (what: string) => setShown(what);
 
   return (
-    <section aria-label="Player display" className="flex flex-col gap-2">
+    <section aria-label="Player display" className={className}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{openButton ? "TV" : "Also on the TV"}</h3>
         {openButton && (

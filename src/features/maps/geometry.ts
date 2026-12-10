@@ -304,3 +304,95 @@ export function hexOutline(g: Grid, cells: { q: number; r: number }[]): Pt[] {
   }
   return out;
 }
+
+/** Outer outline of a joined set of square cells (edges only one cell owns, chained into a loop). */
+export function squareOutline(g: Grid, cells: { col: number; row: number }[]): Pt[] {
+  const count = new Map<string, number>();
+  const edges: [string, string][] = [];
+  const key = (c: number, r: number) => `${c},${r}`;
+  for (const { col, row } of cells) {
+    const k = [key(col, row), key(col + 1, row), key(col + 1, row + 1), key(col, row + 1)];
+    for (let i = 0; i < 4; i++) {
+      const a = k[i];
+      const b = k[(i + 1) % 4];
+      edges.push([a, b]);
+      const u = [a, b].sort().join("|");
+      count.set(u, (count.get(u) ?? 0) + 1);
+    }
+  }
+  const next = new Map<string, string>();
+  for (const [a, b] of edges) if (count.get([a, b].sort().join("|")) === 1) next.set(a, b);
+  const first = next.keys().next().value;
+  if (first === undefined) return [];
+  const at = (k: string) => {
+    const [c, r] = k.split(",").map(Number);
+    return { x: g.offsetX + c * g.size, y: g.offsetY + r * g.size };
+  };
+  const out: Pt[] = [at(first)];
+  let cur = next.get(first);
+  while (cur !== undefined && cur !== first && out.length <= next.size) {
+    out.push(at(cur));
+    cur = next.get(cur);
+  }
+  // Drop corners in the middle of a straight run.
+  return out.filter((p, i) => {
+    const a = out[(i - 1 + out.length) % out.length];
+    const b = out[(i + 1) % out.length];
+    return !((a.x === p.x && p.x === b.x) || (a.y === p.y && p.y === b.y));
+  });
+}
+
+/**
+ * A drawn area re-fitted to the grid (#540, after switching squares and hexes): the cells whose
+ * centre lies inside it. A cell the outline cuts exactly through the middle plays safe and stays
+ * hidden: it is left out of a reveal and kept in a hide. Null with no grid or no cell inside.
+ */
+export function snapArea(g: Grid, poly: Pt[], op: "reveal" | "hide"): Pt[] | null {
+  if (g.type === "none" || poly.length < 3) return null;
+  const eps = g.size * 0.02;
+  const edge = (p: Pt) => Math.min(...poly.map((a, i) => distToSegment(p, a, poly[(i + 1) % poly.length])));
+  const takes = (p: Pt) => (edge(p) <= eps ? op === "hide" : pointInPolygon(p, poly));
+  const xs = poly.map((p) => p.x);
+  const ys = poly.map((p) => p.y);
+  const lo = { x: Math.min(...xs) - g.size, y: Math.min(...ys) - g.size };
+  const hi = { x: Math.max(...xs) + g.size, y: Math.max(...ys) + g.size };
+  if (g.type === "square") {
+    const a = cellAt(g, lo);
+    const b = cellAt(g, hi);
+    const cells: { col: number; row: number }[] = [];
+    const scanned: { p: Pt; in: boolean }[] = [];
+    for (let row = a.row; row <= b.row; row++)
+      for (let col = a.col; col <= b.col; col++) {
+        const p = cellCenter(g, col, row);
+        const t = takes(p);
+        scanned.push({ p, in: t });
+        if (t) cells.push({ col, row });
+      }
+    return cells.length ? oneOutline(squareOutline(g, cells), scanned) : null;
+  }
+  const R = g.size / Math.sqrt(3);
+  const r0 = Math.floor((lo.y - g.offsetY) / (1.5 * R)) - 1;
+  const r1 = Math.ceil((hi.y - g.offsetY) / (1.5 * R)) + 1;
+  const cells: { q: number; r: number }[] = [];
+  const scanned: { p: Pt; in: boolean }[] = [];
+  for (let r = r0; r <= r1; r++) {
+    const shift = Math.floor(r / 2);
+    for (let c = Math.floor((lo.x - g.offsetX) / g.size) - 1; c <= Math.ceil((hi.x - g.offsetX) / g.size) + 1; c++) {
+      const q = c - shift;
+      const p = hexCenter(g, q, r);
+      const t = takes(p);
+      scanned.push({ p, in: t });
+      if (t) cells.push({ q, r });
+    }
+  }
+  return cells.length ? oneOutline(hexOutline(g, cells), scanned) : null;
+}
+
+/**
+ * The outline only when it holds exactly the chosen cells. Cells that split into separate pieces
+ * or leave a hole can't be one outline; null keeps the drawn shape as it was (Codex on #572).
+ */
+function oneOutline(outline: Pt[], scanned: { p: Pt; in: boolean }[]): Pt[] | null {
+  if (outline.length < 3) return null;
+  return scanned.every((s) => pointInPolygon(s.p, outline) === s.in) ? outline : null;
+}

@@ -29,14 +29,23 @@ export async function browseCreatures(input: z.input<typeof filters>): Promise<C
     .select("id, name, cr, size, creature_type, summary, content_sources!inner(title, kind)")
     .eq("kind", "creature")
     .order("name")
-    .limit(40);
+    .limit(80);
   if (f.q) q = q.ilike("name", `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
   if (f.cr) q = q.gte("cr", CR[f.cr][0]).lte("cr", CR[f.cr][1]);
   if (f.type) q = q.ilike("creature_type", f.type);
   if (f.mine) q = q.neq("content_sources.kind", "srd");
   const { data, error } = await q;
   if (error) return [];
-  return (data ?? []).map((r) => ({
+  // The same creature can sit in the library twice (a book imported again, or its index row and
+  // stat block): show one row per name, source and CR (#545: three "Wight" rows).
+  const seen = new Set<string>();
+  const unique = (data ?? []).filter((r) => {
+    const key = `${r.name.trim().toLowerCase()}|${r.content_sources?.title ?? ""}|${r.cr ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return unique.slice(0, 40).map((r) => ({
     id: r.id,
     name: r.name,
     cr: r.cr,

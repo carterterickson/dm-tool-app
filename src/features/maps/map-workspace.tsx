@@ -37,6 +37,7 @@ import {
 import {
   areaRevealed,
   newId,
+  refitToGrid,
   reduceMap,
   tokensFromCombat,
   type MapState,
@@ -44,6 +45,9 @@ import {
 } from "./state";
 
 export { COMBAT_CHANNEL, type FightMessage } from "./fight";
+
+/** A campaign PC as the map's fight needs it. */
+export type PartyPc = { id: string; name: string; hpMax: number; ac: number | null; initBonus: number };
 
 // Grouped so the bar reads as sections: what you do at the table, revealing rooms, marking up, setup.
 const TOOL_GROUPS: { label: string; tools: { key: Tool; label: string; hint: string }[] }[] = [
@@ -114,7 +118,7 @@ export function MapWorkspace({
   /** The session's live fight row, so edits here save to the same fight Run shows. */
   combatId?: string | null;
   /** The campaign's party levels and game system, for the fight's difficulty line. */
-  party?: { levels: number[]; system?: string | null; campaignId?: string | null };
+  party?: { levels: number[]; system?: string | null; campaignId?: string | null; pcs?: PartyPc[] };
   backHref: string;
   /** "Run" when the map was opened from a session. */
   backLabel?: string;
@@ -463,11 +467,13 @@ export function MapWorkspace({
   const bounds = { width: image?.width ?? 1000, height: image?.height ?? 1000 };
 
   /** Library creature(s) → fight + tokens in free spots, lettered (Ghoul A, Ghoul B). */
+  // On the map each creature rolls its own initiative, like D&D Beyond; Run's shared group roll
+  // (the DMG option) made three ghouls always act together (#545).
   async function addCreature(hit: CreatureHit, count: number) {
     const entry = await api.getCreature?.(hit.id);
     if (!entry) return;
     const data = entry.data as unknown as MonsterData;
-    joinWith(monsterCombatants(entry.id, { ...data, name: data.name || hit.name }, count).map((c) => ({ ...c, name: hit.name, cr: hit.cr })), sizeCells(data.size ?? hit.size));
+    joinWith(monsterCombatants(entry.id, { ...data, name: data.name || hit.name }, count).map((c) => ({ ...c, name: hit.name, cr: hit.cr, group: undefined })), sizeCells(data.size ?? hit.size));
   }
 
   function joinWith(made: Parameters<typeof joinFight>[5], cells = 1, extra: { assetId?: string } = {}) {
@@ -490,9 +496,70 @@ export function MapWorkspace({
       tokens = [...tokens.map((t) => (t.combatantId && names.has(t.combatantId) ? { ...t, name: names.get(t.combatantId)! } : t)), ...j.tokens];
       added.push(...j.tokens);
     }
+    // A new fight brings the party in too: the PCs belong in the turn order (#545).
+    if (!latestFight.current?.combatants.length) {
+      const p = partyJoin(latestFight.current, latestTokens.current);
+      if (p.combatants.length) {
+        actions.unshift({ type: "add", combatants: p.combatants });
+        for (const l of p.links) dispatch({ type: "token-update", id: l.tokenId, patch: { combatantId: l.combatantId } });
+      }
+    }
     fight(actions);
     for (const t of added) dispatch({ type: "token-add", token: t });
     setSelected(added[0]?.id ?? null);
+  }
+
+  /** PCs not in `fighting` yet, as combatants, each linked to their token on the map when there is one. */
+  function partyJoin(fighting: CombatState | null, tokens: Token[]) {
+    const present = new Set((fighting?.combatants ?? []).map((c) => c.entityId).filter(Boolean));
+    const ids = new Set((fighting?.combatants ?? []).map((c) => c.id));
+    const add = (party?.pcs ?? []).filter((p) => !present.has(p.id));
+    const links: { tokenId: string; combatantId: string }[] = [];
+    const free = tokens.filter((t) => t.side === "pc" && (!t.combatantId || !ids.has(t.combatantId)));
+    const claimed = new Set<string>();
+    // Best match first: the PC's own art, then the exact name, then a first name ("Alice" for
+    // "Alice Jones"). A token links to one PC only.
+    const claim = (ok: (t: Token) => boolean) => free.find((t) => !claimed.has(t.id) && ok(t));
+    const artOf = (p: PartyPc) => new Set(art.filter((a) => a.entityId === p.id).map((a) => a.assetId));
+    const pick = new Map<string, Token>();
+    for (const p of add) {
+      const arts = artOf(p);
+      const t = claim((t) => Boolean(t.assetId && arts.has(t.assetId)));
+      if (t) {
+        claimed.add(t.id);
+        pick.set(p.id, t);
+      }
+    }
+    for (const p of add) {
+      if (pick.has(p.id)) continue;
+      const t = claim((t) => t.name.toLowerCase() === p.name.toLowerCase());
+      if (t) {
+        claimed.add(t.id);
+        pick.set(p.id, t);
+      }
+    }
+    for (const p of add) {
+      if (pick.has(p.id)) continue;
+      const t = claim((t) => p.name.toLowerCase().startsWith(`${t.name.toLowerCase()} `));
+      if (t) {
+        claimed.add(t.id);
+        pick.set(p.id, t);
+      }
+    }
+    const combatants = add.map((p) => {
+      const id = `pc-${p.id}`;
+      const token = pick.get(p.id);
+      if (token) links.push({ tokenId: token.id, combatantId: id });
+      return { id, name: p.name, side: "pc" as const, entityId: p.id, hpMax: p.hpMax, ac: p.ac, initBonus: p.initBonus };
+    });
+    return { combatants, links };
+  }
+
+  function addParty() {
+    const j = partyJoin(latestFight.current, latestTokens.current);
+    if (!j.combatants.length) return;
+    fight({ type: "add", combatants: j.combatants });
+    for (const l of j.links) dispatch({ type: "token-update", id: l.tokenId, patch: { combatantId: l.combatantId } });
   }
 
   /** A prepped encounter (or one of its waves) joins the fight with tokens sized to each monster. */
@@ -504,7 +571,7 @@ export function MapWorkspace({
         .filter((g) => g.round === round)
         .map((g) => {
           const info = g.libId ? data.monsters[g.libId] : undefined;
-          const made = groupCombatants(g, info, 1).map((c) => ({ ...c, name: g.name, cr: info?.cr ?? g.cr }));
+          const made = groupCombatants(g, info, 1).map((c) => ({ ...c, name: g.name, cr: info?.cr ?? g.cr, group: undefined }));
           return { made, cells: sizeCells(info?.data?.size) };
         }),
     );
@@ -521,7 +588,14 @@ export function MapWorkspace({
 
   /** Every creature token on the map joins the fight; library stats when the name matches a monster. */
   async function addAllTokens() {
-    const loose = looseTokens();
+    // PC tokens join as the campaign's PCs, with their sheet numbers.
+    const party = partyJoin(latestFight.current, latestTokens.current);
+    const linked = new Set(party.links.map((l) => l.tokenId));
+    if (party.links.length) {
+      fight({ type: "add", combatants: party.combatants.filter((c) => party.links.some((l) => l.combatantId === c.id)) });
+      for (const l of party.links) dispatch({ type: "token-update", id: l.tokenId, patch: { combatantId: l.combatantId } });
+    }
+    const loose = looseTokens().filter((t) => !linked.has(t.id));
     const made: { token: Token; c: Combatant | null; hp: number; data?: MonsterData; id?: string; cr?: number | null }[] = [];
     for (const t of loose) {
       let data: MonsterData | undefined;
@@ -602,11 +676,12 @@ export function MapWorkspace({
       className={
         full
           ? "fixed inset-0 z-50 flex flex-col bg-bg"
-          : "flex min-h-0 flex-1 flex-col lg:flex-row"
+          : // Laptop: the page is the window; the map fills what's left and each side column scrolls on its own (#560).
+            "flex min-h-0 flex-1 flex-col lg:h-[calc(100dvh-var(--shell-header-h,53px))] lg:flex-none lg:flex-row lg:overflow-hidden"
       }
     >
       {drawer && !full && (
-        <aside className="order-2 flex max-h-[70vh] w-full shrink-0 flex-col border-t border-border bg-surface p-3 lg:order-none lg:max-h-none lg:w-64 lg:border-t-0 lg:border-r">
+        <aside className="order-2 flex max-h-[70vh] w-full shrink-0 flex-col border-t border-border bg-surface p-3 lg:order-none lg:h-full lg:max-h-none lg:min-h-0 lg:w-64 lg:border-t-0 lg:border-r">
           <CreatureDrawer
             api={api}
             onAdd={addCreature}
@@ -888,7 +963,7 @@ export function MapWorkspace({
           )}
         </div>
         <div
-          className={`relative ${full ? "min-h-0 flex-1" : "h-[62vh] min-h-80 lg:h-[calc(100dvh-9rem)]"}`}
+          className={`relative ${full ? "min-h-0 flex-1" : "h-[62vh] min-h-80 lg:h-auto lg:min-h-0 lg:flex-1"}`}
         >
           <BattleMap
             image={image}
@@ -971,7 +1046,7 @@ export function MapWorkspace({
 
       <aside
         style={{ "--panel-w": `${asideW}px` } as React.CSSProperties}
-        className={`${full ? "hidden" : "flex"} relative order-3 w-full shrink-0 flex-col gap-5 overflow-y-auto border-t border-border bg-surface p-4 lg:order-none lg:w-[var(--panel-w)] lg:border-t-0 lg:border-l`}
+        className={`${full ? "hidden" : "flex"} relative order-3 w-full shrink-0 flex-col gap-3 overflow-y-auto border-t border-border bg-surface-2 p-3 lg:order-none lg:h-full lg:min-h-0 lg:w-[var(--panel-w)] lg:border-t-0 lg:border-l`}
       >
         <PanelResize width={asideW} onChange={setAsideW} />
         {combat && (combat.combatants.length > 0 || combat.turn >= 0) ? (
@@ -984,13 +1059,19 @@ export function MapWorkspace({
             onAddAllTokens={addAllTokens}
             onEnd={endFight}
             party={party}
+            onAddParty={(party?.pcs ?? []).some((p) => !combat.combatants.some((c) => c.entityId === p.id)) ? addParty : undefined}
           />
         ) : (
-          <section aria-label="Fight" className="flex flex-wrap items-center gap-2">
+          <section aria-label="Fight" className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-3">
             <h2 className="w-full text-sm font-semibold">Fight</h2>
             {state.tokens.some((t) => t.side !== "object") && (
               <button type="button" className={small} onClick={addAllTokens}>
                 Fight with these tokens
+              </button>
+            )}
+            {!!party?.pcs?.length && (
+              <button type="button" className={small} onClick={addParty}>
+                + The party
               </button>
             )}
             <button type="button" className={small} onClick={() => setDrawer(true)}>
@@ -1074,9 +1155,10 @@ export function MapWorkspace({
           title={map.name}
           openButton={false}
           liveElsewhere={live}
+          className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3"
         />
 
-        <section aria-label="Rooms" className="flex flex-col gap-2">
+        <section aria-label="Rooms" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
           <h2 className="text-sm font-semibold">Rooms and fog</h2>
           <div className="flex flex-wrap gap-2">
             <button
@@ -1153,7 +1235,7 @@ export function MapWorkspace({
           </ul>
         </section>
 
-        <section aria-label="Tokens" className="flex flex-col gap-2">
+        <section aria-label="Tokens" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold">Tokens</h2>
             {combat && combat.combatants.length > 0 && (
@@ -1209,7 +1291,7 @@ export function MapWorkspace({
             {art.length > 0 && (
               <select
                 aria-label="Token art"
-                className={inputAuto}
+                className={`${inputAuto} min-w-0 max-w-full`}
                 value={newToken.assetId}
                 onChange={(e) =>
                   setNewToken({
@@ -1300,7 +1382,7 @@ export function MapWorkspace({
                 />
                 Hidden from players
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className={small}
@@ -1342,7 +1424,7 @@ export function MapWorkspace({
           )}
         </section>
 
-        <details className="group flex flex-col gap-3 border-t border-border pt-3">
+        <details className="group flex flex-col gap-3 rounded-lg border border-border bg-surface p-3">
           <summary className="cursor-pointer text-sm font-semibold">
             Map setup{" "}
             <span className="font-normal text-muted">(grid, size, where it fits)</span>
@@ -1375,9 +1457,16 @@ export function MapWorkspace({
               value={grid.type}
               onChange={(e) => {
                 const g = { ...grid, type: e.target.value as Grid["type"] };
+                // Boxes and rooms follow the new grid (#540). Save them before the grid, since
+                // the new grid reloads the map from the server.
+                const next = refitToGrid(saved, g);
+                dispatch({ type: "replace", state: next });
                 setGrid(g);
+                setSaveState("saving");
                 api
-                  .saveMap({ mapId: map.id, grid: g })
+                  .saveState({ mapId: map.id, sessionId, state: next })
+                  .then(() => api.saveMap({ mapId: map.id, grid: g }))
+                  .then(() => setSaveState("saved"))
                   .catch(() => setSaveState("error"));
               }}
             >

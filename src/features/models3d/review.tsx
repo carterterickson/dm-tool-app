@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { liveAssetsApi } from "@/features/assets/live-api";
 import { button, buttonQuiet, textarea } from "@/components/ui/styles";
-import { attachModel, decideModelRequest, deleteModelRequest, setModelBuilding } from "./actions";
-import { MAC_FOLDER, slug } from "./brief";
+import { attachModel, decideModelRequest, deleteModelRequest } from "./actions";
 import { kindLabel } from "./catalog";
 import type { ModelRequest } from "./data";
 import { ModelCard } from "./model-card";
@@ -18,13 +17,12 @@ export type TripoPanel = { account: TripoAccount; tries: TripoTry[]; prompt: str
 
 const MAX_MODEL_BYTES = 15 * 1024 ** 2;
 
-/** The DM's page for one request: decide, hand it to the Mac, and bring the model back. */
-export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }: { worldId: string; req: ModelRequest; brief: string; entryHref: string | null; modelUrl: string | null; tripo: TripoPanel }) {
+/** The DM's page for one request: decide, generate it, or add a model made elsewhere. */
+export function ModelReview({ worldId, req, entryHref, modelUrl, tripo }: { worldId: string; req: ModelRequest; entryHref: string | null; modelUrl: string | null; tripo: TripoPanel }) {
   const router = useRouter();
   const noteId = useId();
   const [note, setNote] = useState(req.dm_note);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<unknown>) =>
     start(async () => {
@@ -36,29 +34,13 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
         setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       }
     });
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(brief);
-      setCopied(true);
-    } catch {
-      setError("Couldn't copy. Select the brief and copy it.");
-    }
-  };
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([brief], { type: "text/markdown" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${slug(req.name)}-brief.md`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
   const deciding = req.status === "waiting" || req.status === "changes";
   const busy = tripo.tries.some((t) => isActive(t.status));
   const building = req.status === "approved" || req.status === "building";
   const isPicture = req.medium === "picture";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+    <div className={isPicture ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]" : "max-w-3xl"}>
       <div className="flex min-w-0 flex-col gap-5">
         <header className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -131,35 +113,12 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
             <div className="flex flex-wrap items-center gap-2">
               <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} picture={tripo.picture} busy={busy} again={tripo.tries.some((t) => t.provider === "rapid")} />
               <MoreServices req={req.id} tripo={tripo} busy={busy} />
-              <button type="button" className={buttonQuiet} onClick={copy}>
-                {copied ? "Copied" : "Copy brief"}
-              </button>
               <Link href={`/w/${worldId}/assets/models/${req.id}/edit`} className={buttonQuiet}>
                 Edit
               </Link>
             </div>
             {(tripo.account.connected || tripo.account.rapid.connected) && <ConceptPicture requestId={req.id} kind={req.kind} picture={tripo.picture} paint={tripo.paint} hasHidden={tripo.hasHidden} />}
-            <p className="text-sm text-muted">Rapid Assets makes the model from {tripo.picture ? tripo.picture.label : "the request’s words"} and saves it here. Or build it yourself:</p>
-            <details className="rounded-md border border-border">
-              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Build it on your Mac in Blender</summary>
-              <div className="flex flex-col gap-3 px-3 pb-3">
-                <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
-                  <li>Open Blender and connect MCP for Blender (sidebar tab “MCP for Blender”).</li>
-                  <li>
-                    In Claude with your Mac connected, say <b>“Build the next 3D request”</b>. It saves this brief and the pictures into <code className="text-xs">{`${MAC_FOLDER}/${slug(req.name)}/`}</code>, then builds.
-                  </li>
-                  <li>When it’s done, add the .glb and one render below.</li>
-                </ol>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={buttonQuiet} onClick={download}>
-                    Download brief
-                  </button>
-                  <button type="button" className={buttonQuiet} disabled={pending} onClick={() => run(() => setModelBuilding({ id: req.id, building: req.status !== "building" }))}>
-                    {req.status === "building" ? "Back to ready" : "Mark as building"}
-                  </button>
-                </div>
-              </div>
-            </details>
+            <p className="text-sm text-muted">Rapid Assets makes the model from {tripo.picture ? tripo.picture.label : "the request’s words"} and saves it here. Made one somewhere else? Add it below.</p>
           </section>
         )}
 
@@ -168,18 +127,12 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
         {building && !isPicture && <AddModel req={req} onDone={() => router.refresh()} onError={setError} />}
         {req.status === "done" && !isPicture && (
           <details className="rounded-lg border border-border bg-surface">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Try again, replace the model, or copy the brief</summary>
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Try again or replace the model</summary>
             <div className="flex flex-col gap-3 px-4 pb-4">
               {(tripo.account.connected || tripo.account.rapid.connected) && <ConceptPicture requestId={req.id} kind={req.kind} picture={tripo.picture} paint={tripo.paint} hasHidden={tripo.hasHidden} />}
               <div className="flex flex-wrap gap-2">
                 <GenerateButton requestId={req.id} account={tripo.account} prompt={tripo.prompt} hasHidden={tripo.hasHidden} picture={tripo.picture} busy={busy} again />
                 <MoreServices req={req.id} tripo={tripo} busy={busy} again />
-                <button type="button" className={buttonQuiet} onClick={copy}>
-                  {copied ? "Copied" : "Copy brief"}
-                </button>
-                <button type="button" className={buttonQuiet} onClick={download}>
-                  Download brief
-                </button>
               </div>
               <AddModel req={req} onDone={() => router.refresh()} onError={setError} />
             </div>
@@ -211,18 +164,21 @@ export function ModelReview({ worldId, req, brief, entryHref, modelUrl, tripo }:
         </button>
       </div>
 
-      <aside aria-label={isPicture ? "The words" : "The brief"} className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-4 lg:self-start">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">{isPicture ? "The words" : "The brief"}</h2>
-          <span className="text-xs text-muted">{isPicture ? "What Rapid Assets is told" : "What Claude reads in Blender"}</span>
-        </div>
-        <pre className="max-h-[75vh] overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{isPicture ? tripo.prompt : brief}</pre>
-      </aside>
+      {/* Note #516: the 3D brief ("What Claude reads in Blender") is gone; Blender isn't used any more. */}
+      {isPicture && (
+        <aside aria-label="The words" className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-4 lg:self-start">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold">The words</h2>
+            <span className="text-xs text-muted">What Rapid Assets is told</span>
+          </div>
+          <pre className="max-h-[75vh] overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{tripo.prompt}</pre>
+        </aside>
+      )}
     </div>
   );
 }
 
-/** Drop the finished .glb (and a render) from the Mac folder. Both become assets on the entry. */
+/** Add a finished .glb (and a render) made anywhere. Both become assets on the entry. */
 function AddModel({ req, onDone, onError }: { req: ModelRequest; onDone: () => void; onError: (m: string) => void }) {
   const glbId = useId();
   const pngId = useId();
@@ -274,7 +230,7 @@ function AddModel({ req, onDone, onError }: { req: ModelRequest; onDone: () => v
         </button>
         {stage && <span className="text-sm text-muted">{stage}</span>}
       </div>
-      <p className="text-xs text-muted">Only the web copy lives in the app. The .blend and print files stay on your Mac.</p>
+      <p className="text-xs text-muted">Only the web copy lives in the app. Keep print files on your computer.</p>
     </section>
   );
 }

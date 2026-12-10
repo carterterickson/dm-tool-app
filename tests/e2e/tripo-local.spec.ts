@@ -90,7 +90,7 @@ test("connect, paint a concept from the brief, build from it, try again from wor
   await expect.poll(() => page.locator("model-viewer").first().evaluate((el) => (el as HTMLElement & { loaded: boolean }).loaded), { timeout: 20_000 }).toBe(true);
 
   // A second try waits beside the first until the DM picks it.
-  await page.getByText("Try again, replace the model, or copy the brief").click();
+  await page.getByText("Try again or replace the model").click();
   await tripoButton(page, "Generate again with Tripo");
   await dialog.getByText("Draft").click();
   await dialog.getByText("Words", { exact: true }).click();

@@ -158,9 +158,11 @@ export async function prepFirstSession(form: FormData) {
   // Keep the start situation on the start page too, so coming back never asks for it again.
   if (start) await saveStartSituation(worldId, campaignId, start);
   const { data: have } = await supabase.from("sessions").select("id, number, status, title").eq("campaign_id", campaignId).order("number");
-  // Reuse an open play session, never a setup meeting left over from "With my players".
-  const open = (have ?? []).find((s) => s.status !== "played" && !isMeetingTitle(s.title));
-  let id = open?.id;
+  // The step promises session 1: reuse the first play session (never a setup meeting left over
+  // from "With my players"), even when later sessions exist. Card #409 sent a campaign already
+  // on session 4 to session 4 instead.
+  const first = (have ?? []).find((s) => !isMeetingTitle(s.title));
+  let id = first?.id;
   if (!id) {
     const { data, error } = await supabase
       .from("sessions")
@@ -170,7 +172,7 @@ export async function prepFirstSession(form: FormData) {
     if (error) throw new Error(error.message);
     id = data.id;
   } else if (start) {
-    // An open session already exists: add the start situation to its strong start, once.
+    // Session 1 already exists: add the start situation to its strong start, once.
     const { data: row } = await supabase.from("sessions").select("prep").eq("id", id).single();
     const prep = readPrep(row?.prep);
     // readPrep always has the Strong start step; this guards an odd saved sheet.

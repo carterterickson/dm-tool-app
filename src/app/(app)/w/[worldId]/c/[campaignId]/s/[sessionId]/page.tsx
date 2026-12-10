@@ -180,9 +180,9 @@ async function SessionPrep({ params }: Props) {
         <input name="in_world_date" defaultValue={session.in_world_date} maxLength={120} placeholder="3rd of Frostfall" className={input} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        {/* Note #402: "Party location" read as start, end or most of the night. It is the start. */}
+        {/* Note #402: "Party location" read as start, end or most of the night. It is the start.
+            Note #465: the label says enough, no hint under it. */}
         Where the party starts
-        <span className="text-xs text-muted">Where they are when play begins. Prep shows what&rsquo;s due there; After asks where they ended up.</span>
         <select name="location_id" defaultValue={session.location_id ?? ""} className={input}>
           <option value="">—</option>
           {index

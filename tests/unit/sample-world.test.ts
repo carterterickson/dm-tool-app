@@ -129,6 +129,13 @@ describe("sample links", () => {
     expect(samplePath(["map", "sunken-chapel-nave"], ids)).toBe("/w/W/maps/M1");
     expect(samplePath(["play", "recaps"], ids)).toBe("/play/C/recaps");
     expect(samplePath(["e", "nobody"], ids)).toBeNull();
+    // Card #473: a model link survives a reset; no request yet opens a new one.
+    const withReq = { ...ids, requests: [{ id: "R2", entityId: "E1", medium: "picture" }, { id: "R1", entityId: "E1", medium: "model" }] };
+    expect(samplePath(["model", "old-pell"], withReq)).toBe("/w/W/assets/models/R1");
+    expect(samplePath(["picture", "old-pell"], withReq)).toBe("/w/W/assets/models/R2");
+    expect(samplePath(["model", "old-pell"], ids)).toBe("/w/W/assets/models/new?entity=E1");
+    expect(samplePath(["model", "nobody"], ids)).toBeNull();
+    expect(sampleLabel("/sample/model/old-pell")).toBe("Sample: 3D model of old pell");
     expect(sampleLabel("/sample/s/4/run")).toBe("Sample: session 4 / run");
     expect(sampleLabel("/sample/e/old-pell")).toBe("Sample: old pell");
     expect(sampleLabel("/sample")).toBe("Sample: campaign");

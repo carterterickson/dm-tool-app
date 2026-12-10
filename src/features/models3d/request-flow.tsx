@@ -1,26 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { button, buttonQuiet, select } from "@/components/ui/styles";
 import { saveModelRequest } from "./actions";
-import { buildBrief } from "./brief";
 import { cardFill, DETAIL_CARDS, fieldShown, HIDDEN_CARD, KIND_CARDS, KINDS, missingToSend, QUICK_CARDS, readiness, type Answers, type Card, type ModelKind } from "./catalog";
 import { FieldInput } from "./field-input";
+import { wikiFill } from "./wiki-fill";
+import { mergeWikiFill } from "./wiki-fill-fields";
 
 export type FlowEntry = { id: string; name: string; typeLabel: string; pictureUrl: string | null; context: { label: string; text: string }[] };
 
 /**
  * The request flow (pick 2 B): a quick pass that's enough to send, then detail cards to open
- * in any order, with a meter for how ready the brief is. On a laptop the brief builds live on
- * the right; on a phone it sits behind "Show the brief".
+ * in any order, with a meter for how ready the request is. A new DM request fills the detail
+ * cards from the wiki first (note #516). The brief text is no longer shown: nobody needed it.
  */
 export function RequestFlow({
   mode,
   entry,
   worldId,
   campaignId,
-  worldName,
   initial,
   doneHref,
   medium = "model",
@@ -31,6 +31,7 @@ export function RequestFlow({
   entry: FlowEntry;
   worldId: string;
   campaignId?: string;
+  /** Not shown any more (the brief panel is gone); kept so callers needn't change. */
   worldName?: string;
   initial: { id?: string; kind: ModelKind; answers: Answers; hidden?: string; approved?: boolean };
   /** "{id}" is replaced with the request id. */
@@ -43,16 +44,44 @@ export function RequestFlow({
   const quick = medium === "picture" ? QUICK_CARDS.filter((c) => c.key !== "use") : QUICK_CARDS;
   const [hidden, setHidden] = useState(initial.hidden ?? "");
   const [open, setOpen] = useState<string | null>(null);
-  const [showBrief, setShowBrief] = useState(false);
+  // Note #516: reading the wiki, and what it filled (a field counts while it still holds the wiki's text).
+  const [reading, setReading] = useState(false);
+  const [fromWiki, setFromWiki] = useState<Answers>({});
+  const wikiCount = Object.keys(fromWiki).filter((k) => a[k] === fromWiki[k]).length;
+  const asked = useRef(new Set<ModelKind>());
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const set = (k: string, v: string) => setA((x) => ({ ...x, [k]: v }));
   const meter = readiness(kind, a);
   const detail: Card[] = [KIND_CARDS[kind], ...DETAIL_CARDS.filter((c) => medium !== "picture" || c.key !== "level"), ...(mode === "dm" ? [HIDDEN_CARD] : [])];
-  const brief = useMemo(
-    () => buildBrief({ name: entry.name, kind, answers: a, worldName, hidden: mode === "dm" ? hidden : undefined, context: entry.context, picture: entry.pictureUrl ? "(the entry's picture)" : null }, { forPlayer: mode === "player" }),
-    [entry, kind, a, worldName, hidden, mode],
-  );
+  // A new DM request: fill empty fields from what the wiki already says, once per kind.
+  useEffect(() => {
+    const kinds = asked.current;
+    if (mode !== "dm" || initial.id || kinds.has(kind)) return;
+    kinds.add(kind);
+    let live = true;
+    let done = false;
+    setReading(true);
+    wikiFill({ worldId, entityId: entry.id, kind })
+      .then((res) => {
+        done = true;
+        if (!live) return;
+        setReading(false);
+        if (!res.ok) return;
+        setA((x) => mergeWikiFill(x, res.answers).answers);
+        // Only fields that were empty take the wiki's text, so only those can match and count.
+        setFromWiki((x) => ({ ...x, ...res.answers }));
+      })
+      .catch(() => {
+        done = true;
+        if (live) setReading(false);
+      });
+    return () => {
+      live = false;
+      // Unmounted before it answered (or React's dev double run): let the next mount ask again.
+      if (!done) kinds.delete(kind);
+    };
+  }, [mode, initial.id, kind, worldId, entry.id]);
   const missing = missingToSend(a);
   const send = () => {
     if (missing) return setError(missing);
@@ -78,7 +107,7 @@ export function RequestFlow({
   const sendLabel = mode === "player" ? (initial.id ? "Send changes to the DM" : "Send to the DM") : initial.id ? "Save changes" : "Add to the build list";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+    <div className="max-w-3xl">
       <div className="flex min-w-0 flex-col gap-5">
         <section aria-label="What it is" className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
           {entry.pictureUrl ? (
@@ -130,6 +159,11 @@ export function RequestFlow({
                 Add detail <span className="font-normal text-muted">(optional)</span>
               </h2>
               <p className="text-sm text-muted">Open any card, in any order. More detail, more realistic.</p>
+              {(reading || wikiCount > 0) && (
+                <p role="status" data-testid="wiki-fill" className="text-sm text-accent">
+                  {reading ? "Reading the wiki for details…" : `Filled ${wikiCount} ${wikiCount === 1 ? "detail" : "details"} from the wiki. Check them and change anything.`}
+                </p>
+              )}
             </div>
             <Meter score={meter.score} label={meter.label} />
           </div>
@@ -177,9 +211,6 @@ export function RequestFlow({
           <button type="button" className={button} disabled={pending} onClick={send}>
             {pending ? "Saving…" : sendLabel}
           </button>
-          <button type="button" className={`${buttonQuiet} lg:hidden`} aria-expanded={showBrief} onClick={() => setShowBrief((s) => !s)}>
-            {showBrief ? "Hide the brief" : "Show the brief"}
-          </button>
           {error && (
             <p role="alert" className="text-sm text-bad">
               {error}
@@ -188,13 +219,6 @@ export function RequestFlow({
         </div>
       </div>
 
-      <aside aria-label="The brief" className={`${showBrief ? "flex" : "hidden"} min-w-0 flex-col gap-2 lg:sticky lg:top-4 lg:flex lg:self-start`}>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">The brief</h2>
-          <span className="text-xs text-muted">{mode === "player" ? "What the DM gets" : "What Claude reads in Blender"}</span>
-        </div>
-        <pre className="max-h-[70vh] overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">{brief}</pre>
-      </aside>
     </div>
   );
 }

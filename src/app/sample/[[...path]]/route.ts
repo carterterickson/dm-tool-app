@@ -14,13 +14,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { data: world } = await supabase.from("worlds").select("id, campaigns(id)").eq("summary", SAMPLE_MARKER).limit(1).maybeSingle();
   const campaignId = world?.campaigns[0]?.id;
   if (!world || !campaignId) return go("/worlds?sample_needed=1");
-  const [sessions, entities, maps] = await Promise.all([
+  const [sessions, entities, maps, requests] = await Promise.all([
     supabase.from("sessions").select("id, number").eq("campaign_id", campaignId),
     supabase.from("entities").select("id, name").eq("world_id", world.id),
     supabase.from("maps").select("id, name").eq("world_id", world.id),
+    supabase.from("model_requests").select("id, entity_id, medium").eq("world_id", world.id).order("created_at", { ascending: false }).limit(200),
   ]);
   const path = samplePath((await params).path ?? [], {
     worldId: world.id, campaignId, sessions: sessions.data ?? [], entities: entities.data ?? [], maps: maps.data ?? [],
+    requests: (requests.data ?? []).map((x) => ({ id: x.id, entityId: x.entity_id, medium: x.medium })),
   });
   // ?step=… comes along, so a link can still open one step (lib/step-link.ts).
   const step = request.nextUrl.searchParams.get("step");

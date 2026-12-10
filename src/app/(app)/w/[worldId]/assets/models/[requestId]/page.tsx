@@ -27,7 +27,7 @@ async function Request({ params }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
       <BackLink href={`/w/${worldId}/assets/models`} label="3D models" />
-      <ModelReview worldId={worldId} req={data.req} brief={data.brief} entryHref={data.req.entity_id ? `/w/${worldId}/lore/${data.req.entity_id}` : null} modelUrl={data.modelUrl} tripo={{ account, ...tries }} />
+      <ModelReview worldId={worldId} req={data.req} entryHref={data.req.entity_id ? `/w/${worldId}/lore/${data.req.entity_id}` : null} modelUrl={data.modelUrl} tripo={{ account, ...tries }} />
     </main>
   );
 }

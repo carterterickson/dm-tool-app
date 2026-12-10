@@ -47,6 +47,12 @@ function answer(body) {
   const msg = body.messages?.[0]?.content;
   const prompt = typeof msg === "string" ? msg : (msg ?? []).map((c) => c.text ?? "").join("\n");
   if (system.includes("adding a relationship between two entries")) return rel;
+  // Note #516: fill a 3D or picture request from the wiki. The schema's keys are the fields.
+  if (system.includes("Fill a 3D model or picture request from the DM's wiki")) {
+    const props = Object.keys(body.output_config?.format?.schema?.properties ?? {});
+    const canned = { face: "Pale, tired eyes; lips moving in prayer", outfit: "Grey keeper's habit\nOil-blackened apron", pose: "Standing by the dark lamp, wringing a rag black with oil", wear: "Lamp oil on her hands and sleeves", must: "The oily rag in her hands" };
+    return Object.fromEntries(props.map((k) => [k, canned[k] ?? ""]));
+  }
   const keys = [...prompt.matchAll(/^(\w+): /gm)].map((m) => m[1]);
   if (prompt.includes("<fields_to_fill>")) {
     const fields = prompt.split("<fields_to_fill>")[1].split("</fields_to_fill>")[0].split("\n").filter(Boolean).map((l) => l.split(":")[0]);

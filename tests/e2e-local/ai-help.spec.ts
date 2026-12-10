@@ -103,7 +103,8 @@ test("#431 roll history shows 3 earlier rolls and scrolls; table AI asks for the
     return [...el.children].filter((c) => c.getBoundingClientRect().bottom <= box.bottom + 2).length;
   });
   expect(shown).toBe(3);
-  await expect(page.getByText("2 more. Scroll the box to see them.")).toBeVisible();
+  // Review #511: no "N more. Scroll the box" line under it.
+  await expect(page.getByText(/Scroll the box/)).toHaveCount(0);
   await earlier.scrollIntoViewIfNeeded();
   await shot(page, "431-history");
 

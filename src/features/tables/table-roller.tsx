@@ -7,7 +7,8 @@ import { FieldAi } from "@/features/ai/field-ai";
 import { createStub } from "@/features/lore/actions";
 import { BUILT_IN_TABLES } from "./builtins";
 import { tableHint } from "./table-ai";
-import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
+import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, resultCount, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
+import { EMPTY_PICKS, readPicks, subscribePicks, writePicks } from "./session-picks";
 
 type Place = { id: string; name: string; type: string };
 
@@ -72,8 +73,11 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
   const scopes = places.filter((p) => all.some((t) => t.where === p.id));
   const scopeName = (id?: string) => places.find((p) => p.id === id)?.name;
 
+  const picks = useSyncExternalStore(subscribePicks, () => readPicks(worldId), () => EMPTY_PICKS);
   const doRoll = (table: RandomTable) => {
-    const out = rollOn(table, all, Math.random, scope || undefined);
+    // No repeats this session (review #511): the draw skips what's already come up.
+    const out = rollOn(table, all, Math.random, scope || undefined, readPicks(worldId));
+    writePicks(worldId, out.picks);
     setLast({ table, out });
     setShowSteps(false);
     setError("");
@@ -120,8 +124,16 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
             </select>
           </label>
         )}
-        <TableGroup title="Your tables" tables={yours} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
-        <TableGroup title="Built in" tables={builtIn} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
+        <TableGroup title="Your tables" tables={yours} all={all} scope={scope || undefined} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
+        <TableGroup title="Built in" tables={builtIn} all={all} scope={scope || undefined} onRoll={doRoll} worldId={worldId} preview={preview} scopeName={scopeName} />
+        {picks.results.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted" data-testid="session-picks">
+            {picks.results.length} drawn this session. They won&rsquo;t come up again until a list runs out.
+            <button type="button" className="min-h-9 font-medium text-accent hover:underline" onClick={() => writePicks(worldId, null)}>
+              Start fresh
+            </button>
+          </p>
+        )}
       </section>
 
       {last && (
@@ -138,14 +150,14 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
           {lastId && <SaveRow item={history[0]} saved={saved[lastId]} pending={pending} onSave={save} worldId={worldId} />}
           {last.out.steps.length > 1 && (
             <button type="button" className="self-start text-sm text-muted underline" aria-expanded={showSteps} onClick={() => setShowSteps((s) => !s)}>
-              {showSteps ? "Hide" : "Show"} the {last.out.steps.length} rolls
+              {showSteps ? "Hide" : "Show"} the {last.out.steps.length} parts
             </button>
           )}
           {showSteps && (
             <ol className="flex flex-col gap-1 text-sm">
               {last.out.steps.map((s, i) => (
                 <li key={i} style={{ paddingLeft: `${s.depth}rem` }}>
-                  <span className="font-medium">{s.table}</span> <span className="font-mono text-muted">{s.die} → {s.total}</span>: {plainResult(s.result)}
+                  <span className="font-medium">{s.table}</span>: {plainResult(s.result)}
                 </li>
               ))}
             </ol>
@@ -220,7 +232,6 @@ function HistoryList({ count, children }: { count: number; children: React.React
       >
         {children}
       </ul>
-      {count > 3 && <p className="text-xs text-muted">{count - 3} more. Scroll the box to see them.</p>}
     </div>
   );
 }
@@ -228,6 +239,8 @@ function HistoryList({ count, children }: { count: number; children: React.React
 function TableGroup({
   title,
   tables,
+  all,
+  scope,
   onRoll,
   worldId,
   preview,
@@ -235,6 +248,8 @@ function TableGroup({
 }: {
   title: string;
   tables: RandomTable[];
+  all: RandomTable[];
+  scope?: string;
   onRoll: (t: RandomTable) => void;
   worldId: string;
   preview: boolean;
@@ -247,6 +262,7 @@ function TableGroup({
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {tables.map((t) => {
           const n = parseEntries(t.rows).entries.length;
+          const results = n ? resultCount(t, all, scope) : 0;
           const where = scopeName(t.where);
           return (
             <li key={t.id} className="flex flex-col">
@@ -258,7 +274,7 @@ function TableGroup({
               >
                 <span className="font-medium">{t.name}</span>
                 <span className="text-xs text-muted">
-                  {n} {n === 1 ? "entry" : "entries"}
+                  {results > n ? `${results.toLocaleString()} possible` : `${n} ${n === 1 ? "entry" : "entries"}`}
                   {where ? ` · ${where}` : ""}
                 </span>
               </button>
@@ -410,7 +426,7 @@ function PasteTable({ worldId, places, preview, onLocal }: { worldId: string; pl
         <button type="button" className={button} disabled={pending || !name.trim() || !count} onClick={create}>
           Create table
         </button>
-        <span className="text-sm text-muted">{count ? `${count} entries` : "Weights: 3x. Nesting: {{table:Name}}. Dice: 2d6."}</span>
+        {count > 0 && <span className="text-sm text-muted">{count} entries</span>}
       </div>
       {done && (
         <p className="text-sm text-good">

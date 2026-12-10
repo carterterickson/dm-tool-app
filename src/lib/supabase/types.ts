@@ -438,6 +438,12 @@ export type Database = {
           },
         ];
       };
+      ai_options: {
+        Row: { id: string; world_id: string; spot: string; text: string; used_at: string | null; created_at: string };
+        Insert: { id?: string; world_id: string; spot: string; text: string; used_at?: string | null; created_at?: string };
+        Update: { id?: string; world_id?: string; spot?: string; text?: string; used_at?: string | null; created_at?: string };
+        Relationships: [];
+      };
       duplicate_dismissals: {
         Row: { world_id: string; a_id: string; b_id: string; created_at: string };
         Insert: { world_id: string; a_id: string; b_id: string; created_at?: string };

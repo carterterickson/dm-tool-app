@@ -418,7 +418,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             {fighting ? `⚔ Combat, round ${combat.round}` : "⚔ Combat"}
           </button>
           <Popover label="Roll" icon={<span aria-hidden>🎲</span>} open={open === "roll"} onOpenChange={toggle("roll")} width="28rem" keepMounted>
-            <CockpitTableRoll extras={p.extras} onLog={logNote} />
+            <CockpitTableRoll worldId={worldId} extras={p.extras} onLog={logNote} />
             <TablesPanel worldId={worldId} campaignId={p.campaignId} sessionNumber={session.number} pcs={pcs} extras={p.extras} preview={p.preview} />
           </Popover>
           <Popover label="Add note" icon={<span aria-hidden>✎</span>} open={open === "note"} onOpenChange={toggle("note")} width="28rem" keepMounted>
@@ -736,7 +736,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                 {/* Each tool in its own box, under its own heading, so it's clear what affects what (note on #216). */}
                 <div className="flex flex-col gap-4">
                   <Panel>
-                    <CockpitTableRoll extras={p.extras} onLog={logNote} />
+                    <CockpitTableRoll worldId={worldId} extras={p.extras} onLog={logNote} />
                     {!!p.extras?.tables.length && <hr className="border-border" />}
                     <TablesPanel worldId={worldId} campaignId={p.campaignId} sessionNumber={session.number} pcs={pcs} extras={p.extras} preview={p.preview} />
                   </Panel>

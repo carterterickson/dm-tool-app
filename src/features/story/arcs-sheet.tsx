@@ -4,6 +4,7 @@ import { setArcField } from "./actions";
 import { ARC_STAGES, ARC_TYPES, arcTraySlot, arcView, GLOSSARY, plainMentions } from "./arcs";
 import { gist, hasMore } from "@/features/ai/gist";
 import { ArcAi } from "./arc-ai";
+import { PencilIcon } from "@/features/ai/field-ai";
 import { AutoSelect } from "./auto-select";
 import { QuestionRoller } from "./question-roller";
 import { Badge, Empty, lore, type Ctx } from "./ui";
@@ -48,6 +49,10 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
                   {a.pc.name}
                 </Link>
                 {a.pc.fields.player && <span className="text-xs text-muted">{a.pc.fields.player}</span>}
+                {/* Always here, whatever is filled in (review #500). */}
+                <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit#ef-arc_question`} aria-label={`Edit ${a.pc.name}'s arc`} className="-ml-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-xs font-medium text-accent hover:bg-surface-2">
+                  <PencilIcon /> Edit arc
+                </Link>
                 {needsMoment.has(a.pc.id) && <Badge tone="warn">needs a moment</Badge>}
               </div>
               <div role="cell" className={cell}>
@@ -61,36 +66,27 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
               </div>
               <div role="cell" className={cell}>
                 <span className={label}>External obstacle</span>
-                {a.obstacle ? (
-                  <OneLine text={plainMentions(a.obstacle)} />
-                ) : (
-                  <>
-                    <span className="text-muted">Not set</span>
-                    {aiFor("obstacle")}
-                  </>
-                )}
+                {/* The AI button stays in the same spot once a pick is saved, so its options stay open to switch (review #500). */}
+                {a.obstacle ? <OneLine text={plainMentions(a.obstacle)} /> : <span className="text-muted">Not set</span>}
+                {aiFor("obstacle")}
               </div>
               <div role="cell" className={cell}>
                 <span className={label}>Internal struggle</span>
                 {a.struggle ? (
                   <OneLine text={plainMentions(a.struggle)} />
+                ) : t ? (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer text-muted">Not set · struggles that fit</summary>
+                    <ul className="mt-1 list-disc pl-4">
+                      {t.struggles.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  </details>
                 ) : (
-                  <>
-                    {t ? (
-                      <details className="text-xs">
-                        <summary className="cursor-pointer text-muted">Not set · struggles that fit</summary>
-                        <ul className="mt-1 list-disc pl-4">
-                          {t.struggles.map((s) => (
-                            <li key={s}>{s}</li>
-                          ))}
-                        </ul>
-                      </details>
-                    ) : (
-                      <span className="text-muted">Not set</span>
-                    )}
-                    {aiFor("struggle")}
-                  </>
+                  <span className="text-muted">Not set</span>
                 )}
+                {aiFor("struggle")}
               </div>
               <div role="cell" className={cell}>
                 <span className={label}>Stage</span>
@@ -102,18 +98,19 @@ export function ArcsSheet({ ctx, pcs, needsMoment, preview = false }: { ctx: Ctx
               </div>
               <div id={arcTraySlot(a.pc.id)} className="flex flex-col gap-2 empty:hidden sm:col-span-2 md:col-span-5" />
               {a.missing && (
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-1 sm:col-span-2 md:col-span-5">
-                  <span className="text-xs text-muted">
-                    {a.missing === "both"
-                      ? "No obstacle or struggle yet. Start from whichever the player has in mind."
-                      : a.missing === "obstacle"
-                        ? "Has a struggle. Build an obstacle in the world to push on it."
-                        : "Has an obstacle. Talk with the player about a struggle that fits it."}
-                  </span>
-                  <QuestionRoller name={a.pc.name} missing={a.missing} />
-                  <Link href={`/w/${ctx.worldId}/lore/${a.pc.id}/edit`} className="min-h-9 text-xs font-medium text-accent underline-offset-2 hover:underline">
-                    Edit arc
-                  </Link>
+                <div className="sm:col-span-2 md:col-span-5">
+                  <QuestionRoller
+                    name={a.pc.name}
+                    player={a.pc.fields.player}
+                    missing={a.missing}
+                    hint={
+                      a.missing === "both"
+                        ? "No obstacle or struggle yet. Start from whichever the player has in mind."
+                        : a.missing === "obstacle"
+                          ? "Has a struggle. Build an obstacle in the world to push on it."
+                          : "Has an obstacle. Talk with the player about a struggle that fits it."
+                    }
+                  />
                 </div>
               )}
             </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scripted, seeded } from "@/lib/dice";
 import { BUILT_IN_TABLES } from "@/features/tables/builtins";
-import { findTable, fromPaste, nameFromResult, odds, parseEntries, pushHistory, rollOn, tablesFor, type RandomTable } from "@/features/tables/random";
+import { findTable, fromPaste, nameFromResult, nearSame, NO_PICKS, resultCount, odds, parseEntries, pushHistory, rollOn, tablesFor, type RandomTable, type SessionPicks } from "@/features/tables/random";
 
 const T = (name: string, rows: string, extra: Partial<RandomTable> = {}): RandomTable => ({ id: name, name, rows, ...extra });
 
@@ -47,9 +47,13 @@ describe("rollOn", () => {
     const out = rollOn(a, [a, b], seeded(1));
     expect(out.text).toBe("[loop: A] and [no table “Nope”]");
   });
-  it("uses the table's die for ranged rows", () => {
-    const t = T("Loot", "1-10 | Low\n11-20 | High", { die: "d20" });
-    expect(rollOn(t, [t], scripted([15], 20)).text).toBe("High");
+  it("ranged rows keep their odds without a die", () => {
+    const t = T("Loot", "1-15 | Low\n16-20 | High", { die: "d20" });
+    const rng = seeded(3);
+    let low = 0;
+    for (let i = 0; i < 4000; i++) if (rollOn(t, [t], rng).text === "Low") low++;
+    expect(low / 4000).toBeGreaterThan(0.7);
+    expect(low / 4000).toBeLessThan(0.8);
   });
   it("every built-in rolls without a missing or looping table", () => {
     const rng = seeded(7);
@@ -101,5 +105,79 @@ describe("paste, history, save", () => {
   it("names a saved result from its first clause", () => {
     expect(nameFromResult("Ysolde Varn, a net-mender, wants news")).toBe("Ysolde Varn");
     expect(nameFromResult("The tide bell rings out of turn.")).toBe("The tide bell rings out of turn");
+  });
+});
+
+describe("no repeats in a session (review #511)", () => {
+  it("never draws the same entry until the list runs out, then starts over", () => {
+    const t = T("Five", "One\nTwo\nThree\nFour\nFive");
+    let picks: SessionPicks = NO_PICKS;
+    const rng = seeded(9);
+    const seen: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const out = rollOn(t, [t], rng, undefined, picks);
+      picks = out.picks;
+      seen.push(out.text);
+    }
+    expect(new Set(seen).size).toBe(5);
+    const sixth = rollOn(t, [t], rng, undefined, picks);
+    expect(sixth.text).not.toBe(seen[4]);
+    expect(sixth.picks.used.five).toEqual([sixth.text]);
+  });
+  it("50 built-in names in a row are all different and none is a near copy", () => {
+    const names = BUILT_IN_TABLES.find((t) => t.name === "Names")!;
+    let picks: SessionPicks = NO_PICKS;
+    const rng = seeded(4);
+    const out: string[] = [];
+    for (let i = 0; i < 50; i++) {
+      const r = rollOn(names, BUILT_IN_TABLES, rng, undefined, picks);
+      picks = r.picks;
+      out.push(r.text);
+    }
+    for (let i = 0; i < out.length; i++) for (let j = 0; j < i; j++) expect(nearSame(out[i], out[j]), `${out[i]} / ${out[j]}`).toBe(false);
+  });
+  it("40 rumors in a row never repeat", () => {
+    const rumors = BUILT_IN_TABLES.find((t) => t.name === "Rumors")!;
+    let picks: SessionPicks = NO_PICKS;
+    const rng = seeded(2);
+    const firsts = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const r = rollOn(rumors, BUILT_IN_TABLES, rng, undefined, picks);
+      picks = r.picks;
+      firsts.add(r.picks.used.rumors.at(-1)!);
+    }
+    expect(firsts.size).toBe(40);
+  });
+  it("a table whose rows all read the same keeps drawing", () => {
+    const t = T("Fog", "1-10 | Fog\n11-20 | Fog");
+    let picks: SessionPicks = NO_PICKS;
+    for (let i = 0; i < 3; i++) {
+      const r = rollOn(t, [t], seeded(i + 1), undefined, picks);
+      picks = r.picks;
+      expect(r.text).toBe("Fog");
+    }
+  });
+  it("counts every mix a pattern table can make", () => {
+    const names = BUILT_IN_TABLES.find((t) => t.name === "Names")!;
+    expect(resultCount(names, BUILT_IN_TABLES)).toBe(120 * 100 + 120 * 30);
+    const t = T("Plain", "A\nB");
+    expect(resultCount(t, [t])).toBe(2);
+  });
+  it("spots near copies", () => {
+    expect(nearSame("Adra Barrow", "Adra Barrow of the Fens")).toBe(true);
+    expect(nearSame("The Tipsy Badger", "the tipsy badger.")).toBe(true);
+    expect(nearSame("Hail for 2 hours", "Hail for 4 hours")).toBe(true);
+    expect(nearSame("Adra Barrow", "Adra Candlewick")).toBe(false);
+    expect(nearSame("The Tipsy Badger", "The Gilded Badger")).toBe(false);
+  });
+  it("built-in lists are long and have no duplicates", () => {
+    for (const t of BUILT_IN_TABLES) {
+      const rows = parseEntries(t.rows).entries.map((e) => e.result);
+      expect(new Set(rows).size, t.name).toBe(rows.length);
+    }
+    const len = (n: string) => parseEntries(BUILT_IN_TABLES.find((t) => t.name === n)!.rows).entries.length;
+    expect(len("First names")).toBeGreaterThanOrEqual(100);
+    expect(len("Family names")).toBeGreaterThanOrEqual(100);
+    expect(len("Quirks")).toBeGreaterThanOrEqual(60);
   });
 });

@@ -4,7 +4,8 @@ import { useId, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { QuillIcon } from "@/features/create/rollers";
 import { gist, hasMore } from "@/features/ai/gist";
-import { useFieldAi } from "@/features/ai/field-ai";
+import { AutoBox, PencilIcon, useFieldAi } from "@/features/ai/field-ai";
+import type { SavedOption } from "@/features/ai/option-bank";
 import { setArcText } from "./actions";
 import { ARC_TYPES, arcTraySlot, type ArcType } from "./arcs";
 
@@ -39,6 +40,7 @@ export function ArcAi({
   /** Dev previews: canned options instead of the server, and no save. */
   preview?: boolean;
 }) {
+  const value = pc.fields[missing]?.trim() ?? "";
   const [saving, start] = useTransition();
   const [error, setError] = useState("");
   const ask = ASK[missing];
@@ -48,10 +50,16 @@ export function ArcAi({
     label: ask.label,
     cta: "Suggest with AI",
     ctaLabel: `Suggest ${missing === "obstacle" ? "an obstacle" : "a struggle"} for ${pc.name} with AI`,
-    ...(preview ? { call: fakeArcOptions } : {}),
+    ...(preview ? { call: fakeArcOptions, saved: fakeSaved } : {}),
+    // Review #500: every option stays so the DM can switch between them, and the one in the
+    // sheet shows as in use. Options are saved per PC, field and arc type, so another
+    // "seeking" obstacle for Wren starts from the ones made before.
+    keepAll: true,
+    current: value,
     input: () => ({
       worldId,
       campaignId,
+      bank: `arc:${pc.id}:${missing}:${f.arc_type || "no type"}`,
       kind: "Player character's arc (from the GM's Handbook of Proactive Roleplaying: an external obstacle paired with an internal struggle)",
       name: pc.name,
       summary: pc.summary,
@@ -93,12 +101,13 @@ export function ArcAi({
       });
     },
   });
-  // Carter's pick on note #482 (tray): the button sits in the empty cell and its three options open
-  // side by side in a strip across the PC's whole row (the slot ArcsSheet puts under each row).
+  // Carter's pick on note #482 (tray): the button sits in the cell and the options open side by
+  // side in a strip across the PC's whole row (the slot ArcsSheet puts under each row).
   const s = ai.state;
   const slot = useSyncExternalStore(noSub, () => document.getElementById(arcTraySlot(pc.id)), () => null);
   const showing = s.open && !s.busy && s.options.length > 0;
   const what = missing === "obstacle" ? "Obstacles" : "Struggles";
+  const quiet = !!value;
   return (
     <div className="flex flex-col gap-1">
       {saving ? (
@@ -106,15 +115,15 @@ export function ArcAi({
       ) : (
         <button
           type="button"
-          onClick={s.ask}
+          onClick={showing ? s.close : s.ask}
           disabled={s.busy}
           aria-busy={s.busy}
-          aria-label={showing || s.busy ? undefined : `Suggest ${missing === "obstacle" ? "an obstacle" : "a struggle"} for ${pc.name} with AI`}
+          aria-label={showing || s.busy ? undefined : `${quiet ? "AI options for" : `Suggest ${missing === "obstacle" ? "an obstacle" : "a struggle"} for`} ${pc.name}${quiet ? `'s ${missing}` : " with AI"}`}
           aria-expanded={showing}
-          className="-ml-2 inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60"
+          className={`-ml-2 inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 font-medium hover:bg-surface-2 disabled:opacity-60 ${quiet ? "text-xs text-muted hover:text-accent" : "text-sm text-accent"}`}
         >
-          <QuillIcon size={14} className={s.busy ? "animate-pulse" : ""} />
-          {s.busy ? "Thinking…" : showing ? "Showing below" : "Suggest with AI"}
+          <QuillIcon size={quiet ? 12 : 14} className={s.busy ? "animate-pulse" : ""} />
+          {s.busy ? "Thinking…" : showing ? "Hide options" : quiet ? "Other options" : "Suggest with AI"}
         </button>
       )}
       {(s.error || error) && (
@@ -130,24 +139,48 @@ export function ArcAi({
               <span className="font-semibold text-muted uppercase">
                 {what} for {pc.name}
               </span>
-              <span className="text-muted">Pick one to use it</span>
+              <span className="text-muted">Pick one to use it. You can switch any time.</span>
               <span className="ml-auto flex gap-3">
-                <button type="button" onClick={s.ask} className="min-h-9 font-medium text-accent hover:underline">
-                  Three more
+                <button type="button" onClick={s.askMore} className="min-h-9 font-medium text-accent hover:underline">
+                  {s.fresh.length ? "Three more" : "Three new ones"}
                 </button>
                 <button type="button" onClick={s.close} className="min-h-9 text-muted hover:underline">
                   Close
                 </button>
               </span>
             </div>
-            <div className="grid gap-2 md:grid-cols-3">
-              {s.options.map((o) => (
-                <TrayOption key={o} text={o} onPick={() => s.pick(o)} />
-              ))}
-            </div>
+            {s.fresh.length > 0 && (
+              <div className="grid gap-2 md:grid-cols-3">
+                {s.fresh.map((o) => (
+                  <TrayOption key={o} text={o} picked={s.isPicked(o)} onPick={(t) => s.pick(o, t)} />
+                ))}
+              </div>
+            )}
+            {s.before.length > 0 && <SavedGroup before={s.before} isPicked={s.isPicked} onPick={(o, t) => s.pick(o, t)} />}
           </div>,
           slot,
         )}
+    </div>
+  );
+}
+
+/** Options from earlier asks (review #500): the first three, then the rest on "Show all". */
+function SavedGroup({ before, isPicked, onPick }: { before: string[]; isPicked: (o: string) => boolean; onPick: (o: string, t: string) => void }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? before : before.slice(0, 3);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-semibold text-muted">Saved from before ({before.length})</span>
+      <div className="grid gap-2 md:grid-cols-3">
+        {shown.map((o) => (
+          <TrayOption key={o} text={o} picked={isPicked(o)} onPick={(t) => onPick(o, t)} />
+        ))}
+      </div>
+      {before.length > shown.length && (
+        <button type="button" onClick={() => setAll(true)} className="min-h-9 self-start text-xs font-medium text-accent hover:underline">
+          Show all {before.length}
+        </button>
+      )}
     </div>
   );
 }
@@ -156,23 +189,58 @@ const noSub = () => () => {};
 
 /**
  * One option as a card: its one-line gist with "Read all" at the end of the sentence. The pick
- * button is stretched under the text so "Read all" can sit inline; picking saves the whole text.
+ * button is stretched under the text so "Read all" and "Edit" can sit inline. Edit (review #500)
+ * opens the text in a box; "Use this" saves what's in the box.
  */
-function TrayOption({ text, onPick }: { text: string; onPick: () => void }) {
+function TrayOption({ text, picked, onPick }: { text: string; picked: boolean; onPick: (text: string) => void }) {
   const [all, setAll] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(text);
   const id = useId();
   const more = hasMore(text);
+  const use = () => {
+    const t = draft.trim();
+    if (!t) return;
+    onPick(t);
+    setEditing(false);
+  };
+  if (editing)
+    return (
+      <div className="flex flex-col gap-1.5 rounded-md border border-accent bg-surface p-2" role="group" aria-label="Edit suggestion">
+        <AutoBox value={draft} onChange={setDraft} label="Edit the suggestion" autoFocus onEnter={use} onEscape={() => setEditing(false)} />
+        <span className="flex flex-wrap items-center gap-1">
+          <button type="button" onClick={use} disabled={!draft.trim()} className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 text-xs font-semibold text-accent-text hover:opacity-90 disabled:opacity-50">
+            Use this
+          </button>
+          <button type="button" onClick={() => (setEditing(false), setDraft(text))} className="min-h-9 rounded-md px-2 text-xs font-medium text-muted hover:bg-surface-2">
+            Cancel
+          </button>
+        </span>
+      </div>
+    );
   return (
-    <div className="relative rounded-md border border-border bg-surface px-3 py-2 text-sm leading-snug text-text focus-within:border-accent hover:border-accent">
-      <button type="button" onClick={onPick} aria-labelledby={id} className="absolute inset-0 rounded-md" />
-      <span id={id} className={all ? "whitespace-pre-line" : ""}>
-        {more && !all ? gist(text) : text}
-      </span>{" "}
-      {more && (
-        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="relative text-xs font-medium whitespace-nowrap text-accent hover:underline">
-          {all ? "Less" : "Read all"}
-        </button>
-      )}
+    <div className={`relative flex flex-col gap-1 rounded-md border px-3 py-2 text-sm leading-snug text-text focus-within:border-accent hover:border-accent ${picked ? "border-accent bg-accent/5" : "border-border bg-surface"}`}>
+      <button type="button" onClick={() => onPick(text)} aria-pressed={picked} aria-labelledby={id} className="absolute inset-0 rounded-md" />
+      <span>
+        {picked && <span className="mr-1.5 text-xs font-semibold text-accent">✓ In use</span>}
+        <span id={id} className={all ? "whitespace-pre-line" : ""}>
+          {more && !all ? gist(text) : text}
+        </span>{" "}
+        {more && (
+          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="relative text-xs font-medium whitespace-nowrap text-accent hover:underline">
+            {all ? "Less" : "Read all"}
+          </button>
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        aria-describedby={id}
+        title="Change it before you use it"
+        className="relative -ml-1 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent"
+      >
+        <PencilIcon /> Edit
+      </button>
     </div>
   );
 }
@@ -194,4 +262,11 @@ async function fakeArcOptions(input: { ask: { key: string }[] }) {
           "Pride: asking for help feels like losing.",
         ];
   return { ok: true as const, options: { [key]: options } };
+}
+
+/** Dev preview: one option saved from an earlier ask. */
+async function fakeSaved(input: { ask: { key: string }[] }): Promise<SavedOption[]> {
+  return input.ask[0].key === "obstacle"
+    ? [{ text: "The harbor master Ilse Varn has sealed the Gannet's logbook and will burn it before anyone reads the last page.", used: false }]
+    : [];
 }

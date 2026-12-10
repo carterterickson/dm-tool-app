@@ -29,6 +29,17 @@ const tables = [
   "Marsh Honey Stall: dark reed honey in clay jars; the beekeeper is blind\nThe Brass Compass: used navigation tools; one compass points at the Drowned Deep\nFog Bread: salt loaves baked on the quay; gone by the second bell",
   "Netmender's Rest: net repair while you wait; the mender trades secrets for knots\nCoinwasher's Cart: changes foreign coin at a bad rate, no questions\nThe Blue Shell: dye and painted shells; the Tide Guild buys its strike ribbons here",
 ];
+// Arc and mystery options (review #500/#503): a new set on each call, so "Three more" differs.
+const rounds = {};
+const arcSets = {
+  obstacle: [
+    ["Captain Orrin Galt holds the only chart of the Gannet's last route and will trade it only for the chapel lantern.", "The Tide Guild has sworn that no one dives the Sunken Chapel until Lamp Night, and their divers watch the water.", "Lord Aldric Fenmoor bought the wreck rights and pays the harbor watch to keep everyone away from them."],
+    ["Sister Ilse keeps the drowned crew's names, and she won't give them to anyone who works for Fenmoor.", "The Salt Choir sings the Gannet's survivors to sleep each night, and they won't wake for strangers.", "A storm season closes the outer reefs for three weeks."],
+  ],
+  struggle: [["Guilt over the sister she left behind on the Gannet", "Fear of hoping, in case the hope is false", "Pride: she won't ask anyone for help"]],
+  clue: [["A Tide Guild ribbon caught on the chapel's bell rope", "Wet green thread snagged on the valve wheel", "A ledger page with the Gannet's cargo crossed out"]],
+  conclusion: [["Corva Fenmoor hid the lamp oil to bargain for her sister — why it matters: the party can trade with her", "The Tide Guild knew the wreck was coming — why it matters: they will strike on Lamp Night", "Orrin Galt saw the lamp go out — why it matters: he is the only witness"]],
+};
 const encounter = {
   why: ["The ghouls guard the empty lantern hollow and drag anyone near the altar into the deep water."],
   terrain: ["Black water: knee-deep, difficult terrain; hides the ghouls until they grab\nPews: half cover, and can be torn free as a bridge\nDry altar: high ground the ghouls won't climb onto"],
@@ -63,6 +74,7 @@ function answer(body) {
           key === "rumor" ? rumors
           : key === "body" ? handouts
           : key === "entries" ? tables
+          : arcSets[key] ? arcSets[key][(rounds[key] = (rounds[key] ?? -1) + 1) % arcSets[key].length]
           : encounter[key] ?? (key.startsWith("t") ? ["Grab the nearest light-bearer and drag them under; flee at half HP."] : ["…"]),
       })),
     };

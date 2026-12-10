@@ -4,6 +4,8 @@ import { useId, useEffect, useLayoutEffect, useRef, useState, useTransition, typ
 import { QuillIcon } from "@/features/create/rollers";
 import { suggestFields, type FieldSuggestInput } from "./field-suggest";
 import { gist, hasMore } from "./gist";
+import { markOptionUsed, savedOptions, type SavedOption } from "./option-bank";
+import { sameOption } from "./option-bank-key";
 
 type FieldAiProps = {
   /** Read when pressed, so it sees what the DM typed so far. One field in `ask`. */
@@ -27,7 +29,14 @@ type FieldAiProps = {
   view?: OptionView;
   /** Stand-in for the server call (dev previews). */
   call?: typeof suggestFields;
+  /** Options saved from earlier asks (review #500). Default: the saved-options store; none in dev previews. */
+  saved?: (input: Omit<FieldSuggestInput, "count" | "previous">) => Promise<SavedOption[]>;
+  /** The field's current value: the option matching it shows as in use. */
+  current?: string;
 };
+
+/** How many saved options show before "Show all". */
+const SAVED_SHOWN = 6;
 
 /**
  * How one option shows: a tag before it (e.g. "True"), the text to show (default: all of it) and the
@@ -40,43 +49,87 @@ export type OptionView = (text: string) => { tag?: ReactNode; text?: string; gis
  * fills the field; nothing is saved until the form is. Returns the quill button and the options
  * list separately, so a form can put the button in the label row and the list under the field.
  */
-export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, keepAll = false, useLabel = "Use this", onSave, view, call = suggestFields }: FieldAiProps) {
+export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaLabel, keepOpen = false, keepAll = false, useLabel = "Use this", onSave, view, call, saved, current }: FieldAiProps) {
   const [options, setOptions] = useState<string[]>([]);
+  // Options that came from earlier asks rather than this one (review #500).
+  const [old, setOld] = useState<string[]>([]);
+  const [allOld, setAllOld] = useState(false);
   const [picked, setPicked] = useState("");
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   const [open, setOpen] = useState(false);
   const name = label.toLowerCase();
+  const live = !call || call === suggestFields;
+  const load = saved ?? (live ? savedOptions : undefined);
+  const askAi = call ?? suggestFields;
+
+  const remember = (t: string) => {
+    if (!live) return;
+    try {
+      void markOptionUsed(input(), t).catch(() => {});
+    } catch {
+      /* saving the choice is a convenience */
+    }
+  };
   const choose = (o: string, t: string) => {
     onPick(t);
-    if (keepAll) setPicked(o);
-    else if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
+    remember(t);
+    if (keepAll) {
+      setPicked(t);
+      // An edited version joins the list as its own option, so it shows as the one in use.
+      if (!sameOption(o, t)) setOptions((list) => (list.some((x) => sameOption(x, t)) ? list : [t, ...list]));
+    } else if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
     else setOpen(false);
   };
 
-  const ask = () => {
+  /** Opens the list. The first time, saved options show if there are any; otherwise (and on "Three more") the AI is asked. */
+  const ask = (skipSaved = options.length > 0 || old.length > 0) => {
     setError("");
     setOpen(true);
     const base = input();
     const key = base.ask[0]?.key;
     start(async () => {
-      const r = await call({
+      if (!skipSaved && load) {
+        const prior = await load(base).catch(() => [] as SavedOption[]);
+        // The one in use first, then ones used before, then the rest, newest first.
+        const rank = (p: SavedOption) => (current && sameOption(current, p.text) ? 0 : p.used ? 1 : 2);
+        const texts = [...prior]
+          .sort((a, b) => rank(a) - rank(b))
+          .map((p) => p.text)
+          .filter((t, i, all) => all.findIndex((x) => sameOption(x, t)) === i);
+        if (texts.length) {
+          setOld(texts);
+          setOptions(texts);
+          return;
+        }
+      }
+      const r = await askAi({
         ...base,
         count: 3,
-        previous: options,
+        previous: options.slice(0, 9),
       }).catch(() => ({
         ok: false as const,
         error: "Couldn't reach the AI. Try again.",
       }));
-      if (r.ok) setOptions((key && r.options[key]) || Object.values(r.options)[0] || []);
-      else setError(r.error);
+      if (r.ok) {
+        const fresh = ((key && r.options[key]) || Object.values(r.options)[0] || []).filter((t) => !options.some((x) => sameOption(x, t)));
+        // New ones on top; earlier ones stay so the DM can still switch to them (review #500).
+        setOptions((list) => (keepAll || old.length ? [...fresh, ...list] : fresh));
+      } else setError(r.error);
     });
   };
+  const askMore = () => ask(true);
+  // Reopening shows the options already here; only "Three more" asks the AI again (Codex on #537).
+  const openOrAsk = () => {
+    if (options.length && !open) return setOpen(true);
+    ask();
+  };
+  const isPicked = (o: string) => (picked ? sameOption(picked, o) : !!current && sameOption(current, o));
 
   const icon = (
     <button
       type="button"
-      onClick={ask}
+      onClick={openOrAsk}
       disabled={busy}
       aria-busy={busy}
       aria-label="Suggest with AI"
@@ -90,17 +143,24 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
   const wide = (
     <button
       type="button"
-      onClick={ask}
+      onClick={openOrAsk}
       disabled={busy}
       aria-busy={busy}
       aria-label={!busy && !options.length ? ctaLabel : undefined}
       className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60"
     >
       <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
-      {busy ? "Thinking…" : options.length ? "Three more" : cta}
+      {busy ? "Thinking…" : options.length ? (open ? "Three more" : "Show options") : cta}
     </button>
   );
 
+  const isOld = (o: string) => old.includes(o);
+  const fresh = options.filter((o) => !isOld(o));
+  const before = options.filter(isOld);
+  const beforeShown = allOld ? before : before.slice(0, SAVED_SHOWN);
+  const row = (o: string) => (
+    <AiOption key={o} text={o} view={view} useLabel={useLabel} picked={keepAll && isPicked(o)} onSave={onSave} onPick={(t) => choose(o, t)} />
+  );
   const list =
     open && (error || options.length > 0 || busy) ? (
       <div className="flex flex-col gap-1 font-normal" role="group" aria-label="AI suggestions">
@@ -110,22 +170,18 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
             {error}
           </span>
         )}
-        {!busy &&
-          options.map((o) => (
-            <AiOption
-              key={o}
-              text={o}
-              view={view}
-              useLabel={useLabel}
-              picked={keepAll && picked === o}
-              onSave={onSave}
-              onPick={(t) => choose(o, t)}
-            />
-          ))}
+        {fresh.map(row)}
+        {before.length > 0 && <span className="mt-1 text-xs font-semibold text-muted">Saved from before ({before.length})</span>}
+        {beforeShown.map(row)}
+        {before.length > beforeShown.length && (
+          <button type="button" onClick={() => setAllOld(true)} className="min-h-9 self-start text-xs font-medium text-accent hover:underline">
+            Show all {before.length}
+          </button>
+        )}
         {!busy && options.length > 0 && (
           <span className="flex gap-3 text-xs">
-            <button type="button" onClick={ask} className="min-h-9 font-medium text-accent hover:underline">
-              Three more
+            <button type="button" onClick={askMore} className="min-h-9 font-medium text-accent hover:underline">
+              {before.length && !fresh.length ? "Three new ones" : "Three more"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="min-h-9 text-muted hover:underline">
               Close
@@ -135,13 +191,13 @@ export function useFieldAi({ input, onPick, label, cta = "Suggest with AI", ctaL
       </div>
     ) : null;
 
-  const pick = (o: string) => {
-    onPick(o);
-    if (keepAll) setPicked(o);
-    else if (keepOpen) setOptions((list) => list.filter((x) => x !== o));
-    else setOpen(false);
+  const pick = (o: string, t: string = o) => choose(o, t);
+  return {
+    icon,
+    wide,
+    list,
+    state: { options, fresh, before, busy, error, open, picked, isPicked, ask: openOrAsk, askMore, pick, close: () => setOpen(false) },
   };
-  return { icon, wide, list, state: { options, busy, error, open, picked, ask, pick, close: () => setOpen(false) } };
 }
 
 /** The labelled button with its options underneath, for places with room. */

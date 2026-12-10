@@ -8,6 +8,16 @@ import { conclusionCheck, foreshadowLedger, hintLadder } from "./living";
 import { STARTER_PUZZLES } from "./puzzles";
 import { ClueAi, ConclusionAi, PuzzleAi } from "./ai-spots";
 import { AddForm, Badge, Empty, lore, Section, Status, type Ctx } from "./ui";
+import { PencilIcon } from "@/features/ai/field-ai";
+
+/** An always-there Edit link for a conclusion or clue (review #503). */
+function EditLink({ ctx, id, name }: { ctx: Ctx; id: string; name: string }) {
+  return (
+    <Link href={`/w/${ctx.worldId}/lore/${id}/edit`} aria-label={`Edit ${name}`} title="Edit" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-muted hover:bg-surface-2 hover:text-accent">
+      <PencilIcon /> Edit
+    </Link>
+  );
+}
 
 /** Three-clue checker, foreshadowing ledger and puzzle library (F-03.05, F-03.07, F-03.10). */
 export function MysteriesBoard({ ctx, rows, current, preview = false }: { ctx: Ctx; rows: StoryRow[]; current: number; /** Dev previews: canned AI options. */ preview?: boolean }) {
@@ -48,7 +58,12 @@ export function MysteriesBoard({ ctx, rows, current, preview = false }: { ctx: C
                     {c.reachable} reachable · {c.found} found
                   </Badge>
                 }
-                right={<Status row={c} />}
+                right={
+                  <span className="flex items-center gap-1">
+                    <EditLink ctx={ctx} id={c.id} name={c.name} />
+                    <Status row={c} />
+                  </span>
+                }
               />
               <CardBody>
               {c.warn && (
@@ -66,7 +81,10 @@ export function MysteriesBoard({ ctx, rows, current, preview = false }: { ctx: C
                         {k.name}
                         {k.fields.where && <span className="text-xs text-muted"> · {k.fields.where}</span>}
                       </Link>
-                      <Status row={k} />
+                      <span className="flex shrink-0 items-center gap-1">
+                        <EditLink ctx={ctx} id={k.id} name={k.name} />
+                        <Status row={k} />
+                      </span>
                     </li>
                   ))}
               </ul>

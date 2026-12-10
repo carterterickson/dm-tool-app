@@ -424,8 +424,10 @@ test("characters: Character Arcs sheet pairs obstacles with struggles and rolls 
   await expect(tamsin).toContainText("Talk with the player about a struggle");
   await tamsin.getByText("Not set · struggles that fit").click();
   await expect(tamsin).toContainText("Grief for something lost that might still be found");
-  await tamsin.getByRole("button", { name: "Roll a question" }).click();
-  await expect(page.getByRole("status", { name: "Leading question for Tamsin" })).toContainText(/^d20 \d+: /);
+  // No dice shown (review #500): a question for the player.
+  await tamsin.getByRole("button", { name: "Get a question" }).click();
+  await expect(page.getByRole("status", { name: "Leading question for Tamsin" })).toContainText(/^Ask .+: \S/);
+  await expect(tamsin.getByRole("link", { name: "Edit Tamsin's arc" })).toBeVisible();
   await page.getByText("What the words mean").click();
   await expect(page.getByText("An outside source of conflict")).toBeVisible();
 });
@@ -519,9 +521,9 @@ test("characters: arc AI options open side by side in a tray under the PC's row 
   await expect(tray).not.toContainText("She tells herself");
   // One "Three more", in the tray; the cell's button says where the options are.
   await expect(tamsin.getByRole("button", { name: "Three more" })).toHaveCount(1);
-  await expect(cell.getByRole("button", { name: "Showing below" })).toBeVisible();
+  await expect(cell.getByRole("button", { name: "Hide options" })).toBeVisible();
   // Laptop: the three options share one line, and Read all sits on the sentence's own line.
-  const picks = tray.getByRole("button").filter({ hasNotText: /Read all|Three more|Close/ });
+  const picks = tray.getByRole("button").filter({ hasNotText: /Read all|Three more|Close|Edit/ });
   await expect(picks).toHaveCount(3);
   if ((page.viewportSize()?.width ?? 0) >= 768) {
     const tops = await Promise.all([0, 1, 2].map(async (i) => (await picks.nth(i).boundingBox())!.y));

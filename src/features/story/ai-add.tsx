@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useFieldAi, type OptionView } from "@/features/ai/field-ai";
+import { PencilIcon, useFieldAi, type OptionView } from "@/features/ai/field-ai";
 import type { FieldSuggestInput, suggestFields } from "@/features/ai/field-suggest";
 import { aiQuickAdd } from "./actions";
 
@@ -74,15 +74,17 @@ export function AiAdd({
       {ai.wide}
       {ai.list}
       {(saving || note) && (
-        <p role="status" className="text-xs text-muted">
-          {saving ? "Adding…" : note}
+        <p role="status" className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-sm ${added && !saving ? "rounded-md border border-good/40 bg-good/5 px-2.5 py-1" : "text-xs text-muted"}`}>
+          <span className={added && !saving ? "text-text" : ""}>{saving ? "Adding…" : added ? `✓ ${note}` : note}</span>
           {!saving && added && (
-            <>
-              {" "}
-              <Link href={`/w/${worldId}/lore/${added.id}/edit`} className="font-medium text-accent hover:underline" aria-label={`Edit ${added.name}`}>
-                Edit
-              </Link>
-            </>
+            // A real button, not a small inline word, so it can't be missed (review #503).
+            <Link
+              href={`/w/${worldId}/lore/${added.id}/edit`}
+              className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-xs font-semibold text-accent hover:border-accent"
+              aria-label={`Edit ${added.name}`}
+            >
+              <PencilIcon /> Edit it
+            </Link>
           )}
         </p>
       )}

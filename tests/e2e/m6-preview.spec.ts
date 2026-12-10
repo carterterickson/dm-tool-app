@@ -116,7 +116,7 @@ test("random tables: nested roll, scoped names, history, save and paste", async 
   await page.getByLabel("Rolling in").selectOption({ label: "Saltborn" });
   await page.getByRole("button", { name: /^Names/ }).click();
   await expect(page.getByTestId("roll-result")).toHaveText(/^(Ysolde|Brann|Maren|Tobin|Isolt|Corwen|Wenna) (Varn|Kettle|Marrow|Saltry|Trask)$/);
-  await page.getByRole("button", { name: /Show the 3 rolls/ }).click();
+  await page.getByRole("button", { name: /Show the 3 parts/ }).click();
   await expect(page.getByText(/Saltborn given/).first()).toBeVisible();
   await page.getByRole("button", { name: "NPC", exact: true }).first().click();
   await expect(page.getByText(/Saved as npc/)).toBeVisible();

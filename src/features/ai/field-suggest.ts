@@ -5,6 +5,7 @@ import { runAi } from "./client";
 import { briefFor, campaignSources, dmWorld } from "./data";
 import { buildPassages, formatPassages, rank } from "./retrieve";
 import { fieldPrompt } from "./field-suggest-prompt";
+import { rememberOptions } from "./option-bank";
 
 // "Fill this in with AI" for any form field the DM has to invent (prompt audit, Dec 2026):
 // a lore entry's field, a block's variant questions, a PC's arc. One call, grounded in the
@@ -28,6 +29,8 @@ const input = z.object({
   count: z.union([z.literal(1), z.literal(3)]).default(1),
   /** Options already shown, so "three more" gives new ones. */
   previous: z.array(z.string().max(2000)).max(9).default([]),
+  /** Where the options are saved (review #500); default: kind + name + field. */
+  bank: z.string().max(300).optional(),
 });
 export type FieldSuggestInput = z.input<typeof input>;
 export type FieldSuggestResult = { ok: true; options: Record<string, string[]> } | { ok: false; error: string };
@@ -68,5 +71,7 @@ export async function suggestFields(raw: FieldSuggestInput): Promise<FieldSugges
     if (list.length) options[f.key] = list;
   }
   if (!Object.keys(options).length) return { ok: false, error: "The AI came back empty. Try again." };
+  // Every option is kept, so asking the same thing again can reuse it (review #500).
+  await rememberOptions({ worldId: world.id, kind: p.kind, name: p.name, bank: p.bank, ask: p.ask }, options).catch(() => {});
   return { ok: true, options };
 }

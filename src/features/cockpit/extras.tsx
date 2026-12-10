@@ -7,6 +7,7 @@ import { TreasureRoller } from "@/features/worldbuilding/economy-tools";
 import { MOODS } from "@/features/worldbuilding/types";
 import { BUILT_IN_TABLES } from "@/features/tables/builtins";
 import { plainResult, rollOn, tablesFor, type RandomTable, type RollOutcome } from "@/features/tables/random";
+import { readPicks, writePicks } from "@/features/tables/session-picks";
 import { HouseRulesQuickRef } from "@/features/worldbuilding/views/rules";
 import type { WbRow } from "@/features/worldbuilding/ui";
 
@@ -62,7 +63,7 @@ export function TablesPanel({
 }
 
 /** Roll on any random table from the cockpit (F-12.05 hookup). Results can go to the session log. */
-export function CockpitTableRoll({ extras, onLog }: { extras?: CockpitExtras; onLog: (text: string) => Promise<void> }) {
+export function CockpitTableRoll({ worldId, extras, onLog }: { worldId?: string; extras?: CockpitExtras; onLog: (text: string) => Promise<void> }) {
   const all = useMemo(() => [...(extras?.randomTables ?? []), ...BUILT_IN_TABLES], [extras?.randomTables]);
   const visible = tablesFor(all);
   const yours = visible.filter((t) => !t.builtIn);
@@ -71,7 +72,12 @@ export function CockpitTableRoll({ extras, onLog }: { extras?: CockpitExtras; on
   const [last, setLast] = useState<{ table: string; out: RollOutcome; logged: boolean } | null>(null);
   const table = visible.find((t) => t.id === pick) ?? visible[0];
   if (!table) return null;
-  const roll = () => setLast({ table: table.name, out: rollOn(table, all, Math.random), logged: false });
+  const roll = () => {
+    // Same session memory as the Random tables page: nothing repeats tonight (review #511).
+    const out = rollOn(table, all, Math.random, undefined, worldId ? readPicks(worldId) : undefined);
+    if (worldId) writePicks(worldId, out.picks);
+    setLast({ table: table.name, out, logged: false });
+  };
   const log = async () => {
     if (!last) return;
     await onLog(`${last.table}: ${plainResult(last.out.text)}`);

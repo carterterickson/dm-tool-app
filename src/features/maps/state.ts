@@ -49,6 +49,8 @@ export type MapState = {
   drawings: Drawing[];
   /** Built maps only: the grid these positions are laid out for, so a redrawn picture moves them exactly once. */
   layout?: Layout;
+  /** A fight run on a map outside a session (prep or practice). In a session the fight lives with Run. */
+  fight?: CombatState;
 };
 
 export const emptyMapState = (): MapState => ({ tokens: [], fog: { enabled: true, ops: [] }, areas: [], drawings: [] });
@@ -63,6 +65,7 @@ export function readMapState(raw: unknown): MapState {
     },
     areas: Array.isArray(s.areas) ? s.areas.filter((a) => a && Array.isArray(a.points) && a.points.length >= 3) : [],
     drawings: Array.isArray(s.drawings) ? s.drawings.filter((d) => d && typeof d.id === "string" && typeof d.kind === "string") : [],
+    ...(s.fight && typeof s.fight === "object" && Array.isArray(s.fight.combatants) ? { fight: s.fight } : {}),
     ...(s.layout && typeof s.layout.px === "number" && s.layout.px > 0 && (s.layout.shape === "hex" || s.layout.shape === "square") ? { layout: { px: s.layout.px, shape: s.layout.shape } } : {}),
   };
 }
@@ -83,7 +86,8 @@ export type MapAction =
   | { type: "draw"; drawing: Drawing }
   | { type: "draw-undo" }
   | { type: "draw-clear" }
-  | { type: "replace"; state: MapState };
+  | { type: "replace"; state: MapState }
+  | { type: "fight"; fight: CombatState | null };
 
 const MAX_OPS = 400;
 
@@ -129,6 +133,12 @@ export function reduceMap(s: MapState, a: MapAction): MapState {
       return { ...s, drawings: [] };
     case "replace":
       return a.state;
+    case "fight": {
+      if (a.fight) return { ...s, fight: a.fight };
+      const rest = { ...s };
+      delete rest.fight;
+      return rest;
+    }
   }
 }
 

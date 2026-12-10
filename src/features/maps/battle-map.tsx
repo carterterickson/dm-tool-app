@@ -1,9 +1,12 @@
 "use client";
 
+import { bloodLevel } from "./fight";
+import { TokenBlood, TokenConditions, TokenLetter } from "./token-marks";
 import { useWheelZoom } from "./use-wheel";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { CombatState } from "@/features/combat/combat";
 import { current } from "@/features/combat/combat";
+import type { TvMarks } from "@/features/display/protocol";
 import { distanceFeet, hexGridPath, snapBox, snapToken, templateShape, type Grid, type Pt, type Template } from "./geometry";
 import { hpBand, newId, tokenColor, type Drawing, type FogOp, type FogShape, type MapAction, type MapState } from "./state";
 
@@ -44,7 +47,10 @@ export function BattleMap({
   view,
   onView,
   tvBox,
+  onMarks,
 }: {
+  /** The ruler and spell area as they change, for the TV (#515). */
+  onMarks?: (m: TvMarks) => void;
   /** What a TV at true size shows: a dashed box centred on this view (#434). */
   tvBox?: { cx: number; cy: number; w: number; h: number };
   image: { src: string; width: number; height: number };
@@ -73,6 +79,14 @@ export function BattleMap({
     setPolyState((s) => ({ tool, points: typeof next === "function" ? next(s.tool === tool ? s.points : []) : next }));
   const [hover, setHover] = useState<Pt | null>(null);
   const [area, setArea] = useState<{ a: Pt; b: Pt } | null>(null);
+  // The last measurement stays up (here and on the TV) until the next click, Esc or another tool.
+  const [ruler, setRuler] = useState<{ tool: Tool; a: Pt; b: Pt } | null>(null);
+  // Another tool dismisses the last ruling for good, so coming back to Measure starts clean.
+  const [rulerTool, setRulerTool] = useState(tool);
+  if (rulerTool !== tool) {
+    setRulerTool(tool);
+    if (ruler) setRuler(null);
+  }
   const [ripples, setRipples] = useState<{ id: string; p: Pt }[]>([]);
   const pointers = useRef(new Map<number, Pt>());
   const pinch = useRef<{ dist: number; view: View } | null>(null);
@@ -128,6 +142,7 @@ export function BattleMap({
       if (e.key === "Escape") {
         setPoly([]);
         setArea(null);
+        setRuler(null);
       }
       if (e.key === "Enter" && poly.length >= 3) commitPoly();
     };
@@ -166,6 +181,7 @@ export function BattleMap({
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
+    setRuler(null);
     const p = toMap(e.clientX, e.clientY);
     const tokenEl = (e.target as Element).closest("[data-token]");
     if (tool === "move" && tokenEl) {
@@ -282,6 +298,9 @@ export function BattleMap({
       case "grid":
         if (Math.abs(drag.a.x - drag.b.x) > 8) onGridFit(drag.a, drag.b);
         break;
+      case "measure":
+        if (Math.hypot(drag.b.x - drag.a.x, drag.b.y - drag.a.y) > 3) setRuler({ tool, a: drag.a, b: drag.b });
+        break;
       case "draw": {
         const [a, b] = [drag.points[0], drag.points[drag.points.length - 1]];
         const base = { id: newId("d"), color: draw.color, dmOnly: draw.dmOnly };
@@ -307,8 +326,22 @@ export function BattleMap({
     );
 
   const sw = view.w / 600; // stroke width that looks ~1.5px on screen
-  const measure = drag?.kind === "measure" ? drag : null;
+  const measure = drag?.kind === "measure" ? drag : ruler?.tool === tool ? ruler : null;
   const tmpl = area ? templateShape(grid, template.shape, area.a, area.b, template.feet) : null;
+
+  // Send rulings to the TV only when they change.
+  const marksKey = JSON.stringify([measure && [measure.a, measure.b], tmpl]);
+  const onMarksRef = useRef(onMarks);
+  useEffect(() => {
+    onMarksRef.current = onMarks;
+  });
+  useEffect(() => {
+    const [m, t] = JSON.parse(marksKey) as [[Pt, Pt] | null, ReturnType<typeof templateShape> | null];
+    onMarksRef.current?.({
+      ...(m ? { measure: { a: m[0], b: m[1], feet: distanceFeet(grid, m[0], m[1]) } } : {}),
+      ...(t ? { area: t } : {}),
+    });
+  }, [marksKey, grid]);
 
   return (
     <svg
@@ -340,7 +373,7 @@ export function BattleMap({
           <rect width={W} height={H} fill="#fff" />
           {state.fog.ops.map((o) => fogShape(o, o.op === "reveal" ? "#000" : "#fff"))}
         </mask>
-        {state.tokens.filter((t) => t.img).map((t) => (
+        {state.tokens.map((t) => (
           <clipPath key={t.id} id={`bm-clip-${t.id}`}>
             <circle r={(t.cells * grid.size) / 2 - 3} />
           </clipPath>
@@ -368,13 +401,14 @@ export function BattleMap({
             key={t.id}
             data-token={t.id}
             role="img"
-            aria-label={`Token ${t.name}${t.hidden ? " (hidden)" : ""}${c?.id === active ? " (their turn)" : ""}`}
+            aria-label={`Token ${t.name}${t.hidden ? " (hidden)" : ""}${c && c.id === active ? " (their turn)" : ""}`}
             transform={`translate(${at.x} ${at.y})`}
             opacity={t.hidden ? 0.5 : band === "down" ? 0.5 : 1}
             className={tool === "move" ? "cursor-move" : undefined}
           >
-            {c?.id === active && <circle r={r + 10} fill="none" stroke="#f2c14e" strokeWidth={5} className="animate-pulse" />}
+            {c && c.id === active && <circle r={r + 10} fill="none" stroke="#f2c14e" strokeWidth={5} className="animate-pulse" />}
             {selected === t.id && <circle r={r + 6} fill="none" stroke="#fff" strokeWidth={2} strokeDasharray="6 4" />}
+            {c && <TokenBlood id={t.id} r={r} level={bloodLevel(c.hp, c.hpMax)} clip={`bm-clip-${t.id}`} layer="under" />}
             <circle r={r} fill={tokenColor(t)} stroke="#fff" strokeWidth={3} />
             {t.img ? (
               <image href={t.img} x={-r} y={-r} width={r * 2} height={r * 2} clipPath={`url(#bm-clip-${t.id})`} preserveAspectRatio="xMidYMid slice" />
@@ -383,6 +417,9 @@ export function BattleMap({
                 {t.name.slice(0, 2)}
               </text>
             )}
+            {c && <TokenBlood id={t.id} r={r} level={bloodLevel(c.hp, c.hpMax)} clip={`bm-clip-${t.id}`} />}
+            {c && <TokenConditions r={r} names={c.conditions.map((x) => x.name)} />}
+            {c && <TokenLetter r={r} name={t.name} />}
             {c && (
               <circle
                 r={r + 4}

@@ -21,4 +21,9 @@ export type MapRecord = {
 export type MapsApi = {
   saveState: (input: { mapId: string; sessionId: string | null; state: MapState }) => Promise<void>;
   saveMap: (input: { mapId: string; grid?: Grid; parentId?: string | null; name?: string; tags?: string[]; features?: import("./world").Feature[] }) => Promise<void>;
+  /** Combat on the map (Dec 10 picks): the Add creatures drawer and a session's live fight. */
+  browseCreatures?: (input: { q?: string; cr?: "" | "0-1" | "2-4" | "5-10" | "11-16" | "17+"; type?: string; mine?: boolean }) => Promise<import("./fight-actions").CreatureHit[]>;
+  getCreature?: (id: string) => Promise<{ id: string; name: string; data: Record<string, unknown> } | null>;
+  mapEncounters?: (campaignId: string) => Promise<import("./fight-actions").MapEncounters>;
+  saveCombat?: (input: { sessionId: string; combatId?: string; state: import("@/features/combat/combat").CombatState; active?: boolean }) => Promise<string>;
 };

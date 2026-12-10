@@ -8,6 +8,7 @@ import { FeatureShapes } from "@/features/maps/world-map";
 import { CHANNEL, type DisplayMessage, type DisplayScene } from "./protocol";
 import { frameAssembler, newPairCode, openWire, showCode, wireKind } from "./remote";
 import { Calibrate, trueSizeView, useTrueSize } from "./true-size";
+import { TokenBlood, TokenConditions, TokenLetter } from "@/features/maps/token-marks";
 
 const OWN_CODE = "dm-tool-tv-own-code";
 
@@ -211,8 +212,11 @@ export function Tv() {
           viewBox={(() => {
             const v = scene.view ?? { x: 0, y: 0, w: scene.width, h: scene.height };
             // True size: one grid cell = one inch on this screen, centred where the DM is looking.
-            const mid = scene.center ? { ...scene.center, w: 0, h: 0 } : v;
-            const t = truth.on && scene.grid.type !== "none" && truth.screen.w ? trueSizeView(mid, scene.grid, truth.screen, truth.ppi) : v;
+            // Only when the DM picked 1-inch squares (sends `center`); otherwise the DM's view (#515).
+            const t =
+              scene.center && truth.on && scene.grid.type !== "none" && truth.screen.w
+                ? trueSizeView({ ...scene.center, w: 0, h: 0 }, scene.grid, truth.screen, truth.ppi)
+                : v;
             return `${t.x} ${t.y} ${t.w} ${t.h}`;
           })()}
           className="size-full"
@@ -225,28 +229,46 @@ export function Tv() {
             <DrawingShape key={d.id} d={d} sw={scene.grid.size / 18} />
           ))}
           <defs>
-            {scene.tokens.filter((t) => t.img).map((t) => (
+            {scene.tokens.map((t) => (
               <clipPath key={t.id} id={`tv-clip-${t.id}`}>
-                <circle cx={t.x} cy={t.y} r={(t.cells * scene.grid.size) / 2 - 3} />
+                <circle r={(t.cells * scene.grid.size) / 2 - 3} />
               </clipPath>
             ))}
           </defs>
           {scene.tokens.map((t) => {
             const r = (t.cells * scene.grid.size) / 2 - 3;
             return (
-              <g key={t.id} aria-label={t.name}>
-                {t.active && <circle cx={t.x} cy={t.y} r={r + 8} fill="none" stroke="#fcd34d" strokeWidth={6} className="animate-pulse" />}
-                <circle cx={t.x} cy={t.y} r={r} fill={t.color} stroke={t.band === "bloodied" ? "#ef4444" : "#fff"} strokeWidth={t.band === "bloodied" ? 5 : 3} opacity={t.band === "down" ? 0.45 : 1} />
+              <g key={t.id} aria-label={t.name} data-tv-token={t.id} transform={`translate(${t.x} ${t.y})`}>
+                {t.active && <circle r={r + 8} fill="none" stroke="#fcd34d" strokeWidth={6} className="animate-pulse" />}
+                <TokenBlood id={t.id} r={r} level={t.blood ?? 0} clip={`tv-clip-${t.id}`} layer="under" />
+                <circle r={r} fill={t.color} stroke="#fff" strokeWidth={3} />
                 {t.img ? (
-                  <image href={t.img} x={t.x - r} y={t.y - r} width={r * 2} height={r * 2} clipPath={`url(#tv-clip-${t.id})`} preserveAspectRatio="xMidYMid slice" />
+                  <image href={t.img} x={-r} y={-r} width={r * 2} height={r * 2} clipPath={`url(#tv-clip-${t.id})`} preserveAspectRatio="xMidYMid slice" />
                 ) : (
-                  <text x={t.x} y={t.y} dy="0.35em" textAnchor="middle" fontSize={r * 0.8} fontWeight={600} fill="#fff">
+                  <text dy="0.35em" textAnchor="middle" fontSize={r * 0.8} fontWeight={600} fill="#fff">
                     {t.name.slice(0, 2)}
                   </text>
                 )}
+                <TokenBlood id={t.id} r={r} level={t.blood ?? 0} clip={`tv-clip-${t.id}`} />
+                <TokenConditions r={r} names={t.conds ?? []} />
+                {t.combatantId && <TokenLetter r={r} name={t.name} />}
               </g>
             );
           })}
+          {scene.marks?.area && (
+            <g data-tv-mark="area" fill="rgba(217,83,79,0.3)" stroke="#d9534f" strokeWidth={scene.grid.size / 14}>
+              {scene.marks.area.circle && <circle cx={scene.marks.area.circle.c.x} cy={scene.marks.area.circle.c.y} r={scene.marks.area.circle.r} />}
+              {scene.marks.area.poly && <polygon points={scene.marks.area.poly.map((p) => `${p.x},${p.y}`).join(" ")} />}
+            </g>
+          )}
+          {scene.marks?.measure && (
+            <g data-tv-mark="measure">
+              <line x1={scene.marks.measure.a.x} y1={scene.marks.measure.a.y} x2={scene.marks.measure.b.x} y2={scene.marks.measure.b.y} stroke="#f2c14e" strokeWidth={scene.grid.size / 10} strokeDasharray={`${scene.grid.size / 4} ${scene.grid.size / 6}`} strokeLinecap="round" />
+              <text x={scene.marks.measure.b.x + scene.grid.size / 4} y={scene.marks.measure.b.y - scene.grid.size / 4} fontSize={scene.grid.size * 0.6} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={scene.grid.size / 10} paintOrder="stroke">
+                {scene.marks.measure.feet} ft
+              </text>
+            </g>
+          )}
           {pings.map((p) => (
             <g key={p.id}>
               <circle cx={p.x} cy={p.y} r={10} fill="none" stroke="#fcd34d" strokeWidth={6}>
@@ -256,6 +278,27 @@ export function Tv() {
             </g>
           ))}
         </svg>
+      )}
+
+      {scene.mode === "map" && !!scene.turns?.length && (
+        // Turn order flags for the table: who is up and who is next, no HP (Dec 10 pick).
+        <ol aria-label="Turn order" className="pointer-events-none absolute inset-x-0 top-3 flex justify-center gap-2 px-4">
+          {scene.turns.slice(0, 12).map((f, i) => (
+            <li
+              key={i}
+              aria-current={f.active ? "true" : undefined}
+              className={`flex max-w-[10rem] items-center gap-2 rounded-full border-2 bg-black/70 py-1 pl-1 pr-3 text-[clamp(0.8rem,1.4vw,1.3rem)] ${
+                f.active ? "scale-110 border-amber-300 text-white" : "border-white/20 text-white/75"
+              }`}
+            >
+              <span className="relative size-[1.9em] shrink-0 overflow-hidden rounded-full" style={{ background: f.color }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- token art URLs */}
+                {f.img ? <img src={f.img} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-[0.8em] font-semibold">{f.name.slice(0, 2)}</span>}
+              </span>
+              <span className="truncate">{f.name}</span>
+            </li>
+          ))}
+        </ol>
       )}
 
       {code && (!linked || (!full && !idle)) && (

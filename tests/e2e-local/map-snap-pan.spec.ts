@@ -106,6 +106,7 @@ test("hold Space and drag pans with the Box tool, without revealing", async ({ p
   await page.waitForTimeout(200);
   const before = await viewBox(page);
   const shapes = await fogShapes(page);
+  const scrolled = await page.evaluate(() => window.scrollY);
 
   // Focus is on the Box button just clicked: Space must not press it again.
   await page.keyboard.down("Space");
@@ -119,7 +120,8 @@ test("hold Space and drag pans with the Box tool, without revealing", async ({ p
   expect(after[1]).toBeGreaterThan(before[1]);
   expect(await fogShapes(page)).toBe(shapes);
   await expect(page.getByRole("button", { name: "Box", exact: true })).toHaveAttribute("aria-pressed", "true");
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // Space must not scroll the page.
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
 
   // Without Space the same drag reveals again.
   await page.mouse.move(box.x + 100, box.y + 100);

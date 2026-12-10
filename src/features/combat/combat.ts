@@ -28,6 +28,8 @@ export type Combatant = {
   dead?: boolean;
   entityId?: string;
   compendiumId?: string;
+  /** Challenge rating, for the map's difficulty line. */
+  cr?: number | null;
   group?: string;
   recharge: Recharge[];
   legendary?: { max: number; used: number };
@@ -71,6 +73,7 @@ export function makeCombatant(c: NewCombatant): Combatant {
     deathSaves: c.deathSaves ?? { success: 0, fail: 0 },
     entityId: c.entityId,
     compendiumId: c.compendiumId,
+    cr: c.cr,
     group: c.group,
     recharge: c.recharge ?? [],
     legendary: c.legendary,
@@ -94,7 +97,8 @@ export function current(state: CombatState): Combatant | undefined {
 }
 
 /** Defeated foes and allies are skipped; PCs at 0 HP still get turns for death saves. */
-const skips = (c: Combatant) => c.dead || (c.side !== "pc" && c.hp <= 0);
+// Down foes, the dead, and arrivals still waiting to roll initiative (map "Waiting to join") get no turn.
+const skips = (c: Combatant) => c.dead || (c.side !== "pc" && c.hp <= 0) || c.init === null;
 
 export type Action =
   | { type: "add"; combatants: NewCombatant[] }

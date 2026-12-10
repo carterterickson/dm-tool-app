@@ -6,9 +6,26 @@ import { current, order, type CombatState } from "@/features/combat/combat";
 import type { Grid } from "@/features/maps/geometry";
 import type { Feature } from "@/features/maps/world";
 import type { HandoutContent } from "@/features/handouts/handout-view";
+import { bloodLevel, type TvTurn } from "@/features/maps/fight";
 import { hpBand, isRevealed, tokenColor, type Drawing, type MapState } from "@/features/maps/state";
 
-export type TvToken = { id: string; name: string; x: number; y: number; cells: number; color: string; img?: string; active?: boolean; band?: "healthy" | "bloodied" | "down" };
+export type TvToken = {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  cells: number;
+  color: string;
+  img?: string;
+  active?: boolean;
+  band?: "healthy" | "bloodied" | "down";
+  /** How bloody it looks, 0 (unhurt) to 5 (down): players see wounds, never HP (Dec 10 pick). */
+  blood?: number;
+  /** In the fight: the TV letters it the same way as the DM's list. */
+  combatantId?: string;
+  /** Conditions shown as badges on the token. */
+  conds?: string[];
+};
 
 export type InitiativeRow = { name: string; side: "pc" | "foe" | "ally"; active: boolean; band: "healthy" | "bloodied" | "down" };
 
@@ -43,9 +60,23 @@ export type DisplayScene =
       features?: Feature[];
       /** Part of the map the TV shows (image pixels); whole map when absent. */
       view?: { x: number; y: number; w: number; h: number };
-      /** Middle of the DM's view (image pixels): a TV at true size centres here (#434). */
+      /** Middle of the DM's view (image pixels): a TV at true size centres here (#434). Sent only
+       * when the DM picks 1-inch squares; otherwise the TV shows `view` (or the whole map). */
       center?: { x: number; y: number };
+      /** The DM's ruler and spell area, so players see the ruling (#515). */
+      marks?: TvMarks;
+      /** Turn order flags across the top, hidden creatures left out (Dec 10 pick). */
+      turns?: TvTurn[];
     };
+
+/** Rulings drawn on the TV: a ruler with its distance, and a spell area. */
+export type TvMarks = {
+  measure?: { a: { x: number; y: number }; b: { x: number; y: number }; feet: number };
+  area?: { circle?: { c: { x: number; y: number }; r: number }; poly?: { x: number; y: number }[] };
+};
+
+/** What part of the map the TV shows. */
+export type TvFit = "view" | "true" | "whole";
 
 export type DisplayMessage =
   | { type: "scene"; scene: DisplayScene; at: number }
@@ -96,6 +127,9 @@ export function tvTokens(state: MapState, combat?: CombatState | null): TvToken[
         img: t.img?.startsWith("blob:") ? undefined : t.img,
         active: !!c && c.id === active,
         band: c ? hpBand(c.hp, c.hpMax) : undefined,
+        blood: c ? bloodLevel(c.hp, c.hpMax) : undefined,
+        combatantId: c ? t.combatantId : undefined,
+        conds: c?.conditions.length ? c.conditions.map((x) => x.name) : undefined,
       };
     });
 }

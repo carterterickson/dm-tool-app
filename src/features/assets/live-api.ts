@@ -2,6 +2,8 @@
 
 import { browserClient } from "@/lib/supabase/browser";
 import type { MapsApi } from "@/features/maps/api";
+import { browseCreatures, mapEncounters } from "@/features/maps/fight-actions";
+import { getRule, saveCombat } from "@/features/cockpit/actions";
 import { createAsset, createMapFromAsset, deleteAsset, linkAsset, saveMapSettings, saveMapState, unlinkAsset, updateAsset } from "./actions";
 import type { AssetRow, AssetsApi } from "./api";
 import { convertImage, imageSize } from "./convert";
@@ -71,4 +73,8 @@ export const liveAssetsApi: AssetsApi = {
 export const liveMapsApi: MapsApi = {
   saveState: (i) => saveMapState(i),
   saveMap: (i) => saveMapSettings(i),
+  browseCreatures: (i) => browseCreatures(i),
+  getCreature: (id) => getRule(id),
+  mapEncounters: (id) => mapEncounters(id),
+  saveCombat: (i) => saveCombat(i),
 };

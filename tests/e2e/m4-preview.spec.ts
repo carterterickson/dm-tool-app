@@ -413,7 +413,7 @@ test("TV atmosphere: weather follows the title card and changes live", async ({ 
   await expect(tv.locator("[data-weather]")).toHaveCount(0);
 });
 
-test("TV at 1 cell = 1 inch follows the middle of the DM's map and shows a TV box (#434)", async ({ context, page, isMobile }) => {
+test("TV, 1-inch squares picked: follows the middle of the DM's map and shows a TV box (#434)", async ({ context, page, isMobile }) => {
   await page.goto("/dev/m4/map");
   const tv = await context.newPage();
   await tv.addInitScript(() => {
@@ -426,7 +426,8 @@ test("TV at 1 cell = 1 inch follows the middle of the DM's map and shows a TV bo
   await page.getByLabel("Show this map on the TV").check();
   // Wait on the TV itself: the map reached it, then its size report reached the DM's page.
   await expect(tv.locator('svg[aria-label="Battle map"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("status").filter({ hasText: "The TV is at 1 cell = 1 inch" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("group", { name: "The TV shows" }).getByRole("button", { name: "1-inch squares" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "One square is one inch on the TV" })).toBeVisible({ timeout: 15_000 });
   const map = page.getByRole("application", { name: "Battle map" });
   await expect(map.locator('g[aria-label="What the TV shows"]')).toHaveCount(1);
 
@@ -449,4 +450,58 @@ test("TV at 1 cell = 1 inch follows the middle of the DM's map and shows a TV bo
   await page.mouse.wheel(0, -400);
   await expect.poll(dmMid).not.toEqual(before);
   await expect.poll(tvMid).toEqual(await dmMid());
+});
+
+test("TV shows what the DM sees, and players see Measure, Spell area and Ping (#515)", async ({ context, page, isMobile }) => {
+  test.skip(isMobile, "Drag-to-measure and the wheel are checked on the laptop.");
+  await page.goto("/dev/m4/map");
+  const tv = await context.newPage();
+  await tv.goto("/tv");
+  await page.bringToFront();
+  await page.getByLabel("Show this map on the TV").check();
+  const tvMap = tv.locator('svg[aria-label="Battle map"]');
+  await expect(tvMap).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("group", { name: "The TV shows" }).getByRole("button", { name: "What I see" })).toHaveAttribute("aria-pressed", "true");
+
+  // Zoom and pan the DM's map: the TV shows the same part.
+  const map = page.getByRole("application", { name: "Battle map" });
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.wheel(0, -500);
+  const dmView = () => map.evaluate((el: SVGSVGElement) => { const v = el.viewBox.baseVal; return [v.x, v.y, v.width, v.height].map(Math.round); });
+  const tvView = async () => (await tvMap.getAttribute("viewBox"))!.split(" ").map((n) => Math.round(Number(n)));
+  await expect.poll(tvView).toEqual(await dmView());
+
+  // Measure: the ruler and its distance reach the TV and stay after letting go.
+  await page.getByRole("toolbar", { name: "Map tools" }).getByRole("button", { name: "Measure" }).click();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 5 });
+  await page.mouse.up();
+  await expect(tv.locator('[data-tv-mark="measure"] text')).toHaveText(/\d+ ft/);
+  // Another tool dismisses it; coming back to Measure doesn't bring it back (Codex review on PR #538).
+  await page.getByRole("toolbar", { name: "Map tools" }).getByRole("button", { name: "Move" }).click();
+  await expect(tv.locator('[data-tv-mark="measure"]')).toHaveCount(0);
+  await page.getByRole("toolbar", { name: "Map tools" }).getByRole("button", { name: "Measure" }).click();
+  await page.waitForTimeout(300);
+  await expect(tv.locator('[data-tv-mark="measure"]')).toHaveCount(0);
+
+  // Spell area.
+  await page.getByRole("toolbar", { name: "Map tools" }).getByRole("button", { name: "Spell area" }).click();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.45, { steps: 4 });
+  await page.mouse.up();
+  await expect(tv.locator('[data-tv-mark="area"]')).toHaveCount(1);
+  await expect(tv.locator('[data-tv-mark="measure"]')).toHaveCount(0);
+
+  // Ping.
+  await page.getByRole("toolbar", { name: "Map tools" }).getByRole("button", { name: "Ping" }).click();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(tvMap.locator("circle animate").first()).toBeAttached();
+  await tv.screenshot({ path: "test-results/tv-rulings.png" });
+
+  // Whole map: the TV ignores the DM's zoom.
+  await page.getByRole("group", { name: "The TV shows" }).getByRole("button", { name: "Whole map" }).click();
+  await expect.poll(tvView).toEqual([0, 0, ...(await map.evaluate((el: SVGSVGElement) => { const i = el.querySelector("image")!; return [Number(i.getAttribute("width")), Number(i.getAttribute("height"))]; }))]);
 });

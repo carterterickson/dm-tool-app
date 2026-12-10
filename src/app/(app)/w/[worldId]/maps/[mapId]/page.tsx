@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { getMap, listMaps, runHref, tokenArt } from "@/features/assets/data";
 import type { CombatState } from "@/features/combat/combat";
-import { entityIndex } from "@/features/lore/data";
+import { partyProfile } from "@/features/encounters/encounter";
+import { entityIndex, listEntities } from "@/features/lore/data";
 import { LiveMap } from "@/features/maps/live-map";
 import { LiveWorldMap } from "@/features/maps/live-world-map";
 import { campaignPlaces } from "@/features/places/data";
@@ -26,7 +27,14 @@ async function MapView({ params, searchParams }: Props) {
   const sp = await searchParams;
   const sessionId = z.uuid().safeParse(sp.s).success ? (sp.s as string) : null;
   if (!z.uuid().safeParse(mapId).success) notFound();
-  const [found, combat, art, allMaps, run] = await Promise.all([getMap(mapId, sessionId), sessionId ? activeCombat(sessionId) : null, tokenArt(worldId), listMaps(worldId), sessionId ? runHref(sessionId) : null]);
+  const [found, combat, art, allMaps, run, people] = await Promise.all([
+    getMap(mapId, sessionId),
+    sessionId ? activeCombat(sessionId) : null,
+    tokenArt(worldId),
+    listMaps(worldId),
+    sessionId ? runHref(sessionId) : null,
+    listEntities(worldId, { types: ["pc", "setting"] }),
+  ]);
   if (!found || found.map.worldId !== worldId) notFound();
   // Opened mid-session (?s=), the way back is the Run cockpit, not the map list.
   const backHref = run ?? `/w/${worldId}/maps`;
@@ -53,6 +61,7 @@ async function MapView({ params, searchParams }: Props) {
   return (
     <>
       <LiveMap
+        party={mapParty(people, run)}
         // A redrawn picture (Edit design) starts the map view fresh instead of keeping the old size.
         key={`${found.map.image?.src ?? ""}|${JSON.stringify(found.map.grid)}`}
         map={found.map}
@@ -60,6 +69,7 @@ async function MapView({ params, searchParams }: Props) {
         sessionId={sessionId}
         art={art}
         combat={combat ? (combat.state as unknown as CombatState) : null}
+        combatId={combat?.id}
         backHref={backHref}
           backLabel={backLabel}
         maps={allMaps.filter((m) => m.id !== mapId).map((m) => ({ id: m.id, name: m.name }))}
@@ -67,4 +77,21 @@ async function MapView({ params, searchParams }: Props) {
       />
     </>
   );
+}
+
+/**
+ * The party the fight's difficulty is rated against: the session's campaign, else the campaign
+ * with the most PCs (a map can be opened outside a session).
+ */
+function mapParty(people: { type: string; summary: string | null; status: string | null; name: string; campaign_id: string | null; fields: unknown }[], run: string | null) {
+  const pcs = people.filter((p) => p.type === "pc");
+  const counts = new Map<string, number>();
+  for (const p of pcs) if (p.campaign_id) counts.set(p.campaign_id, (counts.get(p.campaign_id) ?? 0) + 1);
+  const campaign = run?.match(/\/c\/([0-9a-f-]{36})\//)?.[1] ?? [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const setting = people.find((p) => p.type === "setting");
+  return {
+    campaignId: campaign ?? null,
+    levels: partyProfile(pcs.filter((p) => p.campaign_id === campaign).map((p) => ({ name: p.name, summary: p.summary ?? "", status: p.status ?? "" }))).levels,
+    system: (setting?.fields as Record<string, string> | null)?.system ?? null,
+  };
 }

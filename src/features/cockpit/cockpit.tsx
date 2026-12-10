@@ -1,5 +1,6 @@
 "use client";
 
+import { COMBAT_CHANNEL, type FightMessage } from "@/features/maps/fight";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -142,10 +143,30 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [hasBlocks]);
 
+  // A fight run on this session's battle map (Dec 10 picks) saves itself; Run follows along.
+  const fromMap = useRef(false);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const ch = new BroadcastChannel(COMBAT_CHANNEL);
+    ch.onmessage = (e: MessageEvent<FightMessage>) => {
+      const m = e.data;
+      if (m?.from !== "map" || m.sessionId !== session.id || !m.combat) return;
+      fromMap.current = true;
+      dispatch({ type: "reset", state: m.combat });
+      setCombatId(m.combatId);
+    };
+    return () => ch.close();
+  }, [session.id]);
+
   // Autosave the fight (debounced).
   useEffect(() => {
     if (first.current) {
       first.current = false;
+      return;
+    }
+    // The map already saved it.
+    if (fromMap.current) {
+      fromMap.current = false;
       return;
     }
     if (!combat.combatants.length && !combatId) return;
@@ -429,7 +450,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             </div>
           </Popover>
           <Popover label="TV" icon={<span aria-hidden>📺</span>} open={open === "tv"} onOpenChange={toggle("tv")} width="26rem" keepMounted>
-            <CockpitTv combat={combat} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
+            <CockpitTv combat={combat} combatId={combatId} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
           </Popover>
           <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
           <TableModeMenu mode={mode} onChange={setMode} />
@@ -755,7 +776,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                   )}
                 </div>
                 <Panel>
-                  <CockpitTv combat={combat} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
+                  <CockpitTv combat={combat} combatId={combatId} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
                 </Panel>
               </PaneBoundary>
             </div>

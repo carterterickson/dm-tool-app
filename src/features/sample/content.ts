@@ -549,6 +549,8 @@ export const ENTITIES: SampleEntity[] = [
       read_aloud: "Old Pell guts an eel without looking at it. His eyes follow you the whole way down the pier.",
       outcomes: "He talks: points to @{npc-aldric}\nHe clams up: Fenmoor hears the party is asking questions",
       reward: "A name and a night",
+      leads: "@{npc-pell}: \"Ask who paid for new oars this week. Fishermen don't row at dusk.\"\nSmell: lamp oil on Pell's cuffs, the same oil the lighthouse burns\nEvent: one of Fenmoor's men leaves his stall and hurries toward the manor\nInsight 13: Pell keeps glancing at the manor on the hill when he lies",
+      stall: "Fenmoor's men stand up from the next stall and walk over, smiling\nPell's daughter runs up: the lighthouse keeper's boat was found adrift",
     },
   },
   {
@@ -559,6 +561,8 @@ export const ENTITIES: SampleEntity[] = [
       fight_ambush_hidden: "Under the black water between the pews", fight_ambush_tipoff: "The water goes still and the frogs stop singing",
       fight_ambush_wants: "Fresh meat, and to keep anyone from the altar", goal: "Reach the altar", tension: "The tide is rising",
       foes: "4 × Ghoul — drag targets under the water", reward: "The bell-rope key on the altar",
+      leads: "Sound: the drowned bell rings once from the tower, though nobody pulls it\nClue: the bell-rope key on the altar is stamped with the Fenmoor crest\nPerception 14: wet bootprints lead from the altar to a door behind the font",
+      stall: "Two more ghouls surface behind the party, between them and the door\nThe water rises to waist height: moving costs double",
     },
   },
 
@@ -571,6 +575,8 @@ export const ENTITIES: SampleEntity[] = [
       chase_race_shortcut: "The broken sea wall: half the distance, slick weed and a ten-foot drop",
       chase_race_prize: "Whoever reaches the lamp room first decides if the light burns tonight",
       goal: "Reach the lighthouse before Fenmoor's boat", tension: "The tide rises a foot every round",
+      leads: "Sight: Fenmoor's longboat is already halfway to the rock\n@{npc-mara}: \"The sea wall's quicker, if you don't mind your neck.\"\nEvent: the lighthouse lamp flickers on, then off again",
+      stall: "The causeway floods behind them: only the sea wall is left\nA rope snaps on Fenmoor's boat and a sack of lamp oil splashes into the water",
     },
   },
 

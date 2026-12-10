@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 
 /** Display modes for the table (T-05.01.06): dim for a dark room, high contrast for glare, large text. */
 export type TableMode = { look: "normal" | "dim" | "contrast"; large: boolean };
@@ -15,6 +15,9 @@ const LOOKS: { key: TableMode["look"]; label: string }[] = [
 export function tableModeClass(m: TableMode) {
   return [m.look === "dim" ? "table-dim" : m.look === "contrast" ? "table-contrast" : "", m.large ? "table-large" : ""].filter(Boolean).join(" ");
 }
+
+/** The table-mode classes, for panels portaled out of the cockpit (Run guide popovers, Codex on #527). */
+export const TableModeClass = createContext("");
 
 /** Remembered on this device. */
 export function useTableMode(): [TableMode, (m: TableMode) => void] {

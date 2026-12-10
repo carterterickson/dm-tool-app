@@ -111,6 +111,8 @@ export const DEEPEN_FIELDS: { key: string; label: string; hint: string }[] = [
   { key: "npc_lines", label: "NPC lines", hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", hint: "What this block can reveal, and how it ties to your world" },
   { key: "tension", label: "Tension", hint: "A clock, a rival or a cost that makes it urgent" },
+  { key: "leads", label: "Leads", hint: "3 ways the players learn where to go next: an NPC, an event, a sense or a check." },
+  { key: "stall", label: "If things stall", hint: "Something that happens if the players stall, and pushes the story on." },
   { key: "reward", label: "Rewards", hint: "One per line: On defeated foes: 3 gp each" },
   { key: "handout", label: "Handout or puzzle", hint: "A note, map, riddle or prop to hand the players" },
   { key: "foes", label: "Foes", hint: "One group per line: 4 × Goblin Warrior — tactics" },
@@ -130,6 +132,8 @@ export const DEVELOP_PARTS: DevelopPart[] = [
   { key: "people", label: "People", hint: "Who's here, what they want, how they sound, and their big-moment lines.", fields: ["cast", "npc_lines"] },
   { key: "secret", label: "Secret or lore tie", hint: "What this block can reveal, and how it ties to your world.", fields: ["secret"] },
   { key: "tension", label: "Tension", hint: "A clock, a rival or a cost that makes it urgent.", fields: ["tension"] },
+  // Guided Run (#464): clues that lead without railroading, and a push for when the table stalls.
+  { key: "leads", label: "Leads", hint: "Three ways the players can learn where to go next, without forcing it: someone tells them, something happens, or they notice it. Then what happens if they stall.", fields: ["leads", "stall"] },
   { key: "rewards", label: "Rewards", hint: "As many as fit the story, in any slot.", fields: ["reward"] },
   { key: "handout", label: "Handout or puzzle", hint: "A note, map, riddle or prop to hand the players.", fields: ["handout"] },
   { key: "foes", label: "Foes", hint: "Who they fight, how many, and how they fight.", fields: ["foes"], onlyFor: ["fight", "chase", "heist or sneak"] },

@@ -8,10 +8,50 @@ import { useState, type ReactNode } from "react";
 import { SceneMap } from "@/features/blocks/scene-map";
 import { THING_KIND_LABEL, type Scene, type Thing } from "@/features/blocks/scene";
 
-export function SceneSections({ scene, readAloud, openEntry, fit }: { scene: Scene; readAloud: ReactNode; openEntry: (id: string) => void; fit?: boolean }) {
+export function SceneSections({ scene, readAloud, openEntry, fit, all }: { scene: Scene; readAloud: ReactNode; openEntry: (id: string) => void; fit?: boolean; /** Guided Run (#464): every section in order, like a book's keyed areas, instead of tabs. */ all?: boolean }) {
   const [at, setAt] = useState(0);
   const i = Math.min(at, scene.sections.length - 1);
   const sec = scene.sections[i];
+  if (all) {
+    return (
+      <div className="@container flex flex-col gap-5">
+        <figure aria-label="Area map" className="scene-map aspect-[12/5] max-h-80 w-full overflow-hidden rounded-lg border border-border" style={{ background: `var(--m-g-${scene.ground})` }}>
+          <SceneMap
+            scene={scene}
+            active={i}
+            onPick={(k) => {
+              setAt(k);
+              document.getElementById(`spot-${k + 1}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+            }}
+            className="h-full"
+            label={`Map: ${scene.sections.map((s, k) => `${k + 1} ${s.name}`).join(", ")}`}
+          />
+        </figure>
+        {readAloud}
+        {scene.sections.map((s, k) => (
+          <section key={k} id={`spot-${k + 1}`} aria-labelledby={`spot-${k + 1}-h`} className="flex scroll-mt-4 flex-col gap-2.5">
+            <h3 id={`spot-${k + 1}-h`} className="flex items-center gap-2.5 text-lg font-semibold">
+              <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-text text-sm font-bold text-bg">{k + 1}</span>
+              {s.name}
+            </h3>
+            {s.seen && (
+              <div className="ra-box">
+                <p className="ra-label">When they get here</p>
+                <p>{s.seen}</p>
+              </div>
+            )}
+            {s.things.length > 0 && (
+              <ul aria-label={`In ${s.name}`} className="grid gap-2 @3xl:grid-cols-2">
+                {s.things.map((t, j) => (
+                  <ThingCard key={j} t={t} openEntry={openEntry} />
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="@container flex flex-col gap-4">
       <figure aria-label="Area map" className={`scene-map overflow-hidden rounded-lg border border-border ${fit ? "max-h-52" : "max-h-96"} aspect-[12/5] w-full`} style={{ background: `var(--m-g-${scene.ground})` }}>
@@ -69,7 +109,15 @@ function ThingCard({ t, openEntry }: { t: Thing; openEntry: (id: string) => void
         )}
         <span className="text-xs text-muted">{THING_KIND_LABEL[t.kind]}</span>
       </p>
-      {t.who && <p className="leading-snug">{t.who}</p>}
+      {t.who &&
+        (t.kind === "object" ? (
+          <p className="leading-snug">{t.who}</p>
+        ) : (
+          <div className="ra-box text-base">
+            <p className="ra-label">Describe {t.kind === "npc" ? "them" : "it"}</p>
+            <p>{t.who}</p>
+          </div>
+        ))}
       {t.voice && (
         <p className="leading-snug">
           <span className="text-muted">Voice: </span>

@@ -189,3 +189,9 @@ export function readNudge(raw: string): { text: string; entityId?: string } {
   const m = raw.match(WIKI_MARK);
   return m ? { text: raw.replace(WIKI_MARK, ""), entityId: m[1] } : { text: raw };
 }
+
+/** A block as tonight's reskin shows it: its name, read-aloud and NPC lines (current block and Up next). */
+export function reskinned<B extends { id: string; name: string; fields: Record<string, string | undefined> }>(block: B, reskins: Record<string, { name?: string; read_aloud?: string; npc_lines?: string }>): B {
+  const r = reskins[block.id];
+  return r ? { ...block, name: r.name || block.name, fields: { ...block.fields, read_aloud: r.read_aloud, npc_lines: r.npc_lines } } : block;
+}

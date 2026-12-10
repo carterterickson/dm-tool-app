@@ -15,7 +15,7 @@ import type { CockpitApi, CockpitProps, EventRow, RuleEntry } from "./api";
 import { requestMood } from "@/features/audio/links";
 import { PaneBoundary } from "@/components/ui/pane-boundary";
 import { CombatPanel } from "./combat-panel";
-import { TableModeMenu, tableModeClass, useTableMode } from "./table-mode";
+import { TableModeClass, TableModeMenu, tableModeClass, useTableMode } from "./table-mode";
 import { CockpitSound, CockpitTableRoll, CombatHouseRules, TablesPanel } from "./extras";
 import { CockpitTv } from "@/features/display/cockpit-tv";
 import { PartyPlaceSelect } from "@/features/places/party-here";
@@ -29,7 +29,11 @@ import { SearchPins, type Pin } from "./side-panel";
 import { NowScene } from "./now-scene";
 import { castFor } from "./cast";
 import { SceneList } from "@/features/scenes/scene-cards";
-import { BlockFocus, LoreMoments, OffScriptPanel, TonightList, TonightPicker, useBlockRun, WikiPop, type BlockApi } from "./block-run";
+import { BlockFocus, LoreMoments, OffScriptPanel, PinReveal, TonightList, TonightPicker, useBlockRun, WikiPop, type BlockApi } from "./block-run";
+import { reskinned } from "./run-blocks";
+import { CombatOverlay, NextPart, NowHelp, PartyList, Popover } from "./guide";
+import { MiniPlayer } from "@/features/audio/mini-player";
+import { MOODS } from "@/features/worldbuilding/types";
 
 const NO_BLOCK_API: BlockApi = {
   saveTap: async () => Promise.reject(new Error("Not available here")),
@@ -68,13 +72,16 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   const events = useMemo(() => mergeEvents(p.events, local), [p.events, local]);
   const [story, setStory] = useState(p.story);
   // Secrets revealed this session drop off each NPC's "Knows" line straight away.
+  // Attitudes changed tonight, so every look-up (guide and combat) shows the same one (Codex on #527).
+  const [attitudeNow, setAttitudeNow] = useState<Record<string, string>>({});
   const roleplay = useMemo(() => {
     const rp = p.extras?.roleplay;
     if (!rp) return rp;
     const shown = new Set(story.filter((r) => r.type === "secret" && r.status === "revealed").map((r) => r.id));
-    if (shown.size === 0) return rp;
-    return Object.fromEntries(Object.entries(rp).map(([id, r]) => [id, { ...r, knows: r.knows.filter((k) => !shown.has(k.id)) }]));
-  }, [p.extras?.roleplay, story]);
+    return Object.fromEntries(
+      Object.entries(rp).map(([id, r]) => [id, { ...r, attitude: attitudeNow[id] ?? r.attitude, knows: shown.size ? r.knows.filter((k) => !shown.has(k.id)) : r.knows }]),
+    );
+  }, [p.extras?.roleplay, story, attitudeNow]);
   const [index, setIndex] = useState(p.index);
   // A refresh (e.g. after the Run viewer closes) brings new server data: take it.
   const [seen, setSeen] = useState({ prep: p.prep, story: p.story, index: p.index });
@@ -85,11 +92,16 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
     if (p.index !== seen.index) setIndex(p.index);
   }
   const [pins, setPins] = useState<Pin[]>([]);
+  // Guided Run (#464): the look-up, note, TV and Off script panels open from buttons; combat opens full screen.
+  const [open, setOpen] = useState<"look" | "note" | "tv" | "off" | "roll" | null>(null);
+  const [combatOpen, setCombatOpen] = useState(false);
   const [rules, setRules] = useState<Record<string, RuleEntry>>({});
   const [combatId, setCombatId] = useState(p.combat?.id);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [combat, dispatch] = useReducer((s: CombatState, a: Action) => reduce(s, a), p.combat?.state ?? emptyCombat());
   const search = useRef<HTMLInputElement>(null);
+  // The combat screen has its own look-up; "/" goes there while a fight is open (Codex on #527).
+  const combatSearch = useRef<HTMLInputElement>(null);
   const first = useRef(true);
   const resolve = useMemo(() => makeResolver(worldId, index), [worldId, index]);
   const pcs = story.filter((r) => r.type === "pc" && !["retired", "dead"].includes(r.status));
@@ -118,7 +130,12 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
       }
       if (e.key !== "/") return;
       e.preventDefault();
-      setTab("lore");
+      if (document.querySelector("[data-testid=combat-screen]")) {
+        combatSearch.current?.focus();
+        return;
+      }
+      if (document.querySelector("[data-guide]")) setOpen("look");
+      else setTab("lore");
       requestAnimationFrame(() => search.current?.focus());
     };
     window.addEventListener("keydown", onKey);
@@ -192,12 +209,18 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
     }
     dispatch({ type: "rollInit", onlyMissing: true });
     setTab("combat");
+    // The guide shows combat as its own screen (Codex on #527).
+    setCombatOpen(true);
   };
 
   const paneTitle = "eyebrow";
   const [mode, setMode] = useTableMode();
   const [offScript, setOffScript] = useState(false);
   const logNote = async (text: string) => addEvent(await api.logEvent({ sessionId: session.id, kind: "note", text }));
+  const onAttitude = async (npc: { id: string; name: string }, from: string, to: string) => {
+    setAttitudeNow((a) => ({ ...a, [npc.id]: to }));
+    addEvent(await api.logEvent({ sessionId: session.id, kind: "note", text: `@[${npc.name}](${npc.id}) feels ${to} toward the party (was ${from || "neutral"})`, entityId: npc.id }));
+  };
   const count: Partial<Record<Tab, number>> = { combat: combat.combatants.length, notes: events.length, lore: pins.length };
   const lifeline = (
     <PaneBoundary name="Off-script">
@@ -211,6 +234,8 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
         onPin={(id) => {
           setPins((all) => [{ kind: "entity" as const, id }, ...all.filter((x) => x.id !== id)]);
           setTab("lore");
+          // The guide has no Lore tab: show the pin in Look up instead (Codex on #527).
+          if (blockMode && wide) setOpen("look");
         }}
         onCanon={async (c) => {
           const made = await api.createStub({ worldId, name: c.name, type: c.type, summary: c.summary, fields: c.fields, tags: ["improvised", `improvised-s${session.number}`] });
@@ -313,6 +338,205 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   // Two-column panes switch to a grid on wide screens; a hidden pane must stay hidden there too.
   const pane = (k: Tab, grid = false) => (tab !== k ? "hidden" : grid ? "flex xl:grid" : "flex");
 
+  // Laptop, tonight's blocks from Prep: the guided Run (Carter's pick A with his notes on #464).
+  const guide = blockMode && wide;
+  // The app menu folds to icons while the guide is open, for more room (#464). The saved choice is left alone.
+  useEffect(() => {
+    if (!guide) return;
+    const el = document.documentElement;
+    const before = el.dataset.rail;
+    el.dataset.rail = "icons";
+    return () => {
+      if (before) el.dataset.rail = before;
+      else delete el.dataset.rail;
+    };
+  }, [guide]);
+  // A new block starts at its top: heading and arriving read-aloud (Codex on #527).
+  const blockId = runBlocks.block?.id;
+  useEffect(() => {
+    if (!guide) return;
+    const mid = document.querySelector<HTMLElement>("[data-testid=run-middle]");
+    if (mid) mid.scrollTop = 0;
+  }, [guide, blockId]);
+  if (guide) {
+    const b = runBlocks.block;
+    const at = b ? runBlocks.tonight.findIndex((x) => x.id === b.id) : -1;
+    const nextRaw = at >= 0 ? runBlocks.tonight[at + 1] : undefined;
+    // Up next shows the next block as tonight's reskin has it (Codex on #527).
+    const next = nextRaw && reskinned(nextRaw, runBlocks.reskins);
+    const kitMood = b?.fields.scene_music?.trim() || undefined;
+    const fighting = combat.combatants.length > 0;
+    const toggle = (k: NonNullable<typeof open>) => (v: boolean) => setOpen(v ? k : null);
+    const combatPanel = (
+      <PaneBoundary name="Combat">
+        <Panel title="Initiative" hint="Add the party and monsters, then start">
+          <CombatPanel state={combat} dispatch={dispatch} pcs={pcs} api={api} onShowRule={showRule} onEnd={async () => {
+            await endCombat();
+            // Both End combat buttons go back to the guide (Codex on #527).
+            setCombatOpen(false);
+          }} encounters={p.encounters} />
+        </Panel>
+        <CombatHouseRules worldId={worldId} extras={p.extras} />
+      </PaneBoundary>
+    );
+    const fightCall = b && (b.fields.foes?.trim() || b.type === "fight") && (
+      <section aria-label="Combat" className="flex flex-wrap items-center gap-3 rounded-lg border border-foe/40 bg-surface p-3 text-sm">
+        <span aria-hidden className="text-lg">⚔</span>
+        <span className="min-w-0 flex-1">
+          <b>If it turns to a fight:</b> {b.fields.foes?.trim() || "set up the foes in the tracker."}
+        </span>
+        <button type="button" onClick={() => setCombatOpen(true)} className="inline-flex min-h-9 items-center rounded-md bg-bad px-3 text-sm font-semibold text-white hover:opacity-90">
+          {fighting ? "Back to combat" : "Start combat"}
+        </button>
+      </section>
+    );
+    return (
+      <TableModeClass value={tableModeClass(mode)}>
+      <div className={`flex min-h-0 flex-1 flex-col bg-bg text-text ${tableModeClass(mode)}`} data-testid="cockpit" data-guide onClickCapture={viewer.onClickCapture}>
+        <RunViewer viewing={viewer.viewing} onClose={viewer.close} />
+        <h1 className="sr-only">Run: {session.title ? `Session ${session.number}, ${session.title}` : `Session ${session.number}`}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-2">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-xs text-muted">Session {session.number}</span>
+            <Link href={`/w/${worldId}/c/${p.campaignId}/s/${session.id}`} className="truncate font-display text-lg leading-tight font-semibold hover:underline" title="Open this session's prep">
+              {session.title || `Session ${session.number}`}
+            </Link>
+          </div>
+          <span className={`text-xs ${saveState === "error" ? "text-bad" : "text-muted"}`} role="status">
+            {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check connection" : ""}
+          </span>
+          {session.status === "live" && (
+            <AttendanceChip sessionId={session.id} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} onSave={p.preview ? async () => ({}) : undefined} />
+          )}
+          <span className="flex-1" />
+          {/* Combat is always one tap away, even in a talk block when a fight breaks out (Codex on #527). */}
+          <button
+            type="button"
+            onClick={() => setCombatOpen(true)}
+            className={`inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold ${fighting ? "bg-bad text-white" : "border border-border bg-surface hover:bg-surface-2"}`}
+          >
+            {fighting ? `⚔ Combat, round ${combat.round}` : "⚔ Combat"}
+          </button>
+          <Popover label="Roll" icon={<span aria-hidden>🎲</span>} open={open === "roll"} onOpenChange={toggle("roll")} width="28rem" keepMounted>
+            <CockpitTableRoll extras={p.extras} onLog={logNote} />
+            <TablesPanel worldId={worldId} campaignId={p.campaignId} sessionNumber={session.number} pcs={pcs} extras={p.extras} preview={p.preview} />
+          </Popover>
+          <Popover label="Add note" icon={<span aria-hidden>✎</span>} open={open === "note"} onOpenChange={toggle("note")} width="28rem" keepMounted>
+            {quickNote}
+            <div className="border-t border-border pt-3">
+              <h2 className="eyebrow mb-2">Tonight&apos;s log</h2>
+              <SessionLog events={events} resolve={resolve} />
+            </div>
+          </Popover>
+          <Popover label="TV" icon={<span aria-hidden>📺</span>} open={open === "tv"} onOpenChange={toggle("tv")} width="26rem" keepMounted>
+            <CockpitTv combat={combat} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
+          </Popover>
+          <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
+          <TableModeMenu mode={mode} onChange={setMode} />
+        </div>
+
+        <div ref={fitRef} className="flex-1">
+          <div className="grid min-h-0 grid-cols-[16.5rem_minmax(0,1fr)_23rem] overflow-hidden" style={{ height: `calc(100dvh - ${fitTop}px)` }}>
+            <aside aria-label="Contents and tools" className="relative flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain border-r border-border bg-surface p-3" data-testid="run-left">
+              <Popover label={<span className="font-normal text-muted">Wiki, rules, NPCs…</span>} icon={<span aria-hidden>🔍</span>} open={open === "look"} onOpenChange={toggle("look")} align="left" width="30rem" keepMounted>
+                <PaneBoundary name="Look up">
+                  <SearchPins ref={search} worldId={worldId} index={index} boost={boost} api={api} pins={pins} setPins={setPins} rules={rules} roleplay={roleplay} suggest={cast.rows}
+                    onAttitude={onAttitude}
+                    pinAction={(e) => <PinReveal s={runBlocks} e={e} />}
+                  />
+                </PaneBoundary>
+              </Popover>
+              <PartyList pcs={pcs} combat={combat} />
+              {/* Where the party is (Codex on #527): kept from the old Tools pane. */}
+              <PartyPlaceSelect
+                campaignId={p.campaignId}
+                current={p.currentPlaceId ?? null}
+                places={index.filter((e) => e.type === "location" || e.type === "site").map((e) => ({ id: e.id, name: e.name }))}
+                set={p.preview ? async () => {} : undefined}
+              />
+              <TonightList s={runBlocks} spots />
+              <Popover label="Off script!" icon={<span aria-hidden>⚑</span>} open={open === "off"} onOpenChange={toggle("off")} align="left" width="30rem" keepMounted className="[&>button]:border-lifeline/50 [&>button]:text-lifeline">
+                {offScriptPanel}
+              </Popover>
+              <span className="flex-1" />
+              <div className="sticky bottom-0 bg-surface pt-1">
+                <MiniPlayer sounds={p.extras?.sounds ?? []} moods={MOODS} mood={kitMood} />
+              </div>
+            </aside>
+
+            <main aria-label="The guide" className="relative min-h-0 overflow-y-auto overscroll-contain" data-testid="run-middle">
+              <div className="mx-auto flex max-w-[50rem] flex-col gap-5 px-6 py-5">
+                <PaneBoundary name="The block">
+                  <BlockFocus
+                    s={runBlocks}
+                    resolve={resolve}
+                    book={{
+                      after: (
+                        <>
+                          {fightCall}
+                          <div className="rounded-xl border border-border bg-surface p-3.5">{loreMoments}</div>
+                        </>
+                      ),
+                    }}
+                  />
+                </PaneBoundary>
+              </div>
+            </main>
+
+            <aside aria-label="Up next" className="relative flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain border-l border-border p-3" data-testid="run-right">
+              <h2 className="eyebrow px-1">Up next</h2>
+              <NowHelp b={b} pcs={pcs} sessionId={session.id} />
+              <PaneBoundary name="Story tools">
+                <NextPart title="Secrets, clues and threads" tone="dm">
+                  <StoryActions api={api} sessionId={session.id} story={story} setStory={setStory} onEvent={addEvent} sessionNumber={session.number} worldId={worldId} />
+                </NextPart>
+                {p.storyTools && <NextPart title="The world moves">{p.storyTools}</NextPart>}
+              </PaneBoundary>
+              {next && (
+                <NextPart title={`Next: ${next.name}`}>
+                  {next.fields.read_aloud?.trim() ? (
+                    <div className="ra-box text-base">
+                      <p className="ra-label">Read aloud</p>
+                      <Markdown text={next.fields.read_aloud} resolve={resolve} />
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted">{next.fields.goal || next.summary || "No read-aloud yet."}</p>
+                  )}
+                </NextPart>
+              )}
+              <PaneBoundary name="The agenda">
+                <NextPart title="Tonight's plan" open={false}>
+                  <PrepSheet sessionId={session.id} worldId={worldId} initial={p.prep} value={prep} onChange={setPrep} index={index} compact onSave={api.savePrep} onMeta={api.setPrepMeta} />
+                </NextPart>
+              </PaneBoundary>
+              <NextPart title="Time" open={false}>
+                {time}
+              </NextPart>
+            </aside>
+          </div>
+        </div>
+        {combatOpen && (
+          <CombatOverlay
+            aside={
+              <PaneBoundary name="Look up">
+                <SearchPins ref={combatSearch} worldId={worldId} index={index} boost={boost} api={api} pins={pins} setPins={setPins} rules={rules} roleplay={roleplay} suggest={cast.rows} onAttitude={onAttitude} />
+              </PaneBoundary>
+            }
+            round={combat.round}
+            onClose={() => setCombatOpen(false)}
+            onEnd={async () => {
+              if (fighting) await endCombat();
+              setCombatOpen(false);
+            }}
+          >
+            {combatPanel}
+          </CombatOverlay>
+        )}
+      </div>
+      </TableModeClass>
+    );
+  }
+
   return (
     <div className={`flex min-h-0 flex-1 flex-col bg-bg text-text ${tableModeClass(mode)}`} data-testid="cockpit" onClickCapture={viewer.onClickCapture}>
       <RunViewer viewing={viewer.viewing} onClose={viewer.close} />
@@ -388,6 +612,12 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
                   <BlockFocus s={runBlocks} resolve={resolve} look={p.blockLook} />
                 )}
                 {fit && <SplitHandle value={split.value} onChange={split.set} />}
+                {!wide && (
+                  <section aria-label="Up next" className="flex flex-col gap-3">
+                    <h2 className="eyebrow px-1">Up next</h2>
+                    <NowHelp b={runBlocks.block} pcs={pcs} sessionId={session.id} />
+                  </section>
+                )}
                 {!wide && <div className="rounded-xl border border-lifeline/40 bg-surface-2 p-4">{offScriptPanel}</div>}
                 {!wide && (
                   <details className="rounded-xl border border-border bg-surface p-4">
@@ -490,9 +720,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             <div className={`${pane("lore")} flex-col gap-4`}>
               <PaneBoundary name="Search and pins">
                 <SearchPins ref={search} worldId={worldId} index={index} boost={boost} api={api} pins={pins} setPins={setPins} rules={rules} roleplay={roleplay} suggest={cast.rows}
-                  onAttitude={async (npc, from, to) =>
-                    addEvent(await api.logEvent({ sessionId: session.id, kind: "note", text: `@[${npc.name}](${npc.id}) feels ${to} toward the party (was ${from || "neutral"})`, entityId: npc.id }))
-                  }
+                  onAttitude={onAttitude}
                 />
               </PaneBoundary>
             </div>
@@ -779,38 +1007,78 @@ function useSplit(initial = 0.6) {
   };
 }
 
-/** Between the block card and the tabs: drag up or down, or focus it and use the arrow keys. */
+/**
+ * Between the block card and the tabs: drag up or down, or focus it and use the arrow keys.
+ * It measures the middle column itself (its direct parent is a zero-size `contents` wrapper, which made
+ * every drag jump to the top value, #491) and never goes past the point where the tabs keep their room,
+ * so each drag shows on screen.
+ */
 function SplitHandle({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const column = () => ref.current?.closest<HTMLElement>("[data-testid=run-middle]") ?? null;
+  /** The largest share the card can really get: the panes under it keep PANES_MIN. */
+  const ceiling = (col: HTMLElement) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return col.clientHeight > 0 ? (col.clientHeight - parseFloat(PANES_MIN) * rem) / col.clientHeight : 0.8;
+  };
+  const set = (v: number) => {
+    const col = column();
+    onChange(col ? Math.min(v, ceiling(col)) : v);
+  };
+  /** The share the card really has on screen right now (window height changes move the ceiling). */
+  const current = () => {
+    const col = column();
+    const card = ref.current?.previousElementSibling as HTMLElement | null;
+    return col && card && col.clientHeight > 0 ? card.getBoundingClientRect().height / col.clientHeight : value;
+  };
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const col = column();
+    const sync = () => setShown(current());
+    sync();
+    if (!col) return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(col);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- column/current read refs
+  }, [value]);
   return (
     <div
+      ref={ref}
       role="separator"
       aria-orientation="horizontal"
       aria-label="Resize the block card"
       aria-valuemin={30}
       aria-valuemax={80}
-      aria-valuenow={Math.round(value * 100)}
+      aria-valuenow={Math.round(shown * 100)}
       tabIndex={0}
       title="Drag to give the block card more or less room"
       onKeyDown={(e) => {
-        if (e.key === "ArrowUp") onChange(value - 0.05);
-        else if (e.key === "ArrowDown") onChange(value + 0.05);
+        if (e.key === "ArrowUp") set(current() - 0.05);
+        else if (e.key === "ArrowDown") set(current() + 0.05);
         else return;
         e.preventDefault();
       }}
       onPointerDown={(e) => {
+        const col = column();
+        if (!col) return;
         e.preventDefault();
-        const col = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
-        const move = (ev: PointerEvent) => onChange((ev.clientY - col.top) / col.height);
+        // Move by how far the pointer travels, so the card doesn't jump on the first pixel.
+        const start = current();
+        const y0 = e.clientY;
+        const move = (ev: PointerEvent) => set(start + (ev.clientY - y0) / col.clientHeight);
         const up = () => {
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
+          window.removeEventListener("pointercancel", up);
           document.body.style.cursor = "";
         };
         document.body.style.cursor = "row-resize";
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", up);
+        window.addEventListener("pointercancel", up);
       }}
-      className="group -my-3 flex h-4 shrink-0 cursor-row-resize items-center justify-center focus-visible:outline-none"
+      className="group -my-3 flex h-6 shrink-0 cursor-row-resize touch-none items-center justify-center focus-visible:outline-none"
     >
       <span className="h-1 w-12 rounded-full bg-border transition-colors group-hover:bg-accent group-focus-visible:bg-accent" />
     </div>

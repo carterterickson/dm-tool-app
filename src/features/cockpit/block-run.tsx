@@ -15,6 +15,7 @@ import {
   hasKit,
   parseNpcLines,
   parseOutcomes,
+  reskinned,
   sceneKit,
   type OutcomeTap,
   type PlannedReveal,
@@ -94,7 +95,7 @@ export function useBlockRun(run: RunData | undefined, ctx: Ctx) {
   if (valid !== current) setCurrent(valid);
   const block = current ? byId.get(current) ?? null : null;
   // A reskin shows its name, read-aloud and lines in place of the block's own.
-  const shown = block && reskins[block.id] ? { ...block, name: reskins[block.id].name || block.name, fields: { ...block.fields, read_aloud: reskins[block.id].read_aloud, npc_lines: reskins[block.id].npc_lines } } : block;
+  const shown = block && reskinned(block, reskins);
   return { enabled: tonight.length > 0, plan, setPlan, taps, setTaps, reskins, setReskins, tonight, spares, current, setCurrent, block: shown, byId, ctx, aiReady: !!run?.aiReady };
 }
 export type BlockRunState = ReturnType<typeof useBlockRun>;
@@ -110,7 +111,7 @@ export function blockText(b: RunBlock | null): string {
 }
 
 /** Left column on a laptop: tonight's blocks in order. Spares are in Off script → Spare blocks. */
-export function TonightList({ s }: { s: BlockRunState }) {
+export function TonightList({ s, spots }: { s: BlockRunState; /** Guided Run: the open block's numbered spots, like a book's contents. */ spots?: boolean }) {
   const tapped = new Set(s.taps.map((t) => t.blockId));
   return (
     <nav aria-label="Tonight's blocks" className="flex flex-col gap-4">
@@ -135,6 +136,7 @@ export function TonightList({ s }: { s: BlockRunState }) {
                     <span className="truncate text-xs text-muted">{label(b)}</span>
                   </span>
                 </button>
+                {spots && on && <BlockContents b={b} />}
               </li>
             );
           })}
@@ -142,6 +144,30 @@ export function TonightList({ s }: { s: BlockRunState }) {
       </section>
       {/* Spares live in Off script's Spare blocks tab, right below (note on #400). */}
     </nav>
+  );
+}
+
+/** The open block's parts, as links that scroll the guide: arriving, each numbered spot, outcomes. */
+function BlockContents({ b }: { b: RunBlock }) {
+  const scene = readScene(b.fields.scene);
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const link = "flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left text-sm text-muted hover:bg-surface hover:text-text";
+  return (
+    <ul aria-label={`Parts of ${b.name}`} className="mt-1 mb-1 ml-7 flex flex-col">
+      {scene.sections.map((x, k) => (
+        <li key={k}>
+          <button type="button" className={link} onClick={() => go(`spot-${k + 1}`)}>
+            <span aria-hidden className="grid size-4 shrink-0 place-items-center rounded-full border border-current text-[10px] font-bold">{k + 1}</span>
+            <span className="truncate">{x.name}</span>
+          </button>
+        </li>
+      ))}
+      <li>
+        <button type="button" className={link} onClick={() => go("outcomes")}>
+          Outcomes
+        </button>
+      </li>
+    </ul>
   );
 }
 
@@ -162,7 +188,21 @@ export function TonightPicker({ s }: { s: BlockRunState }) {
 }
 
 /** The block in play, big: read-aloud, NPC lines, secret and outcomes that move to the next block. */
-export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; resolve: ReturnType<typeof makeResolver>; look?: BlockLook; /** Laptop: fill the given height, scroll the middle, keep outcomes in view. */ fit?: boolean }) {
+export function BlockFocus({
+  s,
+  resolve,
+  look = "a",
+  fit,
+  book,
+}: {
+  s: BlockRunState;
+  resolve: ReturnType<typeof makeResolver>;
+  look?: BlockLook;
+  /** Laptop: fill the given height, scroll the middle, keep outcomes in view. */
+  fit?: boolean;
+  /** Guided Run (#464): the block reads top to bottom like a published adventure. `after` goes before the outcomes. */
+  book?: { after?: ReactNode };
+}) {
   const b = s.block;
   const [twists, setTwists] = useState<{ busy: boolean; ideas: TableIdea[]; error: string; open: boolean; for?: string }>({ busy: false, ideas: [], error: "", open: false });
   const [note, setNote] = useState<{ at: string; text: string; saved: boolean } | null>(null);
@@ -348,7 +388,7 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
         ["What's going on", b.fields.situation],
         ["Arriving", b.fields.arrival],
         ["Tension", b.fields.tension],
-        ["Look closer", b.fields.look_closer],
+        ["Look closer", book ? "" : b.fields.look_closer],
         ["Who's here", b.fields.cast],
         ["Foes", b.fields.foes],
         ["Handout or puzzle", b.fields.handout],
@@ -413,6 +453,45 @@ export function BlockFocus({ s, resolve, look = "a", fit }: { s: BlockRunState; 
   const twistTakesOver = fit && !!twistPanel;
   const main = (children: ReactNode) => body(twistTakesOver ? twistPanel : children);
   const outsShown = twistTakesOver ? null : outs;
+  if (book) {
+    const arriving = b.fields.read_aloud?.trim() ? (
+      <section aria-label="Read aloud" className="ra-box text-lg">
+        <p className="ra-label">Read aloud · arriving</p>
+        <Markdown text={b.fields.read_aloud} resolve={resolve} />
+      </section>
+    ) : (
+      <p className="text-sm text-muted">No read-aloud yet. Deepen this block in Prep to add one.</p>
+    );
+    const closer = b.fields.look_closer?.trim() && (
+      <section aria-label="If they look closer" className="ra-box closer">
+        <p className="ra-label">If they look closer</p>
+        <Markdown text={b.fields.look_closer} resolve={resolve} />
+      </section>
+    );
+    return (
+      <article aria-label="Block in play" className="flex flex-col gap-5" data-look="book">
+        {header}
+        {/* Set the scene's ambient sound plays here in the guide (Codex on #527). */}
+        {kitOn && <AmbientPlayer kit={kitOn.kit} onStop={() => setKitOn(null)} />}
+        {twistPanel}
+        {scene.sections.length ? (
+          <SceneSections key={b.id} scene={scene} all readAloud={<>{arriving}{closer}</>} openEntry={(id) => s.ctx.openView(`/w/${s.ctx.worldId}/lore/${id}`)} />
+        ) : (
+          <>
+            {arriving}
+            {closer}
+          </>
+        )}
+        {npc}
+        {secret}
+        {details}
+        {book.after}
+        <div id="outcomes" className="scroll-mt-4 border-t border-border pt-4">
+          {outs}
+        </div>
+      </article>
+    );
+  }
   if (look === "b") {
     return (
       <article aria-label="Block in play" className={shell} data-look="b">
@@ -591,6 +670,11 @@ export function LoreMoments({ s, index, events, onSecretTold }: { s: BlockRunSta
 /** Players only see entries of this campaign or of the whole world (player_wiki), so Reveal is offered only for those. */
 function shareable(s: BlockRunState, e?: { campaign_id?: string | null }) {
   return !!e && (!e.campaign_id || e.campaign_id === s.ctx.campaignId);
+}
+
+/** Reveal for any looked-up entry this campaign can share (the guide's Look up pins, Codex on #527). */
+export function PinReveal({ s, e }: { s: BlockRunState; e: { id: string; name: string; campaign_id?: string | null } }) {
+  return shareable(s, e) ? <RevealButton s={s} entityId={e.id} name={e.name} small /> : null;
 }
 
 export function RevealButton({ s, entityId, name, small }: { s: BlockRunState; entityId: string; name: string; small?: boolean }) {

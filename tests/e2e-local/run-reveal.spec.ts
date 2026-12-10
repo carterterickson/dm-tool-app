@@ -36,8 +36,15 @@ test("Reveal in Run puts a DM-only entry in the players' wiki", async ({ page, r
 
   await page.goto(`/w/${W}/c/${C}/s/${session.id}/run`);
   await expect(page.getByRole("article", { name: "Block in play" })).toBeVisible();
-  if (isMobile) await page.getByText("Lore moments and wiki").click();
-  await page.getByLabel("Search the wiki").fill("Sunken Chapel");
+  if (isMobile) {
+    await page.getByText("Lore moments and wiki").click();
+    await page.getByLabel("Search the wiki").fill("Sunken Chapel");
+  } else {
+    // Laptop guide (#464): Look up pins the entry, and its card has Reveal.
+    await page.getByRole("button", { name: /Wiki, rules, NPCs/ }).click();
+    await page.getByLabel("Search lore and rules").fill("Sunken Chapel");
+    await page.locator("#cockpit-search ~ ul button").filter({ has: page.getByText("The Sunken Chapel", { exact: true }) }).click();
+  }
   const reveal = page.getByRole("button", { name: "Reveal The Sunken Chapel to players" });
   await reveal.click();
   await expect(reveal).toHaveText("Revealed ✓");

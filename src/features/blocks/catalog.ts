@@ -416,6 +416,8 @@ export const SHARED_FIELDS: FieldDef[] = [
   { key: "look_closer", label: "Look closer", kind: "long", dm: true, hint: "One per line: Perception DC 13: what they find" },
   { key: "npc_lines", label: "NPC lines", kind: "long", dm: true, hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", kind: "long", dm: true, hint: "What this block can reveal, and how it ties to your world" },
+  { key: "leads", label: "Leads", kind: "long", dm: true, hint: "One per line, 3 ways the table learns where to go next, none forced: an NPC (@[Name]: what they say), Event: what happens, Smell or Sound: what they notice, or Perception 12: what they spot" },
+  { key: "stall", label: "If things stall", kind: "long", dm: true, hint: "One per line: something that happens if the players stall or go quiet, and pushes the story on" },
   { key: "outcomes", label: "Outcomes", kind: "long", dm: true, hint: "One per line: if they win, lose or skip it, where it leads next" },
   { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, max: HANDOUTS_MAX, hint: "A note, map, riddle or prop to hand the players" },
   { key: "reward", label: "Rewards", kind: "long", hint: "One per line: On defeated foes / Hidden / Puzzle solved / Clever play: the reward" },

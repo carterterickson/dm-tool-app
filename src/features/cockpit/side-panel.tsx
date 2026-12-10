@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { forwardRef, useEffect, useMemo, useState } from "react";
+import { forwardRef, useEffect, useMemo, useState, type ReactNode } from "react";
 import { StatBlock } from "@/features/compendium/stat-block";
 import type { MonsterData } from "@/features/compendium/monster";
 import { TypeBadge } from "@/features/lore/mention-textarea";
@@ -25,7 +25,9 @@ export const SearchPins = forwardRef<HTMLInputElement, {
   suggest?: { id: string; name: string; where?: string }[];
   /** Called after an NPC's attitude changes, to log it (T-05.08.02). */
   onAttitude?: (npc: { id: string; name: string }, from: string, to: string) => void;
-}>(function SearchPins({ worldId, index, boost, api, pins, setPins, rules, roleplay, suggest = [], onAttitude }, ref) {
+  /** Extra action under a pinned entry's card, such as Reveal to players in a block session (Codex on #527). */
+  pinAction?: (e: SearchEntry) => ReactNode;
+}>(function SearchPins({ worldId, index, boost, api, pins, setPins, rules, roleplay, suggest = [], onAttitude, pinAction }, ref) {
   const [attitudes, setAttitudes] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
   const [hitState, setRuleHits] = useState<RuleHit[]>([]);
@@ -139,6 +141,14 @@ export const SearchPins = forwardRef<HTMLInputElement, {
                         try {
                           await api.setAttitude!({ entityId: p.id, attitude: to });
                           onAttitude?.({ id: e.id, name: e.name }, from, to);
+                          // The parent now holds the saved attitude for every look-up: drop the local copy.
+                          // An NPC with no roleplay notes isn't in that data, so it keeps its own (Codex on #527).
+                          if (onAttitude && roleplay?.[p.id])
+                            setAttitudes((a) => {
+                              const next = { ...a };
+                              delete next[p.id];
+                              return next;
+                            });
                         } catch {
                           setAttitudes((a) => ({ ...a, [p.id]: from }));
                         }
@@ -155,6 +165,7 @@ export const SearchPins = forwardRef<HTMLInputElement, {
             ) : (
               <p className="rounded-lg border border-border p-3 text-sm text-muted">Loading…</p>
             )}
+            {p.kind === "entity" && pinAction && byId.get(p.id) && <div className="mt-1.5 flex justify-end">{pinAction(byId.get(p.id)!)}</div>}
           </li>
         ))}
       </ul>

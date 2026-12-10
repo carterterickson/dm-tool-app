@@ -773,7 +773,8 @@ function HandoutPart({ text, onSave, ai, suggest, aiFor, blockName }: { text?: s
           </select>
         </label>
         {ai && t && (
-          <button type="button" onClick={reskin} disabled={busy} aria-busy={busy} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-md px-2 text-left text-sm font-medium text-accent hover:bg-surface-2 disabled:opacity-60">
+          <button type="button" onClick={reskin} disabled={busy} aria-busy={busy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-md border border-border bg-surface px-3 text-left text-sm font-medium text-accent hover:border-accent disabled:opacity-60 sm:min-h-9 sm:self-auto">
+            <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
             {busy ? "Thinking…" : `Reskin for ${blockName}`}
           </button>
         )}

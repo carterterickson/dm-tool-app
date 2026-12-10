@@ -481,3 +481,12 @@ export function filterBlocks<T extends Pick<BlockCard, "type" | "job" | "name" |
 export function typeForScene(kind: string | undefined): string {
   return ({ social: "talk", combat: "fight", exploration: "explore", puzzle: "puzzle", travel: "travel" } as Record<string, string>)[kind ?? ""] ?? "story moment";
 }
+
+export const MIN_ANSWERS = 2;
+
+/** Why a block can't be saved yet, or "" when it has enough to run from. */
+export function blockMissing(name: string, answered: number): string {
+  const need = Math.max(0, MIN_ANSWERS - answered);
+  const parts = [!name.trim() ? "a name" : "", need ? `${need} more ${need === 1 ? "answer" : "answers"}` : ""].filter(Boolean);
+  return parts.length ? `Add ${parts.join(" and ")} to save.` : "";
+}

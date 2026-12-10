@@ -48,6 +48,8 @@ test("after the session: cooldown → recap → one world update accepted → ba
   await expect(page.getByRole("heading", { name: "4. World updates" })).toBeVisible();
   const card = page.getByRole("article", { name: /World update 1 of/ });
   await expect(card.getByText("Secret revealed")).toBeVisible();
+  // Progress dots: one per card, current one ringed (review #452).
+  await expect(card.getByTestId("update-dots").locator("span")).toHaveCount(await card.getAttribute("aria-label").then((l) => Number(l?.match(/of (\d+)/)?.[1])));
   await expect(card.getByRole("heading", { name: "Captain Marrow is alive and hiding in the marsh" })).toBeVisible();
   await card.getByRole("button", { name: "Reveal to players" }).click();
   await expect(page.getByRole("article", { name: /World update 2 of/ })).toBeVisible();
@@ -76,6 +78,12 @@ test("after the session: cooldown → recap → one world update accepted → ba
 
 test("after: renown moves on its own after the session, each with why, and Undo or Change", async ({ page }) => {
   await page.goto("/dev/m2/after");
+  // Renown sits inside the World updates step, not above every step (review #452).
+  await expect(page.getByRole("region", { name: "Renown changes" })).toHaveCount(0);
+  const pick = page.getByRole("combobox", { name: "Go to step" });
+  if (await pick.isVisible()) await pick.selectOption("updates");
+  else await page.getByRole("button", { name: "World updates" }).click();
+  await expect(page.getByRole("heading", { name: "4. World updates" })).toBeVisible();
   const r = page.getByRole("region", { name: "Renown changes" });
   const guild = r.getByRole("listitem", { name: "The Tide Guild" });
   await expect(guild).toContainText("+1 after session 5");

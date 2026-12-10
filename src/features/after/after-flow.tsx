@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { button, buttonQuiet, input, label as labelCls, select, textarea } from "@/components/ui/styles";
 import { MentionTextarea } from "@/features/lore/mention-textarea";
 import { makeResolver } from "@/features/lore/resolver";
@@ -55,6 +55,8 @@ type Props = {
   /** Speech-to-text for the laptop recording; defaults to Whisper in the browser. */
   engine?: Engine;
   api: AfterApi;
+  /** Renown changes from tonight, shown at the top of the World updates step (review #452). */
+  renown?: ReactNode;
 };
 
 const box = "flex flex-col gap-3 rounded-lg border border-border bg-surface p-4";
@@ -361,6 +363,7 @@ export function AfterFlow(p: Props) {
 
         {after.step === "updates" && (
           <>
+            {p.renown}
             {updates.length === 0 ? (
               <p className={`${box} text-sm text-muted`}>Nothing to update from tonight&apos;s log. Draft the recap with AI to get suggestions from the transcript.</p>
             ) : current ? (
@@ -467,7 +470,8 @@ function UpdateCard({ u, n, total, busy, onAnswer }: { u: Update; n: number; tot
     <article aria-label={`World update ${n} of ${total}`} className="flex flex-col gap-3 rounded-lg border border-accent/60 bg-surface p-4">
       <span className="flex items-center justify-between gap-2">
         <span className="eyebrow text-accent">{d.label}</span>
-        <span className="text-xs text-muted tabular-nums">
+        <span className="flex items-center gap-2 text-xs text-muted tabular-nums">
+          <Dots n={n} total={total} />
           {n} of {total}
         </span>
       </span>
@@ -482,6 +486,21 @@ function UpdateCard({ u, n, total, busy, onAnswer }: { u: Update; n: number; tot
         </button>
       </div>
     </article>
+  );
+}
+
+/** Progress dots for the update cards: done filled, current ringed (review #452). */
+function Dots({ n, total }: { n: number; total: number }) {
+  if (total < 2 || total > 24) return null;
+  return (
+    <span aria-hidden className="flex flex-wrap items-center gap-1" data-testid="update-dots">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`size-2 rounded-full ${i < n - 1 ? "bg-accent" : i === n - 1 ? "bg-accent/30 ring-2 ring-accent" : "bg-border"}`}
+        />
+      ))}
+    </span>
   );
 }
 

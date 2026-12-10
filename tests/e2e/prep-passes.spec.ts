@@ -292,6 +292,7 @@ test("Plan tonight: Add another block opens here, the AI makes one, or build it 
   await flow.getByRole("button", { name: /^Interrogate/ }).click();
   await flow.getByRole("button", { name: /^Reveal/ }).click();
   await flow.getByLabel("Name").fill("Grill the lamplighter");
+  await flow.getByLabel("What they know").fill("Who paid for the oil");
   await flow.getByLabel("Tension", { exact: true }).fill("The lamplighter's ship sails at dawn");
   await flow.getByRole("button", { name: "Save block" }).click();
   await expect(tonight.getByRole("listitem").nth(1)).toContainText("Grill the lamplighter");

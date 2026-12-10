@@ -47,7 +47,6 @@ export default function Page(props: PageProps<"/dev/m2/after">) {
     <Frame wide>
       <Head title="After the session · Session 5: Smoke over the mill" sub="Cool down, write the recap, update the world, share it. About 15 minutes." />
       <SessionTabs base="/dev/m2" sessionId={S} current="after" />
-      <RenownPreview />
       <Suspense>
         <Body {...props} />
       </Suspense>
@@ -62,6 +61,6 @@ async function Body({ searchParams }: PageProps<"/dev/m2/after">) {
   const pcs = story.filter((s) => s.type === "pc");
   const props = assembleAfter({ session, events, index, story, proposals, improvised: improvisedIn(index, 5), debrief: readDebrief({}), pcs });
   return (
-      <AfterPreview sessionId={S} worldId={W} title="Session 5" pcs={pcs} index={index} ai={{ ready: true }} sharedAt={null} realWhisper={realWhisper} aiCards={aiCards} aiRecap={aiRecap} {...props} />
+      <AfterPreview sessionId={S} worldId={W} title="Session 5" pcs={pcs} index={index} ai={{ ready: true }} sharedAt={null} realWhisper={realWhisper} aiCards={aiCards} aiRecap={aiRecap} renown={<RenownPreview />} {...props} />
   );
 }

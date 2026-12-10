@@ -8,7 +8,7 @@ import { useFieldAi } from "@/features/ai/field-ai";
 import { suggestFields, type FieldSuggestInput } from "@/features/ai/field-suggest";
 import { QuillIcon } from "@/features/create/rollers";
 import { PREVIEW_KEY } from "./blocks-shelf";
-import { BLOCK_JOBS, BLOCK_TYPE_KEY, blockType, blockVariant, fieldApplies, questionKey, SHARED_FIELDS, sortedTypes, type BlockCard } from "./catalog";
+import { BLOCK_JOBS, BLOCK_TYPE_KEY, blockType, blockVariant, blockMissing, fieldApplies, questionKey, SHARED_FIELDS, sortedTypes, type BlockCard } from "./catalog";
 
 const STEPS = ["Type", "Variant", "Job", "Details"];
 
@@ -128,8 +128,14 @@ export function BlockFlow({
     });
   };
 
+  // Enough to run from (Carter's #450): a name and at least MIN_ANSWERS answers (the summary counts), so an empty block can't be saved.
+  const answered = vr
+    ? [...vr.questions.map((x) => fields[questionKey(type, variant, x.key)]), ...SHARED_FIELDS.filter((f) => f.kind !== "link" && fieldApplies(f, { block_type: type, variant })).map((f) => fields[f.key]), summary].filter((v) => v?.trim()).length
+    : 0;
+  const missing = blockMissing(name, answered);
+
   async function save() {
-    if (!t || !vr || !job) return;
+    if (!t || !vr || !job || missing) return;
     setSaving(true);
     setError("");
     const label = name.trim() || `${t.label}: ${vr.label}`;
@@ -379,13 +385,20 @@ export function BlockFlow({
                 {error}
               </p>
             )}
-            <div className="flex flex-wrap justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" onClick={() => setStep(2)} className={buttonQuiet}>
                 Back
               </button>
-              <button type="submit" disabled={saving} className={button}>
-                {saving ? "Saving…" : "Save block"}
-              </button>
+              <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                {missing && (
+                  <span id="block-missing" className="text-xs text-muted">
+                    {missing}
+                  </span>
+                )}
+                <button type="submit" disabled={saving || !!missing} aria-describedby={missing ? "block-missing" : undefined} className={button}>
+                  {saving ? "Saving…" : "Save block"}
+                </button>
+              </span>
             </div>
           </form>
         )}

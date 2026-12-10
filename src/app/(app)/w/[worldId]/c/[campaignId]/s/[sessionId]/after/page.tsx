@@ -53,16 +53,20 @@ async function After({ params }: Props) {
         <p className="text-sm text-muted">Cool down, write the recap, update the world, share it. About 15 minutes.</p>
       </div>
       <SessionTabs base={base} sessionId={session.id} current="after" />
-      {tracks.length > 0 && (
-        <RenownAuto
-          sessionId={session.id}
-          initial={readAutoRenown(((row.data?.prep ?? {}) as Record<string, unknown>).renown_auto)}
-          scores={Object.fromEntries(tracks.map((t) => [t.id, Number(t.fields.score) || 0]))}
-          runNow={row.data?.status === "played"}
-          worldHref={`${base}/world#renown`}
-        />
-      )}
-      <LiveAfter sessionId={session.id} worldId={worldId} title={`Session ${session.number}`} pcs={data.pcs} index={data.index} ai={ai} sharedAt={session.recap_shared_at} {...props} />
+      <LiveAfter sessionId={session.id} worldId={worldId} title={`Session ${session.number}`} pcs={data.pcs} index={data.index} ai={ai} sharedAt={session.recap_shared_at}
+        renown={
+          tracks.length > 0 ? (
+            <RenownAuto
+              sessionId={session.id}
+              initial={readAutoRenown(((row.data?.prep ?? {}) as Record<string, unknown>).renown_auto)}
+              scores={Object.fromEntries(tracks.map((t) => [t.id, Number(t.fields.score) || 0]))}
+              runNow={row.data?.status === "played"}
+              worldHref={`${base}/world#renown`}
+            />
+          ) : undefined
+        }
+        {...props}
+      />
     </main>
   );
 }

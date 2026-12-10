@@ -52,6 +52,11 @@ test("after saving a block, Use this on a starter opens that starter, and New bl
   await page.getByRole("button", { name: /^Bargain/ }).click();
   await page.getByRole("button", { name: /^Hook/ }).click();
   await page.getByLabel("Name").fill("My first block");
+  // A name alone isn't enough to save (Carter's #450): it says what's missing.
+  await expect(page.getByRole("button", { name: "Save block" })).toBeDisabled();
+  await expect(page.getByText("Add 2 more answers to save.")).toBeVisible();
+  await page.getByLabel("What they offer").fill("Safe passage past the reef");
+  await page.getByLabel("What they want in return").fill("The captain's log");
   await page.getByRole("button", { name: "Save block" }).click();
   await expect(page.getByRole("status")).toContainText("Saved My first block");
 

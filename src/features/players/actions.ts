@@ -8,7 +8,8 @@ import { requireUser } from "@/features/worlds/data";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { refuseInPreview } from "./data";
-import { SAVE_ABILITIES, formatSaves } from "./aids";
+import { SAVE_ABILITIES, SAVE_NOTES_MAX, SAVES_LINE_MAX, formatSaves } from "./aids";
+import { derive, legacyStats, readSheet } from "./sheet5e/derive";
 import { playHref } from "./wiki";
 
 const uuid = z.uuid();
@@ -170,30 +171,54 @@ export async function saveSheet(form: FormData) {
   if (!parsed.success) fail("Check the links: they must start with https://");
   const v = parsed.data;
   await refuseInPreview(v.campaignId);
-  const stats: Record<string, unknown> = {};
-  for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"]) {
-    const val = str(form.get(`s_${k}`), 80);
-    if (val) stats[k] = val;
+  let stats: Record<string, unknown> = {};
+  let spells: string[];
+  let features = str(form.get("features"), 8000);
+  if (form.has("sheet5e")) {
+    // The full 5e sheet (card #493): work the numbers out again here, so what other screens read
+    // (party strip, initiative, My turn) always matches the rules, whatever the browser sent.
+    let raw: unknown;
+    try {
+      raw = JSON.parse(str(form.get("sheet5e"), 200000));
+    } catch {
+      fail("Couldn't read the character sheet. Reload and try again.");
+    }
+    const sheet = readSheet(raw);
+    const d = derive(sheet);
+    stats = { ...legacyStats(sheet, d), dnd5e: sheet };
+    spells = [...new Set([...d.autoSpells.map((x) => x.name), ...sheet.spells.map((x) => x.name)])].slice(0, 60);
+    features = d.features
+      .flatMap((g) => g.items.map((f) => `${f.name}: ${f.text}`))
+      .join("\n")
+      .slice(0, 8000);
+  } else {
+    for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"]) {
+      const val = str(form.get(`s_${k}`), 80);
+      if (val) stats[k] = val;
+    }
+    // Six save boxes (STR to CHA) become the one saves line the party strip and wiki already read.
+    if (SAVE_ABILITIES.some(({ key }) => form.has(`save_${key}`))) {
+      const bonus = Object.fromEntries(SAVE_ABILITIES.map(({ key }) => [key, str(form.get(`save_${key}`), 4)]));
+      const notes = str(form.get("save_rest"), 1000);
+      if (notes.length > SAVE_NOTES_MAX) fail(`Other save notes can be up to ${SAVE_NOTES_MAX} characters.`);
+      const line = formatSaves(bonus, notes);
+      if (line.length > SAVES_LINE_MAX) fail("The save bonuses and notes are too long together. Shorten the notes.");
+      if (line) stats.saves = line;
+      else delete stats.saves;
+    }
+    const slots: Record<string, string> = {};
+    for (let l = 1; l <= 9; l++) {
+      const val = str(form.get(`slot_${l}`), 3);
+      if (/^\d{1,2}$/.test(val) && val !== "0") slots[String(l)] = val;
+    }
+    if (Object.keys(slots).length) stats.slots = slots;
+    spells = str(form.get("spells"), 4000)
+      .split(/[\n,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 60);
   }
-  // Six save boxes (STR to CHA) become the one saves line the party strip and wiki already read.
-  if (SAVE_ABILITIES.some(({ key }) => form.has(`save_${key}`))) {
-    const bonus = Object.fromEntries(SAVE_ABILITIES.map(({ key }) => [key, str(form.get(`save_${key}`), 4)]));
-    const line = formatSaves(bonus, str(form.get("save_rest"), 60)).slice(0, 80);
-    if (line) stats.saves = line;
-    else delete stats.saves;
-  }
-  const slots: Record<string, string> = {};
-  for (let l = 1; l <= 9; l++) {
-    const val = str(form.get(`slot_${l}`), 3);
-    if (/^\d{1,2}$/.test(val) && val !== "0") slots[String(l)] = val;
-  }
-  if (Object.keys(slots).length) stats.slots = slots;
   if (v.art_url) stats.art_url = v.art_url;
-  const spells = str(form.get("spells"), 4000)
-    .split(/[\n,]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 60);
   const { supabase } = await requireUser();
   const { error } = await supabase.from("pc_sheets").upsert({
     entity_id: v.entityId,
@@ -204,7 +229,7 @@ export async function saveSheet(form: FormData) {
     want: str(form.get("want"), 500),
     fear: str(form.get("fear"), 500),
     voice: str(form.get("voice"), 500),
-    features: str(form.get("features"), 8000),
+    features,
     spells,
     stats: stats as never,
   });
@@ -323,4 +348,51 @@ export async function shareMap(form: FormData) {
   if (error) fail(error.message);
   revalidatePath(dmPath(worldId, campaignId));
   revalidatePath(`/w/${worldId}/maps`);
+}
+
+const liveSchema = z.object({
+  hp: z.number().int().min(0).max(9999).nullable(),
+  temp: z.number().int().min(0).max(999),
+  uses: z.record(z.string().max(80), z.number().int().min(0).max(999)),
+  slotsUsed: z.array(z.number().int().min(0).max(9)).max(9),
+  hitDiceUsed: z.number().int().min(0).max(20),
+  death: z.object({ ok: z.number().int().min(0).max(3), fail: z.number().int().min(0).max(3) }),
+  exhaustion: z.number().int().min(0).max(6),
+  inspiration: z.boolean(),
+  conditions: z.array(z.string().max(30)).max(20),
+  notes: z.string().max(4000),
+});
+export type LiveSheet = z.infer<typeof liveSchema>;
+
+/**
+ * My turn's live numbers (card #496): HP, temp HP, limited uses, spent slots and hit dice, death
+ * saves and exhaustion. Read-modify-write on pc_sheets.stats.dnd5e, so the Character tab matches
+ * and nothing else on the sheet changes. Returns a message instead of throwing: the page keeps
+ * working and shows "Not saved".
+ */
+export async function saveLive(campaignId: string, entityId: string, live: LiveSheet, base?: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!uuid.safeParse(campaignId).success || !uuid.safeParse(entityId).success) return { ok: false, error: "Bad link" };
+  const parsed = liveSchema.safeParse(live);
+  if (!parsed.success) return { ok: false, error: "Couldn't read those numbers" };
+  try {
+    await refuseInPreview(campaignId);
+  } catch {
+    return { ok: false, error: "Preview: not saved" };
+  }
+  const { supabase } = await requireUser();
+  const { data: row, error: readError } = await supabase.from("pc_sheets").select("stats").eq("entity_id", entityId).eq("campaign_id", campaignId).maybeSingle();
+  if (readError) return { ok: false, error: readError.message };
+  const stats = (row?.stats ?? {}) as Record<string, unknown>;
+  // First save from the sheet view: start from the sheet the page showed (carried over from the
+  // old quick stats), so the numbers other screens read follow it too.
+  const first = !stats.dnd5e;
+  if (first && !base) return { ok: false, error: "Open Build and save the sheet first" };
+  const sheet = readSheet({ ...readSheet(first ? base : stats.dnd5e), ...parsed.data });
+  const next = first ? { ...stats, ...legacyStats(sheet, derive(sheet)), dnd5e: sheet } : { ...stats, dnd5e: sheet };
+  const { error } = row
+    ? await supabase.from("pc_sheets").update({ stats: next as never }).eq("entity_id", entityId).eq("campaign_id", campaignId)
+    : await supabase.from("pc_sheets").insert({ entity_id: entityId, campaign_id: campaignId, stats: next as never });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(playHref(campaignId, "/character"));
+  return { ok: true };
 }

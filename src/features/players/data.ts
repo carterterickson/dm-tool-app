@@ -148,6 +148,8 @@ export type SheetView = {
   ddb_url: string;
   backstory: string;
   stats: ReturnType<typeof readStats>;
+  /** The full D&D 5e (2024) sheet, when the player has saved one (card #493). */
+  dnd5e?: unknown;
   want: string;
   fear: string;
   voice: string;
@@ -182,6 +184,7 @@ export async function mySheets(campaignId: string, asUserArg?: string): Promise<
       ddb_url: s?.ddb_url ?? "",
       backstory: s?.backstory ?? "",
       stats: withDefaults(readStats(s?.stats), sheetDefaults(fieldsOf(e?.fields ?? null), e?.summary ?? "")),
+      dnd5e: (s?.stats as Record<string, unknown> | null)?.dnd5e ?? null,
       want: s?.want ?? "",
       fear: s?.fear ?? "",
       voice: s?.voice ?? "",

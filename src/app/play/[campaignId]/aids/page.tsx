@@ -5,6 +5,7 @@ import { DmPickPlayer } from "@/features/players/dm-pick";
 import { lastPlayed, loadPlay } from "@/features/players/load";
 import { PlayerShell } from "@/features/players/player-shell";
 import { AidsView } from "@/features/players/player-views";
+import { spellDetailsForSheet } from "@/features/players/sheet5e/spell-details";
 import { pageTitle } from "@/lib/site";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
@@ -34,7 +35,7 @@ async function Aids({ params }: Props) {
           <p className="text-muted">Once your DM links your character, your turn card shows here.</p>
         ))}
       {withSpells.map(({ s, spells }) => (
-        <AidsView key={s.entityId} sheet={s} spells={spells} seed={`session-${last?.number ?? 0}`} />
+        <AidsView key={s.entityId} sheet={s} spells={spells} details={spellDetailsForSheet(s.spells, s.dnd5e)} campaignId={campaignId} seed={`session-${last?.number ?? 0}`} />
       ))}
     </PlayerShell>
   );

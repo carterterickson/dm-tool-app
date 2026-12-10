@@ -45,8 +45,8 @@ export function PlayerShell({
   tab: PlayerTab;
   /** Shown above the page, e.g. "Viewing as Ana" for the DM. */
   banner?: ReactNode;
-  /** Laptop pages use the full width; reading pages (guide, pitch, More) pass false for a narrow column. */
-  wide?: boolean;
+  /** Laptop pages use a wide column ("full" for the whole window); reading pages (guide, pitch, More) pass false for a narrow column. */
+  wide?: boolean | "full";
   /** A page below a tab, e.g. the guide: "← More" above the page at every width. */
   back?: { href: string; label: string };
   children: ReactNode;
@@ -68,7 +68,8 @@ export function PlayerShell({
       })}
     </>
   );
-  const w = wide ? "max-w-7xl lg:px-8" : "max-w-3xl";
+  // "full": the character sheet's three columns (D&D Beyond layout) use the whole window.
+  const w = wide === "full" ? "max-w-[1840px] lg:px-6" : wide ? "max-w-7xl lg:px-8" : "max-w-3xl";
   const preview = campaign.preview ?? null;
   return (
     <div className="flex min-h-full flex-1 flex-col pb-16 sm:flex-row sm:pb-0" data-preview={preview ? "" : undefined}>

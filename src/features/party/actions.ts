@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
+import { SAVES_LINE_MAX } from "@/features/players/aids";
 import { cleanStats, type Stats } from "./quick-stats";
 
 const uuid = z.uuid();
-const rowSchema = z.array(z.object({ id: uuid, stats: z.record(z.string(), z.string().max(80)) })).max(20);
+const rowSchema = z.array(z.object({ id: uuid, stats: z.record(z.string(), z.string().max(SAVES_LINE_MAX)) })).max(20);
 
 /** Save quick stats for several PCs at once (T-12.07.01). Only the quick-stat keys change. */
 export async function savePartyStats(input: { worldId: string; rows: { id: string; stats: Stats }[] }) {

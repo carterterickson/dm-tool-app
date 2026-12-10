@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { button, buttonQuiet, textarea } from "@/components/ui/styles";
+import { SAVE_ABILITIES, SAVE_NOTES_MAX, formatSaves, parseSaves } from "@/features/players/aids";
 import { savePartyStats } from "./actions";
 import { STAT_KEYS, parseParty, type StatKey, type Stats } from "./quick-stats";
 
@@ -16,6 +17,8 @@ export function PartyStats({ worldId, pcs, preview = false }: { worldId: string;
   const [dirty, setDirty] = useState(false);
   const [paste, setPaste] = useState("");
   const [msg, setMsg] = useState("");
+  // Bumped by "Fill the form" so the save boxes re-read the pasted line.
+  const [filled, setFilled] = useState(0);
   const [pending, start] = useTransition();
 
   if (!pcs.length) return <p className="text-sm text-muted">Add the party’s characters first.</p>;
@@ -34,6 +37,7 @@ export function PartyStats({ worldId, pcs, preview = false }: { worldId: string;
       for (const r of hit) next[r.id!] = { ...next[r.id!], ...r.stats };
       return next;
     });
+    setFilled((n) => n + 1);
     const missed = rows.filter((r) => !r.id).map((r) => r.name);
     setDirty(hit.length > 0 || dirty);
     setMsg(`Filled ${hit.length} ${hit.length === 1 ? "character" : "characters"}.${missed.length ? ` No PC named ${missed.join(", ")}.` : ""} Check, then save.`);
@@ -61,20 +65,23 @@ export function PartyStats({ worldId, pcs, preview = false }: { worldId: string;
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         {pcs.map((p) => (
-          <fieldset key={p.id} className="grid grid-cols-4 gap-2 rounded-lg border border-border bg-surface p-3 sm:grid-cols-8">
+          <fieldset key={p.id} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
             <legend className="px-1 text-sm font-medium">{p.name}</legend>
-            {STAT_KEYS.map(({ key, label, short }) => (
-              <label key={key} className={`flex flex-col gap-0.5 text-xs text-muted ${key === "saves" ? "col-span-4 sm:col-span-1" : ""}`}>
-                <span title={label}>{short}</span>
-                <input
-                  aria-label={`${label} for ${p.name}`}
-                  className={`${cell} ${key === "saves" ? "text-left" : ""}`}
-                  inputMode={key === "saves" ? "text" : "numeric"}
-                  value={values[p.id]?.[key] ?? ""}
-                  onChange={(e) => set(p.id, key, e.target.value)}
-                />
-              </label>
-            ))}
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+              {STAT_KEYS.filter(({ key }) => key !== "saves").map(({ key, label, short }) => (
+                <label key={key} className="flex flex-col gap-0.5 text-xs text-muted">
+                  <span title={label}>{short}</span>
+                  <input
+                    aria-label={`${label} for ${p.name}`}
+                    className={cell}
+                    inputMode="numeric"
+                    value={values[p.id]?.[key] ?? ""}
+                    onChange={(e) => set(p.id, key, e.target.value)}
+                  />
+                </label>
+              ))}
+            </div>
+            <SaveBoxes key={`${p.id}-${filled}`} name={p.name} line={values[p.id]?.saves ?? ""} onChange={(v) => set(p.id, "saves", v)} />
           </fieldset>
         ))}
       </div>
@@ -106,6 +113,39 @@ export function PartyStats({ worldId, pcs, preview = false }: { worldId: string;
           </button>
         </div>
       </details>
+    </div>
+  );
+}
+
+/**
+ * Six save boxes (STR to CHA) and a notes box, written back as the one "Str +5, Con +4" line the party
+ * strip and the player's sheet already read. Same split as the player's Character page. The boxes keep
+ * what's typed (a lone "-", a trailing space) and only the line is cleaned, so typing never fights back.
+ */
+function SaveBoxes({ name, line, onChange }: { name: string; line: string; onChange: (line: string) => void }) {
+  const [raw, setRaw] = useState(() => {
+    const { bonus, rest } = parseSaves(line);
+    return { ...bonus, rest } as Record<string, string>;
+  });
+  const put = (key: string, v: string) => {
+    const next = { ...raw, [key]: v };
+    setRaw(next);
+    onChange(formatSaves(next, next.rest ?? ""));
+  };
+  return (
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(6,minmax(0,4rem))_minmax(0,1fr)]" role="group" aria-label={`Save bonuses for ${name}`}>
+      {SAVE_ABILITIES.map((a) => (
+        <label key={a.key} className="flex flex-col gap-0.5 text-xs text-muted">
+          <abbr title={a.name} className="no-underline">
+            {a.label} save
+          </abbr>
+          <input aria-label={`${a.name} save for ${name}`} className={cell} maxLength={3} value={raw[a.key] ?? ""} onChange={(e) => put(a.key, e.target.value)} />
+        </label>
+      ))}
+      <label className="col-span-3 flex flex-col gap-0.5 text-xs text-muted sm:col-span-1">
+        Save notes
+        <input aria-label={`Save notes for ${name}`} className={`${cell} text-left font-sans`} maxLength={SAVE_NOTES_MAX} value={raw.rest ?? ""} onChange={(e) => put("rest", e.target.value)} />
+      </label>
     </div>
   );
 }

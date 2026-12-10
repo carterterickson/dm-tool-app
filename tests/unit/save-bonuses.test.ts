@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatSaves, parseSaves, signedBonus } from "@/features/players/aids";
+import { cleanStats } from "@/features/party/quick-stats";
+import { SAVE_NOTES_MAX, SAVES_LINE_MAX, formatSaves, parseSaves, readStats, signedBonus } from "@/features/players/aids";
 
 describe("save bonuses per ability (#476)", () => {
   it("splits the old one-line text into six boxes", () => {
@@ -29,5 +30,15 @@ describe("save bonuses per ability (#476)", () => {
     expect(signedBonus("−3")).toBe("-3");
     expect(signedBonus("abc")).toBe("");
     expect(signedBonus("123")).toBe("");
+  });
+
+  it("never cuts an 80-character note off (parked note from PR 481)", () => {
+    const notes = "Advantage on saves against being frightened, and against poison while raging ok.";
+    expect(notes.length).toBe(SAVE_NOTES_MAX);
+    const line = formatSaves({ str: "+10", dex: "+10", con: "+10", int: "+10", wis: "+10", cha: "+10" }, notes);
+    expect(line.length).toBeLessThanOrEqual(SAVES_LINE_MAX);
+    expect(readStats({ saves: line }).saves).toBe(line);
+    expect(cleanStats({ saves: line }).saves).toBe(line);
+    expect(parseSaves(line).rest).toBe(notes);
   });
 });

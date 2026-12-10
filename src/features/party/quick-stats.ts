@@ -1,3 +1,5 @@
+import { SAVES_LINE_MAX } from "@/features/players/aids";
+
 // Party quick stats (T-12.07.01): the numbers the party strip and initiative need.
 
 export const STAT_KEYS = [
@@ -83,7 +85,7 @@ export function cleanStats(s: Stats): Record<string, string> {
   const out: Record<string, string> = {};
   for (const { key } of STAT_KEYS) {
     const v = (s[key] ?? "").trim();
-    if (key === "saves") out[key] = v.slice(0, 80);
+    if (key === "saves") out[key] = v.slice(0, SAVES_LINE_MAX);
     else out[key] = /^[+−-]?\d{1,3}$/.test(v) ? signed(v) : "";
   }
   return out;

@@ -185,7 +185,11 @@ test("party stats: paste fills the form, then save", async ({ page }) => {
   await page.getByRole("button", { name: "Fill the form" }).click();
   await expect(page.getByText(/Filled 1 character\. No PC named Nobody/)).toBeVisible();
   await expect(page.getByLabel("AC for Rook")).toHaveValue("18");
-  await expect(page.getByLabel("Saves for Rook")).toHaveValue("Str +5, Con +4");
+  // Six save boxes, not one "Saves" box (parked follow-up from PR 481).
+  await expect(page.getByLabel("Strength save for Rook")).toHaveValue("+5");
+  await expect(page.getByLabel("Constitution save for Rook")).toHaveValue("+4");
+  await expect(page.getByLabel("Dexterity save for Rook")).toHaveValue("");
+  await page.getByLabel("Save notes for Rook").fill("Advantage on saves against poison, and against being frightened while raging");
   await page.getByLabel("Max HP for Mira").fill("24");
   await page.getByRole("button", { name: "Save party stats" }).click();
   await expect(page.getByText("Saved (preview).")).toBeVisible();

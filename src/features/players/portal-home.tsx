@@ -136,7 +136,7 @@ function CharacterCard({
             <Stat label="HP" value={s.hp_max} />
             <Stat label="Passive" value={s.passive} />
             <Stat label="Speed" value={s.speed} />
-            <Stat label="Init" value={s.init} />
+            <Stat label="Init" value={s.init && /^\d+$/.test(s.init) ? `+${s.init}` : s.init} />
           </div>
         </div>
         <div className="flex shrink-0 gap-2 sm:flex-col">

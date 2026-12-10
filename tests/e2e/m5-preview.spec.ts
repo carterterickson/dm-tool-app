@@ -29,43 +29,91 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await expect(page.getByRole("link", { name: "Captain Marrow" })).toHaveCount(0);
 });
 
-test("my turn card: four cards, use an option, tracker shows what's left", async ({ page }) => {
+test("my turn card (card #496): rule box, +/−, movement, spells, HP, rests and uses", async ({ page }) => {
   await page.goto("/dev/m5/aids");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   const action = page.getByRole("region", { name: "Action", exact: true });
+  const reaction = page.getByRole("region", { name: "Reaction", exact: true });
+  const turn = page.getByRole("region", { name: "This turn" });
   await expect(action).toContainText("Dodge");
-  await expect(page.getByRole("region", { name: "Bonus action" })).toContainText("Bonus-action spell");
-  await expect(page.getByRole("region", { name: "Spells" })).toContainText("Slots: 2 × level 2");
+  // Follows the character: a warlock's reaction spell sits on the Reaction card.
+  await expect(reaction).toContainText("Hellish Rebuke");
+  await expect(page.getByRole("region", { name: "Bonus action" })).toContainText("Misty Step");
   const rp = page.getByRole("region", { name: "Roleplay card" });
   await expect(rp.getByRole("listitem")).toHaveCount(3);
   await expect(rp).toContainText("deep water");
-  // Tap an option, read the rule, use it: the card and the tracker both count it.
+
+  // Tap an option: the rule box opens under the cards; Perform this action counts it.
   await action.getByRole("button", { name: "Dodge", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Dodge" })).toContainText("disadvantage");
-  await page.getByRole("button", { name: "Use it" }).click();
+  const box = page.getByRole("region", { name: "Dodge rule" });
+  await expect(box).toContainText("disadvantage");
+  await box.getByRole("button", { name: "Perform this action" }).click();
   await expect(action.getByLabel("0 of 1 left")).toBeVisible();
-  const turn = page.getByRole("region", { name: "This turn" });
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
-  // A second action is refused until a feature adds one.
+  // A second action is refused until + adds one; − spends one on something else.
   await action.getByRole("button", { name: "Attack", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Attack rule" }).getByRole("list", { name: "What to roll" })).toContainText("Dagger: +4 to hit");
   await expect(page.getByRole("button", { name: "No action left" })).toBeDisabled();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
-  await turn.getByRole("button", { name: /Add one action/ }).click();
+  await page.getByRole("region", { name: "Attack rule" }).getByRole("button", { name: "Close" }).click();
+  await action.getByRole("button", { name: /Add one action/ }).click();
   await expect(action.getByLabel("1 of 2 left")).toBeVisible();
+  await action.getByRole("button", { name: /Use one action on something else/ }).click();
+  await expect(action.getByLabel("0 of 2 left")).toBeVisible();
+
+  // Movement: feet moved and left; Dash adds the speed again.
+  const move = turn.getByRole("group", { name: "Movement" });
+  await move.getByRole("button", { name: "Moved 10 feet" }).click();
+  await expect(move).toContainText("Moved 10 ft · 20 ft left of 30");
+
   // Kept on reload, cleared by a new turn.
   await page.reload();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
   await turn.getByRole("button", { name: "Start a new turn" }).click();
   await expect(action.getByLabel("1 of 1 left")).toBeVisible();
-  // An extra added by mistake can be cleared on its own.
-  await turn.getByRole("button", { name: /Add one reaction/ }).click();
-  await turn.getByRole("button", { name: "Start a new turn" }).click();
-  await expect(page.getByRole("region", { name: "Reaction", exact: true }).getByLabel("1 of 1 left")).toBeVisible();
-  // A spell can spend any of the three: here a reaction.
-  await page.getByRole("region", { name: "Spells" }).getByRole("button", { name: /Hex/ }).click();
-  await page.getByRole("dialog", { name: "Hex" }).getByRole("button", { name: "Reaction", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Reaction", exact: true }).getByLabel("0 of 1 left")).toBeVisible();
+
+  // A spell: range, shape, what to roll, and the slot it spends.
+  const spells = page.getByRole("region", { name: "Spells" });
+  await expect(spells).toContainText("Save DC 13");
+  await spells.getByRole("button", { name: /Eldritch Blast/ }).click();
+  const eb = page.getByRole("region", { name: "Eldritch Blast spell" });
+  await expect(eb).toContainText("+5 to hit");
+  await expect(eb).toContainText("120 feet");
+  await eb.getByRole("button", { name: "Perform this action" }).click();
+  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
+  await reaction.getByRole("button", { name: /Reaction spell/ }).click();
+  await page.getByRole("region", { name: "Reaction spell rule" }).getByRole("button", { name: /Hellish Rebuke/ }).click();
+  const rebuke = page.getByRole("region", { name: "Hellish Rebuke spell" });
+  await expect(rebuke).toContainText("DC 13 Dexterity save");
+  await rebuke.getByLabel("Slot to spend").selectOption("2");
+  await rebuke.getByRole("button", { name: "Perform this action" }).click();
+  await expect(reaction.getByLabel("0 of 1 left")).toBeVisible();
+  await expect(spells.getByText("0 of 2 left")).toBeVisible();
+
+  // HP: damage takes temp first; a short rest spends hit dice and brings back pact slots.
+  const hp = page.getByRole("region", { name: "Hit points" });
+  await expect(hp.getByLabel("19 of 24 hit points")).toBeVisible();
+  await hp.getByLabel("Amount").fill("5");
+  await hp.getByRole("button", { name: "Damage" }).click();
+  await expect(hp.getByLabel("14 of 24 hit points")).toBeVisible();
+  await hp.getByRole("button", { name: "Short rest", exact: true }).click();
+  const rest = hp.getByRole("group", { name: "Short rest" });
+  await expect(rest).toContainText("Pact slots");
+  await rest.getByRole("button", { name: "One more hit die" }).click();
+  await rest.getByLabel("HP healed").fill("6");
+  await rest.getByRole("button", { name: "Finish short rest" }).click();
+  await expect(hp.getByLabel("20 of 24 hit points")).toBeVisible();
+  await expect(spells.getByText("2 of 2 left")).toBeVisible();
+  await expect(hp).toContainText("Preview: not saved");
+
+  // Key features: limited ones get checkboxes.
+  const feats = page.getByRole("region", { name: "Key features" });
+  await feats.getByLabel("Magical Cunning use 1 spent").check();
+  await page.getByRole("button", { name: "Long rest", exact: true }).click();
+  await hp.getByRole("button", { name: "Finish long rest" }).click();
+  await expect(hp.getByLabel("24 of 24 hit points")).toBeVisible();
+  await expect(feats.getByLabel("Magical Cunning use 1 spent")).not.toBeChecked();
+
   // Rules words: one at a time from a dropdown.
   await page.getByLabel("Pick a rules word").selectOption("Advantage");
   await expect(page.getByRole("region", { name: "Rules words" })).toContainText("keep the higher one");
@@ -209,4 +257,74 @@ test("player world map: party pins, tap for name and wiki link, DM sharing list"
   const shares = page.getByRole("region", { name: "Share maps with players" });
   await expect(shares.getByRole("listitem").filter({ hasText: "The Shattered Coast" })).toContainText("Players can see");
   await expect(shares.getByRole("button", { name: "Share" })).toHaveCount(1);
+});
+
+test("character sheet: D&D Beyond layout with Actions in the middle and side columns (Carter, Dec 10)", async ({ page, isMobile }) => {
+  await page.goto("/dev/m5/character");
+  await expect(page.getByRole("region", { name: "Armor class" })).toContainText("13");
+  await expect(page.getByRole("region", { name: "Saving throws" })).toContainText("CHA");
+  await expect(page.getByRole("region", { name: "Skills" })).toContainText("Stealth");
+  await expect(page.getByRole("region", { name: "Senses" })).toContainText("Passive Perception");
+  const actions = page.getByRole("region", { name: "Actions" });
+  await expect(actions).toContainText("Eldritch Blast");
+  // Filters narrow the list; Spells tab has the DC and the slots.
+  await actions.getByRole("button", { name: "Reaction", exact: true }).click();
+  await expect(actions).toContainText("Hellish Rebuke");
+  await expect(actions).not.toContainText("Actions in combat");
+  await actions.getByRole("tab", { name: "Spells" }).click();
+  await expect(actions).toContainText("Save DC 13");
+  // Mira has spent 1 of her 2 pact slots: tapping the second spends it too.
+  const slot = actions.getByRole("button", { name: "Level 2 slot 2" });
+  await expect(slot).toHaveAttribute("aria-pressed", "false");
+  await slot.click();
+  await expect(slot).toHaveAttribute("aria-pressed", "true");
+  await expect(actions).toContainText("0 left");
+  // HP: damage then heal.
+  await page.getByLabel("Amount").fill("5");
+  await page.getByRole("button", { name: "Damage" }).click();
+  await expect(page.getByLabel("14 of 24 hit points")).toBeVisible();
+  // Side columns: search, inventory, notes, features/background tabs.
+  await expect(page.getByLabel("Search the wiki")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Inventory" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Quick notes" }).fill("Brann owes us 5 gp");
+  const feats = page.getByRole("region", { name: "Features and background" });
+  await expect(feats).toContainText("Pact Magic");
+  await feats.getByRole("tab", { name: "Background" }).click();
+  await expect(feats).toContainText("Wants");
+  // Laptop: side blocks in columns (3 at full width, 2 under the sheet at 1280 px); phone: one column.
+  const box = async (name: string) => (await page.getByRole("region", { name }).boundingBox())!;
+  const [inv, act, ft] = [await box("Inventory"), await box("Actions"), await box("Features and background")];
+  if (isMobile) expect(inv.x).toBeCloseTo(act.x, -1);
+  else expect(inv.width + ft.width).toBeLessThan(act.width * 2.2); // side blocks sit side by side, never full width
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await page.getByRole("link", { name: "Build" }).click();
+  await expect(page).toHaveURL(/build=1/);
+  await expect(page.getByRole("region", { name: "Build" })).toBeVisible();
+});
+
+test("character: a full 5e (2024) sheet that follows species, class and scores (card #493)", async ({ page }) => {
+  await page.goto("/dev/m5/character?build=1");
+  const combat = page.getByRole("region", { name: "Combat" });
+  await expect(combat).toContainText("AC13Leather Armor");
+  await expect(combat).toContainText("/ 24");
+  await expect(page.getByRole("region", { name: "Spells" })).toContainText("Save DC 13");
+  await expect(page.getByRole("region", { name: "Spells" })).toContainText("Fire Bolt"); // from the Infernal legacy
+  const rail = page.getByRole("region", { name: "Abilities and saving throws" });
+  await expect(rail).toContainText("Proficiency bonus +2");
+
+  // Tap Stealth's dot: proficient adds +2 to its +2.
+  const stealth = page.getByRole("listitem").filter({ hasText: /^Stealth/ });
+  await expect(stealth).toContainText("+2");
+  await stealth.getByRole("button").click();
+  await expect(stealth).toContainText("+4");
+
+  // A new score changes the modifier, the save and the spell DC.
+  await page.getByLabel("Charisma score").fill("18");
+  await expect(page.getByRole("region", { name: "Spells" })).toContainText("Save DC 14");
+
+  // A new class brings its own saves and hit die.
+  await page.getByRole("region", { name: "Build" }).getByLabel("Class", { exact: true }).selectOption("fighter");
+  await expect(combat).toContainText("3d10");
+  await expect(rail.getByTitle("Proficient (Fighter)")).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });

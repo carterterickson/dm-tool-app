@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY, readStats, roleplayCard, slotLine, turnCard } from "@/features/players/aids";
-import { turnLeft } from "@/features/players/turn-board";
+import { turnLeft } from "@/features/players/turn-math";
 import {
   groupByType,
   hideUnknownMentions,

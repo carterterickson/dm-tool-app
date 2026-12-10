@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GuestJoin } from "@/features/players/guest-join";
 import { HandoutsAdmin, LiveTableCard, MapSharingAdmin } from "@/features/players/handouts-admin";
@@ -7,6 +8,7 @@ import { JoinForm } from "@/features/players/join-form";
 import { LiveRelay } from "@/features/players/live-relay";
 import { PhoneScreen } from "@/features/players/phone-screen";
 import { PlayerShell, type PlayerTab } from "@/features/players/player-shell";
+import { spellDetailsForSheet } from "@/features/players/sheet5e/spell-details";
 import { AidsView, CharacterSheetForm, JournalView, PartyView, PlayerHome, WikiEntity, WikiIndex } from "@/features/players/player-views";
 import { PlayersAdmin } from "@/features/players/players-admin";
 import { ApprovalInbox } from "@/features/proposals/approval-inbox";
@@ -27,7 +29,7 @@ export function generateStaticParams() {
   return PAGES.map((page) => ({ page }));
 }
 
-export default async function Page({ params }: PageProps<"/dev/m5/[page]">) {
+export default async function Page({ params, searchParams }: PageProps<"/dev/m5/[page]">) {
   if (process.env.VERCEL_ENV === "production") notFound();
   const { page } = await params;
   const shell = (tab: PlayerTab, body: React.ReactNode) => (
@@ -43,9 +45,13 @@ export default async function Page({ params }: PageProps<"/dev/m5/[page]">) {
     case "entity":
       return shell("wiki", <WikiEntity campaignId={C} row={s.rows[0]} rows={s.rows} />);
     case "character":
-      return shell("character", <CharacterSheetForm campaignId={C} sheet={s.sheet} save={noop} />);
+      return (
+        <Suspense>
+          <DevCharacter searchParams={searchParams} />
+        </Suspense>
+      );
     case "aids":
-      return shell("aids", <AidsView sheet={s.sheet} spells={s.spells} seed="session-5" />);
+      return shell("aids", <AidsView sheet={s.sheet} spells={s.spells} details={spellDetailsForSheet(s.sheet.spells, s.sheet.dnd5e)} seed="session-5" />);
     case "journal":
       return shell("journal", <JournalView campaignId={C} me={s.ANA} entries={s.journal} names={{ [s.ANA]: "Jo", [s.roster[1].user_id]: "Alex" }} save={noop} remove={noop} />);
     case "party":
@@ -150,4 +156,14 @@ export default async function Page({ params }: PageProps<"/dev/m5/[page]">) {
     default:
       notFound();
   }
+}
+
+/** The sheet, or its Build page with ?build=1 (reads the URL, so it renders at request time). */
+async function DevCharacter({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const build = (await searchParams).build === "1";
+  return (
+    <PlayerShell campaign={s.campaign} tab="character" wide={build ? true : "full"}>
+      <CharacterSheetForm campaignId={C} sheet={s.sheet} save={noop} build={build} rows={s.rows} details={spellDetailsForSheet(s.sheet.spells, s.sheet.dnd5e)} basePath="/dev/m5/character" live={false} />
+    </PlayerShell>
+  );
 }

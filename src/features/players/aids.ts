@@ -27,6 +27,16 @@ export type TurnOption = {
   tag?: string;
   /** Using it gives this many extra uses this turn, e.g. Action Surge adds one action. */
   grants?: Partial<Record<TurnBudget, number>>;
+  /** Limited-use key (sheet5e/limited.ts) that performing this spends. */
+  use?: string;
+  /** Performing it gives your speed again (Dash). */
+  dash?: boolean;
+  /** Lines with numbers to roll, e.g. each weapon's to-hit and damage. */
+  rows?: string[];
+  /** One more rule line shown under the rows. */
+  extra?: string;
+  /** Shows the character's spells of this casting time to pick from. */
+  spells?: TurnBudget;
 };
 export type TurnBudget = "action" | "bonus" | "reaction" | "free";
 export type TurnCard = {
@@ -77,6 +87,11 @@ export function signedBonus(v: string): string {
   return `${n >= 0 ? "+" : ""}${n}`;
 }
 
+/** Longest "Other save notes" a player can write (parked note from PR 481: 60 cut real notes short). */
+export const SAVE_NOTES_MAX = 80;
+/** Six bonuses ("Str +10, " x6) plus the notes always fit, so a saved line is never cut. */
+export const SAVES_LINE_MAX = 140;
+
 /** One bonus per ability back to the saves line every other screen reads: "Str +5, Dex +2". */
 export function formatSaves(bonus: Partial<Record<SaveAbility, string>>, rest = ""): string {
   const parts = SAVE_ABILITIES.flatMap(({ key }) => {
@@ -94,7 +109,7 @@ export function readStats(json: unknown): SheetStats {
   const s: SheetStats = {};
   for (const k of ["class", "level", "species", "ac", "hp_max", "speed", "init", "passive", "saves"] as const) {
     const v = o[k];
-    if (typeof v === "string" || typeof v === "number") s[k] = String(v).slice(0, 80);
+    if (typeof v === "string" || typeof v === "number") s[k] = String(v).slice(0, k === "saves" ? SAVES_LINE_MAX : 80);
   }
   if (o.slots && typeof o.slots === "object" && !Array.isArray(o.slots)) {
     const slots: Record<string, string> = {};
@@ -202,6 +217,11 @@ const CLASS_EXTRAS: Record<string, ClassExtra[]> = {
   warlock: [{ level: 1, slot: "free", option: { name: "Pact Magic", what: "Your few spell slots come back on a short rest. Use them freely.", hint: "Slots return on a short rest" } }],
   wizard: [{ level: 1, slot: "free", option: { name: "Ritual casting", what: "Cast a ritual spell from your book without a slot if you have 10 extra minutes.", hint: "Cast a ritual without a slot" } }],
 };
+
+/** Class options on the turn cards at this level. */
+export function classExtras(cls: string, level: number) {
+  return (CLASS_EXTRAS[cls] ?? []).filter((e) => level >= e.level);
+}
 
 const CASTERS = new Set(["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"]);
 

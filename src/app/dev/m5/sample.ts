@@ -52,6 +52,26 @@ export const sheet: SheetView = {
   want: "Find out what her patron wants with the Lantern.", fear: "Deep water", voice: "Soft, slow; never says her patron's name",
   features: "Eldritch Blast: 1d10 force beam, 120 ft\nPact of the Tome: extra cantrips from any class\nFiendish Vigor: cast False Life at will",
   spells: ["Eldritch Blast", "Hex", "Misty Step", "Armor of Agathys"],
+  dnd5e: {
+    v: 1, species: "tiefling", sub: "fiendish-legacy-infernal", size: "Medium", cls: "warlock", level: 3, subclass: "fiend-patron", background: "sage", alignment: "Chaotic good",
+    scores: { str: 8, dex: 14, con: 14, int: 12, wis: 10, cha: 17 },
+    skills: { Deception: 1, Intimidation: 1 },
+    set: {}, armor: "Leather Armor", shield: false, hp: 19, temp: 0, hitDiceUsed: 1, death: { ok: 0, fail: 0 }, inspiration: true, exhaustion: 0, conditions: [],
+    attacks: [
+      { name: "Eldritch Blast", ability: "spell", prof: true, dice: "1d10", type: "force", range: "120 ft", notes: "Agonizing Blast: + CHA to damage" },
+      { name: "Dagger", ability: "dex", prof: true, dice: "1d4", type: "piercing", range: "5 · thrown 20/60 ft", notes: "Finesse, Light, Thrown" },
+    ],
+    spells: [
+      { name: "Eldritch Blast", level: 0, source: "Warlock" }, { name: "Mage Hand", level: 0, source: "Sage feat" }, { name: "Light", level: 0, source: "Sage feat" },
+      { name: "Hex", level: 1, source: "Warlock" }, { name: "Armor of Agathys", level: 1, source: "Warlock" }, { name: "Find Familiar", level: 1, source: "Sage feat" },
+      { name: "Misty Step", level: 2, source: "Warlock" }, { name: "Hold Person", level: 2, source: "Warlock" },
+    ],
+    slotsUsed: [0, 1],
+    feats: [], extraFeatures: [{ name: "My invocations", text: "Agonizing Blast, Pact of the Tome, Fiendish Vigor." }],
+    languages: "Common, Infernal, Elvish", otherProfs: "",
+    gear: [{ name: "Leather armor", qty: 1, note: "worn" }, { name: "Dagger", qty: 2, note: "" }, { name: "Arcane focus (orb)", qty: 1, note: "" }, { name: "Book of Shadows", qty: 1, note: "Pact of the Tome" }, { name: "Strange brass key", qty: 1, note: "from the mill" }],
+    coins: { cp: 8, sp: 4, ep: 0, gp: 12, pp: 0 }, attuned: [],
+  },
 };
 export const spells = [
   { name: "Eldritch Blast", level: 0, line: "A beam of crackling energy streaks toward a creature within range." },

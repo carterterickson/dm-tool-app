@@ -12,7 +12,8 @@ const SYSTEM = `Design one original monster for the DM's game as words only: nam
 - Make it memorable at the table: one clear tactic the DM can play, one signature move with a strong image, and a look the DM can read aloud in two sentences.
 - Fit the DM's world when a brief is given: its tone, the places it could live, the factions that would use or fear it, and its naming style.
 - Match the role: brutes hit hard and soak damage, skirmishers move and harass, artillery hurts from range, controllers change the battlefield.
-- Give it a weakness or tell that clever players can discover and use.`;
+- Give it a weakness or tell that clever players can discover and use.
+- Use 2024 Monster Manual wording: conditions and actions as 2024 terms (Bonus Action, the Invisible condition), plain damage resistances, and never the old "from nonmagical attacks" resistance.`;
 
 const input = z.object({
   prompt: z.string().trim().min(3).max(400),

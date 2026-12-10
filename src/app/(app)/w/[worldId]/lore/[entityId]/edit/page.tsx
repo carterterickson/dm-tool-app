@@ -34,6 +34,8 @@ async function EditEntity({ params, searchParams }: Props) {
   const ai = draft ? await draftRest({ worldId, campaignId: e.campaign_id, type: e.type, name: e.name, summary: e.summary, fields, hasNotes: Boolean(md.replace(/^Connected to .*$/m, "").trim()) }) : null;
   const drafted = ai?.ok ? Object.keys(ai.fields) : [];
   const notes = ai?.ok && ai.notes ? [md, ai.notes].filter(Boolean).join("\n\n") : md;
+  // What only the DM should see (why it matters, the real truth, what's next) goes in DM notes, never the open page.
+  const dmNotes = ai?.ok && ai.dmNotes ? [data.dm.md ?? "", ai.dmNotes].filter(Boolean).join("\n\n") : (data.dm.md ?? "");
   return (
     <>
       <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
@@ -42,8 +44,8 @@ async function EditEntity({ params, searchParams }: Props) {
         {ai && (
           <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${ai.ok ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
             {ai.ok
-              ? drafted.length || ai.notes
-                ? `AI drafted ${drafted.length} field${drafted.length === 1 ? "" : "s"}${ai.notes ? " and the notes" : ""}. Change anything you like. Nothing is kept until you press Save.`
+              ? drafted.length || ai.notes || ai.dmNotes
+                ? `AI drafted ${drafted.length} field${drafted.length === 1 ? "" : "s"}${ai.notes || ai.dmNotes ? " and the notes" : ""}. Change anything you like. Nothing is kept until you press Save.`
                 : "Everything was already filled in, so AI had nothing to add."
               : `AI couldn't draft this: ${ai.error} Fill it in yourself below.`}
           </p>
@@ -67,7 +69,7 @@ async function EditEntity({ params, searchParams }: Props) {
             campaign_id: e.campaign_id,
             visibility: e.visibility,
             md: notes,
-            dmMd: data.dm.md ?? "",
+            dmMd: dmNotes,
             fields: { ...fields, ...(ai?.ok ? ai.fields : {}) },
           }}
         />

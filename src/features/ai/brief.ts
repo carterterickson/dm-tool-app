@@ -53,7 +53,15 @@ export function namingSamples(entities: SourceEntity[], max = 24): { given: stri
   const given = [...new Set(cultures.flatMap((c) => [...split(f(c, "given_names")), ...split(f(c, "family_names"))]))].slice(0, max);
   const placesFromCultures = cultures.flatMap((c) => split(f(c, "place_names")));
   const places = [...new Set([...placesFromCultures, ...entities.filter((e) => e.type === "location").map((e) => e.name)])].slice(0, max);
-  const people = entities.filter((e) => e.type === "npc").map((e) => e.name).slice(0, max);
+  // Each person with who they are (their open role or summary), so a new idea never recasts them (judge run, Dec 10).
+  const who = (e: SourceEntity) => clip(e.fields.role || e.summary || "", 50);
+  const people = entities
+    .filter((e) => e.type === "npc" || (e.type === "pc" && !DEAD.has(e.status)))
+    .map((e) => {
+      const tag = e.type === "pc" ? "player character" : who(e);
+      return tag ? `${e.name} (${tag})` : e.name;
+    })
+    .slice(0, max);
   return { given, places, people };
 }
 
@@ -125,7 +133,7 @@ export function campaignBrief(input: BriefInput, level: BriefLevel = "full"): st
     names.people.length ? `Existing people: ${names.people.join(", ")}` : "",
     names.places.length ? `Existing places: ${names.places.join(", ")}` : "",
   ].filter(Boolean);
-  if (nameLines.length) out.push({ title: "Naming style (new names should sound like these, and never reuse one for someone new)", lines: nameLines });
+  if (nameLines.length) out.push({ title: "Naming style (new names should sound like these; an existing person keeps their role, and a new person never gets an existing person's first name or a player character's name)", lines: nameLines });
 
   if (level === "full") {
     const pcs = all.filter((e) => e.type === "pc" && !DEAD.has(e.status) && (!e.status || e.status === "active" || e.status === "absent"));

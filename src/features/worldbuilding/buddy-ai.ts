@@ -21,6 +21,12 @@ const SYSTEM = `You help a tabletop DM build their own homebrew world.
 Ground everything in the world notes provided: reuse names, places, factions and truths where they fit, never contradict them, and match the world's naming style and tone.
 Never copy text from published books or settings. Keep it short and usable at the table.`;
 
+/** Names already used in the world, so "a new …" never comes back as an existing entry. */
+function takenNames(entities: { name: string; type: string }[], max = 200): string {
+  const names = [...new Set(entities.filter((e) => !["inbox", "block", "campaign_guide", "setting"].includes(e.type)).map((e) => e.name.trim()).filter(Boolean))].slice(0, max);
+  return names.length ? `Names already taken (each option needs a new name, not one of these and not an existing person's first name): ${names.join("; ")}` : "";
+}
+
 /** The world's notes the model reads, as passages ranked for one request. */
 async function grounding(worldId: string, query: string, budget = 20_000) {
   const world = await dmWorld(worldId);
@@ -68,6 +74,8 @@ export async function buddyIdeas(raw: z.input<typeof ideasInput>): Promise<Ideas
     rules ? `World rules (never break these):\n${rules}` : "",
     about ? `This is about an existing entry, ${about.name} (${about.type}): ${about.summary}\n${about.md.slice(0, 3000)}` : "",
     g.passages.length ? `Related world notes:\n${formatPassages(g.passages)}` : "The world has few notes yet.",
+    // A new entry must not reuse a name already in the world (judge run, Dec 10: it offered an existing NPC as new).
+    !about ? takenNames(g.sources.entities) : "",
     `Give 3 clearly different options for ${about ? `more about ${about.name}` : `a new ${def.label.toLowerCase()}`}${def.summaryHint ? ` (${def.summaryHint.toLowerCase()})` : ""}. Vary angle, tone and scale.${p.prompt ? ` The DM says: "${p.prompt}"` : ""}`,
   ].filter(Boolean).join("\n\n");
   const res = await runAi({ feature: "worldbuild", campaignId: g.campaignId, system: SYSTEM, prompt, schema: z.object({ options: z.array(draftSchema) }), effort: "low", maxTokens: 6000 });
@@ -98,7 +106,7 @@ export async function buddyCanon(raw: z.input<typeof canonInput>): Promise<Canon
     rules ? `Confirmed world rules:\n${rules}` : "No world rules confirmed yet.",
     g.passages.length ? `Established world notes:\n${formatPassages(g.passages)}` : "",
     `New idea (${typeDef(d.type).label}): ${d.name}\n${d.summary}\n${d.details}${d.secret ? `\nDM secret: ${d.secret}` : ""}`,
-    `List only real contradictions with the rules or notes above (none is a fine answer). Then list any world-wide law this idea states that isn't a rule yet (most ideas set none).`,
+    `List only real contradictions with the rules or notes above: the idea states something the notes say is false. Something the idea merely could allow is not a contradiction ("anything for sale" doesn't break "no gunpowder"). None is a fine answer. Then list any world-wide law this idea states that isn't a rule yet (most ideas set none).`,
   ].filter(Boolean).join("\n\n");
   const res = await runAi({ feature: "worldbuild", campaignId: g.campaignId, system: SYSTEM, prompt, schema: canonSchema, effort: "low", maxTokens: 3000 });
   if (!res.ok) return res;

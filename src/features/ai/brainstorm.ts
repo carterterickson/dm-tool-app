@@ -21,6 +21,7 @@ const SYSTEM = `Brainstorm options for one thing the DM asked for, so they can p
 - Each option must hook into at least one existing person, place, faction or thread by its exact name, and into at least one player character's goal, obstacle or struggle. Say which in the details.
 - Make the options clearly different from each other: different angle, scale, emotional register within the campaign's tone, and different PCs or threads.
 - If a focus entry is given, every option is about that entry: build on what it already says and never contradict it.
+- Return exactly the number of options asked for. When the DM's words describe one thing, give that many different takes on it.
 - Follow the requested shape for title, summary and details exactly.`;
 
 const input = z.object({
@@ -67,7 +68,7 @@ export async function brainstorm(raw: z.input<typeof input>): Promise<Brainstorm
     p.refine ? `<earlier_options>\n${p.refine.previous.map((o, i) => `#${i + 1} ${o.title}: ${o.summary}`).join("\n")}\n</earlier_options>\n${refineLine(p.refine.style as Style, p.refine)}` : "",
   ].filter(Boolean).join("\n\n");
 
-  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "medium", maxTokens: 8000 });
+  const res = await runAi({ feature: "brainstorm", campaignId, system: SYSTEM, brief, prompt: ask, schema: resultSchema, effort: "medium", maxTokens: 16000 });
   if (!res.ok) return res;
   return { ok: true, options: res.data.options.slice(0, p.count), cost: res.cost, campaignId };
 }
@@ -118,11 +119,14 @@ export async function flavorEvent(raw: z.input<typeof flavorInput>): Promise<{ o
   if (!world || !world.campaigns.some((c) => c.id === p.campaignId)) return { ok: false, error: "Only the world's DM can do this." };
   const sources = await campaignSources(world.id, p.campaignId);
   const brief = await briefFor(world, p.campaignId, sources, "lite");
-  const passages = rank(buildPassages(sources, "dm"), `${p.text} ${p.source}`, 6000, 8);
+  // Player-safe notes only: these lines get read out or posted as news, so DM-only notes must never feed them.
+  const passages = rank(buildPassages(sources, "player"), `${p.text} ${p.source}`, 6000, 8);
   const res = await runAi({
     feature: "brainstorm",
     campaignId: p.campaignId,
     system: `Rewrite one offscreen world event so it feels alive when the DM reads it out or posts it as news.
+- Players hear or read these lines. Say only what people in the world could see, hear or gossip about. Never reveal a secret, who is secretly behind something, or a plan nobody has seen yet.
+- Never use game terms: no clocks, slices, progress like 4/6, portents, fronts or rolls. Show what happened in the world instead.
 - Keep the facts exactly: who did what, where. Add one concrete detail a witness would notice (a sound, an object left behind, what people are saying).
 - Write in the campaign's tone. Each version under 200 characters, one line, no quotation marks around it.
 - Make the three versions different: one as plain report, one through a witness's eyes, one as gossip or a public notice.`,

@@ -71,6 +71,15 @@ describe("campaign brief", () => {
     expect(b).not.toContain("Dead Dan");
     expect(b).not.toContain("Old case");
   });
+
+  it("lists existing people with who they are, so a new idea never recasts them (judge run)", () => {
+    const w = { ...horror, entities: [...horror.entities, ent("npc", "Mara Vey", "Tired, sharp, honest.", { role: "Harbormaster" }), ent("npc", "Old Pell", "Eel seller on the long pier.")] };
+    const b = campaignBrief(w, "lite");
+    expect(b).toContain("Mara Vey (Harbormaster)");
+    expect(b).toContain("Old Pell (Eel seller on the long pier.)");
+    expect(b).toMatch(/Existing people:.*\(player character\)/);
+    expect(b).toContain("an existing person keeps their role");
+  });
 });
 
 describe("prompt helpers", () => {

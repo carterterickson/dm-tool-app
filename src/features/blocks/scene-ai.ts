@@ -59,7 +59,7 @@ export async function draftScene(raw: SceneDraftInput): Promise<SceneDraftResult
   const brief = await briefFor(world, campaignId, sources);
   const passages = rank(buildPassages(sources, "dm"), [p.name, p.summary, ...Object.values(p.known)].join(" "), 8_000, 10);
   const { system, prompt } = scenePrompt({ ...p, related: passages.length ? formatPassages(passages) : "" });
-  const res = await runAi({ feature: "brainstorm", campaignId, system, brief, prompt, schema, effort: "medium", maxTokens: 8000 });
+  const res = await runAi({ feature: "brainstorm", campaignId, system, brief, prompt, schema, effort: "medium", maxTokens: 16000 });
   if (!res.ok) return res;
   const d = res.data;
   const scene = readScene({

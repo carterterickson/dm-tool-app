@@ -9,6 +9,7 @@ const SYSTEM = `Help the DM start a new campaign with a short setup wizard: pitc
 - Build on every answer the DM already gave in the wizard (below) and on anything already in their world (the brief). Keep their genre, tone and names; never contradict them.
 - If the wizard is still empty, offer three clearly different directions the DM could take, not three versions of the same idea.
 - Everything should give players something to do: a place to go, a person who wants something, a danger with a clock.
+- People already in the world keep the role they have. A new person gets a new full name: never an existing person's first name, and never a player character's first or last name.
 - Plain, concrete words. Follow the shape asked for exactly; each option is one line.`;
 
 const input = z.object({

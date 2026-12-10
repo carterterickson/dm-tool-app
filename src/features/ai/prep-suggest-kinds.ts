@@ -1,5 +1,6 @@
 // Prep "Suggest" (the three-pass prep and the older checklist steps): what to ask the AI for at each step. Pure, so it is unit-tested.
 
+import { plainText } from "@/lib/markdown";
 import { STEP_GUIDE } from "@/features/sessions/prep";
 
 /** What one suggestion should be, per step. Each answer becomes one checklist line. */
@@ -56,4 +57,19 @@ export function suggestPrompt(opts: {
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/**
+ * Look back must read the session played right before this one, not whatever ranks highest
+ * (usage test, Dec 10: session 4 got Session 2's recap). Session 1 has no last time, so it asks
+ * for where things stand as the campaign opens instead of inventing fallout.
+ */
+export function lastTime(sessions: { id: string; number: number; title: string; recap: string }[], sessionId?: string) {
+  const now = sessions.find((s) => s.id === sessionId);
+  if (!now) return "";
+  const last = sessions.filter((s) => s.number < now.number).sort((a, b) => b.number - a.number)[0];
+  if (!last)
+    return `<last_time>\nThis is the first session: nothing has been played yet. Instead of fallout, each option is one line on where things stand as the campaign opens (from the pitch, the start situation and the PCs), something the DM can say or show at the start.\n</last_time>`;
+  const recap = plainText(last.recap) || "(no recap written yet)";
+  return `<last_time>\nThe session right before this one is Session ${last.number}${last.title ? `: ${last.title}` : ""}. Each option looks back at THIS session.\nRecap: ${recap.slice(0, 4000)}\n</last_time>`;
 }

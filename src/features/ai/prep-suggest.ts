@@ -3,10 +3,10 @@
 import { z } from "zod";
 import { runAi } from "./client";
 import { briefFor, campaignSources, dmWorld } from "./data";
-import { SUGGEST_STYLES, suggestPrompt, type SuggestStyle } from "./prep-suggest-kinds";
+import { SUGGEST_STYLES, lastTime, suggestPrompt, type SuggestStyle } from "./prep-suggest-kinds";
 import { buildPassages, formatPassages, rank } from "./retrieve";
 
-const SYSTEM = `Suggest options for one step of the DM's session prep. The DM preps with a 12-step checklist (look back, the PCs, world turn, idea shelf, strong start, scenes as questions, secrets and clues, key places, NPCs, monsters and rewards, freeze kit, review). Each option becomes one checklist line they can run from at the table.
+const SYSTEM = `Suggest options for one step of the DM's session prep. The DM preps with an 8-step checklist (look back, the PCs, world turn, plan tonight's blocks, strong start, develop the blocks, spares, rehearse aloud). Each option becomes one checklist line they can run from at the table.
 - Use the session's prep so far: build on it, fill its gaps, never repeat a line already there, and never contradict it.
 - Each option must name the existing PC, NPC, faction, thread or place it uses, and the why line says which PC goal, thread or recent event it ties to.
 - Make the three options different in kind (for example one quiet, one tense, one strange), and spread them across different PCs.
@@ -16,6 +16,8 @@ const step = z.object({ key: z.string().max(40), title: z.string().max(120), ite
 const input = z.object({
   worldId: z.uuid(),
   campaignId: z.uuid(),
+  /** The session being prepped, so Look back reads the session right before it. */
+  sessionId: z.uuid().optional(),
   step,
   others: z.array(step).max(20),
   style: z.enum(Object.keys(SUGGEST_STYLES) as [SuggestStyle, ...SuggestStyle[]]).optional(),
@@ -47,6 +49,7 @@ export async function suggestPrep(raw: SuggestInput): Promise<SuggestResult> {
   const query = [p.step.title, ...p.step.items, ...p.others.flatMap((s) => s.items)].join(" ").slice(0, 4000);
   const passages = rank(buildPassages(sources, "dm"), query, 12_000, 16);
   const prompt = [
+    p.step.key === "look_back" ? lastTime(sources.sessions, p.sessionId) : "",
     passages.length ? `<related_notes>\n${formatPassages(passages)}\n</related_notes>` : "",
     suggestPrompt({ step: p.step, others: p.others, count: 3, style: p.style, previous: p.previous }),
   ]
@@ -57,3 +60,4 @@ export async function suggestPrep(raw: SuggestInput): Promise<SuggestResult> {
   if (!res.ok) return res;
   return { ok: true, options: res.data.options.slice(0, 3).map((o) => ({ text: o.text.trim().slice(0, 2000), why: o.why.trim().slice(0, 200) })) };
 }
+

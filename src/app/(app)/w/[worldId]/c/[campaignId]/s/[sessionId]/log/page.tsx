@@ -6,6 +6,7 @@ import { sessionAppearances, sessionCombats } from "@/features/memory/data";
 import { SessionLog, SessionTabs } from "@/features/memory/views";
 import { getSession, sessionEvents } from "@/features/sessions/data";
 import { pageTitle } from "@/lib/site";
+import { ownTitle } from "@/features/sessions/title";
 
 export const metadata: Metadata = { title: pageTitle("Session log") };
 
@@ -34,7 +35,7 @@ async function Log({ params, searchParams }: Props) {
     <>
       <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Session log · Session {session.number}{session.title && `: ${session.title}`}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Session log · Session {session.number}{ownTitle(session.number, session.title) && `: ${ownTitle(session.number, session.title)}`}</h1>
           <p className="text-sm text-muted">{[session.play_date, session.in_world_date].filter(Boolean).join(" · ") || session.status}</p>
         </div>
         <SessionTabs base={base} sessionId={session.id} current="log" />

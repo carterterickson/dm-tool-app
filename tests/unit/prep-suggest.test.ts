@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STEP_ASK, suggestPrompt } from "@/features/ai/prep-suggest-kinds";
+import { STEP_ASK, lastTime, suggestPrompt } from "@/features/ai/prep-suggest-kinds";
 import { DEFAULT_SECTIONS } from "@/features/sessions/prep";
 
 describe("prep Suggest prompts", () => {
@@ -26,5 +26,25 @@ describe("prep Suggest prompts", () => {
 
   it("keeps the read-aloud rules in the location ask", () => {
     expect(STEP_ASK.locations).toMatch(/at most 4 sentences.*ends where the players react/);
+  });
+});
+
+describe("lastTime (Look back reads the session right before)", () => {
+  const s = (id: string, number: number, recap = `recap ${number}`) => ({ id, number, title: `T${number}`, recap });
+  const all = [s("d", 4), s("b", 2), s("c", 3), s("a", 1)];
+  it("uses the session just before, not an older one", () => {
+    const t = lastTime(all, "d");
+    expect(t).toContain("Session 3: T3");
+    expect(t).toContain("recap 3");
+    expect(t).not.toContain("recap 2");
+  });
+  it("turns @-links into plain names", () => {
+    expect(lastTime([s("x", 1, "Met @[Old Pell](ac71c47e-b7bd-4d1e-919d-78c5433c098c) at the pier"), s("y", 2)], "y")).toContain("Met Old Pell at the pier");
+  });
+  it("asks for the opening state on session 1", () => {
+    expect(lastTime(all, "a")).toContain("first session");
+  });
+  it("adds nothing when the session is unknown", () => {
+    expect(lastTime(all, undefined)).toBe("");
   });
 });

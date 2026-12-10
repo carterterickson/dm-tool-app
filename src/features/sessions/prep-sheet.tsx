@@ -113,7 +113,7 @@ export function PrepSheet({
   const [fields, setFields] = useState<BlockFieldMap>(() => Object.fromEntries((blocks ?? []).map((b) => [b.id, b.fields])));
   const savedBlocks = useRef(JSON.stringify(initial.blocks ?? null));
   const runSuggest: Suggest | undefined =
-    suggest ?? (ai?.ready ? (req) => suggestPrep({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
+    suggest ?? (ai?.ready ? (req) => suggestPrep({ worldId, campaignId: ai.campaignId, sessionId, ...req }) : undefined);
   const aiWhy = ai && !ai.ready ? (ai.why ?? "AI is unavailable.") : undefined;
   const runNpcAi: NpcCardAiCall | undefined = npcAi ?? (ai?.ready ? (req) => npcCardAi({ worldId, campaignId: ai.campaignId, ...req }) : undefined);
   const prep = value ?? own;

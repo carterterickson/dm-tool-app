@@ -33,6 +33,7 @@ import { CampaignClock } from "@/features/story/campaign-clock";
 import { campaignDate, describeDate } from "@/features/story/campaign-date";
 import { campaignClock } from "@/features/story/data";
 import { pageTitle } from "@/lib/site";
+import { ownTitle } from "@/features/sessions/title";
 
 export const metadata: Metadata = { title: pageTitle("Prep") };
 
@@ -235,7 +236,7 @@ async function SessionPrep({ params }: Props) {
             <p className="eyebrow">Prep{when && ` · ${when}`}</p>
             <h1 className="text-3xl font-semibold tracking-tight">
               Session {session.number}
-              {session.title && ` · ${session.title}`}
+              {ownTitle(session.number, session.title) && ` · ${ownTitle(session.number, session.title)}`}
             </h1>
           </div>
           <div className="flex items-center gap-2 print:hidden">
@@ -245,7 +246,7 @@ async function SessionPrep({ params }: Props) {
                 session.status !== "played" ? (
                   <ReminderButton
                     sessionId={session.id}
-                    title={`Session ${session.number}${session.title ? `: ${session.title}` : ""}`}
+                    title={`Session ${session.number}${ownTitle(session.number, session.title) ? `: ${ownTitle(session.number, session.title)}` : ""}`}
                     date={session.play_date}
                     prepPath={`${base}/s/${session.id}`}
                     quizPath={`${base}/quiz`}

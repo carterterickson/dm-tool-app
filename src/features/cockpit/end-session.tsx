@@ -40,7 +40,7 @@ export function SessionControl({
   return (
     <>
     <RecordControl sessionId={sessionId} />
-    <details>
+    <details className="relative">
       <summary className="inline-flex min-h-9 cursor-pointer list-none items-center rounded-md border border-bad bg-bad px-3 text-sm font-semibold text-bg hover:opacity-90">
         End session
       </summary>

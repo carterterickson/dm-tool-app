@@ -11,6 +11,7 @@ import { renownTracks } from "@/features/renown/data";
 import { readAutoRenown } from "@/features/renown/renown";
 import { RenownAuto } from "@/features/renown/renown-auto";
 import { requireUser } from "@/features/worlds/data";
+import { ownTitle } from "@/features/sessions/title";
 
 // The AI recap can read a long transcript.
 export const maxDuration = 300;
@@ -44,7 +45,7 @@ async function After({ params }: Props) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
           After the session · Session {session.number}
-          {session.title && `: ${session.title}`}
+          {ownTitle(session.number, session.title) && `: ${ownTitle(session.number, session.title)}`}
         </h1>
         <p className="text-sm text-muted">Cool down, write the recap, update the world, share it. About 15 minutes.</p>
       </div>

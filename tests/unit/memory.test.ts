@@ -279,5 +279,6 @@ describe("recap notice", () => {
   it("names the session and its title", () => {
     expect(recapNotice(5, "Smoke over the mill")).toBe('The recap for session 5, "Smoke over the mill", is up. Open Recaps to read it.');
     expect(recapNotice(6, "  ")).toBe("The recap for session 6 is up. Open Recaps to read it.");
+    expect(recapNotice(1, "Session 1")).toBe("The recap for session 1 is up. Open Recaps to read it.");
   });
 });

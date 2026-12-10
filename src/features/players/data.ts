@@ -173,12 +173,19 @@ export async function mySheets(campaignId: string, asUserArg?: string): Promise<
     supabase.from("entities").select("id, name, summary, fields").in("id", ids),
   ]);
   const wikiRows = pcs?.length ? pcs : (await wiki(campaignId, asUser)).filter((r) => ids.includes(r.id));
+  // A PC page the DM keeps hidden still belongs to its player: take its name from the roster,
+  // which every member may read, so Home and the sheet never say "Your character" (usage test, Dec 10).
+  const missing = ids.some((id) => !wikiRows.some((x) => x.id === id));
+  const rosterNames = new Map<string, string>();
+  if (missing)
+    for (const r of await roster(campaignId).catch(() => []))
+      for (const pc of (r.pcs ?? []) as { id: string; name: string }[]) rosterNames.set(pc.id, pc.name);
   return ids.map((id) => {
     const s = sheets?.find((x) => x.entity_id === id);
     const e = wikiRows.find((x) => x.id === id);
     return {
       entityId: id,
-      name: e?.name ?? "Your character",
+      name: e?.name ?? rosterNames.get(id) ?? "Your character",
       summary: e?.summary ?? "",
       portrait_url: s?.portrait_url ?? "",
       ddb_url: s?.ddb_url ?? "",

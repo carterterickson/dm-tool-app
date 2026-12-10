@@ -370,7 +370,7 @@ export function EntityView({
       {open.md && (
         <section aria-labelledby="about-h" className={panel}>
           <h2 id="about-h" className={panelTitle}>
-            {isPlace ? "About this place" : `About ${entity.name.split(" ")[0]}`}
+            {isPlace ? "About this place" : `About ${entity.name}`}
           </h2>
           <Markdown text={open.md} resolve={resolve} resolveLib={resolveLib} statBlock={statBlock} embed={embed} />
         </section>
@@ -432,7 +432,7 @@ export function EntityView({
         <h2 id="backlinks" className={panelTitle}>
           Linked from <span className="font-normal text-muted">({data.backlinks.length})</span>
         </h2>
-        {data.backlinks.length === 0 && <p className="text-sm text-muted">Nothing links here yet. Type @{entity.name.split(" ")[0]} in any note to link it.</p>}
+        {data.backlinks.length === 0 && <p className="text-sm text-muted">Nothing links here yet. Type @{entity.name} in any note to link it.</p>}
         {[...grouped].map(([type, links]) => (
           <div key={type} className="flex flex-col gap-1">
             <h3 className="eyebrow">{typeDef(type).plural}</h3>

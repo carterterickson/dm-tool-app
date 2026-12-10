@@ -1,6 +1,7 @@
 // Recap drafting (F-06.03). Rule-based, no AI. Pure, so it is unit-tested.
 import { plainText } from "@/lib/markdown";
 import type { DebriefEvent } from "./debrief";
+import { ownTitle } from "@/features/sessions/title";
 
 type Ref = { id: string; name: string };
 const mention = (r: Ref) => `@[${r.name}](${r.id})`;
@@ -89,6 +90,6 @@ export function sentenceCount(md: string) {
 
 /** The notice players get when a recap is shared (T-10.03.03). */
 export function recapNotice(number: number, title: string) {
-  const t = title.trim();
+  const t = ownTitle(number, title);
   return `The recap for session ${number}${t ? `, "${t}",` : ""} is up. Open Recaps to read it.`;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyCombat, reduce } from "@/features/combat/combat";
 import { tvInitiative, tvTokens } from "@/features/display/protocol";
 import { assetEntity, assetGroup, autoTags, baseName, faceFirst, fitWithin, formatBytes, gridFromName, kindFromMime, matchesQuery, niceName } from "@/features/assets/files";
-import { cellAt, defaultGrid, distanceFeet, fitGrid, inTemplate, readGrid, rectPoints, snapToken } from "@/features/maps/geometry";
+import { cellAt, defaultGrid, distanceFeet, fitGrid, hexAt, hexCenter, inTemplate, pointInPolygon, readGrid, rectPoints, snapBox, snapToken } from "@/features/maps/geometry";
 import { emptyMapState, hpBand, isRevealed, readMapState, reduceMap, tokensFromCombat, type FogOp, type MapState } from "@/features/maps/state";
 
 const g = defaultGrid(); // 70 px squares, 5 ft
@@ -317,5 +317,54 @@ describe("same person's assets sit together (#499)", () => {
     expect(faceFirst({ width: 800, height: 1400, tags: [] })).toBe(true);
     expect(faceFirst({ width: 1600, height: 900, tags: [] })).toBe(false);
     expect(faceFirst({ width: null, height: null, tags: ["full body"] })).toBe(true);
+  });
+});
+
+describe("reveal box snaps to the grid", () => {
+  it("squares: covers every square from start to pointer", () => {
+    const g = defaultGrid(); // 70 px squares
+    expect(snapBox(g, { x: 75, y: 80 }, { x: 200, y: 150 })).toEqual(rectPoints({ x: 70, y: 70 }, { x: 210, y: 210 }));
+    // Dragged up and left gives the same block.
+    expect(snapBox(g, { x: 200, y: 150 }, { x: 75, y: 80 })).toEqual(rectPoints({ x: 70, y: 70 }, { x: 210, y: 210 }));
+    // A click without a drag is one square.
+    expect(snapBox(g, { x: 10, y: 10 }, { x: 10, y: 10 })).toEqual(rectPoints({ x: 0, y: 0 }, { x: 70, y: 70 }));
+  });
+
+  it("hexes: one outline around whole hexes, and only those", () => {
+    const g = { ...defaultGrid(), type: "hex" as const };
+    const a = hexCenter(g, 2, 1);
+    const b = hexCenter(g, 3, 4);
+    const poly = snapBox(g, a, b);
+    expect(poly.length).toBeGreaterThan(6);
+    const col = (h: { q: number; r: number }) => h.q + Math.floor(h.r / 2);
+    const c0 = Math.min(col({ q: 2, r: 1 }), col({ q: 3, r: 4 }));
+    const c1 = Math.max(col({ q: 2, r: 1 }), col({ q: 3, r: 4 }));
+    for (let r = -1; r <= 7; r++)
+      for (let q = -4; q <= 9; q++) {
+        const want = r >= 1 && r <= 4 && col({ q, r }) >= c0 && col({ q, r }) <= c1;
+        expect(pointInPolygon(hexCenter(g, q, r), poly), `hex ${q},${r}`).toBe(want);
+      }
+    // A click is the one hex under it.
+    const one = snapBox(g, a, a);
+    expect(one).toHaveLength(6);
+    expect(hexAt(g, a)).toEqual({ q: 2, r: 1 });
+  });
+
+  it("no grid: the box as dragged", () => {
+    const g = { ...defaultGrid(), type: "none" as const };
+    expect(snapBox(g, { x: 5, y: 6 }, { x: 50, y: 60 })).toEqual(rectPoints({ x: 5, y: 6 }, { x: 50, y: 60 }));
+  });
+});
+
+describe("hex box on a fitted (fractional) grid", () => {
+  it("still traces one clean outline around exactly the chosen hexes", () => {
+    const g = { ...defaultGrid(), type: "hex" as const, size: 70.3, offsetX: 0.5, offsetY: 0 };
+    const poly = snapBox(g, hexCenter(g, 0, 0), hexCenter(g, 2, 4));
+    const col = (h: { q: number; r: number }) => h.q + Math.floor(h.r / 2);
+    for (let r = -1; r <= 6; r++)
+      for (let q = -5; q <= 6; q++) {
+        const want = r >= 0 && r <= 4 && col({ q, r }) >= 0 && col({ q, r }) <= 4;
+        expect(pointInPolygon(hexCenter(g, q, r), poly), `hex ${q},${r}`).toBe(want);
+      }
   });
 });

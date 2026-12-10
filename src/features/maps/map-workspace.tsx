@@ -45,7 +45,7 @@ const TOOL_GROUPS: { label: string; tools: { key: Tool; label: string; hint: str
   {
     label: "At the table",
     tools: [
-      { key: "move", label: "Move", hint: "Drag tokens, drag the map to pan, scroll or pinch to zoom." },
+      { key: "move", label: "Move", hint: "Drag tokens, drag the map to pan (or hold Space and drag with any tool), scroll or pinch to zoom." },
       { key: "measure", label: "Measure", hint: "Drag to measure a distance (2024 rules: every square is 5 ft)." },
       { key: "area", label: "Spell area", hint: "Drag from the caster to aim a cone, line, sphere or cube. Esc clears it." },
       { key: "ping", label: "Ping", hint: "Click to flash a spot on your screen and the players' TV." },
@@ -54,7 +54,7 @@ const TOOL_GROUPS: { label: string; tools: { key: Tool; label: string; hint: str
   {
     label: "Reveal rooms",
     tools: [
-      { key: "reveal-rect", label: "Box", hint: "Drag a box to show that part to players, hide it again, or save it as a room." },
+      { key: "reveal-rect", label: "Box", hint: "Drag a box to show that part to players, hide it again, or save it as a room. It snaps to whole squares or hexes. Hold Space and drag to move the map." },
       { key: "reveal-poly", label: "Shape", hint: "Click corners around an odd-shaped area; click the first corner or press Enter to finish." },
       { key: "brush", label: "Brush", hint: "Paint over the map to show or hide it, square by square." },
     ],
@@ -1061,7 +1061,7 @@ export function MapWorkspace({
               <option value="none">No grid</option>
             </select>
             <span className="text-xs text-muted">
-              Use the Grid tool to fit it to the map.
+              Use the Grid tool to fit it to the map. Lines drawn into the picture itself stay.
             </span>
           </div>
         </section>

@@ -227,3 +227,80 @@ export function templateShape(g: Grid, t: Template, origin: Pt, to: Pt, feet: nu
     ],
   };
 }
+
+/**
+ * The reveal box snapped to the grid, as a polygon. Squares: every square from the one where the
+ * drag started to the one under the pointer. Hexes: the block of hexes between those two, rows
+ * from the start row to the end row and columns likewise (odd rows sit half a hex right), traced
+ * as one outline. No grid: the box as dragged.
+ */
+export function snapBox(g: Grid, a: Pt, b: Pt): Pt[] {
+  if (g.type === "none") return rectPoints(a, b);
+  if (g.type === "square") {
+    const ca = cellAt(g, a);
+    const cb = cellAt(g, b);
+    const c0 = Math.min(ca.col, cb.col);
+    const r0 = Math.min(ca.row, cb.row);
+    const c1 = Math.max(ca.col, cb.col) + 1;
+    const r1 = Math.max(ca.row, cb.row) + 1;
+    return rectPoints({ x: g.offsetX + c0 * g.size, y: g.offsetY + r0 * g.size }, { x: g.offsetX + c1 * g.size, y: g.offsetY + r1 * g.size });
+  }
+  const ha = hexAt(g, a);
+  const hb = hexAt(g, b);
+  // Offset columns: q + floor(r / 2) keeps a column straight down the page.
+  const col = (h: { q: number; r: number }) => h.q + Math.floor(h.r / 2);
+  const r0 = Math.min(ha.r, hb.r);
+  const r1 = Math.max(ha.r, hb.r);
+  const c0 = Math.min(col(ha), col(hb));
+  const c1 = Math.max(col(ha), col(hb));
+  const cells: { q: number; r: number }[] = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cells.push({ q: c - Math.floor(r / 2), r });
+  return hexOutline(g, cells);
+}
+
+/** Corners of a pointy-top hex, clockwise on screen from the upper right. */
+export function hexCorners(g: Grid, q: number, r: number): Pt[] {
+  const c = hexCenter(g, q, r);
+  const R = hexR(g);
+  return [0, 1, 2, 3, 4, 5].map((i) => {
+    const t = (Math.PI / 180) * (60 * i - 30);
+    return { x: c.x + R * Math.cos(t), y: c.y + R * Math.sin(t) };
+  });
+}
+
+/** Outer outline of a joined set of hexes (edges only one hex owns, chained into a loop). */
+export function hexOutline(g: Grid, cells: { q: number; r: number }[]): Pt[] {
+  // Corners are named on an integer lattice (half a hex across, a quarter of a hex down) so a
+  // corner two hexes share gets one name however the pixel maths rounds on a fitted grid.
+  const CORNER = [[1, -1], [1, 1], [0, 2], [-1, 1], [-1, -1], [0, -2]];
+  const edges: [string, string, Pt, Pt][] = [];
+  const count = new Map<string, number>();
+  for (const h of cells) {
+    const k = hexCorners(g, h.q, h.r);
+    const cx = 1 + 2 * h.q + h.r;
+    const cy = 2 + 3 * h.r;
+    const name = (i: number) => `${cx + CORNER[i][0]},${cy + CORNER[i][1]}`;
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6;
+      edges.push([name(i), name(j), k[i], k[j]]);
+      const u = [name(i), name(j)].sort().join("|");
+      count.set(u, (count.get(u) ?? 0) + 1);
+    }
+  }
+  const next = new Map<string, string>();
+  const at = new Map<string, Pt>();
+  for (const [a, b, p] of edges) {
+    if (count.get([a, b].sort().join("|")) !== 1) continue;
+    next.set(a, b);
+    at.set(a, p);
+  }
+  const first = next.keys().next().value;
+  if (first === undefined) return [];
+  const out: Pt[] = [at.get(first)!];
+  let cur = next.get(first);
+  while (cur !== undefined && cur !== first && out.length <= next.size) {
+    out.push(at.get(cur)!);
+    cur = next.get(cur);
+  }
+  return out;
+}

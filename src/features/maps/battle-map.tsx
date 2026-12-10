@@ -4,7 +4,7 @@ import { useWheelZoom } from "./use-wheel";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { CombatState } from "@/features/combat/combat";
 import { current } from "@/features/combat/combat";
-import { distanceFeet, hexGridPath, rectPoints, snapToken, templateShape, type Grid, type Pt, type Template } from "./geometry";
+import { distanceFeet, hexGridPath, snapBox, snapToken, templateShape, type Grid, type Pt, type Template } from "./geometry";
 import { hpBand, newId, tokenColor, type Drawing, type FogOp, type FogShape, type MapAction, type MapState } from "./state";
 
 export type Tool = "move" | "reveal-rect" | "reveal-poly" | "brush" | "measure" | "area" | "ping" | "grid" | "draw";
@@ -88,6 +88,39 @@ export function BattleMap({
     return { x: p.x, y: p.y };
   };
 
+  // Hold Space and drag to pan with any tool, like most drawing apps.
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const overMap = useRef(false);
+  useEffect(() => {
+    // Text boxes keep their spaces. A focused button (the tool just clicked) gives Space to the
+    // map while the pointer is over it, so Space doesn't press that button again.
+    const skip = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest?.("input, textarea, select, [contenteditable]")) return true;
+      return !!t.closest?.("button, a, summary") && !overMap.current;
+    };
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || skip(e)) return;
+      e.preventDefault(); // no page scroll
+      setSpaceHeld(true);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      setSpaceHeld(false);
+      // Stop the keyup from clicking a focused button.
+      if (overMap.current) e.preventDefault();
+    };
+    const off = () => setSpaceHeld(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", off);
+    };
+  }, []);
+
   // Esc cancels a shape in progress; Enter closes a polygon.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -127,7 +160,8 @@ export function BattleMap({
       setDrag(null);
       return;
     }
-    if (e.button === 1 || e.button === 2) {
+    if (e.button === 1 || e.button === 2 || spaceHeld) {
+      e.currentTarget.setPointerCapture(e.pointerId);
       setDrag({ kind: "pan", start: { x: e.clientX, y: e.clientY }, view });
       return;
     }
@@ -238,8 +272,9 @@ export function BattleMap({
         dispatch({ type: "token-move", id: drag.id, to: drag.at, grid });
         break;
       case "rect":
-        if (Math.abs(drag.a.x - drag.b.x) > 4 && Math.abs(drag.a.y - drag.b.y) > 4)
-          commitShape(rectPoints(drag.a, drag.b));
+        // On a grid a click reveals the one square or hex under it; without one, ignore stray clicks.
+        if (grid.type !== "none" || (Math.abs(drag.a.x - drag.b.x) > 4 && Math.abs(drag.a.y - drag.b.y) > 4))
+          commitShape(snapBox(grid, drag.a, drag.b));
         break;
       case "brush":
         dispatch({ type: "fog", op: op({ kind: "brush", points: drag.points, radius: (grid.size * brushCells) / 2 }) });
@@ -282,12 +317,16 @@ export function BattleMap({
       aria-label="Battle map"
       data-tool={tool}
       viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-      className={`size-full touch-none select-none bg-[#0b0a09] ${tool === "move" ? (drag?.kind === "pan" ? "cursor-grabbing" : "cursor-grab") : "cursor-crosshair"}`}
+      className={`size-full touch-none select-none bg-[#0b0a09] ${drag?.kind === "pan" ? "cursor-grabbing" : tool === "move" || spaceHeld ? "cursor-grab" : "cursor-crosshair"}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={up}
-      onPointerLeave={() => setHover(null)}
+      onPointerEnter={() => (overMap.current = true)}
+      onPointerLeave={() => {
+        overMap.current = false;
+        setHover(null);
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={() => tool === "reveal-poly" && poly.length >= 3 && commitPoly()}
     >
@@ -391,7 +430,7 @@ export function BattleMap({
         />
       )}
       {drag?.kind === "rect" && (
-        <polygon points={rectPoints(drag.a, drag.b).map((p) => `${p.x},${p.y}`).join(" ")} fill={fogMode === "reveal" ? "rgba(242,193,78,0.25)" : fogMode === "room" ? "rgba(127,184,255,0.2)" : "rgba(0,0,0,0.5)"} stroke={fogMode === "room" ? "#7fb8ff" : "#f2c14e"} strokeWidth={sw * 2} strokeDasharray={`${sw * 6} ${sw * 4}`} />
+        <polygon data-box="draft" points={snapBox(grid, drag.a, drag.b).map((p) => `${p.x},${p.y}`).join(" ")} fill={fogMode === "reveal" ? "rgba(242,193,78,0.25)" : fogMode === "room" ? "rgba(127,184,255,0.2)" : "rgba(0,0,0,0.5)"} stroke={fogMode === "room" ? "#7fb8ff" : "#f2c14e"} strokeWidth={sw * 2} strokeDasharray={`${sw * 6} ${sw * 4}`} />
       )}
       {drag?.kind === "brush" && (
         <polyline points={drag.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={fogMode === "reveal" ? "rgba(242,193,78,0.35)" : "rgba(0,0,0,0.5)"} strokeWidth={grid.size * brushCells} strokeLinecap="round" strokeLinejoin="round" />

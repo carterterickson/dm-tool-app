@@ -112,15 +112,12 @@ function worldMap() {
 
 /** Battle map: the Sunken Chapel, 20 × 15 squares of 70 px. Walls, water, pews, altar. */
 function battleMap() {
-  const c = 70, w = 20 * c, h = 15 * c, r = rng(11);
-  const floor = Array.from({ length: 300 }, (_, i) => {
-    const x = (i % 20) * c, y = Math.floor(i / 20) * c, t = 0.82 + r() * 0.18;
-    return `<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="rgb(${Math.round(120 * t)},${Math.round(116 * t)},${Math.round(104 * t)})"/>`;
-  }).join("");
+  const c = 70, w = 20 * c, h = 15 * c;
+  // No grid lines or per-square tiles: the map tools draw the grid, so squares or hexes both fit.
+  const floor = `<rect width="${w}" height="${h}" fill="#77735f"/><rect width="${w}" height="${h}" filter="url(#stone)" opacity="0.7"/>`;
   const pews = Array.from({ length: 5 }, (_, i) => `<rect x="${4 * c + 10}" y="${(4 + i * 2) * c + 15}" width="${4 * c - 20}" height="40" rx="6" fill="#5a3b22"/><rect x="${12 * c + 10}" y="${(4 + i * 2) * c + 15}" width="${4 * c - 20}" height="40" rx="6" fill="#5a3b22"/>`).join("");
-  const grid = Array.from({ length: 21 }, (_, i) => `<line x1="${i * c}" y1="0" x2="${i * c}" y2="${h}"/>`).join("") + Array.from({ length: 16 }, (_, i) => `<line x1="0" y1="${i * c}" x2="${w}" y2="${i * c}"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <defs><filter id="wet"><feTurbulence baseFrequency="0.015" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="40"/></filter>${grain}</defs>
+  <defs><filter id="stone"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0.2  0 0 0 0 0.19  0 0 0 0 0.16  0 0 0 3 -1.2"/></filter><filter id="wet"><feTurbulence baseFrequency="0.015" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="40"/></filter>${grain}</defs>
   <rect width="${w}" height="${h}" fill="#2b2a28"/>${floor}
   <path d="M${0} ${10 * c} Q ${5 * c} ${8.5 * c} ${9 * c} ${11 * c} T ${20 * c} ${12 * c} V ${h} H 0Z" fill="#2f5f6b" opacity="0.75" filter="url(#wet)"/>
   ${pews}
@@ -130,7 +127,6 @@ function battleMap() {
   <rect x="${3 * c}" y="${c * 0.5}" width="${c * 0.5}" height="${3 * c}"/><rect x="${16.5 * c}" y="${c * 0.5}" width="${c * 0.5}" height="${3 * c}"/>
   <rect x="${c * 0.5}" y="${3.5 * c}" width="${2.5 * c}" height="${c * 0.5}"/><rect x="${17 * c}" y="${3.5 * c}" width="${2.5 * c}" height="${c * 0.5}"/></g>
   <rect x="${9 * c}" y="${h - c * 0.5}" width="${2 * c}" height="${c * 0.5}" fill="#6b4a2a"/>
-  <g stroke="#000" stroke-opacity="0.35" stroke-width="2">${grid}</g>
   <rect width="${w}" height="${h}" filter="url(#grain)"/>
 </svg>`;
 }
@@ -192,7 +188,10 @@ const ART = {
   "map-chapel": battleMap(),
 };
 
+// ONLY=map-chapel,npc-mara redraws just those pictures.
+const only = process.env.ONLY?.split(",");
 for (const [name, svg] of Object.entries(ART)) {
+  if (only && !only.includes(name)) continue;
   const big = name.startsWith("map-");
   const buf = await sharp(Buffer.from(svg)).webp({ quality: big ? 78 : 82 }).toBuffer();
   writeFileSync(join(OUT, `${name}.webp`), buf);

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { button, buttonQuiet, input, select } from "@/components/ui/styles";
 import { FilterSelect } from "@/components/ui/filter-select";
 import type { Pt } from "../geometry";
-import { cellAtPx, cycleEdge, DF_PIECES, edgeAtPx, FLOORS, GROUNDS, idx, imageSize, inside, markSecret, newPartId, paint, rectCells, reshape, resize, suggestSquares, type BuildDoc, type FloorCode, type Ground, type GridLines } from "./doc";
+import { cellAtPx, cycleEdge, DF_PIECES, edgeAtPx, FLOORS, GROUNDS, idx, imageSize, inside, markSecret, MAX_CELLS, newPartId, paint, rectCells, reshape, resize, suggestSquares, type BuildDoc, type FloorCode, type Ground, type GridLines } from "./doc";
 import type { BuilderApi } from "./live";
 import { PROPS } from "./props";
 import { renderBuild } from "./render";
@@ -435,10 +435,11 @@ export function MapBuilder({ worldId, api, initial, mapId, backHref, mapHref }: 
           </Field>
           <Field label={`Size: ${doc.cols} × ${doc.rows} cells`}>
             <div className="flex items-center gap-2">
-              <input aria-label="Columns" type="number" min={4} max={60} className={input} value={doc.cols} onChange={(e) => commit(resize(doc, Number(e.target.value), doc.rows))} />
+              <SizeInput label="Columns" value={doc.cols} onApply={(n) => commit(resize(doc, n, doc.rows))} />
               <span className="text-muted">×</span>
-              <input aria-label="Rows" type="number" min={4} max={60} className={input} value={doc.rows} onChange={(e) => commit(resize(doc, doc.cols, Number(e.target.value)))} />
+              <SizeInput label="Rows" value={doc.rows} onApply={(n) => commit(resize(doc, doc.cols, n))} />
             </div>
+            <span className="text-xs text-muted">Type a size from {MIN_SIZE} to {MAX_CELLS}, then press Enter or click away. Undo brings back anything cut off.</span>
           </Field>
           <Field label="Zoom">
             <div className="flex gap-1">
@@ -462,6 +463,41 @@ const snapHalf = (v: number) => Math.round(v * 2) / 2;
 const snapPiece = (v: number, len: number) => Math.round(v - len / 2) + len / 2;
 
 /** Hex ↔ square keeps the painted cells (same columns and rows). */
+const MIN_SIZE = 4;
+
+/**
+ * A cell count that only changes the map once the DM is done typing (Enter or leaving the box).
+ * Typing applied every keystroke, so backspacing 30 to retype 40 cut the map down to 4 first.
+ */
+function SizeInput({ label, value, onApply }: { label: string; value: number; onApply: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const apply = () => {
+    if (draft === null) return;
+    const n = Math.round(Number(draft));
+    setDraft(null);
+    if (draft.trim() === "" || !Number.isFinite(n)) return;
+    const next = Math.min(MAX_CELLS, Math.max(MIN_SIZE, n));
+    if (next !== value) onApply(next);
+  };
+  return (
+    <input
+      aria-label={label}
+      type="number"
+      inputMode="numeric"
+      min={MIN_SIZE}
+      max={MAX_CELLS}
+      className={input}
+      value={draft ?? value}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={apply}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") apply();
+        if (e.key === "Escape") setDraft(null);
+      }}
+    />
+  );
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">

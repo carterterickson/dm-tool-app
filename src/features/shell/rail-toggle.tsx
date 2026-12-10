@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RAIL_KEY } from "./restore-scripts";
+import { RAIL_EVENT, RAIL_KEY } from "./restore-scripts";
 
 /** Collapses the laptop's left rail to its icons and back (note #248). */
 export function RailToggle({ className = "mt-4 border-t border-border pt-3" }: { className?: string }) {
@@ -16,9 +16,13 @@ export function RailToggle({ className = "mt-4 border-t border-border pt-3" }: {
     if (on) document.documentElement.dataset.rail = "icons";
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
     setIcons(on);
+    // A page can fold the rail for room (the character sheet): follow it.
+    const sync = () => setIcons(document.documentElement.dataset.rail === "icons");
+    window.addEventListener(RAIL_EVENT, sync);
+    return () => window.removeEventListener(RAIL_EVENT, sync);
   }, []);
   const toggle = () => {
-    const next = !icons;
+    const next = document.documentElement.dataset.rail !== "icons";
     setIcons(next);
     if (next) document.documentElement.dataset.rail = "icons";
     else delete document.documentElement.dataset.rail;

@@ -128,3 +128,23 @@ export function takeDamage(s: Sheet5e, d: Derived, n: number): Sheet5e {
 export const heal = (s: Sheet5e, d: Derived, n: number): Sheet5e => ({ ...s, hp: Math.min(d.hpMax, d.hp + n), death: n > 0 ? { ok: 0, fail: 0 } : s.death });
 /** Temp HP don't stack: keep the higher. */
 export const setTemp = (s: Sheet5e, n: number): Sheet5e => ({ ...s, temp: Math.max(s.temp, n) });
+
+// ---- Coins (card #532: converter in the Inventory card) ----
+
+export const COINS = ["cp", "sp", "ep", "gp", "pp"] as const;
+export type Coin = (typeof COINS)[number];
+/** Worth of one coin in copper. */
+export const COIN_CP: Record<Coin, number> = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
+
+/** Pay `amount` of coin `from` and get the same worth in coin `to`; the leftover stays as copper. */
+export function exchange(coins: Record<Coin, number>, amount: number, from: Coin, to: Coin): Record<Coin, number> | null {
+  if (amount <= 0 || amount > coins[from] || from === to) return null;
+  const worth = amount * COIN_CP[from];
+  const got = Math.floor(worth / COIN_CP[to]);
+  if (!got) return null;
+  const next = { ...coins, [from]: coins[from] - amount };
+  next[to] += got;
+  next.cp += worth - got * COIN_CP[to];
+  // A purse the sheet can save: at most 999,999 of each coin.
+  return COINS.every((c) => next[c] <= 999999) ? next : null;
+}

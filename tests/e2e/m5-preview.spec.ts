@@ -29,7 +29,7 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await expect(page.getByRole("link", { name: "Captain Marrow" })).toHaveCount(0);
 });
 
-test("my turn card (card #496): rule box, +/−, movement, spells, HP, rests and uses", async ({ page }) => {
+test("my turn card (cards #496, #533 layout A): rule box, +/−, movement, spell helper, HP and uses", async ({ page }) => {
   await page.goto("/dev/m5/aids");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -72,47 +72,50 @@ test("my turn card (card #496): rule box, +/−, movement, spells, HP, rests and
   await turn.getByRole("button", { name: "Start a new turn" }).click();
   await expect(action.getByLabel("1 of 1 left")).toBeVisible();
 
-  // A spell: range, shape, what to roll, and the slot it spends.
-  const spells = page.getByRole("region", { name: "Spells" });
-  await expect(spells).toContainText("Save DC 13");
-  await spells.getByRole("button", { name: /Eldritch Blast/ }).click();
+  // Layout A (card #533): no stat tiles; concentration and conditions top right; no rests.
+  await expect(page.getByRole("region", { name: "Concentration and conditions" })).toContainText("Nothing");
+  await expect(page.getByRole("button", { name: "Short rest", exact: true })).toHaveCount(0);
+  // The helper lists the spells you can cast now, by level, with slots and Use as action.
+  const helper = page.getByRole("region", { name: "Action helper" });
+  await expect(helper).toContainText("Save DC 13");
+  await helper.getByRole("button", { name: "Use as action: Eldritch Blast" }).click();
+  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
+  await turn.getByRole("button", { name: "Start a new turn" }).click();
+  // Magic in the Action box: the same list; a spell's name opens its full card.
+  await action.getByRole("button", { name: "Magic", exact: true }).click();
+  const magic = page.getByRole("region", { name: "Magic rule" });
+  await magic.getByRole("button", { name: "Eldritch Blast", exact: false }).first().click();
   const eb = page.getByRole("region", { name: "Eldritch Blast spell" });
   await expect(eb).toContainText("+5 to hit");
   await expect(eb).toContainText("120 feet");
   await eb.getByRole("button", { name: "Perform this action" }).click();
   await expect(action.getByLabel("0 of 1 left")).toBeVisible();
-  await reaction.getByRole("button", { name: /Reaction spell/ }).click();
-  await page.getByRole("region", { name: "Reaction spell rule" }).getByRole("button", { name: /Hellish Rebuke/ }).click();
+  // Each reaction spell has its own row in the Reaction box (the tiefling free cast goes first).
+  await reaction.getByRole("button", { name: /Hellish Rebuke/ }).click();
   const rebuke = page.getByRole("region", { name: "Hellish Rebuke spell" });
   await expect(rebuke).toContainText("DC 13 Dexterity save");
-  await rebuke.getByLabel("Slot to spend").selectOption("2");
   await rebuke.getByRole("button", { name: "Perform this action" }).click();
   await expect(reaction.getByLabel("0 of 1 left")).toBeVisible();
-  await expect(spells.getByText("0 of 2 left")).toBeVisible();
+  await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Hellish Rebuke");
+  await expect(page.getByRole("region", { name: "Bonus action" })).toContainText("Hex");
 
-  // HP: damage takes temp first; a short rest spends hit dice and brings back pact slots.
+  // HP sits apart from Key features, with AC beside it.
   const hp = page.getByRole("region", { name: "Hit points" });
+  await expect(hp).toContainText("AC 13");
   await expect(hp.getByLabel("19 of 24 hit points")).toBeVisible();
   await hp.getByLabel("Amount").fill("5");
-  await hp.getByRole("button", { name: "Damage" }).click();
+  await hp.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(hp.getByLabel("14 of 24 hit points")).toBeVisible();
-  await hp.getByRole("button", { name: "Short rest", exact: true }).click();
-  const rest = hp.getByRole("group", { name: "Short rest" });
-  await expect(rest).toContainText("Pact slots");
-  await rest.getByRole("button", { name: "One more hit die" }).click();
-  await rest.getByLabel("HP healed").fill("6");
-  await rest.getByRole("button", { name: "Finish short rest" }).click();
-  await expect(hp.getByLabel("20 of 24 hit points")).toBeVisible();
-  await expect(spells.getByText("2 of 2 left")).toBeVisible();
   await expect(hp).toContainText("Preview: not saved");
 
   // Key features: limited ones get checkboxes.
   const feats = page.getByRole("region", { name: "Key features" });
   await feats.getByLabel("Magical Cunning use 1 spent").check();
-  await page.getByRole("button", { name: "Long rest", exact: true }).click();
-  await hp.getByRole("button", { name: "Finish long rest" }).click();
-  await expect(hp.getByLabel("24 of 24 hit points")).toBeVisible();
-  await expect(feats.getByLabel("Magical Cunning use 1 spent")).not.toBeChecked();
+  await expect(feats.getByLabel("Magical Cunning use 1 spent")).toBeChecked();
+
+  // Conditions from the corner.
+  await page.getByRole("region", { name: "Concentration and conditions" }).getByLabel("Add a condition").selectOption("Prone");
+  await expect(page.getByRole("button", { name: "Remove Prone" })).toBeVisible();
 
   // Rules words: one at a time from a dropdown.
   await page.getByLabel("Pick a rules word").selectOption("Advantage");
@@ -259,43 +262,78 @@ test("player world map: party pins, tap for name and wiki link, DM sharing list"
   await expect(shares.getByRole("button", { name: "Share" })).toHaveCount(1);
 });
 
-test("character sheet: D&D Beyond layout with Actions in the middle and side columns (Carter, Dec 10)", async ({ page, isMobile }) => {
+test("character sheet: D&D Beyond layout with Actions in the middle and side columns (Carter, Dec 10; card #532)", async ({ page, isMobile }) => {
   await page.goto("/dev/m5/character");
   await expect(page.getByRole("region", { name: "Armor class" })).toContainText("13");
   await expect(page.getByRole("region", { name: "Saving throws" })).toContainText("CHA");
   await expect(page.getByRole("region", { name: "Skills" })).toContainText("Stealth");
+  await expect(page.getByRole("region", { name: "Skills" })).toContainText("Prof");
   await expect(page.getByRole("region", { name: "Senses" })).toContainText("Passive Perception");
+  // Every block has its name in a title bar.
+  for (const name of ["Saving throws", "Senses", "Skills", "Proficiencies & training", "Actions", "Inventory", "Quick notes", "Defenses & conditions"])
+    await expect(page.getByRole("region", { name }).getByRole("heading", { name })).toBeVisible();
   const actions = page.getByRole("region", { name: "Actions" });
-  await expect(actions).toContainText("Eldritch Blast");
-  // Filters narrow the list; Spells tab has the DC and the slots.
-  await actions.getByRole("button", { name: "Reaction", exact: true }).click();
-  await expect(actions).toContainText("Hellish Rebuke");
-  await expect(actions).not.toContainText("Actions in combat");
+  const h0 = (await actions.boundingBox())!.height;
+  await expect(actions.getByRole("tab", { name: "All" })).toHaveCount(0);
+  await expect(actions.getByRole("tabpanel", { name: "Attack" })).toContainText("Eldritch Blast");
+  // The kind tabs slide; the card keeps its height.
+  await actions.getByRole("tab", { name: "Reaction", exact: true }).click();
+  await expect(actions.getByRole("tabpanel", { name: "Reaction" })).toContainText("Hellish Rebuke");
+  expect((await actions.boundingBox())!.height).toBe(h0);
+  await actions.getByRole("tab", { name: "Other" }).click();
+  await expect(actions.getByRole("tabpanel", { name: "Other" })).toBeVisible();
   await actions.getByRole("tab", { name: "Spells" }).click();
-  await expect(actions).toContainText("Save DC 13");
+  await expect(actions.getByRole("tabpanel", { name: "Spells" })).toContainText("Save DC 13");
   // Mira has spent 1 of her 2 pact slots: tapping the second spends it too.
   const slot = actions.getByRole("button", { name: "Level 2 slot 2" });
   await expect(slot).toHaveAttribute("aria-pressed", "false");
   await slot.click();
   await expect(slot).toHaveAttribute("aria-pressed", "true");
   await expect(actions).toContainText("0 left");
+  expect((await actions.boundingBox())!.height).toBe(h0);
   // HP: damage then heal.
   await page.getByLabel("Amount").fill("5");
-  await page.getByRole("button", { name: "Damage" }).click();
+  await page.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(page.getByLabel("14 of 24 hit points")).toBeVisible();
-  // Side columns: search, inventory, notes, features/background tabs.
-  await expect(page.getByLabel("Search the wiki")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Inventory" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Quick notes" }).fill("Brann owes us 5 gp");
-  const feats = page.getByRole("region", { name: "Features and background" });
-  await expect(feats).toContainText("Pact Magic");
+  // Left column: wiki search, inventory with coins, quick notes.
+  await expect(page.getByPlaceholder("Wiki search")).toBeVisible();
+  const inv = page.getByRole("region", { name: "Inventory" });
+  const gp = inv.getByRole("button", { name: /gold, click to change/ });
+  const gold = Number((await gp.textContent()) ?? 0);
+  await inv.getByRole("button", { name: "Add 1 gold" }).click();
+  await expect(gp).toHaveText(String(gold + 1));
+  await gp.click();
+  await inv.getByLabel("gold pieces").fill("12");
+  await inv.getByLabel("gold pieces").press("Enter");
+  await expect(inv.getByRole("button", { name: "12 gold, click to change" })).toBeVisible();
+  await inv.getByRole("button", { name: "Convert" }).click();
+  await inv.getByLabel("Amount to convert").fill("2");
+  await inv.getByRole("button", { name: "Swap in my purse" }).click();
+  await expect(inv.getByRole("button", { name: "10 gold, click to change" })).toBeVisible();
+  const notes = page.getByRole("region", { name: "Quick notes" });
+  await expect(notes).toContainText("2 today");
+  await notes.getByLabel("New quick note").fill("Brann owes us 5 gp");
+  await notes.getByLabel("New quick note").press("Enter");
+  await expect(notes).toContainText("Brann owes us 5 gp");
+  await expect(notes).toContainText("3 today");
+  // Features: click opens a box with the details; Background slides in without resizing.
+  const feats = page.getByRole("region", { name: "Features & traits" });
+  const f0 = (await feats.boundingBox())!.height;
+  await feats.getByRole("button", { name: "Pact Magic" }).click();
+  await expect(page.getByRole("dialog", { name: "Pact Magic" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await feats.getByRole("tab", { name: "Background" }).click();
-  await expect(feats).toContainText("Wants");
-  // Laptop: side blocks in columns (3 at full width, 2 under the sheet at 1280 px); phone: one column.
+  await expect(feats.getByRole("tabpanel", { name: "Background" })).toContainText("Wants");
+  expect((await feats.boundingBox())!.height).toBe(f0);
+  // Laptop: three columns, search and inventory left of Actions, features right; phone: one column.
   const box = async (name: string) => (await page.getByRole("region", { name }).boundingBox())!;
-  const [inv, act, ft] = [await box("Inventory"), await box("Actions"), await box("Features and background")];
-  if (isMobile) expect(inv.x).toBeCloseTo(act.x, -1);
-  else expect(inv.width + ft.width).toBeLessThan(act.width * 2.2); // side blocks sit side by side, never full width
+  const [ib, ab, fb] = [await box("Inventory"), await box("Actions"), await box("Features & traits")];
+  if (isMobile) expect(ib.x).toBeCloseTo(ab.x, -1);
+  else {
+    expect(ib.x + ib.width).toBeLessThan(ab.x);
+    expect(fb.x).toBeGreaterThan(ab.x + ab.width - 1);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.getByRole("link", { name: "Build" }).click();
   await expect(page).toHaveURL(/build=1/);

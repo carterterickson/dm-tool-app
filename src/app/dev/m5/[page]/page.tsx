@@ -163,7 +163,16 @@ async function DevCharacter({ searchParams }: { searchParams: Promise<Record<str
   const build = (await searchParams).build === "1";
   return (
     <PlayerShell campaign={s.campaign} tab="character" wide={build ? true : "full"}>
-      <CharacterSheetForm campaignId={C} sheet={s.sheet} save={noop} build={build} rows={s.rows} details={spellDetailsForSheet(s.sheet.spells, s.sheet.dnd5e)} basePath="/dev/m5/character" live={false} />
+      <CharacterSheetForm campaignId={C} sheet={s.sheet} save={noop} build={build} rows={s.rows} details={spellDetailsForSheet(s.sheet.spells, s.sheet.dnd5e)} basePath="/dev/m5/character" live={false} notes={devNotes()} />
     </PlayerShell>
   );
+}
+
+/** Two quick notes from "this session" for the sheet preview (card #532). */
+function devNotes() {
+  const now = Date.now();
+  return [
+    { id: "n2", body: "Harbormaster Vell owes us 20 gp for the eel job.", at: new Date(now - 20 * 60_000).toISOString() },
+    { id: "n1", body: "The bell tolls at midnight, not dawn. Ask Brother Osk why.", at: new Date(now - 65 * 60_000).toISOString() },
+  ];
 }

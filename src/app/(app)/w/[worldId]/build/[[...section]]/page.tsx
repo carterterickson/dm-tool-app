@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { featureReady } from "@/features/ai/client";
+import { partySheetStats } from "@/features/party/data";
 import { findDuplicates, withoutSettled } from "@/features/lore/duplicates";
 import { LORE_TYPES } from "@/features/lore/registry";
 import { settledPairs } from "@/features/lore/relations-data";
@@ -42,6 +43,8 @@ async function Worldbuilding({ params, searchParams }: Props) {
     section === "" || section === "rules" ? featureReady("worldbuild") : Promise.resolve({ ready: false }),
   ]);
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  // Party stats read the players' sheets (card #534).
+  const sheets = section === "systems" ? await partySheetStats(rows.filter((r) => r.type === "pc").map((r) => r.id)) : {};
   const campaignId = str(sp.campaign);
   const base = `/w/${worldId}/build`;
   const gaps =
@@ -73,6 +76,7 @@ async function Worldbuilding({ params, searchParams }: Props) {
       about={str(sp.about)}
       gaps={gaps}
       ai={ai}
+      sheets={sheets}
     />
   );
 }

@@ -9,7 +9,7 @@ import {
   select,
 } from "@/components/ui/styles";
 import type { TurnBudget, TurnCard, TurnOption } from "./aids";
-import { RestPanel, useLive, type LiveProps } from "./sheet5e/live";
+import { useLive, type LiveProps } from "./sheet5e/live";
 import {
   NONE,
   moveLeft,
@@ -18,7 +18,7 @@ import {
   type TurnState,
   type Used,
 } from "./turn-math";
-import { signed, type Derived } from "./sheet5e/derive";
+import { CONDITIONS, signed, type Derived } from "./sheet5e/derive";
 import {
   heal,
   limitedFeatures,
@@ -95,6 +95,7 @@ export function TurnBoard({
   live,
   features = [],
   below,
+  heading,
 }: {
   /** localStorage key: one turn per character. */
   storeKey: string;
@@ -109,6 +110,8 @@ export function TurnBoard({
   features?: { name: string; what: string }[];
   /** Under everything (roleplay card, rules words). */
   below?: ReactNode;
+  /** The page title, top left; concentration and conditions sit top right. */
+  heading?: ReactNode;
 }) {
   const [s, setS] = useState<TurnState>(NONE);
   const [open, setOpenState] = useState<Open | null>(null);
@@ -123,6 +126,19 @@ export function TurnBoard({
       if (raw) setS({ ...NONE, ...(JSON.parse(raw) as TurnState) });
     } catch {}
   }, [storeKey]);
+  const [conc, setConc] = useState("");
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this browser after hydration
+      setConc(localStorage.getItem(`${storeKey}-conc`) ?? "");
+    } catch {}
+  }, [storeKey]);
+  const saveConc = (c: string) => {
+    setConc(c);
+    try {
+      localStorage.setItem(`${storeKey}-conc`, c);
+    } catch {}
+  };
   const save = (next: TurnState) => {
     setS(next);
     try {
@@ -166,7 +182,11 @@ export function TurnBoard({
       ...sheet,
       uses: { ...sheet.uses },
       slotsUsed: u.slot
-        ? withSlot(sheet.slotsUsed, u.slot, (sheet.slotsUsed[u.slot - 1] ?? 0) + sign)
+        ? withSlot(
+            sheet.slotsUsed,
+            u.slot,
+            (sheet.slotsUsed[u.slot - 1] ?? 0) + sign,
+          )
         : sheet.slotsUsed,
     };
     if (u.use) next.uses[u.use] = Math.max(0, (next.uses[u.use] ?? 0) + sign);
@@ -178,6 +198,11 @@ export function TurnBoard({
       if (k !== "free") extra[k as Counted] += n ?? 0;
     save({ ...s, used: [...s.used, u], extra });
     spend(u, 1);
+    // A concentration spell replaces the one you were holding.
+    if (
+      spells.some((x) => x.name === u.name && /concentration/i.test(x.duration))
+    )
+      saveConc(u.name);
     setOpen(null);
   };
   const undo = (i: number) => {
@@ -192,9 +217,50 @@ export function TurnBoard({
   const isOpen = (o: TurnOption) =>
     open?.kind === "option" && open.option.name === o.name;
 
-  const turnColumn = (
-    <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-none">
-      <div className="grid gap-3 sm:grid-cols-2" aria-label="What you can do">
+  const helper =
+    shown && open ? (
+      <RuleBox
+        open={shown}
+        setOpen={setOpen}
+        canUse={canUse}
+        perform={perform}
+        spells={spells}
+        sheet={sheet}
+        d={d}
+        limitedBy={limitedBy}
+      />
+    ) : (
+      <TurnGuide
+        turn={turn}
+        spells={spells}
+        sheet={sheet}
+        d={d}
+        limited={limited}
+        limitedBy={limitedBy}
+        canUse={canUse}
+        perform={perform}
+        setOpen={setOpen}
+      />
+    );
+
+  // Layout A (Carter, card #533): the four boxes in one row (Action wider), the helper under them
+  // with the turn tracker, and HP and Key features apart on the right. No rests here: nobody
+  // rests mid-fight. The top right shows concentration and conditions.
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        {heading}
+        <TurnCorner
+          conc={conc}
+          setConc={saveConc}
+          sheet={sheet}
+          update={update}
+        />
+      </div>
+      <div
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2.1fr)_repeat(3,minmax(0,1fr))]"
+        aria-label="What you can do"
+      >
         {BUDGETS.map((b) => {
           const items = turn[b.key];
           const total =
@@ -207,7 +273,7 @@ export function TurnBoard({
               className={`${card} flex flex-col gap-2 border-t-4 p-3`}
               style={{ borderTopColor: b.tone }}
             >
-              <header className="flex items-start justify-between gap-2">
+              <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2
                     className="text-base font-semibold"
@@ -298,225 +364,257 @@ export function TurnBoard({
                 <ul
                   className={`grid gap-1 ${b.key === "action" ? "grid-cols-2" : "grid-cols-1"}`}
                 >
-                  {items.map((o) => {
-                    const done = s.used.some(
-                      (u) =>
-                        u.budget === b.key && u.name.split(": ")[0] === o.name,
-                    );
-                    const lim = limitedBy(o.use);
-                    return (
-                      <li key={o.name}>
-                        <button
-                          type="button"
-                          aria-expanded={isOpen(o)}
-                          onClick={() =>
-                            setOpen(
-                              isOpen(o)
-                                ? null
-                                : { kind: "option", budget: b.key, option: o },
-                            )
-                          }
-                          className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${isOpen(o) ? "ring-2 ring-inset" : ""}`}
-                          style={{
-                            ...(done ? { background: b.soft } : {}),
-                            ...(isOpen(o)
-                              ? { ["--tw-ring-color" as string]: b.tone }
-                              : {}),
-                          }}
-                        >
-                          <span className="text-sm leading-snug font-medium">
-                            {o.name}
-                            {o.tag && (
-                              <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-normal">
-                                {o.tag}
-                              </span>
-                            )}
-                            {lim && (
-                              <span className="ml-1 text-[11px] font-normal text-muted tabular-nums">
-                                {lim.max - lim.used}/{lim.max}
-                              </span>
-                            )}
-                          </span>
-                          {o.hint && b.key !== "action" && (
-                            <span className="text-xs leading-snug text-muted">
-                              {o.hint}
+                  {items
+                    .filter((o) => b.key === "action" || !o.spells)
+                    .map((o) => {
+                      const done = s.used.some(
+                        (u) =>
+                          u.budget === b.key &&
+                          u.name.split(": ")[0] === o.name,
+                      );
+                      const lim = limitedBy(o.use);
+                      return (
+                        <li key={o.name}>
+                          <button
+                            type="button"
+                            aria-expanded={isOpen(o)}
+                            onClick={() =>
+                              setOpen(
+                                isOpen(o)
+                                  ? null
+                                  : {
+                                      kind: "option",
+                                      budget: b.key,
+                                      option: o,
+                                    },
+                              )
+                            }
+                            className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${isOpen(o) ? "ring-2 ring-inset" : ""}`}
+                            style={{
+                              ...(done ? { background: b.soft } : {}),
+                              ...(isOpen(o)
+                                ? { ["--tw-ring-color" as string]: b.tone }
+                                : {}),
+                            }}
+                          >
+                            <span className="text-sm leading-snug font-medium">
+                              {o.name}
+                              {o.tag && (
+                                <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-normal">
+                                  {o.tag}
+                                </span>
+                              )}
+                              {lim && (
+                                <span className="ml-1 text-[11px] font-normal text-muted tabular-nums">
+                                  {lim.max - lim.used}/{lim.max}
+                                </span>
+                              )}
                             </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
+                            {o.hint && b.key !== "action" && (
+                              <span className="text-xs leading-snug text-muted">
+                                {o.hint}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  {/* Card #533: bonus-action and reaction spells each get their own row. */}
+                  {b.key !== "action" &&
+                    items.some((o) => o.spells) &&
+                    spells
+                      .filter((x) => x.budget === b.key)
+                      .map((sp) => {
+                        const on =
+                          open?.kind === "spell" && open.spell.name === sp.name;
+                        const done = s.used.some(
+                          (u) => u.budget === b.key && u.name === sp.name,
+                        );
+                        return (
+                          <li key={`spell-${sp.name}`}>
+                            <button
+                              type="button"
+                              aria-expanded={on}
+                              onClick={() =>
+                                setOpen(
+                                  on ? null : { kind: "spell", spell: sp },
+                                )
+                              }
+                              className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${on ? "ring-2 ring-inset" : ""}`}
+                              style={{
+                                ...(done ? { background: b.soft } : {}),
+                                ...(on
+                                  ? { ["--tw-ring-color" as string]: b.tone }
+                                  : {}),
+                              }}
+                            >
+                              <span className="text-sm leading-snug font-medium">
+                                {sp.name}
+                              </span>
+                              <span className="text-xs leading-snug text-muted">
+                                {sp.level === 0
+                                  ? "Cantrip"
+                                  : `Level ${sp.level} spell`}
+                                {sp.check ? ` · ${sp.check}` : ""}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
                 </ul>
               )}
             </section>
           );
         })}
       </div>
-
-      <div
-        ref={boxRef}
-        className={`grid scroll-mt-4 transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="overflow-hidden" inert={!open}>
-          {shown && (
-            <RuleBox
-              open={shown}
-              setOpen={setOpen}
-              canUse={canUse}
-              perform={perform}
-              spells={spells}
-              sheet={sheet}
-              d={d}
-              limitedBy={limitedBy}
-            />
-          )}
-        </div>
-      </div>
-
-      <section aria-label="This turn" className={`${card} flex flex-col gap-3`}>
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">This turn</h2>
-          <button
-            type="button"
-            className={buttonQuiet}
-            onClick={() => save(NONE)}
-            disabled={
-              s.used.length === 0 &&
-              s.moved === 0 &&
-              Object.values(s.extra).every((n) => n === 0)
-            }
-          >
-            Start a new turn
-          </button>
-        </header>
-        <div className="flex flex-wrap gap-2" aria-label="Left this turn">
-          {(["action", "bonus", "reaction"] as const).map((k) => (
-            <span
-              key={k}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1 text-sm"
-              style={{ background: left[k] > 0 ? budgetOf(k).soft : undefined }}
-            >
-              <span
-                className="size-2.5 rounded-sm"
-                style={{ background: budgetOf(k).tone }}
-                aria-hidden="true"
-              />
-              <span
-                className={
-                  left[k] > 0 ? "font-medium" : "text-muted line-through"
-                }
-              >
-                {budgetOf(k).title}
-              </span>
-              <span className="text-muted tabular-nums">
-                {Math.max(0, left[k])} left
-              </span>
-            </span>
-          ))}
-        </div>
-        <div
-          aria-label="Movement"
-          role="group"
-          className="flex flex-col gap-2 rounded-md border border-border p-2.5"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium">Movement</span>
-            <span aria-live="polite" className="tabular-nums">
-              Moved <b>{move.moved} ft</b> · <b>{move.left} ft</b> left of{" "}
-              {move.max}
-            </span>
-          </div>
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
           <div
-            className="h-2 overflow-hidden rounded-full bg-surface-2"
-            aria-hidden="true"
+            ref={boxRef}
+            className="scroll-mt-4 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto lg:rounded-xl"
           >
-            <div
-              className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none"
-              style={{
-                width: `${move.max ? (move.moved / move.max) * 100 : 0}%`,
-              }}
-            />
+            {helper}
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              aria-label="Moved 5 feet less"
-              className={`${buttonQuiet} min-w-11 px-2`}
-              disabled={s.moved <= 0}
-              onClick={() => save({ ...s, moved: Math.max(0, s.moved - 5) })}
-            >
-              −5
-            </button>
-            {[5, 10, 30].map((n) => (
+          <section
+            aria-label="This turn"
+            className={`${card} flex flex-col gap-3`}
+          >
+            <header className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">This turn</h2>
               <button
-                key={n}
                 type="button"
-                aria-label={`Moved ${n} feet`}
-                className={`${buttonQuiet} min-w-11 px-2`}
-                disabled={move.left <= 0}
-                onClick={() =>
-                  save({ ...s, moved: Math.min(move.max, s.moved + n) })
+                className={buttonQuiet}
+                onClick={() => save(NONE)}
+                disabled={
+                  s.used.length === 0 &&
+                  s.moved === 0 &&
+                  Object.values(s.extra).every((n) => n === 0)
                 }
               >
-                +{n}
+                Start a new turn
               </button>
-            ))}
-          </div>
-        </div>
-        {s.used.length === 0 ? (
-          <p className="text-sm text-muted">
-            Tap an option above, then Perform this action. What you do shows
-            here.
-          </p>
-        ) : (
-          <ol className="flex flex-col gap-1" aria-label="Used this turn">
-            {s.used.map((u, i) => (
-              <li
-                key={`${u.name}-${i}`}
-                className="flex items-center gap-2 text-sm"
-              >
+            </header>
+            <div className="flex flex-wrap gap-2" aria-label="Left this turn">
+              {(["action", "bonus", "reaction"] as const).map((k) => (
                 <span
-                  className="size-2.5 shrink-0 rounded-sm"
-                  style={{ background: budgetOf(u.budget).tone }}
-                  aria-hidden="true"
-                />
-                <span className="text-muted">{budgetOf(u.budget).title}:</span>
-                <span className="font-medium">{u.name}</span>
-                {u.slot && (
-                  <span className="text-xs text-muted">
-                    level {u.slot} slot
+                  key={k}
+                  className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1 text-sm"
+                  style={{
+                    background: left[k] > 0 ? budgetOf(k).soft : undefined,
+                  }}
+                >
+                  <span
+                    className="size-2.5 rounded-sm"
+                    style={{ background: budgetOf(k).tone }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={
+                      left[k] > 0 ? "font-medium" : "text-muted line-through"
+                    }
+                  >
+                    {budgetOf(k).title}
                   </span>
-                )}
+                  <span className="text-muted tabular-nums">
+                    {Math.max(0, left[k])} left
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div
+              aria-label="Movement"
+              role="group"
+              className="flex flex-col gap-2 rounded-md border border-border p-2.5"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="font-medium">Movement</span>
+                <span aria-live="polite" className="tabular-nums">
+                  Moved <b>{move.moved} ft</b> · <b>{move.left} ft</b> left of{" "}
+                  {move.max}
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-surface-2"
+                aria-hidden="true"
+              >
+                <div
+                  className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none"
+                  style={{
+                    width: `${move.max ? (move.moved / move.max) * 100 : 0}%`,
+                  }}
+                />
+              </div>
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => undo(i)}
-                  className="ml-auto rounded px-2 py-1 text-xs text-muted hover:bg-surface-2"
-                  aria-label={`Undo ${u.name}`}
+                  aria-label="Moved 5 feet less"
+                  className={`${buttonQuiet} min-w-11 px-2`}
+                  disabled={s.moved <= 0}
+                  onClick={() =>
+                    save({ ...s, moved: Math.max(0, s.moved - 5) })
+                  }
                 >
-                  Undo
+                  −5
                 </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </div>
-  );
-
-  return (
-    <>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start">
-        {turnColumn}
-        {/* On a laptop this column stays put; on a phone its cards join the page (HP first). */}
-        <div className="contents lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-3 lg:overflow-y-auto lg:pb-2">
+                {[5, 10, 30].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`Moved ${n} feet`}
+                    className={`${buttonQuiet} min-w-11 px-2`}
+                    disabled={move.left <= 0}
+                    onClick={() =>
+                      save({ ...s, moved: Math.min(move.max, s.moved + n) })
+                    }
+                  >
+                    +{n}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {s.used.length === 0 ? (
+              <p className="text-sm text-muted">
+                Tap an option above, then Perform this action. What you do shows
+                here.
+              </p>
+            ) : (
+              <ol className="flex flex-col gap-1" aria-label="Used this turn">
+                {s.used.map((u, i) => (
+                  <li
+                    key={`${u.name}-${i}`}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <span
+                      className="size-2.5 shrink-0 rounded-sm"
+                      style={{ background: budgetOf(u.budget).tone }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-muted">
+                      {budgetOf(u.budget).title}:
+                    </span>
+                    <span className="font-medium">{u.name}</span>
+                    {u.slot && (
+                      <span className="text-xs text-muted">
+                        level {u.slot} slot
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => undo(i)}
+                      className="ml-auto rounded px-2 py-1 text-xs text-muted hover:bg-surface-2"
+                      aria-label={`Undo ${u.name}`}
+                    >
+                      Undo
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+        <div className="flex flex-col gap-3 lg:sticky lg:top-4">
           {sheet && d && (
-            <HpCard
-              sheet={sheet}
-              d={d}
-              limited={limited}
-              update={update}
-              status={status}
-            />
+            <HpCard sheet={sheet} d={d} update={update} status={status} />
           )}
           {sheet && d ? (
             <FeaturesCard
@@ -530,7 +628,7 @@ export function TurnBoard({
             features.length > 0 && (
               <section
                 aria-label="Key features"
-                className={`${card} order-3 flex flex-col gap-2`}
+                className={`${card} flex flex-col gap-2`}
               >
                 <h2 className="text-base font-semibold">Key features</h2>
                 <ul className="flex flex-col gap-1.5">
@@ -546,7 +644,7 @@ export function TurnBoard({
               </section>
             )
           )}
-          {(spells.length > 0 || slots) && (
+          {!sheet && (spells.length > 0 || slots) && (
             <SpellsCard
               spells={spells}
               slots={slots}
@@ -661,29 +759,16 @@ function RuleBox({
           {lim.reset === "short" ? "short or long" : "long"} rest
         </p>
       )}
-      {list.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <p className="text-sm font-medium">Pick a spell</p>
-          <ul className="grid gap-1 sm:grid-cols-2">
-            {list.map((sp) => (
-              <li key={sp.name}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpen({ kind: "spell", spell: sp, from: open })
-                  }
-                  className="flex min-h-11 w-full items-center gap-2 rounded-md border border-border px-2 text-left hover:bg-surface-2 sm:min-h-9"
-                >
-                  <LevelTag level={sp.level} />
-                  <span className="text-sm font-medium">{sp.name}</span>
-                  <span className="ml-auto truncate text-xs text-muted">
-                    {[sp.check, sp.roll].filter(Boolean).join(" · ")}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {o.spells && (
+        <SpellPicker
+          spells={list}
+          sheet={sheet}
+          d={d}
+          limitedBy={limitedBy}
+          canUse={canUse}
+          perform={perform}
+          details={(sp) => setOpen({ kind: "spell", spell: sp, from: open })}
+        />
       )}
       {!o.spells && (
         <div className="flex flex-wrap justify-end gap-2">
@@ -753,7 +838,9 @@ function SpellBox({
   // The box stays mounted while closed, so the pick can go stale after a cast or a rest:
   // use it only while that slot or free cast is still there.
   const stillThere = (c: string) =>
-    c === "free" ? freeLeft : rows.some((r) => String(r.level) === c && r.used < r.max);
+    c === "free"
+      ? freeLeft
+      : rows.some((r) => String(r.level) === c && r.used < r.max);
   const cost = picked && stillThere(picked) ? picked : fallback;
   const leveled = sp.level > 0;
   const tracked = leveled && !!sheet;
@@ -886,47 +973,27 @@ function SpellBox({
   );
 }
 
-function LevelTag({ level }: { level: number }) {
-  return (
-    <span
-      className="grid h-5 min-w-5 shrink-0 place-items-center rounded bg-surface-2 px-1 text-[11px] font-bold text-muted"
-      aria-label={level === 0 ? "cantrip" : `level ${level}`}
-    >
-      {level === 0 ? "C" : level}
-    </span>
-  );
-}
-
 // ---- HP and rests --------------------------------------------------------------------------
 
 function HpCard({
   sheet,
   d,
-  limited,
   update,
   status,
 }: {
   sheet: Sheet5e;
   d: Derived;
-  limited: Limited[];
   update: (s: Sheet5e) => void;
   status: string;
 }) {
   const [amount, setAmount] = useState("");
-  const [rest, setRest] = useState<"short" | "long" | null>(null);
-  const [shownRest, setShownRest] = useState<"short" | "long">("short");
   const n = Math.max(0, Math.min(999, Number.parseInt(amount, 10) || 0));
-  const diceLeft = Math.max(0, sheet.level - sheet.hitDiceUsed);
   const pct = d.hpMax ? Math.round((d.hp / d.hpMax) * 100) : 0;
   const tone =
     pct <= 25 ? "var(--bad)" : pct <= 50 ? "var(--warn)" : "var(--good)";
   const apply = (next: Sheet5e) => {
     update(next);
     setAmount("");
-  };
-  const openRest = (r: "short" | "long") => {
-    setRest(rest === r ? null : r);
-    setShownRest(r);
   };
   return (
     <section
@@ -937,6 +1004,12 @@ function HpCard({
         <h2 className="text-base font-semibold">Hit points</h2>
         <span className="text-xs text-muted" aria-live="polite">
           {status}
+        </span>
+        <span
+          className="ml-auto rounded-md border border-border px-2 py-0.5 text-sm"
+          title="Armor class: what an attack must hit"
+        >
+          AC <b className="tabular-nums">{d.ac}</b>
         </span>
       </header>
       <div className="flex items-end justify-between gap-3">
@@ -1049,46 +1122,6 @@ function HpCard({
           ))}
         </div>
       )}
-      <p className="text-sm">
-        Hit dice:{" "}
-        <b className="tabular-nums">
-          {diceLeft} of {sheet.level}
-        </b>{" "}
-        d{d.hitDie} left
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          className={buttonQuiet}
-          aria-expanded={rest === "short"}
-          onClick={() => openRest("short")}
-        >
-          Short rest
-        </button>
-        <button
-          type="button"
-          className={buttonQuiet}
-          aria-expanded={rest === "long"}
-          onClick={() => openRest("long")}
-        >
-          Long rest
-        </button>
-      </div>
-      <div
-        className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${rest ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-      >
-        <div className="overflow-hidden" inert={!rest}>
-          <RestPanel
-            key={`${shownRest}-${rest ? 1 : 0}`}
-            kind={shownRest}
-            sheet={sheet}
-            d={d}
-            limited={limited}
-            update={update}
-            onDone={() => setRest(null)}
-          />
-        </div>
-      </div>
     </section>
   );
 }
@@ -1264,7 +1297,10 @@ function SpellsCard({
   const levels = [...new Set(spells.map((x) => x.level))].sort((a, b) => a - b);
   const toggleSlot = (level: number, i: number, used: number) => {
     if (!sheet) return;
-    update({ ...sheet, slotsUsed: withSlot(sheet.slotsUsed, level, used > i ? i : i + 1) });
+    update({
+      ...sheet,
+      slotsUsed: withSlot(sheet.slotsUsed, level, used > i ? i : i + 1),
+    });
   };
   return (
     <section
@@ -1396,6 +1432,363 @@ export function RulesWords({
             <b>{w.term}</b> · {w.what}
           </p>
           <p className="text-muted">Example: {w.example}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---- Layout A (card #533): spell picker, the helper's guide and the corner -------------------
+
+/** The cheapest way to cast now: a free cast, else the lowest slot that fits (pure). */
+export function castCost(
+  sp: TurnSpell,
+  sheet: Sheet5e | null,
+  d: Derived | null,
+  limitedBy: (key?: string) => Limited | undefined,
+): { slot?: number; use?: string } | null {
+  if (sp.level === 0 || !sheet || !d) return {};
+  const free = limitedBy(sp.freeKey);
+  if (free && free.used < free.max) return { use: sp.freeKey };
+  const row = slotRows(sheet, d).find(
+    (r) => r.level >= sp.level && r.used < r.max,
+  );
+  return row ? { slot: row.level } : null;
+}
+
+const USE_AS: Record<TurnBudget, string> = {
+  action: "Use as action",
+  bonus: "Use as bonus action",
+  reaction: "Use as reaction",
+  free: "Use",
+};
+
+/**
+ * The spells this character can cast right now, by level, each section folding away, with its
+ * slots shown as dots and a "Use as action" button per spell (Carter, card #533).
+ */
+function SpellPicker({
+  spells,
+  sheet,
+  d,
+  limitedBy,
+  canUse,
+  perform,
+  details,
+}: {
+  spells: TurnSpell[];
+  sheet: Sheet5e | null;
+  d: Derived | null;
+  limitedBy: (key?: string) => Limited | undefined;
+  canUse: (b: TurnBudget) => boolean;
+  perform: (u: Used) => void;
+  details: (sp: TurnSpell) => void;
+}) {
+  const rows = sheet && d ? slotRows(sheet, d) : [];
+  const levels = [...new Set(spells.map((x) => x.level))].sort((a, b) => a - b);
+  if (!spells.length)
+    return (
+      <p className="text-sm text-muted">
+        No spells for this yet. Add them on the Character tab.
+      </p>
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      {d?.spell && (
+        <p className="text-sm text-muted">
+          Save DC <b className="text-text tabular-nums">{d.spell.dc}</b> · Spell
+          attack{" "}
+          <b className="text-text tabular-nums">{signed(d.spell.attack)}</b>
+        </p>
+      )}
+      {levels.map((lv) => {
+        // Pact magic has one slot level for every spell: show those slots on each section.
+        const r =
+          lv === 0
+            ? undefined
+            : (rows.find((x) => x.level === lv) ??
+              (d?.pact ? rows.find((x) => x.level >= lv) : undefined));
+        const list = spells.filter((x) => x.level === lv);
+        return (
+          <details
+            key={lv}
+            open
+            className="group rounded-lg border border-border"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold tracking-wide text-muted uppercase">
+              <span
+                className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                aria-hidden="true"
+              >
+                ›
+              </span>
+              {lv === 0 ? "Cantrips (no slot)" : `Level ${lv}`}
+              {r && (
+                <span
+                  className="ml-auto flex items-center gap-1 normal-case"
+                  aria-label={`${r.max - r.used} of ${r.max} level ${r.level} slots left`}
+                >
+                  {Array.from({ length: r.max }, (_, i) => (
+                    <span
+                      key={i}
+                      className="size-2.5 rounded-full border-[1.5px] border-accent"
+                      style={{
+                        background:
+                          i < r.max - r.used ? "var(--accent)" : "transparent",
+                      }}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  <span className="ml-1 tracking-normal tabular-nums">
+                    {r.max - r.used} left
+                  </span>
+                </span>
+              )}
+            </summary>
+            <ul className="flex flex-col border-t border-border">
+              {list.map((sp) => {
+                const cost = castCost(sp, sheet, d, limitedBy);
+                const ok = canUse(sp.budget) && !!cost;
+                return (
+                  <li
+                    key={sp.name}
+                    className="flex items-center gap-2 border-t border-border px-3 py-2 first:border-t-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => details(sp)}
+                      className="min-w-0 flex-1 text-left hover:underline"
+                    >
+                      <span className="block text-sm font-semibold">
+                        {sp.name}
+                      </span>
+                      <span className="block truncate text-xs text-muted tabular-nums">
+                        {[
+                          sp.range,
+                          sp.check,
+                          sp.roll,
+                          /concentration/i.test(sp.duration)
+                            ? "concentration"
+                            : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!ok}
+                      aria-label={`${USE_AS[sp.budget]}: ${sp.name}`}
+                      title={
+                        !cost
+                          ? "No slots left"
+                          : !canUse(sp.budget)
+                            ? "None left this turn"
+                            : cost.use
+                              ? "Uses the free cast"
+                              : cost.slot
+                                ? `Spends a level ${cost.slot} slot`
+                                : "No slot needed"
+                      }
+                      onClick={() =>
+                        cost &&
+                        perform({ budget: sp.budget, name: sp.name, ...cost })
+                      }
+                      className={`${buttonQuiet} shrink-0 px-3 whitespace-nowrap`}
+                    >
+                      {USE_AS[sp.budget]}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What the helper shows before an option is picked: the turn in folding sections. */
+function TurnGuide({
+  turn,
+  spells,
+  sheet,
+  d,
+  limited,
+  limitedBy,
+  canUse,
+  perform,
+  setOpen,
+}: {
+  turn: TurnCard;
+  spells: TurnSpell[];
+  sheet: Sheet5e | null;
+  d: Derived | null;
+  limited: Limited[];
+  limitedBy: (key?: string) => Limited | undefined;
+  canUse: (b: TurnBudget) => boolean;
+  perform: (u: Used) => void;
+  setOpen: (o: Open | null) => void;
+}) {
+  const attack = turn.action.find((o) => o.name === "Attack");
+  const fold = (title: string, body: ReactNode, open = true) => (
+    <details open={open} className="group rounded-lg border border-border">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-semibold">
+        <span
+          className="text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+          aria-hidden="true"
+        >
+          ›
+        </span>
+        {title}
+      </summary>
+      <div className="border-t border-border px-3 py-2">{body}</div>
+    </details>
+  );
+  return (
+    <section
+      aria-label="Action helper"
+      className={`${card} flex flex-col gap-3 border-l-4`}
+      style={{ borderLeftColor: "var(--accent)" }}
+    >
+      <header>
+        <p className="text-xs font-bold tracking-wide text-accent uppercase">
+          Action helper
+        </p>
+        <h2 className="text-lg font-semibold">Your turn, step by step</h2>
+        <p className="text-sm text-muted">
+          Move any time during your turn. Pick an option in the boxes above to
+          see its rule here.
+        </p>
+      </header>
+      {attack?.rows?.length
+        ? fold(
+            "Attack: what to roll",
+            <ul className="flex flex-col gap-1 text-sm tabular-nums">
+              {attack.rows.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>,
+          )
+        : null}
+      {spells.length > 0 &&
+        fold(
+          "Spells you can cast now",
+          <SpellPicker
+            spells={spells}
+            sheet={sheet}
+            d={d}
+            limitedBy={limitedBy}
+            canUse={canUse}
+            perform={perform}
+            details={(sp) => setOpen({ kind: "spell", spell: sp })}
+          />,
+        )}
+      {limited.length > 0 &&
+        fold(
+          "Features with uses",
+          <ul className="flex flex-col text-sm">
+            {limited.map((f) => (
+              <li
+                key={f.key}
+                className="flex items-center justify-between gap-2 border-t border-border py-1.5 first:border-t-0"
+              >
+                <span>{f.name}</span>
+                <b className="tabular-nums">
+                  {f.max - f.used} of {f.max}
+                </b>
+              </li>
+            ))}
+          </ul>,
+          false,
+        )}
+    </section>
+  );
+}
+
+/**
+ * Top right of My turn (card #533, in place of the AC/HP/Speed tiles): what you're concentrating
+ * on and your conditions, the two things that change your turn and are easy to forget.
+ */
+function TurnCorner({
+  conc,
+  setConc,
+  sheet,
+  update,
+}: {
+  conc: string;
+  setConc: (c: string) => void;
+  sheet: Sheet5e | null;
+  update: (s: Sheet5e) => void;
+}) {
+  return (
+    <section
+      aria-label="Concentration and conditions"
+      className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="text-[11px] font-bold tracking-wide text-muted uppercase">
+          Concentrating
+        </span>
+        {conc ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 font-semibold">
+            {conc}
+            <button
+              type="button"
+              onClick={() => setConc("")}
+              aria-label={`Stop concentrating on ${conc}`}
+              className="text-muted hover:text-text"
+            >
+              ×
+            </button>
+          </span>
+        ) : (
+          <span className="text-muted">Nothing</span>
+        )}
+      </div>
+      {sheet && (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold tracking-wide text-muted uppercase">
+            Conditions
+          </span>
+          {sheet.conditions.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() =>
+                update({
+                  ...sheet,
+                  conditions: sheet.conditions.filter((x) => x !== c),
+                })
+              }
+              className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold"
+              aria-label={`Remove ${c}`}
+            >
+              {c} ×
+            </button>
+          ))}
+          <select
+            value=""
+            aria-label="Add a condition"
+            onChange={(e) =>
+              e.target.value &&
+              update({
+                ...sheet,
+                conditions: [...sheet.conditions, e.target.value],
+              })
+            }
+            className="rounded-md border border-border bg-surface px-1 py-0.5 text-xs"
+          >
+            <option value="">
+              {sheet.conditions.length ? "Add…" : "None · add…"}
+            </option>
+            {CONDITIONS.filter((c) => !sheet.conditions.includes(c)).map(
+              (c) => (
+                <option key={c}>{c}</option>
+              ),
+            )}
+          </select>
         </div>
       )}
     </section>

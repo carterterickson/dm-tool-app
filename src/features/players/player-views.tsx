@@ -39,7 +39,7 @@ import { turn5e, turnSpells } from "./sheet5e/turn5e";
 import type { Sheet5e, SpellDetail } from "./sheet5e/types";
 import { Sheet5eForm } from "./sheet5e/sheet-form";
 import { initialSheet } from "./sheet5e/initial";
-import { SheetView as Sheet5eView } from "./sheet5e/sheet-view";
+import { SheetView as Sheet5eView, type QuickNote } from "./sheet5e/sheet-view";
 
 type WikiRowLite = { id: string; name: string; type: string; summary: string; aliases: string[] };
 import type { SheetView } from "./data";
@@ -880,6 +880,7 @@ export function CharacterSheetForm({
   details = {},
   basePath = "",
   live = true,
+  notes = [],
 }: {
   campaignId: string;
   sheet: SheetView;
@@ -896,6 +897,8 @@ export function CharacterSheetForm({
   basePath?: string;
   /** False in previews: nothing saves. */
   live?: boolean;
+  /** This player's quick notes from the sheet, newest first. */
+  notes?: QuickNote[];
 }) {
   const label = "flex flex-col gap-1 text-sm font-medium";
   if (system !== "rules-light" && !build) {
@@ -912,6 +915,7 @@ export function CharacterSheetForm({
         story={{ want: sheet.want, fear: sheet.fear, voice: sheet.voice, backstory: sheet.backstory }}
         rows={rows.map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, aliases: r.aliases }))}
         buildHref={`${basePath}?build=1`}
+        notes={notes}
       />
     );
   }
@@ -1143,6 +1147,7 @@ export function AidsView({
   seed,
   details = {},
   campaignId,
+  system = "dnd5e",
 }: {
   sheet: SheetView;
   spells: { name: string; level: number | null; line: string }[];
@@ -1151,11 +1156,15 @@ export function AidsView({
   details?: Record<string, SpellDetail>;
   /** Where HP, uses and slots save. Left out in previews. */
   campaignId?: string;
+  /** The world's game system: every 5e character gets the full turn page, saved sheet or not. */
+  system?: string;
 }) {
   // Card #496 (layout B): with a full 5e sheet the four cards follow the character's class,
   // species and spells, and HP, rests, limited uses and slots live in the right column.
   // Older short sheets keep the simple cards (issue #415 layout).
-  const full = sheet.dnd5e ? readSheet(sheet.dnd5e) : null;
+  // Card #533: a 5e character whose sheet was never saved in the new form still gets the new page
+  // (it showed the old cards before), carried over from the short sheet like the Character tab.
+  const full = sheet.dnd5e ? readSheet(sheet.dnd5e) : system !== "rules-light" ? initialSheet(sheet) : null;
   const d = full ? derive(full) : null;
   // Spells from the compendium fill in what the SRD list doesn't know (homebrew, other books).
   const known = { ...details };
@@ -1225,33 +1234,16 @@ export function AidsView({
           .join(" ");
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {sheet.name}&apos;s turn
-          </h1>
-          {who && <p className={small}>{who}</p>}
-        </div>
-        {stats.length > 0 ? (
-          <dl className="flex flex-wrap gap-2">
-            {stats.map(([k, v]) => (
-              <div
-                key={k}
-                className="min-w-16 rounded-md border border-border bg-surface px-2.5 py-1 text-center"
-              >
-                <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">
-                  {k}
-                </dt>
-                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className={small}>Add your stats on the Character tab.</p>
-        )}
-      </header>
-
       <TurnBoard
+        heading={
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{sheet.name}&apos;s turn</h1>
+            {who && <p className={small}>{who}</p>}
+            {!d && stats.length > 0 && (
+              <p className="text-sm text-muted">{stats.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>
+            )}
+          </div>
+        }
         storeKey={`dmt-turn-${sheet.entityId}`}
         turn={t}
         speed={d ? d.speed : Number.parseInt(sheet.stats.speed ?? "", 10) || 30}
@@ -1259,7 +1251,7 @@ export function AidsView({
         slots={slotLine(sheet.stats.slots)}
         live={
           full
-            ? { campaignId, entityId: sheet.entityId, sheet: full }
+            ? { campaignId, entityId: sheet.entityId, sheet: full, firstSave: !sheet.dnd5e }
             : undefined
         }
         features={full ? [] : features}

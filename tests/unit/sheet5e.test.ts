@@ -71,7 +71,7 @@ describe("5e 2024 sheet math (card #493)", () => {
 
   it("writes the flat stats the party strip and initiative read", () => {
     expect(legacyStats(mira, d)).toEqual({
-      class: "Warlock", level: "3", species: "Tiefling", ac: "13", hp_max: "24", speed: "30", init: "2", passive: "10",
+      class: "Warlock", level: "3", species: "Tiefling", ac: "13", hp_max: "24", speed: "30", init: "2", passive: "10", passive_insight: String(d.passive.insight), passive_investigation: String(d.passive.investigation),
       saves: "Str -1, Dex +2, Con +2, Int +1, Wis +2, Cha +5", slots: { "2": "2" },
     });
   });

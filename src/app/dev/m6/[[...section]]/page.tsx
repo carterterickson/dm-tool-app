@@ -8,6 +8,8 @@ import { pageTitle } from "@/lib/site";
 import { RULE_TYPE, worldGaps } from "@/features/worldbuilding/buddy";
 import { C, index, W, worlds } from "../../m1/sample";
 import { m6Links, m6Rows, m6Sessions, m6Upcoming } from "../sample";
+import { sheet as miraSheet } from "../../m5/sample";
+import { statsFromSheet } from "@/features/party/sheet-stats";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
 export const metadata: Metadata = { title: pageTitle("Worldbuilding preview") };
@@ -38,6 +40,7 @@ async function Preview({ params, searchParams }: Props) {
         rows={types.length ? m6Rows.filter((r) => types.includes(r.type)) : m6Rows}
         sessions={m6Sessions}
         links={m6Links}
+        sheets={section === "systems" ? sheetsPreview() : undefined}
         upcoming={m6Upcoming}
         month={typeof sp.m === "string" ? sp.m : undefined}
         zoom={typeof sp.zoom === "string" ? sp.zoom : undefined}
@@ -52,4 +55,11 @@ async function Preview({ params, searchParams }: Props) {
       />
     </ShellFrame>
   );
+}
+
+/** Party stats preview (card #534): Mira's player keeps a sheet, the others are typed. */
+function sheetsPreview() {
+  const mira = m6Rows.find((r) => r.type === "pc" && r.name === "Mira");
+  const st = statsFromSheet({ ...miraSheet.stats, ...(miraSheet.dnd5e ? { dnd5e: miraSheet.dnd5e } : {}) });
+  return mira && st ? { [mira.id]: st } : {};
 }

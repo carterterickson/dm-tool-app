@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { saveSheet } from "@/features/players/actions";
-import { mySheets } from "@/features/players/data";
+import { journals, mySheets } from "@/features/players/data";
+import { QUICK_NOTE } from "@/features/players/aids";
 import { DmPickPlayer } from "@/features/players/dm-pick";
 import { loadPlay } from "@/features/players/load";
 import { fieldsOf, playHref } from "@/features/players/wiki";
@@ -29,7 +30,9 @@ async function Character({ params, searchParams }: Props) {
   const { campaign, rows } = await loadPlay(campaignId);
   // World rules decide the sheet: 5e (the default) gets the full sheet, rules-light the short one.
   const system = fieldsOf(rows.find((r) => r.type === "setting")?.fields ?? null).system;
-  const sheets = await mySheets(campaignId);
+  const [sheets, js] = await Promise.all([mySheets(campaignId), build ? [] : journals(campaignId).catch(() => [])]);
+  // Quick notes made from the sheet (card #532): this player's own, newest first.
+  const notes = js.filter((j) => j.user_id === campaign.userId && j.title === QUICK_NOTE).map((j) => ({ id: j.id, body: j.body, at: j.created_at }));
   return (
     <PlayerShell campaign={campaign} tab="character" wide={system === "rules-light" || build ? true : "full"}>
       {sheets.length === 0 ? (
@@ -50,6 +53,7 @@ async function Character({ params, searchParams }: Props) {
             rows={rows}
             details={spellDetailsForSheet(s.spells, s.dnd5e)}
             basePath={playHref(campaignId, "/character")}
+            notes={notes}
           />
         ))
       )}

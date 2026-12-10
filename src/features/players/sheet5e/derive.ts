@@ -220,6 +220,15 @@ export function derive(s: Sheet5e): Derived {
     init: featNames.has("Alert") ? "Dex + Alert" : "Dex",
   };
 
+  // Hand-written features (card #532 "Other doesn't work"): a name-only line like "Darkvision, Fey
+  // Ancestry" is split into one item each, and names the sheet already lists are dropped.
+  const bare = (n: string) => n.toLowerCase().replace(/\s*\(.*\)\s*$/, "").trim();
+  const known = new Set([...classFeatures, ...subFeatures, ...speciesTraits, ...s.feats].map((f) => bare(f.name)));
+  if (bg) known.add(bare(bg.feat));
+  const other = s.extraFeatures
+    .flatMap((f) => (!f.text && f.name.includes(",") ? f.name.split(",").map((n) => ({ name: n.trim(), text: "" })) : [f]))
+    .filter((f) => f.name && !known.has(bare(f.name)));
+
   return {
     pb,
     mods,
@@ -250,7 +259,7 @@ export function derive(s: Sheet5e): Derived {
       sp && { group: sp.name, items: speciesTraits.map(({ name, text }) => ({ name, text })) },
       bg && { group: `${bg.name} (background)`, items: [{ name: bg.feat, text: "Origin feat from your background." }] },
       s.feats.length && { group: "Feats", items: s.feats },
-      s.extraFeatures.length && { group: "Other", items: s.extraFeatures },
+      other.length && { group: "Other", items: other },
     ].filter(Boolean) as Derived["features"],
     autoSpells,
     profs: [...(cls?.profs ?? []), ...(bg?.tools ?? [])],
@@ -276,6 +285,8 @@ export function legacyStats(s: Sheet5e, d: Derived): Record<string, unknown> {
     // No "+": the database copies only plain numbers to the PC (party strip, initiative).
     init: String(d.init),
     passive: String(d.passive.perception),
+    passive_insight: String(d.passive.insight),
+    passive_investigation: String(d.passive.investigation),
     saves: formatSaves(Object.fromEntries(ABILITIES.map(({ key }) => [key, signed(d.saves[key].bonus)]))),
   };
   const slots = Object.fromEntries(d.slots.flatMap((n, i) => (n ? [[String(i + 1), String(n)]] : [])));

@@ -190,7 +190,12 @@ test("party stats: paste fills the form, then save", async ({ page }) => {
   await expect(page.getByLabel("Constitution save for Rook")).toHaveValue("+4");
   await expect(page.getByLabel("Dexterity save for Rook")).toHaveValue("");
   await page.getByLabel("Save notes for Rook").fill("Advantage on saves against poison, and against being frightened while raging");
-  await page.getByLabel("Max HP for Mira").fill("24");
+  await page.getByLabel("Max HP for Tamsin").fill("24");
+  // Card #534: Mira's player keeps a sheet, so her numbers come from it and can't be typed.
+  const mira = page.getByRole("region", { name: "Mira: from the player's sheet" });
+  await expect(mira).toContainText("From the player's sheet");
+  await expect(mira.getByLabel("AC for Mira")).toHaveText("13");
+  await expect(page.getByRole("textbox", { name: "Max HP for Mira" })).toHaveCount(0);
   await page.getByRole("button", { name: "Save party stats" }).click();
   await expect(page.getByText("Saved (preview).")).toBeVisible();
 });

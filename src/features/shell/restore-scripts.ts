@@ -10,6 +10,8 @@ export const CALM_RESTORE = `try{if(localStorage.getItem("${CALM_KEY}")==="1")do
 
 /** Remembered on this device: "icons" when the laptop rail is collapsed. */
 export const RAIL_KEY = "dmtool:rail";
+/** Fired on window when a page folds or unfolds the rail for itself (the character sheet). */
+export const RAIL_EVENT = "dmtool:rail";
 
 /** Pre-paint script: restores the collapsed rail so the layout doesn't jump. */
 export const RAIL_RESTORE = `try{if(localStorage.getItem("${RAIL_KEY}")==="icons")document.documentElement.dataset.rail="icons"}catch(e){}`;

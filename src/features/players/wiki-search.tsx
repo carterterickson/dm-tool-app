@@ -20,6 +20,7 @@ export function WikiSearch({
   campaignId,
   rows,
   notes,
+  placeholder,
 }: {
   campaignId: string;
   rows: Row[];
@@ -28,6 +29,7 @@ export function WikiSearch({
     title: string;
     body: string;
   }[];
+  placeholder?: string;
 }) {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
@@ -48,7 +50,8 @@ export function WikiSearch({
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={
-          notes ? "Search your notes and what you know" : "Search what you know"
+          placeholder ??
+          (notes ? "Search your notes and what you know" : "Search what you know")
         }
         aria-label="Search the wiki"
         className={input}

@@ -29,6 +29,7 @@ export const liveOf = (s: Sheet5e): LiveSheet => ({
   inspiration: s.inspiration,
   conditions: s.conditions,
   notes: s.notes,
+  coins: s.coins,
 });
 
 /** The live sheet: HP, uses and slots change here and save to the character a moment later. */

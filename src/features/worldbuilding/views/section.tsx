@@ -1,4 +1,5 @@
 import { PartyStats } from "@/features/party/party-stats";
+import type { Stats } from "@/features/party/quick-stats";
 import { PackWorkbench } from "@/features/systems/pack-workbench";
 import { pcLevels } from "../party";
 import { TABS, WbPage, type TabKey, type WbRow } from "../ui";
@@ -58,13 +59,15 @@ export type SectionProps = {
   month?: string;
   zoom?: string;
   about?: string;
+  /** PC numbers from the players' sheets, by PC id (Party stats, card #534). */
+  sheets?: Record<string, Stats>;
   /** Overview: the buddy's "What's missing?" list. */
   gaps?: Gap[];
   ai?: { ready: boolean; why?: string };
 };
 
 /** One worldbuilding page. Rendered by the real route and the /dev/m6 previews. */
-export function WorldbuildingSection({ worldId, section, rows, campaigns, campaignId, domain, preview, base = `/w/${worldId}/build`, sessions = [], links = [], upcoming = [], month, zoom, about, gaps = [], ai = { ready: false } }: SectionProps) {
+export function WorldbuildingSection({ worldId, section, rows, campaigns, campaignId, domain, preview, base = `/w/${worldId}/build`, sessions = [], links = [], upcoming = [], month, zoom, about, gaps = [], ai = { ready: false }, sheets }: SectionProps) {
   const title = TABS.find((t) => t.key === section)?.label ?? "Worldbuilding";
   const setting = rows.find((r) => r.type === "setting");
   return (
@@ -103,10 +106,10 @@ export function WorldbuildingSection({ worldId, section, rows, campaigns, campai
             .
           </p>
           <h2 className="mt-4 text-lg font-semibold">Party stats</h2>
-          <p className="text-sm text-muted">The numbers the party strip and initiative use. Players who fill in their own sheet keep AC, HP, initiative and Perception in sync.</p>
+          <p className="text-sm text-muted">The numbers the party strip and initiative use. A character with a player&apos;s sheet reads straight from it; type numbers only for the rest.</p>
           <PartyStats
             worldId={worldId}
-            pcs={rows.filter((r) => r.type === "pc" && (!campaignId || r.campaign_id === campaignId) && !["retired", "dead"].includes(r.status)).map((r) => ({ id: r.id, name: r.name, fields: r.fields }))}
+            pcs={rows.filter((r) => r.type === "pc" && (!campaignId || r.campaign_id === campaignId) && !["retired", "dead"].includes(r.status)).map((r) => ({ id: r.id, name: r.name, fields: r.fields, sheet: sheets?.[r.id] }))}
             preview={preview}
           />
         </div>

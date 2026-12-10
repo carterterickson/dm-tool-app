@@ -8,7 +8,7 @@ import { requireUser } from "@/features/worlds/data";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { refuseInPreview } from "./data";
-import { SAVE_ABILITIES, SAVE_NOTES_MAX, SAVES_LINE_MAX, formatSaves } from "./aids";
+import { QUICK_NOTE, SAVE_ABILITIES, SAVE_NOTES_MAX, SAVES_LINE_MAX, formatSaves } from "./aids";
 import { derive, legacyStats, readSheet } from "./sheet5e/derive";
 import { playHref } from "./wiki";
 
@@ -361,6 +361,7 @@ const liveSchema = z.object({
   inspiration: z.boolean(),
   conditions: z.array(z.string().max(30)).max(20),
   notes: z.string().max(4000),
+  coins: z.object({ cp: z.number().int().min(0).max(999999), sp: z.number().int().min(0).max(999999), ep: z.number().int().min(0).max(999999), gp: z.number().int().min(0).max(999999), pp: z.number().int().min(0).max(999999) }),
 });
 export type LiveSheet = z.infer<typeof liveSchema>;
 
@@ -395,4 +396,28 @@ export async function saveLive(campaignId: string, entityId: string, live: LiveS
   if (error) return { ok: false, error: error.message };
   revalidatePath(playHref(campaignId, "/character"));
   return { ok: true };
+}
+
+/**
+ * A quick note from the character sheet (Carter, card #532): one private journal entry titled
+ * "Quick note", so all of them show on the Journal page. Returns instead of throwing.
+ */
+export async function addQuickNote(campaignId: string, text: string): Promise<{ ok: true; id: string; at: string } | { ok: false; error: string }> {
+  if (!uuid.safeParse(campaignId).success) return { ok: false, error: "Bad link" };
+  const body = text.trim().slice(0, 2000);
+  if (!body) return { ok: false, error: "Empty note" };
+  try {
+    await refuseInPreview(campaignId);
+  } catch {
+    return { ok: false, error: "Preview: not saved" };
+  }
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("player_journals")
+    .insert({ campaign_id: campaignId, title: QUICK_NOTE, body, privacy: "private" })
+    .select("id, created_at")
+    .single();
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(playHref(campaignId, "/journal"));
+  return { ok: true, id: data.id, at: data.created_at };
 }

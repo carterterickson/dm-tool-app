@@ -77,17 +77,21 @@ test("character page: build a 5e character, the math follows the rules, and it a
   await expect(actions).toContainText("Longsword");
   await expect(actions).toContainText("Attacks per action: 2");
   await page.getByLabel("Amount").fill("7");
-  await page.getByRole("button", { name: "Damage" }).click();
+  await page.getByRole("button", { name: "Damage", exact: true }).click();
   await page.getByLabel("Add a condition").selectOption("Prone");
   const note = `Brass key fits the mill ${Date.now()}`;
-  await page.getByRole("textbox", { name: "Quick notes" }).fill(note);
-  await expect(page.getByRole("region", { name: "Quick notes" })).toContainText("Saved", { timeout: 10_000 });
+  await expect(page.getByRole("region", { name: "Character" })).toContainText("Saved", { timeout: 10_000 });
+  // Quick notes (card #532): Enter adds the note to this session's list and the Journal.
+  const notes = page.getByRole("region", { name: "Quick notes" });
+  await notes.getByLabel("New quick note").fill(note);
+  await notes.getByLabel("New quick note").press("Enter");
+  await expect(notes).toContainText(note, { timeout: 10_000 });
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Quick notes" })).toHaveValue(note);
+  await expect(notes).toContainText(note);
   await expect(page.getByRole("region", { name: "Hit points" }).getByLabel("42 of 49 hit points")).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Prone" })).toBeVisible();
   await page.getByRole("button", { name: "Remove Prone" }).click();
-  await expect(page.getByRole("region", { name: "Quick notes" })).toContainText("Saved", { timeout: 10_000 });
+  await expect(page.getByRole("region", { name: "Character" })).toContainText("Saved", { timeout: 10_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await ctx.close();
 });
@@ -109,28 +113,26 @@ test("my turn (card #496): the fighter's turn follows the sheet; HP and uses sav
   await expect(page.getByRole("region", { name: "Spells" })).toHaveCount(0);
 
   const hp = page.getByRole("region", { name: "Hit points" });
-  // Start rested (a rerun may find the last run's damage).
-  await hp.getByRole("button", { name: "Long rest", exact: true }).click();
-  await hp.getByRole("button", { name: "Finish long rest" }).click();
+  // No rests on My turn (card #533): start from full HP by healing.
+  await hp.getByLabel("Amount").fill("99");
+  await hp.getByRole("button", { name: "Heal", exact: true }).click();
   await expect(hp.getByLabel("49 of 49 hit points")).toBeVisible();
   await hp.getByLabel("Amount").fill("10");
-  await hp.getByRole("button", { name: "Damage" }).click();
+  await hp.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(hp).toContainText("Saved");
   const feats = page.getByRole("region", { name: "Key features" });
-  await feats.getByLabel("Action Surge use 1 spent").check();
+  const surge = feats.getByLabel("Action Surge use 1 spent");
+  await surge.uncheck();
+  await surge.check();
   await expect(hp).toContainText("Saved");
   await page.waitForTimeout(400);
 
   await page.reload();
   await expect(hp.getByLabel("39 of 49 hit points")).toBeVisible();
-  await expect(feats.getByLabel("Action Surge use 1 spent")).toBeChecked();
-  // A short rest gives Action Surge back; a long rest heals fully. Both save.
-  await hp.getByRole("button", { name: "Short rest", exact: true }).click();
-  await expect(hp.getByRole("group", { name: "Short rest" })).toContainText("Action Surge");
-  await hp.getByRole("button", { name: "Finish short rest" }).click();
-  await expect(feats.getByLabel("Action Surge use 1 spent")).not.toBeChecked();
-  await hp.getByRole("button", { name: "Long rest", exact: true }).click();
-  await hp.getByRole("button", { name: "Finish long rest" }).click();
+  await expect(surge).toBeChecked();
+  await surge.uncheck();
+  await hp.getByLabel("Amount").fill("10");
+  await hp.getByRole("button", { name: "Heal", exact: true }).click();
   await expect(hp.getByLabel("49 of 49 hit points")).toBeVisible();
   await expect(hp).toContainText("Saved");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);

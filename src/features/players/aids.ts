@@ -38,6 +38,9 @@ export type TurnOption = {
   /** Shows the character's spells of this casting time to pick from. */
   spells?: TurnBudget;
 };
+/** Title of the journal entries the character sheet's Quick notes box makes (card #532). */
+export const QUICK_NOTE = "Quick note";
+
 export type TurnBudget = "action" | "bonus" | "reaction" | "free";
 export type TurnCard = {
   movement: string;

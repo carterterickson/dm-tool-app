@@ -38,6 +38,8 @@ async function DigestBody({ params, searchParams }: Props) {
   return (
     <>
       <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
+        {/* The area title is hidden in print, so the printed sheet keeps its own. */}
+        <p className="hidden text-2xl font-semibold tracking-tight print:block">{campaign.name}: catch-up</p>
         <div className="flex flex-wrap items-end justify-between gap-2">
           <nav aria-label="Range" className="flex gap-1 text-sm print:hidden">
             {RANGES.map((r) => (

@@ -8,8 +8,13 @@ test("N or + opens the Add shelf with every group, and a typed name carries into
     else await page.keyboard.press("n");
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();
-  for (const g of ["People & cultures", "Places", "Factions & orgs", "Gods & cosmos", "Items & treasure", "Story & secrets", "Session & table", "World rules", "Notes & ideas"])
-    await expect(dialog.getByRole("heading", { name: g })).toBeVisible();
+  const groups = dialog.getByRole("group", { name: "Groups" });
+  for (const g of ["People", "Places", "Factions & gods", "Story", "Session prep", "Props", "Rules", "Notes"])
+    await expect(groups.getByRole("button", { name: g, exact: true })).toBeVisible();
+  // A group button opens its kinds underneath.
+  await groups.getByRole("button", { name: "Places", exact: true }).click();
+  await expect(groups.getByRole("button", { name: "Places", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog.getByRole("listbox", { name: "Places: things you can add" }).getByRole("option", { name: /^Place\b/ })).toBeVisible();
   // The search box filters the shelf.
   await dialog.getByLabel("Search or name").fill("monster");
   await expect(dialog.getByRole("option", { name: "Creature", exact: true })).toBeVisible();
@@ -18,7 +23,8 @@ test("N or + opens the Add shelf with every group, and a typed name carries into
   await dialog.getByLabel("Search or name").fill("Brine Witch");
   await expect(dialog.getByText("Add “Brine Witch” as…")).toBeVisible();
   const nav = page.waitForRequest((r) => r.url().includes("/lore/new?type=faction&name=Brine+Witch"));
-  await dialog.getByRole("option", { name: "Faction", exact: true }).click();
+  await dialog.getByRole("button", { name: "Factions & gods", exact: true }).click();
+  await dialog.getByRole("listbox").getByRole("option", { name: "Faction", exact: true }).click();
   await nav;
 });
 

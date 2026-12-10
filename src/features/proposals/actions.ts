@@ -133,6 +133,11 @@ export async function decideProposal(input: z.input<typeof decideInput>) {
         .single();
       if (insertError) fail(insertError.message);
       resultId = row.id;
+      // A player's own new character is theirs once approved (first-time review, choice 7).
+      if (e.type === "pc" && p.source === "player" && p.author_id) {
+        const { error: linkError } = await supabase.from("pc_players").insert({ entity_id: row.id, campaign_id: d.campaignId, user_id: p.author_id });
+        if (linkError) fail(`Saved ${e.name}, but couldn't link it to its player: ${linkError.message}`);
+      }
     } else {
       if (!p.target_id) fail("The page this was for is gone");
       const { data: target, error: readError } = await supabase.from("entities").select("id, body, tags").eq("id", p.target_id).single();

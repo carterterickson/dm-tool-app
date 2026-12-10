@@ -5,7 +5,7 @@ import { CopyButton } from "@/features/players/copy-button";
 import { PITCH_EXAMPLES } from "@/features/setup/wizard";
 import type { suggestFields } from "@/features/ai/field-suggest";
 import { NameField, PitchField, type SaveText, StartSituationField, StartTextProvider } from "./start-fields";
-import { isMeetingTitle, MEETING, PATHS, scheduleLine, type StartPath } from "./start";
+import { isMeetingTitle, MEETING, PATHS, scheduleLine, startSteps, type StartPath } from "./start";
 
 type Actions = {
   setStartPath?: (f: FormData) => Promise<void>;
@@ -49,17 +49,21 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
   const meeting = data.sessions.filter((s) => isMeetingTitle(s.title));
   const first = data.sessions.find((s) => !isMeetingTitle(s.title));
   const auto = { worldId, campaignId, save: actions.saveStartText };
+  // Titles and done marks come from startSteps, which Home's Next up reads too (choice 1 A).
+  const plan = Object.fromEntries(
+    startSteps({ path, invites: data.invites.length, pitch: data.pitch, hasFirstSession: !!first, hasMeeting: meeting.length > 0, named: data.campaignName.trim() !== data.defaultName }).map((x) => [x.key, x]),
+  );
   const nameStep = {
     key: "name",
-    title: "Name it (optional)",
-    done: data.campaignName.trim() !== data.defaultName,
+    title: plan.name.title,
+    done: plan.name.done,
     body: <NameField {...auto} initial={data.campaignName === data.defaultName ? "" : data.campaignName} placeholder={data.defaultName} />,
   };
   const steps: { key: string; title: string; done: boolean; body: ReactNode }[] = [
     {
       key: "invite",
-      title: path === "solo" ? "Invite your players (optional)" : "Invite your players",
-      done: data.invites.length > 0,
+      title: plan.invite.title,
+      done: plan.invite.done,
       body: (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted">One link for the whole group. Players join on their phones and see only what you share.</p>
@@ -86,16 +90,16 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
       ? [
           {
             key: "pitch",
-            title: "Pitch it in one sentence",
-            done: !!data.pitch.trim(),
+            title: plan.pitch.title,
+            done: plan.pitch.done,
             body: (
               <PitchField {...auto} initial={data.pitch} placeholder={PITCH_EXAMPLES[0]} examples={PITCH_EXAMPLES.slice(1)} />
             ),
           },
           {
             key: "start",
-            title: "Start situation, then prep session 1",
-            done: !!first,
+            title: plan.start.title,
+            done: plan.start.done,
             body: (
               <form action={actions.prepFirstSession} className="flex flex-col gap-2">
                 {hidden}
@@ -117,8 +121,8 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
       : [
           {
             key: "meeting",
-            title: "Plan the first meeting",
-            done: meeting.length > 0,
+            title: plan.meeting.title,
+            done: plan.meeting.done,
             body: (
               <div className="flex flex-col gap-4">
                 <div className="grid gap-3 lg:grid-cols-2">

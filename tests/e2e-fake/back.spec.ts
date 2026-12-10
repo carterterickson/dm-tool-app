@@ -42,7 +42,8 @@ test("Back after a sidebar click goes to the page you clicked from, not its pare
   // A lore sub-page whose parent (Lore) differs from where we came from (Story).
   await page.goto(`/w/${W}/c/${C}/story`);
   await page.goto(`/w/${W}/lore/new`);
-  await expect(page.getByRole("link", { name: "Up to Lore" })).toBeVisible();
+  // The Add page has no Up link now; its first question proves it loaded.
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await back(page);
   await expect(page).toHaveURL((u) => u.pathname === `/w/${W}/c/${C}/story`);
 
@@ -50,8 +51,13 @@ test("Back after a sidebar click goes to the page you clicked from, not its pare
   const nav = page.locator('nav[aria-label="Areas"]').locator("visible=true");
   await nav.getByRole("link", { name: "Maps", exact: true }).click();
   await expect(page).toHaveURL(/\/maps$/);
-  await nav.getByRole("link", { name: "Books and rules", exact: true }).click();
+  // Books and rules sits under Wiki in the sidebar now.
+  await nav.getByRole("link", { name: "Wiki", exact: true }).click();
+  await expect(page).toHaveURL(/\/lore$/);
+  await nav.getByRole("list", { name: "Wiki pages" }).getByRole("link", { name: "Books and rules", exact: true }).click();
   await expect(page).toHaveURL(/\/library$/);
+  await back(page);
+  await expect(page).toHaveURL(/\/lore$/);
   await back(page);
   await expect(page).toHaveURL(/\/maps$/);
   await back(page);

@@ -1,3 +1,4 @@
+import { CharacterPick } from "@/features/players/character-pick";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { saveSheet } from "@/features/players/actions";
@@ -39,7 +40,7 @@ async function Character({ params, searchParams }: Props) {
         campaign.isDm && !campaign.preview ? (
           <DmPickPlayer campaignId={campaignId} what="character sheet" page="/character" />
         ) : (
-          <p className="text-muted">Your DM hasn&apos;t linked a character to you yet. Ask them to pick you on their Players page.</p>
+          <CharacterPick campaignId={campaignId} />
         )
       ) : (
         sheets.map((s) => (

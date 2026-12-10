@@ -77,7 +77,8 @@ export function GuidedCreate(props: Props) {
 function PickStep({ onPick, index }: { onPick: (k: AddKind, extra: AddExtra) => void; index: SearchEntry[] }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const kinds = orderedKinds(q, index);
+  const [group, setGroup] = useState<string | null>(null);
+  const kinds = orderedKinds(q, index, group);
   return (
     <section className="flex flex-col rounded-xl border border-border bg-surface" aria-labelledby="pick-h">
       <div className="flex flex-col gap-3 border-b border-border p-4">
@@ -108,7 +109,7 @@ function PickStep({ onPick, index }: { onPick: (k: AddKind, extra: AddExtra) => 
           className={input}
         />
       </div>
-      <AddPicker q={q} active={active} onPick={onPick} onHover={setActive} index={index} />
+      <AddPicker q={q} active={active} onPick={onPick} onHover={setActive} index={index} group={group} onGroup={(g) => { setGroup(g); setActive(0); }} />
     </section>
   );
 }

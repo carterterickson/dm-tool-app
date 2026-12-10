@@ -1,3 +1,4 @@
+import { CharacterPick } from "@/features/players/character-pick";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { mySheets, spellLines } from "@/features/players/data";
@@ -34,7 +35,7 @@ async function Aids({ params }: Props) {
         (campaign.isDm && !campaign.preview ? (
           <DmPickPlayer campaignId={campaignId} what="turn card" page="/aids" />
         ) : (
-          <p className="text-muted">Once your DM links your character, your turn card shows here.</p>
+          <CharacterPick campaignId={campaignId} />
         ))}
       {withSpells.map(({ s, spells }) => (
         <AidsView key={s.entityId} sheet={s} spells={spells} details={spellDetailsForSheet(s.spells, s.dnd5e)} campaignId={campaignId} system={system} seed={`session-${last?.number ?? 0}`} />

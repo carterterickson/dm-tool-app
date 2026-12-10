@@ -44,13 +44,17 @@ function CharacterCard({
   campaignId,
   sheet,
   dmPick,
+  pick,
 }: {
   /** The DM (not previewing) has no character: offer each player's view instead. */
   dmPick?: ReactNode;
+  /** A player with no character: claim one or make one (choice 7). */
+  pick?: ReactNode;
   campaignId: string;
   sheet: SheetView | null;
 }) {
   if (!sheet && dmPick) return <>{dmPick}</>;
+  if (!sheet && pick) return <>{pick}</>;
   if (!sheet)
     return (
       <section aria-label="Your character" className={box}>
@@ -163,6 +167,7 @@ export function PortalHome({
   nudges,
   sections,
   dmPick,
+  pick,
 }: {
   campaignId: string;
   me: string;
@@ -179,6 +184,7 @@ export function PortalHome({
   saveNote: Action;
   /** For the DM outside a preview: shown in place of the character card. */
   dmPick?: ReactNode;
+  pick?: ReactNode;
   /** "Just for you" messages from the DM, shown first. */
   nudges?: ReactNode;
   /** Learned since, quest log and discoveries. */
@@ -194,7 +200,7 @@ export function PortalHome({
       <h1 className="sr-only">Home</h1>
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1">
         {nudges}
-        <CharacterCard campaignId={campaignId} sheet={sheet} dmPick={dmPick} />
+        <CharacterCard campaignId={campaignId} sheet={sheet} dmPick={dmPick} pick={pick} />
 
         <section aria-labelledby="search-h" className="flex flex-col gap-2">
           <h2 id="search-h" className="eyebrow">

@@ -95,7 +95,7 @@ export function HandoutsView({ handouts }: { handouts: HandoutView[] }) {
 const MORE = [
   { path: "/guide", label: "Campaign guide", hint: "Pitch, tone, character rules and table safety" },
   { path: "/maps", label: "Maps", hint: "World maps your DM has shared" },
-  { path: "/character", label: "Character", hint: "Your sheet, backstory and spells" },
+  { path: "/live", label: "At the table", hint: "The map and turn order while a game is running" },
   { path: "/handouts", label: "Handouts", hint: "Letters, maps and pictures from your DM" },
   { path: "/recaps", label: "Recaps", hint: "What happened each session" },
   { path: "/journal", label: "Journal", hint: "Your notes" },

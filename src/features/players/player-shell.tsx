@@ -10,20 +10,21 @@ import { PreviewBar } from "./preview-bar";
 import { PlayerRail } from "./player-rail";
 import { RAIL_RESTORE } from "@/features/shell/restore-scripts";
 import { playHref } from "./wiki";
+import { GameOn } from "./game-on";
 
 export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "models" | "guide" | "more";
 
 type TabDef = { key: PlayerTab; label: string; path: string };
 
-/** Phone: five thumb-sized tabs; the rest sit under More. */
+/** Phone: five thumb-sized tabs; the rest sit under More. Live left the bar for the Game on banner (first-time review, choice 8 A). */
 const PHONE_TABS: TabDef[] = [
   { key: "home", label: "Home", path: "" },
-  { key: "live", label: "Live", path: "/live" },
+  { key: "character", label: "Character", path: "/character" },
   { key: "wiki", label: "Wiki", path: "/wiki" },
   { key: "aids", label: "My turn", path: "/aids" },
   { key: "more", label: "More", path: "/more" },
 ];
-const UNDER_MORE: PlayerTab[] = ["guide", "maps", "character", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
+const UNDER_MORE: PlayerTab[] = ["live", "guide", "maps", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
 
 /**
  * Player portal frame (T-10.02.06): tabs sit at the bottom on phones (thumb reach); laptops get
@@ -97,6 +98,11 @@ export function PlayerShell({
           {!preview && <PlayerMenu signOut={signOut} feedback />}
         </div>
       </header>
+      {tab !== "live" && !preview && (
+        <Suspense>
+          <GameOn campaignId={campaign.id} />
+        </Suspense>
+      )}
       {banner}
       <main className={`mx-auto flex w-full ${w} flex-1 flex-col gap-5 px-4 py-5`}>
         <div className="-mb-3 hidden sm:block empty:hidden">

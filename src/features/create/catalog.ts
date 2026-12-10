@@ -16,6 +16,8 @@ export type AddKind = {
   tone: Tone;
   /** Lore and story types use the guided flow; the rest open their own page. */
   entity: boolean;
+  /** Off the menu (made from a parent page), but search finds it. */
+  more?: boolean;
 };
 
 export type AddGroup = { key: string; label: string; tone: Tone; kinds: AddKind[] };
@@ -31,59 +33,78 @@ const OTHER: Record<string, { label: string; badge: string }> = {
   hb_monster: { label: "Homebrew monster", badge: "HM" },
   hb_spell: { label: "Homebrew spell", badge: "HS" },
   hb_item: { label: "Homebrew magic item", badge: "HI" },
+  homebrew: { label: "Homebrew", badge: "Hb" },
 };
 
-const LAYOUT: { key: string; label: string; tone: Tone; slots: Slot[] }[] = [
+/**
+ * The Add menu (first-time review, choice 9 A, Dec 10): 40 kinds in 8 groups. Kinds you make from
+ * their parent page (Room from a Site, Clue from a Secret, the three Homebrew kinds behind one
+ * "Homebrew"...) are `more`: off the menu, but search still finds them.
+ */
+const LAYOUT: { key: string; label: string; tone: Tone; slots: Slot[]; more?: Slot[] }[] = [
   {
     key: "people",
-    label: "People & cultures",
+    label: "People",
     tone: "people",
     slots: [
       { key: "npc", blurb: "Someone the party can talk to", words: "person character villain merchant" },
       { key: "pc", label: "Player character", blurb: "A player's hero, with stats and hooks", words: "party player" },
       { key: "creature", blurb: "A beast or monster that lives in your world", words: "monster beast" },
-      { key: "hb_monster", blurb: "Your own stat block, from scratch or a copy", words: "stat block creature custom" },
       { key: "culture", blurb: "A people: customs, looks and names", words: "race people species" },
       { key: "language", blurb: "How it sounds, plus a name list", words: "tongue names" },
     ],
+    more: [{ key: "downtime", blurb: "What a PC did between sessions", words: "rest" }, { key: "moment", blurb: "An emotional moment for a PC", words: "spotlight" }],
   },
   {
     key: "places",
     label: "Places",
     tone: "place",
     slots: [
-      { key: "location", blurb: "A town, landmark or region", words: "town city village region location" },
+      { key: "location", label: "Place", blurb: "A town, landmark or region", words: "town city village region location" },
       { key: "site", blurb: "A dungeon or lair you'll fill with rooms", words: "dungeon lair cave ruin" },
-      { key: "room", blurb: "One room inside a site", words: "dungeon chamber" },
       { key: "shop", blurb: "Someone who sells things, with stock", words: "store merchant market" },
       { key: "map", blurb: "Upload a battle or world map", words: "battle grid image" },
+    ],
+    more: [{ key: "room", blurb: "One room inside a site", words: "dungeon chamber" }],
+  },
+  // Factions with the gods and planes they serve (choice 9 A).
+  {
+    key: "groups",
+    label: "Factions & gods",
+    tone: "group",
+    slots: [
+      { key: "faction", blurb: "A group with goals and a next move", words: "guild organization gang" },
+      { key: "church", blurb: "Who worships, and what's rotten inside", words: "religion cult temple" },
+      { key: "deity", blurb: "A god and what they stand for", words: "god goddess religion" },
+      { key: "plane", blurb: "Another realm of existence", words: "realm dimension" },
     ],
   },
   {
     key: "story",
-    label: "Story & secrets",
+    label: "Story",
     tone: "story",
     slots: [
       { key: "thread", blurb: "An open question the party cares about", words: "plot hook quest" },
       { key: "secret", blurb: "A truth the players could learn", words: "reveal twist" },
-      { key: "clue", blurb: "Something that points to a secret", words: "hint evidence mystery" },
       { key: "rumor", blurb: "What locals are saying", words: "gossip" },
-      { key: "consequence", blurb: "Fallout from what the party did", words: "fallout result" },
       { key: "foreshadow", blurb: "A hint you plant now and pay off later", words: "foreshadowing setup" },
       { key: "arc", blurb: "A storyline over several sessions", words: "plot campaign" },
-      { key: "beat", blurb: "One step in an arc", words: "plot" },
-      { key: "moment", blurb: "An emotional moment for a PC", words: "spotlight" },
-      { key: "conclusion", blurb: "What the players must figure out", words: "mystery deduction" },
       { key: "situation", blurb: "A conflict brewing without the party", words: "conflict" },
       { key: "front", blurb: "A threat that advances on its own", words: "threat villain doom" },
+    ],
+    more: [
+      { key: "clue", blurb: "Something that points to a secret", words: "hint evidence mystery" },
+      { key: "beat", blurb: "One step in an arc", words: "plot" },
+      { key: "conclusion", blurb: "What the players must figure out", words: "mystery deduction" },
       { key: "clock", blurb: "A countdown with segments", words: "timer progress" },
       { key: "event", blurb: "Something that happened offscreen", words: "news history" },
+      { key: "consequence", blurb: "Fallout from what the party did", words: "fallout result" },
       { key: "contradiction", blurb: "Two facts that clash, to sort out", words: "continuity conflict" },
     ],
   },
   {
     key: "table",
-    label: "Session & table",
+    label: "Session prep",
     tone: "monster",
     slots: [
       { key: "session", blurb: "Plan the next game night", words: "prep game night" },
@@ -92,65 +113,52 @@ const LAYOUT: { key: string; label: string; tone: Tone; slots: Slot[] }[] = [
       { key: "puzzle", blurb: "A riddle or lock with a solution", words: "riddle" },
       { key: "trap", blurb: "Trigger, effect, and how to spot it", words: "hazard" },
       { key: "journey", blurb: "Travel from A to B, with checks", words: "travel" },
-      { key: "downtime", blurb: "What a PC did between sessions", words: "rest" },
-      { key: "handout", blurb: "A letter or poster to show players", words: "letter note prop" },
-      { key: "random_table", blurb: "Roll for names, weather or events", words: "random roll generator" },
-      { key: "mood", label: "Sound", blurb: "Music or ambience for a scene", words: "music audio ambience" },
-      { key: "renown", blurb: "How a group sees the party", words: "reputation standing" },
     ],
+    more: [{ key: "renown", blurb: "How a group sees the party", words: "reputation standing" }],
   },
   {
     key: "things",
-    label: "Items & treasure",
+    label: "Props",
     tone: "thing",
     slots: [
-      { key: "item", blurb: "A notable object in your world", words: "artifact weapon object" },
-      { key: "hb_item", blurb: "Your own magic item with rules", words: "magic item custom" },
+      { key: "item", blurb: "A notable object in your world", words: "artifact weapon object treasure" },
+      { key: "handout", blurb: "A letter or poster to show players", words: "letter note prop" },
+      { key: "random_table", blurb: "Roll for names, weather or events", words: "random roll generator" },
+      { key: "mood", label: "Sound", blurb: "Music or ambience for a scene", words: "music audio ambience" },
+      { key: "image", blurb: "Upload a picture for anything", words: "art portrait picture asset" },
+    ],
+    more: [
       { key: "loot", blurb: "What the party just got", words: "treasure reward gold" },
       { key: "treasure_table", blurb: "Roll for loot by tier", words: "treasure random" },
     ],
   },
   {
-    key: "groups",
-    label: "Factions & orgs",
-    tone: "group",
-    slots: [
-      { key: "faction", blurb: "A group with goals and a next move", words: "guild organization gang" },
-      { key: "church", blurb: "Who worships, and what's rotten inside", words: "religion cult temple" },
-    ],
-  },
-  // Gods with the planes and magic, like the 2024 DMG's Gods and Other Powers plus its Cosmology chapter (Carter, Dec 4, choice 12).
-  {
-    key: "cosmos",
-    label: "Gods & cosmos",
-    tone: "divine",
-    slots: [
-      { key: "deity", blurb: "A god and what they stand for", words: "god goddess religion" },
-      { key: "plane", blurb: "Another realm of existence", words: "realm dimension" },
-      { key: "magic", blurb: "How magic works and what it costs", words: "magic system" },
-    ],
-  },
-  {
     key: "rules",
-    label: "World rules",
+    label: "Rules",
     tone: "divine",
     slots: [
-      { key: "setting", blurb: "Tech level, travel, currency and laws", words: "world setting" },
-      { key: "world_rule", blurb: "A law of the world: magic, gods, death, travel", words: "law canon truth" },
+      { key: "world_rule", blurb: "A law of the world: magic, gods, death, travel", words: "law canon truth setting" },
       { key: "house_rule", blurb: "A rule you play differently", words: "rule homebrew" },
-      { key: "hb_spell", blurb: "Your own spell with level and school", words: "spell magic custom" },
+      { key: "magic", blurb: "How magic works and what it costs", words: "magic system" },
       { key: "calendar", blurb: "Months, moons and holidays", words: "date time" },
-      { key: "campaign_guide", blurb: "The pitch and table rules for players", words: "safety pitch session zero" },
+      { key: "homebrew", blurb: "Your own monster, spell or magic item", words: "stat block custom monster spell magic item" },
+    ],
+    more: [
+      { key: "setting", blurb: "Tech level, travel, currency and laws", words: "world setting" },
+      { key: "hb_monster", blurb: "Your own stat block, from scratch or a copy", words: "stat block creature custom" },
+      { key: "hb_spell", blurb: "Your own spell with level and school", words: "spell magic custom" },
+      { key: "hb_item", blurb: "Your own magic item with rules", words: "magic item custom" },
     ],
   },
   {
     key: "notes",
-    label: "Notes & ideas",
+    label: "Notes",
     tone: "story",
     slots: [
-      { key: "lore", blurb: "Anything that doesn't fit a type", words: "note" },
       { key: "inbox", label: "Quick idea", blurb: "Jot it now, sort it later", words: "idea inbox capture" },
-      { key: "image", blurb: "Upload a picture for anything", words: "art portrait picture asset" },
+      { key: "lore", blurb: "Anything that doesn't fit a type", words: "note" },
+      { key: "block", blurb: "A reusable piece of a session", words: "block hook scene" },
+      { key: "campaign_guide", blurb: "The pitch and table rules for players", words: "safety pitch session zero" },
     ],
   },
 ];
@@ -159,23 +167,22 @@ const ENTITY = new Map(TYPES.map((t) => [t.key, t]));
 
 export const ADD_GROUPS: AddGroup[] = (() => {
   const placed = new Set<string>();
-  const groups = LAYOUT.map((g) => ({
-    key: g.key,
-    label: g.label,
-    tone: g.tone,
-    kinds: g.slots.flatMap((s): AddKind[] => {
-      const t = ENTITY.get(s.key);
-      const o = OTHER[s.key];
-      if (!t && !o) return [];
-      placed.add(s.key);
-      return [{ key: s.key, label: s.label ?? t?.label ?? o!.label, badge: s.badge ?? o?.badge ?? t!.badge, blurb: s.blurb, words: s.words, tone: g.tone, entity: Boolean(t) }];
-    }),
-  }));
-  // Any registry type without a slot still shows, so nothing addable is hidden.
+  const kind = (g: (typeof LAYOUT)[number], more: boolean) => (s: Slot): AddKind[] => {
+    const t = ENTITY.get(s.key);
+    const o = OTHER[s.key];
+    if (!t && !o) return [];
+    placed.add(s.key);
+    return [{ key: s.key, label: s.label ?? t?.label ?? o!.label, badge: s.badge ?? o?.badge ?? t!.badge, blurb: s.blurb, words: s.words, tone: g.tone, entity: Boolean(t), ...(more ? { more: true } : {}) }];
+  };
+  const groups = LAYOUT.map((g) => ({ key: g.key, label: g.label, tone: g.tone, kinds: [...g.slots.flatMap(kind(g, false)), ...(g.more ?? []).flatMap(kind(g, true))] }));
+  // Any registry type without a slot is still found by search, so nothing addable is lost.
   const notes = groups.find((g) => g.key === "notes")!;
-  for (const t of TYPES) if (!placed.has(t.key)) notes.kinds.push({ key: t.key, label: t.label, badge: t.badge, blurb: t.summaryHint, tone: "story", entity: true });
+  for (const t of TYPES) if (!placed.has(t.key)) notes.kinds.push({ key: t.key, label: t.label, badge: t.badge, blurb: t.summaryHint, tone: "story", entity: true, more: true });
   return groups;
 })();
+
+/** A group's kinds on the menu (the rest are search-only). */
+export const menuKinds = (g: AddGroup) => g.kinds.filter((k) => !k.more);
 
 export const ADD_KINDS: AddKind[] = ADD_GROUPS.flatMap((g) => g.kinds);
 
@@ -219,12 +226,14 @@ export function addHref(key: string, ctx: AddContext): string {
       return "/library/monsters?tab=spell";
     case "hb_item":
       return "/library/monsters?tab=item";
+    case "homebrew":
+      return "/library/monsters";
   }
   return `${w}/lore/new`;
 }
 
-/** Which shelf column each group sits in on a laptop, balanced so all 9 groups fit on one screen. */
-export const SHELF_COLUMNS: string[][] = [["people", "places"], ["story"], ["table", "things", "groups"], ["cosmos", "rules", "notes"]];
+/** The 8 group buttons, in menu order. */
+export const GROUP_ORDER: string[] = LAYOUT.map((g) => g.key);
 
 /** Words that point to a kind when the DM describes the thing instead of naming its type. */
 const HINTS: Record<string, string[]> = {

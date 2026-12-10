@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { button, buttonQuiet, input } from "@/components/ui/styles";
 import { createSession, setSessionStatus } from "@/features/sessions/actions";
 import { daysBetween, friendlyDate, homeMode, inDays, type ModeSession } from "./plan";
+import { nextStartStep, type StartStep } from "@/features/start/start";
 
 const noop = () => () => {};
 const localToday = () => {
@@ -18,7 +19,7 @@ export type PrepProgress = { done: number; total: number; step: { number: number
  * The one clear next step at the top of Home (choice 13, A). The mode comes from the DM's own
  * date, so the server renders prep mode and the browser switches to game day or debrief.
  */
-export function NextStep({ base, campaignId, sessions, prep }: { base: string; campaignId: string; sessions: ModeSession[]; prep: PrepProgress | null }) {
+export function NextStep({ base, campaignId, sessions, prep, start: path }: { base: string; campaignId: string; sessions: ModeSession[]; prep: PrepProgress | null; /** Start steps while there is no session yet (choice 1 A). */ start?: StartStep[] | null }) {
   const today = useSyncExternalStore(noop, localToday, () => null);
   const mode = homeMode(sessions, today);
   const latest = Math.max(0, ...sessions.map((s) => s.number));
@@ -100,7 +101,25 @@ export function NextStep({ base, campaignId, sessions, prep }: { base: string; c
       );
       break;
     }
-    case "plan":
+    case "plan": {
+      // A brand-new campaign follows its start path: one guided next step, not a second way in.
+      const counted = (path ?? []).filter((x) => x.key !== "run");
+      const step = sessions.length === 0 && path ? nextStartStep(path) : null;
+      if (step) {
+        const later = counted.filter((x) => !x.done && x.key !== step.key);
+        return (
+          <section aria-label="Next up" className="flex flex-col gap-3 rounded-xl border border-accent/25 bg-accent-soft p-5">
+            <p className="eyebrow">
+              Next up · {counted.filter((x) => x.done).length} of {counted.length} done
+            </p>
+            <p className="text-xl font-semibold">{step.title}</p>
+            {later.length > 0 && <p className="text-sm text-muted">Then: {later.map((x) => x.title.replace(" (optional)", "")).join(", ")}.</p>}
+            <Link href={`${base}/start`} className={`${button} self-start`}>
+              {step.title.replace(" (optional)", "")} →
+            </Link>
+          </section>
+        );
+      }
       return (
         <form action={createSession} aria-label="Plan the next session" className="flex flex-col gap-3 rounded-xl border border-accent/25 bg-accent-soft p-5">
           <p className="eyebrow">Next up</p>
@@ -116,6 +135,7 @@ export function NextStep({ base, campaignId, sessions, prep }: { base: string; c
           <button className={`${button} self-start`}>Plan session {latest + 1} →</button>
         </form>
       );
+    }
   }
 
   return (

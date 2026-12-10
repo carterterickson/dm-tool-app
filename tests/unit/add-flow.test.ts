@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADD_GROUPS, ADD_KINDS, addHref, filterGroups, guessKinds, mentionedEntries, SHELF_COLUMNS, textRole } from "@/features/create/catalog";
+import { ADD_GROUPS, ADD_KINDS, addHref, filterGroups, guessKinds, mentionedEntries, GROUP_ORDER, menuKinds, textRole } from "@/features/create/catalog";
 import { connectedLine, draftableFields, idList, picksFor, prepSectionFor } from "@/features/create/plan";
 import { TYPES } from "@/features/lore/registry";
 
@@ -82,8 +82,12 @@ describe("describe it", () => {
     expect(mentionedEntries("a captain who owes Brann money in Duskport", index).map((e) => e.id)).toEqual(["1", "2"]);
   });
 
-  it("shelf columns cover every group exactly once", () => {
-    expect(SHELF_COLUMNS.flat().sort()).toEqual(ADD_GROUPS.map((g) => g.key).sort());
+  it("the menu is 40 kinds in 8 groups; search still finds the rest (choice 9 A)", () => {
+    expect(GROUP_ORDER).toEqual(ADD_GROUPS.map((g) => g.key));
+    expect(ADD_GROUPS).toHaveLength(8);
+    expect(ADD_GROUPS.flatMap(menuKinds)).toHaveLength(40);
+    expect(ADD_GROUPS.map((g) => g.label)).toEqual(["People", "Places", "Factions & gods", "Story", "Session prep", "Props", "Rules", "Notes"]);
+    for (const k of ["room", "clue", "hb_spell", "loot"]) expect(filterGroups(k.replace("hb_", "")).flatMap((g) => g.kinds).some((x) => x.key === k)).toBe(true);
   });
 });
 

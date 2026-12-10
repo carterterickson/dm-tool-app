@@ -110,3 +110,23 @@ export function defaultCampaignName(worldName: string): string {
  */
 export const START_HINT =
   "Session 1's opening scene, built straight out of the pitch. Start in motion: where the characters are and what just went wrong. One named NPC who wants something is already acting on it. End on a clear choice the party must make right now, not a cutscene. If player characters exist, hook at least one by their goal, bond or backstory. Use a place from the campaign if one fits. Read-aloud friendly: concrete sights and sounds, no more than four short sentences after the summary.";
+
+export type StartStep = { key: "invite" | "pitch" | "start" | "name" | "meeting" | "run"; title: string; done: boolean };
+
+/**
+ * The start path's steps in order, for the start page and for Home's Next up (first-time review,
+ * choice 1 A: one guided path). "run" is the hand-off, never counted as a step to finish.
+ */
+export function startSteps(s: { path: StartPath; invites: number; pitch: string; hasFirstSession: boolean; hasMeeting: boolean; named: boolean }): StartStep[] {
+  const invite: StartStep = { key: "invite", title: s.path === "solo" ? "Invite your players (optional)" : "Invite your players", done: s.invites > 0 };
+  const name: StartStep = { key: "name", title: "Name it (optional)", done: s.named };
+  return s.path === "solo"
+    ? [invite, { key: "pitch", title: "Pitch it in one sentence", done: !!s.pitch.trim() }, { key: "start", title: "Start situation, then prep session 1", done: s.hasFirstSession }, name]
+    : [invite, { key: "meeting", title: "Plan the first meeting", done: s.hasMeeting }, name, { key: "run", title: "At the table", done: false }];
+}
+
+/** The next start step that matters: optional steps come last, and "run" never counts. */
+export function nextStartStep(steps: StartStep[]): StartStep | null {
+  const open = steps.filter((x) => !x.done && x.key !== "run");
+  return open.find((x) => !x.title.endsWith("(optional)")) ?? open[0] ?? null;
+}

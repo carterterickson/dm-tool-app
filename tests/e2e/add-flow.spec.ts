@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("add an NPC in four steps with taps, an AI line, and Create and add another", async ({ page }) => {
   await page.goto("/dev/m1/add");
   await expect(page.getByRole("heading", { name: "What do you want to add?" })).toBeVisible();
+  await page.getByRole("button", { name: "People", exact: true }).click();
   await page.getByRole("option", { name: /^NPC/ }).click();
 
   await expect(page.getByRole("heading", { name: "What's their name?" })).toBeVisible();
@@ -76,7 +77,7 @@ test("describing it in the search box guesses the type and carries the words as 
   await expect(page.getByText("Connected to")).toBeVisible();
 });
 
-test("all eight groups show on the first laptop screen", async ({ page, isMobile }) => {
+test("all eight group buttons show on the first laptop screen", async ({ page, isMobile }) => {
   test.skip(isMobile, "phone gets a category grid instead");
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/dev/m1/lore");
@@ -85,16 +86,19 @@ test("all eight groups show on the first laptop screen", async ({ page, isMobile
     await page.keyboard.press("n");
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();
-  for (const g of ["People & cultures", "Places", "Factions & orgs", "Gods & cosmos", "Items & treasure", "Story & secrets", "Session & table", "World rules", "Notes & ideas"])
-    await expect(dialog.getByRole("heading", { name: g })).toBeInViewport();
-  await expect(dialog.getByRole("option", { name: "Quick idea" })).toBeInViewport();
+  for (const g of ["People", "Places", "Factions & gods", "Story", "Session prep", "Props", "Rules", "Notes"])
+    await expect(dialog.getByRole("group", { name: "Groups" }).getByRole("button", { name: g, exact: true })).toBeInViewport();
+  // The last group opens and its kinds still fit on the first screen.
+  await dialog.getByRole("button", { name: "Notes", exact: true }).click();
+  await expect(dialog.getByRole("option", { name: /Quick idea/ })).toBeInViewport();
 });
 
-test("phone shows every category up top", async ({ page, isMobile }) => {
+test("phone shows all eight group buttons up top", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone layout");
   await page.goto("/dev/m1/add");
-  const cats = page.getByRole("navigation", { name: "Categories" });
-  for (const g of ["People & cultures", "World rules", "Notes & ideas", "Items & treasure"]) await expect(cats.getByRole("link", { name: new RegExp(g) })).toBeInViewport();
+  const groups = page.getByRole("group", { name: "Groups" });
+  for (const g of ["People", "Places", "Factions & gods", "Story", "Session prep", "Props", "Rules", "Notes"])
+    await expect(groups.getByRole("button", { name: g, exact: true })).toBeInViewport();
 });
 
 test("random generators: a name with filters, the empty picks, and a line; your own roles come back", async ({ page }) => {
@@ -125,6 +129,7 @@ test("random generators: a name with filters, the empty picks, and a line; your 
 
 test("after a save, Back and a new add both start at the picker, not the saved entry", async ({ page }) => {
   await page.goto("/dev/m1/add");
+  await page.getByRole("button", { name: "People", exact: true }).click();
   await page.getByRole("option", { name: /^NPC/ }).click();
   await page.getByLabel("Name", { exact: true }).fill("Miran Brivvalo");
   await page.getByRole("button", { name: "Next" }).click();

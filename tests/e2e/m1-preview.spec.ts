@@ -442,7 +442,8 @@ test("pages below a tab show an up link in the shell", async ({ page }) => {
 });
 
 test("portal tabs reached through More link up to it on phones", async ({ page, isMobile }) => {
-  await page.goto("/dev/m5/character");
+  // Character has its own phone tab now (first-time review, choice 8 A); Handouts still sits under More.
+  await page.goto("/dev/m5/handouts");
   const back = page.getByRole("link", { name: "Up to More" });
   if (isMobile) await expect(back).toBeVisible();
   else await expect(back).toBeHidden();

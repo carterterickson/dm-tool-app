@@ -69,7 +69,7 @@ async function RailCharacter({ campaignId, dm }: { campaignId: string; dm: boole
   if (!sheet)
     return (
       <p className={`px-3 text-xs text-muted ${hideWhenIcons}`}>
-        {dm ? "You're the DM here, so you have no character." : "No character linked to you here yet."}
+        {dm ? "You're the DM here, so you have no character." : "No character yet. Pick or make one on Home."}
       </p>
     );
   const s = sheet.stats;

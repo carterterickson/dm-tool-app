@@ -41,9 +41,10 @@ export function GuestJoin({ token, join }: { token: string; join: (prev: JoinSta
       className="flex flex-col gap-3"
     >
       <label htmlFor="guest-name" className="text-sm font-medium">
-        Join with just your name
+        Join with just your first name
       </label>
-      <input id="guest-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Jo, or Living room TV" className={input} />
+      <p id="guest-name-hint" className="-mt-2 text-sm text-muted">Your real name, not your character&apos;s. You pick your character next.</p>
+      <input id="guest-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Jess" autoComplete="given-name" aria-describedby="guest-name-hint" className={input} />
       <button className={buttonQuiet} disabled={pending || !hydrated || !name.trim()}>
         {pending ? "Joining…" : "Join without an account"}
       </button>

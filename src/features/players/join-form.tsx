@@ -20,9 +20,11 @@ export function JoinForm({
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="token" value={token} />
       <label htmlFor="name" className="text-sm font-medium">
-        Your name at the table
+        Your first name
       </label>
-      <input id="name" name="name" defaultValue={defaultName} maxLength={60} autoComplete="given-name" className={input} />
+      {/* Real names sit next to character names everywhere (first-time review, choice 7 note). */}
+      <p id="name-hint" className="-mt-2 text-sm text-muted">Your real name, not your character&apos;s. You pick your character next.</p>
+      <input id="name" name="name" defaultValue={defaultName} maxLength={60} autoComplete="given-name" placeholder="e.g. Jess" aria-describedby="name-hint" className={input} />
       <button className={button} disabled={pending || !hydrated}>
         {pending ? "Joining…" : "Join the campaign"}
       </button>

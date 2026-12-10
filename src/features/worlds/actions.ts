@@ -13,9 +13,11 @@ export async function createWorld(form: FormData) {
   const parsed = name.safeParse(form.get("name"));
   if (!parsed.success) return;
   const supabase = await createClient();
-  const { error } = await supabase.from("worlds").insert({ name: parsed.data });
+  const { data, error } = await supabase.from("worlds").insert({ name: parsed.data }).select("id").single();
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
+  // A new world goes straight into starting its first campaign (first-time review, choice 1 A).
+  redirect(`/w/${data.id}/start`);
 }
 
 export async function createCampaign(form: FormData) {

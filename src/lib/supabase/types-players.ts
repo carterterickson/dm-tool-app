@@ -151,6 +151,9 @@ export type PlayerFunctions = {
     }[];
   };
   mark_nudges_seen: { Args: { p_campaign: string }; Returns: undefined };
+  /** Migration 20261210220000_claim_pc.sql (first-time review, choice 7). */
+  unclaimed_pcs: { Args: { p_campaign: string; p_as?: string }; Returns: { id: string; name: string; summary: string }[] };
+  claim_pc: { Args: { p_campaign: string; p_entity: string }; Returns: undefined };
   set_reveal: { Args: { p_entity: string; p_campaign: string; p_tier: RevealTier }; Returns: undefined };
 };
 

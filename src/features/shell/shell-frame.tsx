@@ -170,7 +170,7 @@ export function ShellFrame({
                   <div key={item.key} className="contents">
                     <Link
                       href={item.href!}
-                      aria-current={item.key === area ? (sub ? "true" : "page") : undefined}
+                      aria-current={item.key === area ? (sub && !headed ? "true" : "page") : undefined}
                       title={item.label}
                       className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "bg-accent-soft font-semibold text-text" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
                     >

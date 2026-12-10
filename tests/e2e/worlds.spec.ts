@@ -16,13 +16,9 @@ test("DM creates a world and a campaign, switches to it, then archives the world
 
   await page.getByLabel("New world name").fill(worldName);
   await page.getByRole("button", { name: "Add world" }).click();
-  await page.getByRole("link", { name: new RegExp(worldName) }).click();
-  await expect(page.getByRole("heading", { name: worldName })).toBeVisible();
-
-  // Start a campaign: housekeeping first, then the path (Stage 9).
-  const worldUrl = page.url();
-  await page.getByRole("link", { name: "Start a campaign" }).click();
-  await expect(page).toHaveURL(/\/start$/);
+  // A new world opens straight into Start a campaign (first-time review, choice 1 A).
+  await expect(page).toHaveURL(/\/w\/[^/]+\/start$/);
+  const worldUrl = page.url().replace(/\/start$/, "");
   await page.getByLabel("Campaign name").fill("Season One");
   await page.getByLabel("Day").selectOption("Fridays");
   await page.getByRole("radio", { name: "Just me" }).check();

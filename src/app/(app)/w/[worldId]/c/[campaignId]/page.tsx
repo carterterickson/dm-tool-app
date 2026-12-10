@@ -4,6 +4,7 @@ import { worldCover } from "@/features/assets/data";
 import { pendingCount } from "@/features/proposals/data";
 import { campaignStory, getSession, listSessions, sessionEvents } from "@/features/sessions/data";
 import { CampaignHome } from "@/features/sessions/campaign-home";
+import { startProgress } from "@/features/start/progress";
 import { carryForwardSecrets, readPrep, sectionReady, seedPrep, shownSections, stepScore, threadStatus } from "@/features/sessions/prep";
 import { prepBlocks } from "@/features/blocks/data";
 import { arcsInPlay, rankPcs, worldToMove } from "@/features/home/plan";
@@ -46,12 +47,14 @@ async function Campaign({ params }: Pick<Props, "params">) {
   const last = next ? sessions.find((s) => s.number < next.number) : sessions[0];
   const pcRows = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
   const played = sessions.find((s) => s.status === "played");
-  const [nextSession, lastSession, lastEvents, events, playedSession] = await Promise.all([
+  const [nextSession, lastSession, lastEvents, events, playedSession, start] = await Promise.all([
     next ? getSession(next.id) : null,
     last ? getSession(last.id) : null,
     next && last ? sessionEvents(last.id) : [],
     spotlightEvents(campaignId, pcRows.map((p) => p.id)).catch(() => []),
     played && played.id !== last?.id ? getSession(played.id) : null,
+    // Before any session, Next up follows the campaign's start path (first-time review, choice 1 A).
+    sessions.length === 0 ? startProgress(campaign, world.name, sessions).catch(() => null) : null,
   ]);
   const auto = readAutoRenown(((((playedSession ?? (played && played.id === last?.id ? lastSession : null))?.prep) ?? {}) as Record<string, unknown>).renown_auto);
   const lastNotes = lastEvents.filter((e) => ["note", "moment"].includes(e.kind));
@@ -68,6 +71,7 @@ async function Campaign({ params }: Pick<Props, "params">) {
       worldName={world.name}
       campaign={{ id: campaign.id, name: campaign.name, summary: campaign.summary }}
       sessions={sessions}
+      start={start}
       prep={score ? { ...score, step: firstOpen >= 0 ? { number: firstOpen + 1, title: visible[firstOpen].title } : null } : null}
       threads={threadStatus(story, next?.number ?? (sessions[0]?.number ?? 0) + 1)}
       arcs={arcsInPlay(rows)}

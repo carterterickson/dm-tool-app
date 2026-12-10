@@ -7,6 +7,7 @@ import { DmPickPlayer } from "@/features/players/dm-pick";
 import { PlayerShell } from "@/features/players/player-shell";
 import { PlayerHome } from "@/features/players/player-views";
 import { PortalHome } from "@/features/players/portal-home";
+import { CharacterPick } from "@/features/players/character-pick";
 import { pageTitle } from "@/lib/site";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 
@@ -49,6 +50,7 @@ async function Home({ params }: Props) {
         nudges={home("nudges")}
         sections={home("rest")}
         dmPick={campaign.isDm && !campaign.preview ? <DmPickPlayer campaignId={campaignId} what="character" /> : undefined}
+        pick={!campaign.isDm || campaign.preview ? <CharacterPick campaignId={campaignId} /> : undefined}
       />
     </PlayerShell>
   );

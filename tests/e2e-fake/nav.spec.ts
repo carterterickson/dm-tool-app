@@ -14,16 +14,16 @@ test.beforeEach(async ({ context, baseURL }) => {
 // Every sidebar item, where it should land, and the heading that proves the page changed.
 const ITEMS: { label: string; path: RegExp; heading?: RegExp }[] = [
   { label: "Wiki", path: new RegExp(`^/w/${W}/lore$`), heading: /^Wiki$/ },
-  { label: "Inbox", path: new RegExp(`^/w/${W}/inbox$`), heading: /Capture/ },
+  { label: "Inbox", path: new RegExp(`^/w/${W}/inbox$`), heading: /^Inbox$/ },
   { label: "Prep", path: new RegExp(`^/w/${W}/c/${C}$`), heading: /Sample campaigns/ },
-  { label: "Story", path: new RegExp(`^/w/${W}/c/${C}/story$`), heading: /^Threads and secrets$/ },
+  { label: "Story", path: new RegExp(`^/w/${W}/c/${C}/story$`), heading: /^Story$/ },
     // The cockpit has no h1; the cockpit itself showing proves it opened.
   { label: "Run", path: new RegExp(`^/w/${W}/c/${C}/s/[^/]+/run$`) },
-  { label: "After", path: new RegExp(`^/w/${W}/c/${C}/remember$`), heading: /after the session/i },
+  { label: "After", path: new RegExp(`^/w/${W}/c/${C}/remember$`), heading: /^After$/ },
   { label: "Maps", path: new RegExp(`^/w/${W}/maps$`), heading: /^Maps$/ },
-  { label: "Assets", path: new RegExp(`^/w/${W}/assets$`), heading: /asset/i },
-  { label: "Players", path: new RegExp(`^/w/${W}/c/${C}/players$`), heading: /player/i },
-  { label: "Workshop", path: new RegExp(`^/w/${W}/build$`) , heading: /worldbuilding/i },
+  { label: "Assets", path: new RegExp(`^/w/${W}/assets$`), heading: /^Assets$/ },
+  { label: "Players", path: new RegExp(`^/w/${W}/c/${C}/players$`), heading: /^Players$/ },
+  { label: "Workshop", path: new RegExp(`^/w/${W}/build$`) , heading: /^Workshop$/ },
 ];
 
 const nav = (page: Page) => page.locator('nav[aria-label="Areas"]').locator("visible=true");
@@ -40,7 +40,8 @@ async function openArea(page: Page, label: string) {
 
 /** The current area is marked in the bar, or (phones) on More plus inside the sheet. */
 async function expectCurrent(page: Page, label: string) {
-  if (inBar(page, label)) return expect(nav(page).getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+  // "true" when the rail also lists the area's pages and one of them carries "page".
+  if (inBar(page, label)) return expect(nav(page).getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", /^(page|true)$/);
   await expect(nav(page).getByRole("button", { name: "More", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("dialog", { name: "More areas", includeHidden: true }).getByRole("link", { name: label, exact: true, includeHidden: true })).toHaveAttribute("aria-current", "page");
 }

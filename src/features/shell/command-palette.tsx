@@ -41,6 +41,8 @@ export function CommandPalette({
   // Arrow keys used since the last keystroke in the box: only then does a no-match list get a highlight.
   const [moved, setMoved] = useState(false);
   const [mode, setMode] = useState<"all" | "new">("all");
+  // The Add menu's open group (choice 9 A).
+  const [group, setGroup] = useState<string | null>(null);
 
   function open(m: "all" | "new" = "all") {
     setMode(m);
@@ -80,7 +82,7 @@ export function CommandPalette({
   const pages = useMemo(() => (mode === "all" ? matchPages(pageIndex(worldId, campaignId), q) : []), [worldId, campaignId, q, mode]);
   const t = q.trim();
   // Add mode: the search box filters the shelf, or is read as a name or a description.
-  const kinds = mode === "new" ? orderedKinds(t, index ?? []) : [];
+  const kinds = mode === "new" ? orderedKinds(t, index ?? [], group) : [];
   const readExtra = (text: string, idx: SearchEntry[]) => readQuery(text, idx).extra;
   const pickKind = (k: AddKind, extra: AddExtra = {}) => {
     rememberPick(k.key);
@@ -182,7 +184,7 @@ export function CommandPalette({
           />
           {mode === "new" && (
             <div className="max-h-[84vh] overflow-auto">
-              <AddPicker q={t} active={active} onPick={pickKind} onHover={setActive} index={index ?? []} />
+              <AddPicker q={t} active={active} onPick={pickKind} onHover={setActive} index={index ?? []} group={group} onGroup={(g) => { setGroup(g); setActive(0); }} />
             </div>
           )}
           <ul hidden={mode === "new"} className="max-h-[60vh] overflow-auto p-1" role="listbox" aria-label="Results">

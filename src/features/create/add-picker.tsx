@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ADD_GROUPS, ADD_KINDS, article, filterGroups, guessKinds, mentionedEntries, SHELF_COLUMNS, textRole, type AddGroup, type AddKind } from "./catalog";
+import { ADD_GROUPS, ADD_KINDS, article, filterGroups, GROUP_ORDER, guessKinds, menuKinds, mentionedEntries, textRole, type AddGroup, type AddKind } from "./catalog";
+import { KIND_ICONS } from "./kind-icons";
 
 const RECENT_KEY = "dmtool:recent-adds";
 
@@ -32,14 +33,15 @@ function useRecent(): AddKind[] {
   return list.slice(0, 4);
 }
 
-export function KindTile({ kind, small = false }: { kind: Pick<AddKind, "badge" | "tone">; small?: boolean }) {
+export function KindTile({ kind, small = false }: { kind: Pick<AddKind, "badge" | "tone"> & { key?: string }; small?: boolean }) {
+  const icon = kind.key ? KIND_ICONS[kind.key] : undefined;
   return (
     <span
       aria-hidden
       style={{ color: `var(--type-${kind.tone})`, backgroundColor: `var(--type-${kind.tone}-soft)` }}
       className={`grid shrink-0 place-items-center font-semibold ${small ? "size-5 rounded text-[9px]" : "size-8 rounded-lg text-[11px]"}`}
     >
-      {kind.badge}
+      {icon ? <svg viewBox="0 0 512 512" className={small ? "size-3.5" : "size-5"} dangerouslySetInnerHTML={{ __html: icon }} /> : kind.badge}
     </span>
   );
 }
@@ -59,20 +61,28 @@ export function readQuery(q: string, index: Lookup[] = []) {
   return { filter: "", groups: ADD_GROUPS, guesses: guessKinds(t), extra: (role === "name" ? { name: t } : { summary: t, links }) as AddExtra };
 }
 
-/** Every kind in the order arrow keys walk them: guesses first, then the shelf column by column. */
-export function orderedKinds(q: string, index: Lookup[] = []): AddKind[] {
+/** Every kind in the order arrow keys walk them: guesses first, then the matches or the open group's list. */
+export function orderedKinds(q: string, index: Lookup[] = [], group: string | null = null): AddKind[] {
   const r = readQuery(q, index);
-  return [...r.guesses, ...shelfOrder(r.groups).flatMap((g) => g.kinds)];
+  return [...r.guesses, ...listed(r, group)];
 }
 
-function shelfOrder(groups: AddGroup[]) {
-  return SHELF_COLUMNS.flat().map((k) => groups.find((g) => g.key === k)).filter(Boolean) as AddGroup[];
+/** What shows under the group buttons: every match while searching, else the open group's menu. */
+function listed(r: ReturnType<typeof readQuery>, group: string | null): AddKind[] {
+  if (r.filter) return order(r.groups).flatMap((g) => g.kinds);
+  const g = ADD_GROUPS.find((x) => x.key === group);
+  return g ? menuKinds(g) : [];
+}
+
+function order(groups: AddGroup[]) {
+  return GROUP_ORDER.map((k) => groups.find((g) => g.key === k)).filter(Boolean) as AddGroup[];
 }
 
 /**
- * Picker A: every addable thing on one shelf. On a laptop all 9 groups fit on one screen in
- * four columns; a phone gets a category grid on top that jumps to each group. Text that
- * matches no type is read as a name or a description, with a best guess of what it is.
+ * The Add menu (first-time review, choice 9 A, with Carter's notes): eight group buttons, words
+ * centred; the clicked group's kinds list underneath in two columns, in the group's colour, each
+ * with its icon. Typing searches every kind, including the ones made from a parent page; text
+ * that matches no type is read as a name or a description, with a best guess of what it is.
  */
 export function AddPicker({
   q,
@@ -80,25 +90,29 @@ export function AddPicker({
   onPick,
   onHover,
   index = [],
+  group,
+  onGroup,
 }: {
   q: string;
   active: number;
   onPick: (k: AddKind, extra: AddExtra) => void;
   onHover?: (i: number) => void;
   index?: Lookup[];
+  /** The open group (its kinds list under the buttons). */
+  group: string | null;
+  onGroup: (key: string | null) => void;
 }) {
   const r = readQuery(q, index);
   const recent = useRecent();
-  const ordered = orderedKinds(q, index);
-  const at = (k: AddKind, from = 0) => ordered.indexOf(k, from);
+  const ordered = orderedKinds(q, index, group);
   const hint = ordered[active];
-  const groups = shelfOrder(r.groups);
-  const columns = SHELF_COLUMNS.map((col) => groups.filter((g) => col.includes(g.key))).filter((c) => c.length);
   const pick = (k: AddKind) => onPick(k, r.extra);
   const names = index.filter((e) => r.extra.links?.includes(e.id)).map((e) => e.name);
+  const rows = listed(r, group);
+  const open = ADD_GROUPS.find((g) => g.key === group);
 
   const row = (k: AddKind) => {
-    const i = at(k, r.guesses.length);
+    const i = ordered.indexOf(k, r.guesses.length);
     return (
       <button
         key={k.key}
@@ -110,9 +124,12 @@ export function AddPicker({
         data-kind={k.key}
         onClick={() => pick(k)}
         onMouseEnter={() => onHover?.(i)}
-        className={`flex min-h-10 w-full items-center gap-2 rounded-md px-2 text-left text-sm sm:min-h-[1.75rem] ${i === active ? "bg-accent-soft font-semibold" : "hover:bg-surface-2"}`}
+        style={{ backgroundColor: `var(--type-${k.tone}-soft)` }}
+        className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm sm:min-h-10 ${i === active ? "font-semibold outline-2 -outline-offset-2 outline-accent" : "hover:brightness-95"}`}
       >
-        <KindTile kind={k} small />
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-md bg-surface" style={{ color: `var(--type-${k.tone})` }}>
+          {KIND_ICONS[k.key] ? <svg viewBox="0 0 512 512" className="size-[18px]" dangerouslySetInnerHTML={{ __html: KIND_ICONS[k.key] }} /> : <span className="text-[10px] font-semibold">{k.badge}</span>}
+        </span>
         <span className="truncate">{k.label}</span>
       </button>
     );
@@ -167,34 +184,37 @@ export function AddPicker({
         </div>
       )}
 
-      {/* Phone: every category at a glance, each jumping to its group. */}
       {!r.filter && (
-        <nav aria-label="Categories" className="grid grid-cols-2 gap-1.5 sm:hidden">
-          {groups.map((g) => (
-            <a key={g.key} href={`#add-g-${g.key}`} onClick={(e) => { e.preventDefault(); document.getElementById(`add-g-${g.key}`)?.scrollIntoView({ block: "start", behavior: "smooth" }); }} className="flex min-h-11 sm:min-h-9 items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-sm font-medium">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--type-${g.tone})` }} />
-              <span className="min-w-0 flex-1 leading-tight">{g.label}</span>
-              <span className="text-xs text-muted">{g.kinds.length}</span>
-            </a>
-          ))}
-        </nav>
+        <div role="group" aria-label="Groups" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {order(ADD_GROUPS).map((g) => {
+            const on = g.key === group;
+            return (
+              <button
+                key={g.key}
+                type="button"
+                aria-expanded={on}
+                aria-controls="add-kinds"
+                onClick={() => onGroup(on ? null : g.key)}
+                style={on ? { backgroundColor: `var(--type-${g.tone}-soft)`, borderColor: `var(--type-${g.tone})` } : undefined}
+                className={`flex min-h-12 items-center justify-center rounded-lg border px-2 text-center text-sm leading-tight font-semibold ${on ? "" : "border-border bg-surface hover:bg-surface-2"}`}
+              >
+                <span className="flex items-center justify-center gap-2">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: `var(--type-${g.tone})` }} />
+                  {g.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
 
-      <div role="listbox" aria-label="Things you can add" className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-        {columns.map((col, ci) => (
-          <div key={ci} className="flex flex-col gap-3">
-            {col.map((g) => (
-              <div key={g.key} role="group" aria-labelledby={`add-g-${g.key}`} className="flex scroll-mt-3 flex-col">
-                <h3 id={`add-g-${g.key}`} className="mb-0.5 flex scroll-mt-3 items-center gap-1.5 px-2 text-[11px] font-semibold tracking-[0.08em] uppercase" style={{ color: `var(--type-${g.tone})` }}>
-                  <span aria-hidden className="size-2 rounded-full bg-current" />
-                  {g.label}
-                </h3>
-                {g.kinds.map(row)}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      {rows.length > 0 ? (
+        <div id="add-kinds" role="listbox" aria-label={r.filter ? "Matching things you can add" : `${open?.label ?? ""}: things you can add`} className="grid gap-1.5 sm:grid-cols-2">
+          {rows.map(row)}
+        </div>
+      ) : (
+        !r.filter && !r.guesses.length && <p id="add-kinds" className="text-sm text-muted">Pick a group, or type what you want to add.</p>
+      )}
       <p id="add-hint" aria-live="polite" className="min-h-5 border-t border-border pt-2 text-sm text-muted max-sm:hidden">
         {hint ? (
           <>

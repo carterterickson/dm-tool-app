@@ -4,6 +4,7 @@ import { plainText } from "@/lib/markdown";
 import { button } from "@/components/ui/styles";
 import { EntityTile } from "@/features/lore/type-tone";
 import { NextStep, type PrepProgress } from "@/features/home/next-step";
+import type { StartStep } from "@/features/start/start";
 import type { ArcNext, PcFocus, WorldMove } from "@/features/home/plan";
 import { GROUP_LABELS, navItems, sessionTargets, subNav, type AreaGroup, type AreaKey } from "@/features/shell/nav";
 import type { ThreadView } from "./prep";
@@ -89,6 +90,7 @@ export function CampaignHome({
   worldName,
   campaign,
   sessions,
+  start,
   prep,
   threads,
   arcs,
@@ -103,6 +105,8 @@ export function CampaignHome({
   worldName: string;
   campaign: { id: string; name: string; summary?: string | null };
   sessions: HomeSession[];
+  /** The start path's steps, while the campaign has no session yet. */
+  start?: StartStep[] | null;
   /** Prep progress of the next unplayed session. */
   prep: PrepProgress | null;
   threads: ThreadView[];
@@ -166,15 +170,9 @@ export function CampaignHome({
         campaignId={campaign.id}
         sessions={sessions.map(({ id, number, title, status, play_date }) => ({ id, number, title, status, play_date }))}
         prep={prep}
+        start={start}
       />
 
-      {sessions.length === 0 && (
-        <Link href={`${base}/setup`} className="flex flex-col gap-1 rounded-xl border border-border bg-surface p-4 hover:bg-surface-2">
-          <span className="eyebrow">New campaign</span>
-          <span className="text-lg font-semibold">Set it up in a few short steps</span>
-          <span className="text-sm text-muted">Pitch, truths, a starting place, three adventure sites, threats and a session zero. Skip any step.</span>
-        </Link>
-      )}
 
       {sessions.length > 0 && (
         <section aria-labelledby="ready-h" className="flex flex-col gap-3">

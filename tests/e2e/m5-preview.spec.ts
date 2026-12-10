@@ -232,7 +232,7 @@ test("guest join: name only, clear message when guests are off", async ({ page }
   await page.goto("/dev/m5/join-guest");
   const go = page.getByRole("button", { name: "Join without an account" });
   await expect(go).toBeDisabled();
-  await page.getByLabel("Join with just your name").fill("Living room TV");
+  await page.getByLabel("Join with just your first name").fill("Living room TV");
   await go.click();
   await expect(page.getByRole("alert").filter({ hasText: "Sign in instead" })).toBeVisible({ timeout: 15000 });
 });

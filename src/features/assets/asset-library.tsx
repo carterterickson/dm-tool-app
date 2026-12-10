@@ -106,11 +106,10 @@ export function AssetLibrary({
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 sm:p-6">
+    <div className="flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-8 sm:py-6">
       {/* Add sits top right of the title, storage meter under it, like every page's main action (#499 pick A). */}
       <header className="flex flex-col gap-1">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Assets</h1>
+        <div className="flex items-start justify-end gap-3">
           <button type="button" className={button} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
             + Add files
           </button>

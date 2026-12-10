@@ -108,7 +108,8 @@ test("print: tents, initiative and cards; toolbar hidden on paper", async ({ pag
 
 test("random tables: nested roll, scoped names, history, save and paste", async ({ page }) => {
   await page.goto("/dev/m6/tables");
-  await expect(page.getByRole("heading", { name: "Random tables" }).first()).toBeVisible();
+  // The page title now comes from the shell's Workshop title block (first-time review, choice 4 A), which dev previews skip.
+  await expect(page.getByRole("button", { name: /^Taverns/ })).toBeVisible();
   await page.getByRole("button", { name: /^Taverns/ }).click();
   await expect(page.getByTestId("roll-result")).toHaveText(/\S/);
   await expect(page.getByTestId("roll-result")).not.toContainText("{{");
@@ -165,7 +166,7 @@ test("travel: plan a journey with weather and checks, log downtime, prompt a wor
 
 test("export: one click downloads a zip of Markdown and JSON", async ({ page }) => {
   await page.goto("/dev/m6/export");
-  await expect(page.getByRole("heading", { name: "Export" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download everything (.zip)" })).toBeVisible();
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download everything (.zip)" }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^The-Shattered-Coast-\d{4}-\d{2}-\d{2}\.zip$/);
   const fs = await import("node:fs/promises");

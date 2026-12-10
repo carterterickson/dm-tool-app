@@ -21,11 +21,7 @@ async function Ask({ params }: Props) {
   const [campaign, ready] = await Promise.all([dmCampaign(campaignId), featureReady("ask")]);
   if (!campaign || campaign.worldId !== worldId) notFound();
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Ask your campaign</h1>
-        <p className="text-sm text-muted">Plain questions, answered from your lore, recaps and session logs, with links to where it came from.</p>
-      </div>
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
       <AskBox campaignId={campaignId} ready={ready.ready} why={ready.why} />
     </main>
   );

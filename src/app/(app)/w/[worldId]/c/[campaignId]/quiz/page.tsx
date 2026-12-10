@@ -23,14 +23,11 @@ async function QuizBody({ params }: Props) {
   const quiz = pickQuiz(cards, t.schedules, { boost: t.boost });
   return (
     <>
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Memory quiz</h1>
-          <p className="text-sm text-muted">
-            {quiz.dueCount} due · {quiz.newCount} new · world familiarity {familiarity(cards, t.schedules)}%
-            {t.nextNumber && ` · session ${t.nextNumber} people first`}
-          </p>
-        </div>
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
+        <p className="text-sm text-muted">
+          {quiz.dueCount} due · {quiz.newCount} new · world familiarity {familiarity(cards, t.schedules)}%
+          {t.nextNumber && ` · session ${t.nextNumber} people first`}
+        </p>
         <LiveQuiz worldId={worldId} cards={quiz.cards} />
       </main>
     </>

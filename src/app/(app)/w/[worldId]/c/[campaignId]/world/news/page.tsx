@@ -24,7 +24,7 @@ async function Body({ params }: Props) {
   if (!world || !campaign) notFound();
   const { rows } = await livingStory(worldId, campaignId);
   return (
-    <main className="flex flex-col gap-4 px-4 py-6">
+    <main className="flex flex-col gap-4 px-4 sm:px-8 py-6">
       <PrintButton back={`/w/${worldId}/c/${campaignId}/world`} />
       <NewsSheet title={`The ${world.name.replace(/^the\s+/i, "")} Crier`} rows={rows} />
     </main>

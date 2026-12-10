@@ -21,7 +21,7 @@ async function Request({ params }: Props) {
   const [data, account, tries] = await Promise.all([getModelRequest(requestId), tripoAccount(), requestTries(requestId)]);
   if (!data || data.req.world_id !== worldId || !tries) notFound();
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 py-4 sm:py-6">
       <BackLink href={`/w/${worldId}/assets/models`} label="3D models" />
       <ModelReview worldId={worldId} req={data.req} entryHref={data.req.entity_id ? `/w/${worldId}/lore/${data.req.entity_id}` : null} modelUrl={data.modelUrl} tripo={{ account, ...tries }} />
     </main>

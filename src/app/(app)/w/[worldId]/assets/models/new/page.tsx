@@ -28,7 +28,7 @@ async function NewModel({ params, searchParams }: Props) {
   if (!world || !entry || entry.worldId !== worldId) notFound();
   const medium = sp.medium === "picture" ? "picture" : "model";
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 py-4 sm:py-6">
       <BackLink href={`/w/${worldId}/assets/models`} label="3D models" />
       <h1 className="text-2xl font-semibold tracking-tight">{medium === "picture" ? `Picture of ${entry.name}` : "3D model request"}</h1>
       <RequestFlow

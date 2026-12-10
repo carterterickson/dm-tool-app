@@ -21,7 +21,7 @@ async function SetupBody({ params }: Props) {
   if (!world || !campaign) notFound();
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
         <LiveSetupWizard worldId={worldId} campaignId={campaignId} campaignName={campaign.name} initialPitch={campaign.summary} />
       </main>
     </>

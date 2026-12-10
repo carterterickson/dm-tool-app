@@ -27,7 +27,7 @@ async function Loader({ params, searchParams }: Props) {
   const [index, rules, ai] = await Promise.all([entityIndex(worldId), listEntities(worldId, { type: RULE_TYPE }), featureReady("worldbuild")]);
   const start: BuddyStartParams = { type: str(sp.type), prompt: str(sp.prompt)?.slice(0, 500), about: str(sp.about), mode: sp.mode === "write" ? "write" : "type" };
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
       <BuddyFlow
         worldId={worldId}
         base={`/w/${worldId}/build`}

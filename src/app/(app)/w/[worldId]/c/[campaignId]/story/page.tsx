@@ -4,7 +4,6 @@ import { campaignStory, listSessions } from "@/features/sessions/data";
 import { carryForwardSecrets, threadStatus } from "@/features/sessions/prep";
 import { StoryBoard } from "@/features/sessions/story-board";
 import { ClueWarnings } from "@/features/story/clue-warnings";
-import { StoryTabs } from "@/features/story/ui";
 import { getWorld } from "@/features/worlds/data";
 import { early } from "@/lib/early";
 import { pageTitle } from "@/lib/site";
@@ -29,9 +28,7 @@ async function Story({ params }: Props) {
   const revealed = story.filter((s) => s.type === "secret" && s.status === "revealed");
   return (
     <>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Threads and secrets</h1>
-        <StoryTabs ctx={{ worldId, campaignId }} active="story" />
+      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6">
         <ClueWarnings ctx={{ worldId, campaignId }} rows={story} />
         <StoryBoard
           worldId={worldId}

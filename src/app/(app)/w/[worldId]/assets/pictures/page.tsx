@@ -25,7 +25,7 @@ async function Pictures({ params }: Props) {
   const [account, tries, index] = await Promise.all([tripoAccount(), worldPictureTries(worldId).catch(() => []), entityIndex(worldId)]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-6">
+      <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-4 sm:py-6">
         <PictureLog worldId={worldId} account={account} tries={tries}>
           <EntryPicker groups={entryGroups(index)} href={`/w/${worldId}/assets/models/new?entity={id}&medium=picture`} label="Ask for a picture of" />
         </PictureLog>

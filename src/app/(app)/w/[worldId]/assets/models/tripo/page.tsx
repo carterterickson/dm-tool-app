@@ -24,7 +24,7 @@ async function Log({ params }: Props) {
   // Pictures have their own log on Assets → AI pictures.
   const tries = all.filter((t) => t.preset !== "picture");
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-4 sm:py-6">
       <BackLink href={`/w/${worldId}/assets/models`} label="3D models" />
       <TripoLog worldId={worldId} account={account} tries={tries} />
     </main>

@@ -138,11 +138,7 @@ export function PlayersAdmin({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Players</h1>
-          <p className={small}>Your table at a glance: who plays whom, who has joined, and what they can see.</p>
-        </div>
+      <div className="flex flex-wrap items-end justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Works before anyone joins: "A new player" sees only what the whole party sees (note on #343). */}
           <a id="preview" href={`/play/${campaignId}/preview?as=pc`} className={buttonQuiet} title="Browse the players' portal as a player sees it. Nothing you do there is saved.">

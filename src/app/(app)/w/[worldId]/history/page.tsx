@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { restoreRevision } from "@/features/history/actions";
 import { recentlyChanged, trash } from "@/features/history/data";
@@ -25,13 +24,7 @@ async function History({ params }: Props) {
   const [{ since, rows }, deleted] = await Promise.all([recentlyChanged(worldId), trash(worldId).catch(() => [])]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-        <div className="flex flex-col gap-1">
-          <Link href={`/w/${worldId}`} className="eyebrow self-start hover:text-text">
-            {world.name}
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Changes &amp; trash</h1>
-        </div>
+      <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6">
         <WorldHistory worldId={worldId} items={activity(rows, deleted, since)} trash={deleted} restore={restoreRevision} />
       </main>
     </>

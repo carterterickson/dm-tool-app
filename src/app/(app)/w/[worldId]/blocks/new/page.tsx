@@ -21,7 +21,7 @@ async function Loader({ params, searchParams }: Props) {
   const world = await getWorld(worldId);
   if (!world) notFound();
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
       <BlockFlow
         key={typeof sp.starter === "string" ? sp.starter : typeof sp.idea === "string" ? `idea-${sp.idea}` : "new"}
         worldId={worldId}

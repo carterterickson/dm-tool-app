@@ -23,7 +23,7 @@ async function Duplicates({ params }: Props) {
   const [entries, settled, labels] = await Promise.all([listEntities(worldId, { types: LORE_TYPES.map((t) => t.key) }), settledPairs(worldId), usedLabels(worldId)]);
   const pairs = withoutSettled(findDuplicates(entries), settled);
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
       <div className="flex flex-col gap-1">
         <BackLink href={`/w/${worldId}/lore`} label="Lore" />
         <h1 className="text-2xl font-semibold tracking-tight">Possible duplicates</h1>

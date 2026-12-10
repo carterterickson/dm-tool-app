@@ -37,11 +37,8 @@ async function DigestBody({ params, searchParams }: Props) {
   const next = all.find((s) => s.status !== "played")?.number ?? (all[0]?.number ?? 0) + 1;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}: catch-up</h1>
-          </div>
           <nav aria-label="Range" className="flex gap-1 text-sm print:hidden">
             {RANGES.map((r) => (
               <Link key={r} href={`?n=${r}`} aria-current={r === n ? "page" : undefined} className={`rounded-md px-2 py-1 ${r === n ? "bg-accent-soft font-medium" : "text-muted hover:bg-surface-2"}`}>

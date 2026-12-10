@@ -84,6 +84,7 @@ export function LoreList({
           </Link>
         </div>
       </div>
+      {!type && !tag && !shelf && <p className="-mt-2 max-w-prose text-sm text-muted">Everything in your world: people, places, factions, gods and more. Search it, filter it, or add to it.</p>}
       {bar}
       {!type && !tag && !shelf && !keep.q && <QuickLore worldId={worldId} known={(known ?? rows).map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
       <div role="search" aria-label="Filter lore" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">

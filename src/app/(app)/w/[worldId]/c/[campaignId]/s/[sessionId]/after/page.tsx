@@ -40,7 +40,7 @@ async function After({ params }: Props) {
   const base = `/w/${worldId}/c/${campaignId}`;
   const props = assembleAfter({ ...data, published, session: { ...session, recap: session.recap ?? "", in_world_date: session.in_world_date ?? "" } });
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
           After the session · Session {session.number}

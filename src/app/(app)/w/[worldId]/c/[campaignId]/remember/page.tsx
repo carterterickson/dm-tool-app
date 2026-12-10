@@ -9,14 +9,13 @@ import { entityIndex } from "@/features/lore/data";
 import { makeResolver } from "@/features/lore/resolver";
 import { setConsequenceStatus } from "@/features/memory/actions";
 import { consequencesFor } from "@/features/memory/consequences";
-import { playedSessions, trainerData } from "@/features/memory/data";
+import { playedSessions } from "@/features/memory/data";
 import { previouslyOn } from "@/features/memory/recap";
 import {
   recapSummary,
   rememberTimeline,
   shortDate,
 } from "@/features/memory/remember";
-import { generateCards, pickQuiz } from "@/features/memory/trainer";
 import { campaignStory } from "@/features/sessions/data";
 import { getWorld } from "@/features/worlds/data";
 import { Markdown } from "@/lib/markdown";
@@ -48,11 +47,10 @@ function Shared({ at }: { at: string | null }) {
 async function Remember({ params }: Props) {
   await connection();
   const { worldId, campaignId } = await params;
-  const [world, sessions, story, trainer, ask, index] = await Promise.all([
+  const [world, sessions, story, ask, index] = await Promise.all([
     getWorld(worldId),
     playedSessions(campaignId),
     campaignStory(campaignId),
-    trainerData(worldId, campaignId),
     featureReady("ask"),
     entityIndex(worldId),
   ]);
@@ -60,12 +58,6 @@ async function Remember({ params }: Props) {
   if (!world || !campaign) notFound();
   const base = `/w/${worldId}/c/${campaignId}`;
   const resolve = makeResolver(worldId, index);
-  const names = new Map(trainer.sources.map((s) => [s.id, s.name]));
-  const quiz = pickQuiz(
-    generateCards(trainer.sources, names),
-    trainer.schedules,
-    { boost: trainer.boost },
-  );
   const { latest, earlier, next } = rememberTimeline(sessions);
   const needDebrief = sessions.filter(
     (s) => (s.status === "played" || s.status === "live") && !s.debriefed_at,
@@ -83,50 +75,7 @@ async function Remember({ params }: Props) {
   const recapCount = sessions.filter((s) => s.recap.trim()).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link href={base} className="eyebrow self-start hover:text-text">
-            {campaign.name}
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">After the session</h1>
-          <p className="text-sm text-muted">
-            What happened, and what comes back next time.
-          </p>
-        </div>
-        <nav
-          aria-label="Memory tools"
-          className="grid grid-cols-3 gap-2 sm:flex"
-        >
-          {[
-            {
-              href: `${base}/quiz`,
-              title: "Memory quiz",
-              sub: `Flashcards on your names · ${quiz.cards.length} ready`,
-            },
-            {
-              href: `${base}/digest`,
-              title: "Catch-up",
-              sub: "Last 3 sessions on one page",
-            },
-            {
-              href: `${base}/chronicle`,
-              title: "Story so far",
-              sub: "Every recap as one story",
-            },
-          ].map((t) => (
-            <Link
-              key={t.title}
-              href={t.href}
-              className="flex min-h-11 flex-col justify-center rounded-md border border-border bg-surface px-3 py-1.5 transition hover:border-accent hover:bg-surface-2"
-            >
-              <span className="text-sm font-semibold">{t.title}</span>
-              <span className="text-xs text-muted">{t.sub}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-
+    <main className="flex w-full max-w-7xl flex-col gap-5 px-4 sm:px-8 py-6">
       {needDebrief.map((s) => (
         <Link
           key={s.id}

@@ -25,10 +25,7 @@ async function ChronicleBody({ params }: Props) {
   const base = `/w/${worldId}/c/${campaignId}`;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}: the story so far</h1>
-        </div>
+      <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6">
         <Chronicle sessions={sessions} resolve={makeResolver(worldId, index)} base={base} />
       </main>
     </>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { StoryTabs } from "@/features/story/ui";
 import { notFound } from "next/navigation";
 import { featureReady } from "@/features/ai/client";
 import { livingStory } from "@/features/story/data";
@@ -25,9 +24,7 @@ async function Body({ params }: Props) {
   const [{ rows }, ai] = await Promise.all([livingStory(worldId, campaignId), featureReady("brainstorm")]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">World turn</h1>
-        <StoryTabs ctx={ctx} active="world" />
+      <main className="flex w-full max-w-7xl flex-col gap-6 px-4 sm:px-8 py-6">
         <WorldBoard ctx={ctx} rows={rows} aiFlavor={ai.ready} view="turn" />
       </main>
     </>

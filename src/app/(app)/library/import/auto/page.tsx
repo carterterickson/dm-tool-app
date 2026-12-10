@@ -22,7 +22,7 @@ async function AutoImport() {
   const books = allBooks.filter((b) => b.kind === "private");
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
         <div className="flex items-baseline justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">
             Import a whole book

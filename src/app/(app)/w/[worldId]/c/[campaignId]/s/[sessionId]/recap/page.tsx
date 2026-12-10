@@ -34,7 +34,7 @@ async function Recap({ params }: Props) {
   const title = `Session ${session.number}${session.title ? `: ${session.title}` : ""}`;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Recap · {title}</h1>

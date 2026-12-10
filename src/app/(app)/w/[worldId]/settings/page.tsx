@@ -29,9 +29,7 @@ async function Settings({ params }: Props) {
   if (!world) notFound();
   const w = `/w/${world.id}`;
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-
+    <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6">
       <section aria-labelledby="app-h" className="flex flex-col gap-2">
         <h2 id="app-h" className="eyebrow">The app</h2>
         <ul className="flex flex-col gap-2">

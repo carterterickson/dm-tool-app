@@ -80,7 +80,7 @@ export function MapGallery({
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 px-4 py-6 lg:px-8">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 py-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">

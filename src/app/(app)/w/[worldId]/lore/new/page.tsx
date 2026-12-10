@@ -38,14 +38,14 @@ async function NewEntity({ params, searchParams }: Props) {
   const campaign = campaigns.find((c) => c.id === str(sp.campaign))?.id ?? campaigns[0]?.id;
   if (str(sp.full) === "1") {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">{type === "scene" ? "New scene" : "New entry"}</h1>
         <NewEntry cultures={extra.cultures} ai={type === "scene" ? ai : undefined} worldId={worldId} defaultType={type} defaultName={str(sp.name)} defaultCampaignId={campaign} campaigns={campaigns} index={index} cancelHref={`/w/${worldId}/lore`} />
       </main>
     );
   }
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
       {/* Keyed by the link so picking another type from the + menu starts fresh. */}
       <GuidedCreate
         key={["type", "name", "summary", "links", "from", "session", "campaign"].map((k) => str(sp[k]) ?? "").join("|")}

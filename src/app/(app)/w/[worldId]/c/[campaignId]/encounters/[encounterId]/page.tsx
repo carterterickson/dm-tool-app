@@ -36,7 +36,7 @@ async function Encounter({ params }: Props) {
   const next = [...sessions].reverse().find((s) => s.status !== "played");
   const setting = rows.find((r) => r.type === "setting");
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-6">
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 pt-6">
       <div className="flex flex-col gap-1">
         <BackLink href={`/w/${worldId}/c/${campaignId}/encounters`} label="Encounters" />
         <h1 className="text-2xl font-semibold tracking-tight">{encounter.name}</h1>

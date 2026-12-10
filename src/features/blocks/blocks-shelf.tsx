@@ -79,11 +79,7 @@ export function BlocksShelf({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Blocks</h1>
-          <p className="text-sm text-muted">Reusable pieces of a session. Pick a few, put them in order, and you&apos;re ready to play.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Link href={newHref} className={button}>
           New block
         </Link>

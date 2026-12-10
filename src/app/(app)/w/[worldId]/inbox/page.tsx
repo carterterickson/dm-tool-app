@@ -85,7 +85,7 @@ async function InboxLoader({ params }: Props) {
   });
   return (
     <>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
+      <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6">
         <Inbox fromPlayers={<FromPlayers worldId={worldId} entries={fromPlayers} />} worldId={worldId} ideas={ideas} resolve={makeResolver(worldId, index)} targets={targets} sessions={sessions} aiPhoto={aiPhoto} />
       </main>
     </>

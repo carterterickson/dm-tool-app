@@ -23,14 +23,7 @@ async function Ai() {
   const state = budgetState(o.spent, o.limit);
   const pct = Math.min(100, Math.round((o.spent / o.limit) * 100));
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6">
-      <div>
-        <p className="eyebrow">Settings</p>
-        <h1 className="text-2xl font-semibold tracking-tight">AI assistant</h1>
-        <p className="text-sm text-muted">
-          AI answers questions from your notes, drafts options and recaps. It never changes your lore: every draft waits in Approvals for you.
-        </p>
-      </div>
+    <main className="flex w-full max-w-3xl flex-col gap-5 px-4 sm:px-8 py-6">
 
       <section aria-labelledby="ai-status" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
         <h2 id="ai-status" className="eyebrow">Status</h2>

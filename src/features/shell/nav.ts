@@ -17,7 +17,7 @@ export type AreaGroup = "campaign" | "world" | "tools";
 export const GROUP_LABELS: Record<AreaGroup, string> = { campaign: "Campaign", world: "World", tools: "Tools" };
 
 export type NavItem = { key: AreaKey; label: string; group: AreaGroup; href?: string; needsCampaign?: boolean };
-export type SubItem = { label: string; href: string };
+export type SubItem = { label: string; href: string; /** One plain line on what the page is for, under the area title (first-time review, choice 6 A). */ hint?: string };
 
 /** The sessions the Run and Prep tabs open, so a tap goes straight there (no redirect hop). */
 export type SessionTargets = { run?: string; prep?: string };
@@ -83,11 +83,11 @@ const AREAS: Area[] = [
     href: ({ c }) => `${c}/remember`,
     inCampaign: [/^\/(remember|chronicle|digest|quiz|ask)(\/|$)/, /^\/s\/[^/]+\/(after|debrief|log|recap)(\/|$)/],
     subs: ({ c }) => [
-      { label: "Overview", href: `${c}/remember` },
-      { label: "Story so far", href: `${c}/chronicle` },
-      { label: "Catch-up", href: `${c}/digest` },
-      { label: "Memory quiz", href: `${c}/quiz` },
-      { label: "Ask your campaign", href: `${c}/ask` },
+      { label: "Overview", href: `${c}/remember`, hint: "What happened, and what comes back next time." },
+      { label: "Story so far", href: `${c}/chronicle`, hint: "Every session so far, told in order as one story." },
+      { label: "Catch-up", href: `${c}/digest`, hint: "A short read of recent sessions, for you or a player who missed one." },
+      { label: "Memory quiz", href: `${c}/quiz`, hint: "Quick cards so names and places stick before the next session." },
+      { label: "Ask your campaign", href: `${c}/ask`, hint: "Plain questions, answered from your lore, recaps and session logs, with links to where it came from." },
     ],
   },
   {
@@ -99,12 +99,12 @@ const AREAS: Area[] = [
     // The world turn is the campaign's long game too, so it lives here (and in Prep's world-turn step).
     inCampaign: [/^\/(story|world)(\/|$)/],
     subs: ({ c }) => [
-      { label: "Threads and secrets", href: `${c}/story` },
-      { label: "Character arcs", href: `${c}/story/characters` },
-      { label: "Story arcs", href: `${c}/story/arcs` },
-      { label: "Mysteries", href: `${c}/story/mysteries` },
-      { label: "World turn", href: `${c}/world` },
-      { label: "Factions and clocks", href: `${c}/world/trackers#factions-h` },
+      { label: "Threads and secrets", href: `${c}/story`, hint: "Open questions your players chase, and the secrets behind them." },
+      { label: "Character arcs", href: `${c}/story/characters`, hint: "Where each player character is headed, and what has changed for them so far." },
+      { label: "Story arcs", href: `${c}/story/arcs`, hint: "The big storylines of the campaign, from first hook to ending." },
+      { label: "Mysteries", href: `${c}/story/mysteries`, hint: "Questions with a real answer, and the clues that point to it." },
+      { label: "World turn", href: `${c}/world`, hint: "What the world does between sessions while the party is busy elsewhere." },
+      { label: "Factions and clocks", href: `${c}/world/trackers#factions-h`, hint: "Everything that moves while the party is away. The world turn reads all of it." },
     ],
   },
   // World: find (Wiki), make (Workshop), media (Maps, Assets)
@@ -133,13 +133,13 @@ const AREAS: Area[] = [
     world: [/^\/build(?!\/systems)(\/|$)/, /^\/blocks(\/|$)/],
     app: [/^\/library\/monsters(\/|$)/],
     subs: ({ w }) => [
-      { label: "Blocks", href: `${w}/blocks` },
-      { label: "Worldbuilding", href: `${w}/build` },
-      { label: "World rules", href: `${w}/build/rules` },
-      { label: "Homebrew", href: "/library/monsters" },
-      { label: "Calendar", href: `${w}/build/calendar` },
-      { label: "Timeline", href: `${w}/build/timeline` },
-      { label: "Random tables", href: `${w}/build/tables` },
+      { label: "Blocks", href: `${w}/blocks`, hint: "Reusable pieces of a session. Pick a few, put them in order, and you're ready to play." },
+      { label: "Worldbuilding", href: `${w}/build`, hint: "Guided areas for building the world: peoples, gods, money, travel and more." },
+      { label: "World rules", href: `${w}/build/rules`, hint: "The truths of your world that every session should respect." },
+      { label: "Homebrew", href: "/library/monsters", hint: "Make your own monsters, items and spells. Pick what you're making, then follow the numbered steps." },
+      { label: "Calendar", href: `${w}/build/calendar`, hint: "Your world's months, weeks and holidays, and today's date in the story." },
+      { label: "Timeline", href: `${w}/build/timeline`, hint: "What happened when, from ancient history to last session." },
+      { label: "Random tables", href: `${w}/build/tables`, hint: "Roll for names, rumors, weather and anything else you need on the spot." },
     ],
   },
   {
@@ -157,12 +157,12 @@ const AREAS: Area[] = [
     world: [/^\/(assets|handouts)(\/|$)/],
     app: [/^\/library\/(import|queue)(\/|$)/],
     subs: ({ w }) => [
-      { label: "All assets", href: `${w}/assets` },
-      { label: "AI pictures", href: `${w}/assets/pictures` },
-      { label: "3D models", href: `${w}/assets/models` },
-      { label: "Handouts", href: `${w}/handouts` },
-      { label: "Import a PDF", href: "/library/import" },
-      { label: "Import queue", href: "/library/queue" },
+      { label: "All assets", href: `${w}/assets`, hint: "Every picture, map, sound and file in this world, in one place." },
+      { label: "AI pictures", href: `${w}/assets/pictures`, hint: "Pictures made for your entries. Ask for one from any entry's Pictures button." },
+      { label: "3D models", href: `${w}/assets/models`, hint: "Model requests from you and your players, and the finished models." },
+      { label: "Handouts", href: `${w}/handouts`, hint: "Letters, posters and clues to hand the table." },
+      { label: "Import a PDF", href: "/library/import", hint: "Bring in a book you own. Its monsters, spells and art land in your library." },
+      { label: "Import queue", href: "/library/queue", hint: "PDF imports in progress, and what each one found." },
     ],
   },
   // Tools
@@ -181,8 +181,8 @@ const AREAS: Area[] = [
     href: ({ c }) => `${c}/players`,
     inCampaign: [/^\/(players|approvals)(\/|$)/],
     subs: ({ c }) => [
-      { label: "Overview", href: `${c}/players` },
-      { label: "Approvals", href: `${c}/approvals` },
+      { label: "Overview", href: `${c}/players`, hint: "Your table at a glance: who plays whom, who has joined, and what they can see." },
+      { label: "Approvals", href: `${c}/approvals`, hint: "Lore that players pitched or that came from your notes. Nothing becomes true until you approve it." },
     ],
   },
   {
@@ -193,15 +193,18 @@ const AREAS: Area[] = [
     world: [/^\/(settings|import|export|history)(\/|$)/, /^\/build\/systems(\/|$)/],
     app: [/^\/ai(\/|$)/],
     subs: ({ w }) => [
-      { label: "All settings", href: `${w}/settings` },
-      { label: "AI assistant", href: "/ai" },
-      { label: "Game system", href: `${w}/build/systems` },
-      { label: "Import notes", href: `${w}/import` },
-      { label: "Export", href: `${w}/export` },
-      { label: "Changes & trash", href: `${w}/history` },
+      { label: "All settings", href: `${w}/settings`, hint: "How the app looks and behaves, and the settings for this world." },
+      { label: "AI assistant", href: "/ai", hint: "AI answers questions from your notes, drafts options and recaps. It never changes your lore on its own." },
+      { label: "Game system", href: `${w}/build/systems`, hint: "The rules your table plays by, so stat blocks and checks match." },
+      { label: "Import notes", href: `${w}/import`, hint: "Obsidian vaults, Markdown folders, Google Docs and OneNote. Only the notes you pick are saved." },
+      { label: "Export", href: `${w}/export`, hint: "Your world is yours. Download all of it, any time, free." },
+      { label: "Changes & trash", href: `${w}/history`, hint: "Every change to this world, and anything deleted, ready to restore." },
     ],
   },
 ];
+
+/** Areas whose pages open under one title, the menu word, with their pages as tabs (first-time review, choice 4 A). */
+export const HEAD_AREAS: AreaKey[] = ["story", "remember", "workshop", "assets", "players", "settings"];
 
 /** The phone bar: the session loop plus the Wiki for lookups at the table; the rest sit under More, grouped. */
 export const PHONE_MAIN: AreaKey[] = ["home", "prep", "run", "lore"];

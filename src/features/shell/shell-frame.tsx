@@ -14,7 +14,8 @@ import { CalmToggle } from "./calm-toggle";
 import { RailToggle } from "./rail-toggle";
 import { CALM_RESTORE, INK_ONCE, RAIL_RESTORE } from "./restore-scripts";
 import { NavIcon } from "./nav-icons";
-import { currentSub, GROUP_LABELS, navItems, subNav, type AreaKey, sessionTargets } from "./nav";
+import { currentSub, GROUP_LABELS, HEAD_AREAS, navItems, subNav, type AreaKey, sessionTargets } from "./nav";
+import { AreaHead } from "./area-head";
 import { PhoneTabBar } from "./phone-tab-bar";
 import { Switcher } from "./switcher";
 
@@ -64,6 +65,9 @@ export function ShellFrame({
   // Choice 2 A: campaign areas open the world's first campaign off its pages, and hide when there is none.
   const items = world ? navItems(world.id, campaignId, targets, campaignId ? undefined : campaigns[0]?.id).filter((i) => !i.needsCampaign) : [];
   const noCampaign = !!world && campaigns.length === 0;
+  // Areas with a title block list their pages as tabs there, not in the rail (choice 4 A).
+  const areaLabel = items.find((i) => i.key === area)?.label;
+  const headed = !!area && HEAD_AREAS.includes(area) && !!areaLabel;
 
   return (
     <div className={`flex min-h-full flex-1 flex-col ${world ? "pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0 [html[data-framed]_&]:pb-0" : ""}`}>
@@ -173,7 +177,7 @@ export function ShellFrame({
                       <NavIcon area={item.key} className={`size-[18px] ${item.key === area ? "text-accent" : ""}`} />
                       <span className="[html[data-rail=icons]_&]:sm:sr-only">{item.label}</span>
                     </Link>
-                    {item.key === area && subs.length > 0 && (
+                    {item.key === area && subs.length > 0 && !(headed && sub) && (
                       <ul aria-label={`${item.label} pages`} className="mb-1 ml-5 hidden flex-col gap-px border-l border-border pl-2 sm:flex [html[data-rail=icons]_&]:sm:hidden">
                         {subs.map((s) => (
                           <li key={s.href}>
@@ -208,6 +212,7 @@ export function ShellFrame({
           </div>
         )}
         <div id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
+          {headed && sub && <AreaHead label={areaLabel!} subs={subs} current={sub} />}
           {children}
         </div>
       </div>

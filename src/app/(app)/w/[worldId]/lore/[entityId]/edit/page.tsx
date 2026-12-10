@@ -36,7 +36,7 @@ async function EditEntity({ params, searchParams }: Props) {
   const notes = ai?.ok && ai.notes ? [md, ai.notes].filter(Boolean).join("\n\n") : md;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
         <BackLink href={back ?? `/w/${worldId}/lore/${e.id}`} label={back ? "Back" : e.name} />
         <h1 className="text-2xl font-semibold tracking-tight">{draft ? `Finish ${e.name}` : `Edit ${e.name}`}</h1>
         {ai && (

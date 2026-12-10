@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { entityIndex } from "@/features/lore/data";
 import { LiveImportNotes } from "@/features/vault/live";
@@ -22,12 +21,7 @@ async function ImportBody({ params }: Props) {
   if (!world) notFound();
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
-        <div>
-          <Link href={`/w/${worldId}/lore`} className="eyebrow self-start hover:text-text">Lore</Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Import notes into {world.name}</h1>
-          <p className="text-sm text-muted">Obsidian vaults, Markdown folders, Google Docs and OneNote. Your files are read in this browser; only the notes you import are saved.</p>
-        </div>
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
         <LiveImportNotes worldId={worldId} existing={index.map((e) => ({ id: e.id, name: e.name, aliases: e.aliases }))} />
       </main>
     </>

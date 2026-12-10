@@ -32,11 +32,8 @@ async function Queue() {
   }));
   return (
     <>
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
-        <div className="flex items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Import queue
-          </h1>
+      <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
+        <div className="flex items-baseline justify-end gap-3">
           <Link
             href="/library/import/auto"
             className="text-sm text-muted underline-offset-2 hover:underline"

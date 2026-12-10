@@ -69,7 +69,7 @@ async function Lore({ params, searchParams }: Props) {
       q,
     ).map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, tier: r.tier, tags: r.tags }));
     return (
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 xl:max-w-6xl">
+      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6 xl:max-w-7xl">
         <h1 className="text-2xl font-semibold tracking-tight">Wiki</h1>
         {bar}
         <PlayersView campaign={{ id: campaign.id, name: campaign.name }} rows={shown} total={all.length} q={q} />
@@ -128,7 +128,7 @@ async function Lore({ params, searchParams }: Props) {
     ) : undefined;
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 xl:max-w-6xl">
+      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6 xl:max-w-7xl">
         {dupes > 0 && (
           <Link href={`/w/${worldId}/lore/duplicates`} className="self-start rounded-md border border-warn px-3 py-1.5 text-sm hover:bg-surface-2">
             {dupes === 1 ? "1 possible duplicate" : `${dupes} possible duplicates`} · Review

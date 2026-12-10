@@ -229,7 +229,7 @@ async function SessionPrep({ params }: Props) {
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 sm:px-5">
+      <main className="flex w-full max-w-7xl flex-col gap-5 px-4 sm:px-8 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="eyebrow">Prep{when && ` · ${when}`}</p>

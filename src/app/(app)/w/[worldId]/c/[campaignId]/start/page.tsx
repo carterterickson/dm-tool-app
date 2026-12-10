@@ -36,7 +36,7 @@ async function Start({ params }: Props) {
   const secret = ((Array.isArray(secretRow) ? secretRow[0] : secretRow)?.body ?? {}) as { fields?: Record<string, string> };
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? ""}`;
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-5 px-4 sm:px-8 py-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <Link href={`/w/${worldId}/c/${campaignId}`} className="text-sm text-muted hover:underline">

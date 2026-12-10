@@ -69,13 +69,10 @@ export function HandoutStudio({
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 sm:p-6 print:p-0">
+    <div className="flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-8 sm:py-6 print:p-0">
       <style>{"@media print { body > div > header, nav[aria-label='Areas'] { display: none !important } }"}</style>
-      <header className="flex flex-wrap items-end justify-between gap-3 print:hidden">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Handouts</h1>
-          <p className="text-sm text-muted">Letters, posters and clues to hand the table.</p>
-        </div>
+      {/* The title and its purpose line come from the Assets title block (first-time review, choice 4 A). */}
+      <header className="flex flex-wrap items-end justify-end gap-3 print:hidden">
         <div className="flex gap-2">
           <button type="button" className={small} onClick={tv.openTv}>
             Open TV window

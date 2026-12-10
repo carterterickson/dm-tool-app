@@ -18,7 +18,7 @@ async function Entry({ params }: PageProps<"/library/e/[id]">) {
   const detail = await EntryDetail({ id });
   if (!detail) notFound();
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 lg:px-8">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 py-6">
       {detail}
     </main>
   );

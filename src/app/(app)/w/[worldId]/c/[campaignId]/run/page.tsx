@@ -27,7 +27,7 @@ async function Run({ params }: Props) {
   const pick = sessions.find((s) => s.status === "live") ?? [...sessions].reverse().find((s) => s.status !== "played") ?? sessions[0];
   if (pick) redirect(`/w/${worldId}/c/${campaignId}/s/${pick.id}/run`);
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
       <h1 className="text-2xl font-semibold tracking-tight">Run</h1>
       <EmptyState
         icon="calendar"

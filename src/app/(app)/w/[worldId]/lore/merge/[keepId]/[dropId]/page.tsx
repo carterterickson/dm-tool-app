@@ -39,7 +39,7 @@ async function Merge({ params }: Props) {
   if (!a || !b || a.entity.world_id !== worldId || b.entity.world_id !== worldId || keepId === dropId) notFound();
   const labels = Object.fromEntries([...typeDef(a.entity.type).fields, ...typeDef(b.entity.type).fields].map((f) => [f.key, f.label]));
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
       <div className="flex flex-col gap-1">
         <BackLink href={`/w/${worldId}/lore/duplicates`} label="Possible duplicates" />
         <h1 className="text-2xl font-semibold tracking-tight">Merge entries</h1>

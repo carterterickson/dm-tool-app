@@ -14,7 +14,6 @@ export function PictureLog({ worldId, account, tries, children }: { worldId: str
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">AI pictures</h1>
         <p className="text-sm text-muted">
           Made by Rapid Assets. Ask for one from any entry’s Pictures button, or from the{" "}
           <Link href={`/w/${worldId}/assets/models`} className="text-accent hover:underline">

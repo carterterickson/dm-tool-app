@@ -49,14 +49,19 @@ export function WbTabs({ base, current }: { base: string; current: TabKey }) {
   );
 }
 
+/** Sections that are a tab of Workshop or Settings: the shell's title block names them (first-time review, choice 4 A). */
+const HEADED: TabKey[] = ["", "rules", "calendar", "timeline", "tables", "systems"];
+
 export function WbPage({ base, current, title, intro, children }: { base: string; current: TabKey; title: string; intro?: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6">
-      <div className="flex flex-col gap-1">
-        <p className="eyebrow">Worldbuilding</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {intro && <p className="max-w-2xl text-muted">{intro}</p>}
-      </div>
+    <main className="flex w-full max-w-5xl flex-col gap-5 px-4 sm:px-8 py-6">
+      {!HEADED.includes(current) && (
+        <div className="flex flex-col gap-1">
+          <p className="eyebrow">Worldbuilding</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {intro && <p className="max-w-2xl text-muted">{intro}</p>}
+        </div>
+      )}
       <WbTabs base={base} current={current} />
       {children}
     </main>

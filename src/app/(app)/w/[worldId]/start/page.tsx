@@ -29,7 +29,7 @@ async function Start({ params }: Props) {
   for (const w of live) systemOf[w.id] = getPack(undefined).id;
   for (const s of [...(settings ?? [])].reverse()) systemOf[s.world_id] = getPack(((s.fields ?? {}) as Record<string, string>).system).id;
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-5 px-4 sm:px-8 py-6">
       <BackLink href={`/w/${worldId}`} label={world.name} className="-mb-2" />
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">

@@ -61,7 +61,7 @@ async function Entity({ params, searchParams }: Props) {
   ]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 xl:max-w-7xl">
+      <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6 xl:max-w-7xl">
         <BackLink href={`/w/${worldId}/lore?type=${data.entity.type}`} label={typeDef(data.entity.type).plural} className="-mb-3" />
         {shareWith && (
           <PlayersKnow

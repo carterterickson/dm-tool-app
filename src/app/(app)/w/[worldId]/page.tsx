@@ -38,7 +38,7 @@ async function World({ params }: Pick<PageProps<"/w/[worldId]">, "params">) {
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+      <main className="flex w-full max-w-3xl flex-col gap-6 px-4 sm:px-8 py-6">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">
             {world.name}

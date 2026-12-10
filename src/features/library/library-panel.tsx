@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  * the entry on the right scrolls on its own. Phones scroll the page as usual.
  */
 export const libraryMain =
-  "mx-auto flex w-full max-w-[96rem] flex-col gap-4 px-4 py-6 lg:h-[calc(100dvh-4.0625rem)] lg:overflow-hidden lg:px-8";
+  "flex w-full max-w-7xl flex-col gap-4 px-4 py-6 sm:px-8 lg:h-[calc(100dvh-4.0625rem)] lg:overflow-hidden";
 export const libraryGrid =
   "grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[24rem_minmax(0,1fr)] xl:grid-cols-[26rem_minmax(0,1fr)]";
 export const libraryDetail =

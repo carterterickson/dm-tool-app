@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CharactersBoard } from "@/features/story/characters-board";
 import { livingStory, pcLinks, spotlightEvents } from "@/features/story/data";
-import { StoryTabs } from "@/features/story/ui";
 import { getWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
 
@@ -26,9 +25,7 @@ async function Body({ params }: Props) {
   const [events, links] = await Promise.all([spotlightEvents(campaignId, pcIds), pcLinks(pcIds)]);
   return (
     <>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Character arcs</h1>
-        <StoryTabs ctx={ctx} active="characters" />
+      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6">
         <CharactersBoard ctx={ctx} rows={rows} events={events} sessions={sessions} links={links} />
       </main>
     </>

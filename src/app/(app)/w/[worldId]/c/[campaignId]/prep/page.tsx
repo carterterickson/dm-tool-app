@@ -29,7 +29,7 @@ async function Prep({ params }: Props) {
   if (next) redirect(`${base}/s/${next.id}`);
   const number = sessions.length + 1;
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-3xl flex-col gap-4 px-4 sm:px-8 py-6">
       <h1 className="text-2xl font-semibold tracking-tight">Prep</h1>
       <p className="text-muted">Get the next session ready in {DEFAULT_SECTIONS.length} short steps.</p>
       <EmptyState

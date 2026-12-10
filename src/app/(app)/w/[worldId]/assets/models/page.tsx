@@ -37,12 +37,8 @@ async function Models({ params }: Props) {
   }
   return (
     <>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 sm:p-6">
+      <div className="flex w-full max-w-5xl flex-col gap-6 px-4 py-4 sm:px-8 sm:py-6">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">3D models</h1>
-          <p className="max-w-prose text-sm text-muted">
-            Requests from you and your players. Approve one and it joins the build list; Rapid Assets builds it, and the finished model shows on the entry, in the players’ wiki once they know it, and on the TV.
-          </p>
         </header>
         <EntryPicker groups={entryGroups(index)} href={`/w/${worldId}/assets/models/new?entity={id}`} />
         <ModelQueue worldId={worldId} rows={rows} tripo={{ account, working, failed }} />

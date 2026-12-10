@@ -24,7 +24,7 @@ async function EditRequest({ params }: Props) {
   if (!data || !world || data.req.world_id !== worldId || !data.req.entity_id) notFound();
   const { req, entry } = data;
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 py-4 sm:py-6">
       <BackLink href={`/w/${worldId}/assets/models/${requestId}`} label={req.name} />
       <h1 className="text-2xl font-semibold tracking-tight">Edit the request</h1>
       <RequestFlow

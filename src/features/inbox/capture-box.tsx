@@ -57,7 +57,7 @@ export function CaptureBox({ worldId, preview = false }: { worldId: string; prev
   };
   return (
     <section className="flex flex-col gap-3" aria-labelledby="capture-h">
-      <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-col gap-1">
         <h1 id="capture-h" className="text-2xl font-semibold tracking-tight">
           Inbox
         </h1>

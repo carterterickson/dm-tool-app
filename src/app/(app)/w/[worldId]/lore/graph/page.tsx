@@ -13,7 +13,7 @@ type Props = PageProps<"/w/[worldId]/lore/graph">;
 
 export default function GraphPage(props: Props) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
+    <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
       <Suspense fallback={<p className="text-muted">Drawing the web…</p>}>
         <Body {...props} />
       </Suspense>

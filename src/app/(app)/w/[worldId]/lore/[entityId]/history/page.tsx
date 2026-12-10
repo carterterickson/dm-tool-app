@@ -26,7 +26,7 @@ async function History({ params }: Props) {
   const current = snapshotOf(data.entity, { md: data.dm.md, fields: data.dm.fields });
   return (
     <>
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
+      <main className="flex w-full max-w-5xl flex-col gap-4 px-4 sm:px-8 py-6">
         <div className="flex flex-col gap-1">
           <BackLink href={`/w/${worldId}/lore/${entityId}`} label={data.entity.name} />
           <h1 className="text-2xl font-semibold tracking-tight">History</h1>

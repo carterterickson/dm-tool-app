@@ -2,14 +2,9 @@ import type { Dump } from "./build";
 import { ExportButton } from "./export-button";
 
 /** The export page body, shared by the real route and the preview. */
-export function ExportPanel({ worldId, worldName, sample }: { worldId: string; worldName: string; sample?: Dump }) {
+export function ExportPanel({ worldId, sample }: { worldId: string; worldName?: string; sample?: Dump }) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
-      <header className="flex flex-col gap-1">
-        <p className="eyebrow">{worldName}</p>
-        <h1 className="text-2xl font-semibold tracking-tight">Export</h1>
-        <p className="text-muted">Your world is yours. Download all of it, any time, free.</p>
-      </header>
+    <div className="flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-8">
       <ExportButton worldId={worldId} sample={sample} />
       <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 text-sm">
         <h2 className="font-semibold">What’s in the zip</h2>

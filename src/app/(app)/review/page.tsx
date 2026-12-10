@@ -27,7 +27,7 @@ async function Review() {
     error = e instanceof Error ? e.message : "Couldn't reach GitHub";
   }
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-6 pb-24">
+    <main className="flex w-full max-w-7xl flex-col gap-4 px-4 sm:px-8 pt-6 pb-24">
       <div>
         <p className="eyebrow">For Carter</p>
         <h1 className="text-2xl font-semibold tracking-tight">Review</h1>

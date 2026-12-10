@@ -129,7 +129,7 @@ export function CampaignHome({
   const groups = (Object.keys(GROUP_LABELS) as AreaGroup[]).map((g) => ({ g, items: items.filter((i) => i.group === g) }));
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 lg:max-w-6xl lg:gap-6 lg:px-8 lg:py-8">
+    <main className="flex w-full max-w-3xl flex-col gap-5 px-4 sm:px-8 py-6 lg:max-w-6xl lg:gap-6 lg:py-8">
       <header
         className={`flex flex-wrap items-end justify-between gap-3 ${cover ? "cover-banner relative isolate overflow-hidden rounded-xl px-5 pt-28 pb-5 sm:px-6 sm:pt-32" : ""}`}
       >

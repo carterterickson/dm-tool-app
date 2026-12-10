@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LORE_SHELVES } from "@/features/lore/shelves";
 import { LORE_TYPES } from "@/features/lore/registry";
-import { areaFor, currentSub, navItems, PHONE_MAIN, sessionTargets, subNav } from "@/features/shell/nav";
+import { areaFor, currentSub, navItems, HEAD_AREAS, PHONE_MAIN, sessionTargets, subNav } from "@/features/shell/nav";
 
 // Sidebar B from the flows workshop (Dec 6): Campaign in play order, World = find / make / media, then Tools.
 
@@ -78,11 +78,11 @@ describe("rail sub-pages", () => {
 
   it("campaign areas list nothing without a campaign", () => {
     expect(subNav("remember", "w1")).toEqual([]);
-    expect(subNav("remember", "w1", "c1")[1]).toEqual({ label: "Story so far", href: "/w/w1/c/c1/chronicle" });
+    expect(subNav("remember", "w1", "c1")[1]).toMatchObject({ label: "Story so far", href: "/w/w1/c/c1/chronicle" });
     expect(subNav("prep", "w1", "c1")[0]).toEqual({ label: "Next session", href: "/w/w1/c/c1/prep" });
     // Carter's reviews #199/#200: Character Arcs and the faction tracker sit in the rail.
-    expect(subNav("story", "w1", "c1")).toContainEqual({ label: "Character arcs", href: "/w/w1/c/c1/story/characters" });
-    expect(subNav("story", "w1", "c1")).toContainEqual({ label: "Factions and clocks", href: "/w/w1/c/c1/world/trackers#factions-h" });
+    expect(subNav("story", "w1", "c1")).toContainEqual(expect.objectContaining({ label: "Character arcs", href: "/w/w1/c/c1/story/characters" }));
+    expect(subNav("story", "w1", "c1")).toContainEqual(expect.objectContaining({ label: "Factions and clocks", href: "/w/w1/c/c1/world/trackers#factions-h" }));
     expect(subNav("story", "w1")).toEqual([]);
   });
 });
@@ -103,5 +103,11 @@ describe("Run and Prep go straight to the session", () => {
     expect(href("run")).toBe("/w/w1/c/c1/run");
     expect(href("prep")).toBe("/w/w1/c/c1/prep");
     expect(subNav("prep", "w1", "c1", { prep: "s9" })[0]).toEqual({ label: "Next session", href: "/w/w1/c/c1/s/s9" });
+  });
+});
+
+describe("area title blocks (first-time review, choices 4 and 6 A)", () => {
+  it("every page of a headed area has a one-line purpose", () => {
+    for (const a of HEAD_AREAS) for (const s of subNav(a, "w1", "c1")) expect(s.hint, `${a}: ${s.label}`).toBeTruthy();
   });
 });

@@ -424,7 +424,9 @@ test("TV at 1 cell = 1 inch follows the middle of the DM's map and shows a TV bo
   // The DM's page in front, the TV behind it (new headless Chrome hides background tabs).
   await page.bringToFront();
   await page.getByLabel("Show this map on the TV").check();
-  await expect(page.getByRole("status").filter({ hasText: "The TV is at 1 cell = 1 inch" })).toBeVisible();
+  // Wait on the TV itself: the map reached it, then its size report reached the DM's page.
+  await expect(tv.locator('svg[aria-label="Battle map"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("status").filter({ hasText: "The TV is at 1 cell = 1 inch" })).toBeVisible({ timeout: 15_000 });
   const map = page.getByRole("application", { name: "Battle map" });
   await expect(map.locator('g[aria-label="What the TV shows"]')).toHaveCount(1);
 

@@ -50,12 +50,6 @@ export function Tv() {
   const helloRef = useRef<() => void>(() => {});
   const sizeOut = useRef<() => void>(() => {});
   useEffect(() => {
-    sizeRef.current = trueSize;
-    helloRef.current();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sizeKey stands for trueSize
-  }, [sizeKey]);
-
-  useEffect(() => {
     const handle = (m: DisplayMessage) => {
       if (m.type === "scene") {
         if (m.at < sceneAt.current) return;
@@ -76,6 +70,7 @@ export function Tv() {
         }
         setFrame({ key, url });
       } else if (m.type === "ask") {
+        sizeOut.current();
         helloRef.current();
       } else if (m.type === "ping") {
         const p = { id: m.at + Math.random(), x: m.x, y: m.y };
@@ -97,19 +92,32 @@ export function Tv() {
       wire?.post(m);
     };
     helloRef.current = hello;
+    // Not gated on visibility: a TV window behind the DM's still reports its size.
     sizeOut.current = () => {
       const m = { type: "size", trueSize: sizeRef.current } satisfies DisplayMessage;
       ch?.postMessage(m);
       wire?.post(m);
     };
     hello();
+    sizeOut.current();
     document.addEventListener("visibilitychange", hello);
     return () => {
       document.removeEventListener("visibilitychange", hello);
+      // Closed channels throw on post: nothing may call these until the next run sets them.
+      helloRef.current = () => {};
+      sizeOut.current = () => {};
       ch?.close();
       wire?.close();
     };
   }, [code]);
+
+  // Tell the DM's page whenever true size turns on or off or the screen changes (after the channel
+  // effect above, so it always posts on the open channel).
+  useEffect(() => {
+    sizeRef.current = trueSize;
+    sizeOut.current();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sizeKey stands for trueSize
+  }, [sizeKey]);
 
   // Hide the cursor when it sits still; keep the screen awake.
   useEffect(() => {

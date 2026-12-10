@@ -6,14 +6,14 @@ import { saveLinks } from "@/features/lore/links";
 import { typeDef } from "@/features/lore/registry";
 import { requireUser } from "@/features/worlds/data";
 import { DEEPEN_FIELDS } from "@/features/sessions/prep";
-import { BLOCK_TYPE_KEY } from "./catalog";
+import { BLOCK_TYPE_KEY, HANDOUTS_MAX } from "./catalog";
 import { readScene, SCENE_MAX, writeScene } from "./scene";
 
 const input = z.object({
   blockId: z.uuid(),
   key: z.enum(DEEPEN_FIELDS.map((f) => f.key) as [string, ...string[]]),
   value: z.string().max(SCENE_MAX),
-}).refine((v) => v.key === "scene" || v.value.length <= 4000, { message: "Too long" });
+}).refine((v) => v.key === "scene" || v.value.length <= (v.key === "handout" ? HANDOUTS_MAX : 4000), { message: "Too long" });
 
 /**
  * One Deepen field written from the prep page straight onto the block (Stage 3), so Run and

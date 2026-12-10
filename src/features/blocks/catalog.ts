@@ -5,6 +5,8 @@
 import type { FieldDef } from "@/features/lore/registry";
 import { MOODS } from "@/features/worldbuilding/types";
 import { SCENE_MAX } from "./scene";
+/** A block can hold several handouts (card #451), so its Handout field is longer than a plain text field. */
+export const HANDOUTS_MAX = 16_000;
 
 export type BlockQuestion = { key: string; label: string; hint: string };
 export type BlockVariant = { key: string; label: string; blurb: string; questions: BlockQuestion[] };
@@ -415,7 +417,7 @@ export const SHARED_FIELDS: FieldDef[] = [
   { key: "npc_lines", label: "NPC lines", kind: "long", dm: true, hint: "One per line. @[NPC]: line" },
   { key: "secret", label: "Secret or lore tie", kind: "long", dm: true, hint: "What this block can reveal, and how it ties to your world" },
   { key: "outcomes", label: "Outcomes", kind: "long", dm: true, hint: "One per line: if they win, lose or skip it, where it leads next" },
-  { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, hint: "A note, map, riddle or prop to hand the players" },
+  { key: "handout", label: "Handout or puzzle", kind: "long", dm: true, max: HANDOUTS_MAX, hint: "A note, map, riddle or prop to hand the players" },
   { key: "reward", label: "Rewards", kind: "long", hint: "One per line: On defeated foes / Hidden / Puzzle solved / Clever play: the reward" },
   { key: "foes", label: "Monsters", kind: "long", dm: true, hint: "One group per line: 4 × Goblin Warrior — tactics", onlyFor: ["fight", "chase", "heist or sneak"] },
   // Scene kit (Stage 4): what one "Set the scene" tap in Run applies. Never automatic.

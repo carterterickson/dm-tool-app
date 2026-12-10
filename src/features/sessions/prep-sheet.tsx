@@ -20,7 +20,7 @@ import { PrepTimer } from "./clocks";
 import Link from "next/link";
 import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
 import { npcCardAi } from "@/features/ai/npc-card";
-import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
+import type { NpcCardAiCall } from "./npc-card-builder";
 import { SpotlightPicker, WorldTurnList, type PlanData } from "./prep-plan";
 import { captureIdea } from "@/features/lore/actions";
 import type { NpcOption } from "./npc-cards";
@@ -28,7 +28,6 @@ import { SUGGEST_STYLES, type SuggestStyle } from "@/features/ai/prep-suggest-ki
 import {
   DEEPEN_FIELDS,
   FOLDED_FOR,
-  FOLDED_SECTIONS,
   newId,
   passOf,
   PASSES,
@@ -150,9 +149,11 @@ export function PrepSheet({
     return () => clearTimeout(t);
   }, [prep, sessionId, onSave, onBlocks]);
 
+  // From the latest prep, not this render's: an AI answer can land after the DM changed something else (Codex on #520).
   const update = (fn: (p: Prep) => void) => {
-    const next = structuredClone(prep);
+    const next = structuredClone(latestPrep.current);
     fn(next);
+    latestPrep.current = next;
     setStatus("dirty");
     setPrep(next);
   };
@@ -343,7 +344,7 @@ function StepsView({
   const editor = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   useCloseWhenHidden(sheet);
-  const setBlocks = (b: PrepBlocks) => update((p) => void (p.blocks = b));
+  const setBlocks = (b: PrepBlocks | ((was: PrepBlocks) => PrepBlocks)) => update((p) => void (p.blocks = typeof b === "function" ? b(p.blocks ?? { order: [], spares: [] }) : b));
   const steps = stepScore(prep, fields);
   const side = useRef<HTMLElement>(null);
   useFitViewport(side);
@@ -550,6 +551,7 @@ function StepsView({
               suggest={plan?.fake?.suggest}
               context={tonightContext(prep, plan)}
               secrets={(sections.find((s) => s.key === "secrets")?.items ?? []).map((i) => plain(i.text))}
+              people={{ npcs, ai: npcAi, aiWhy }}
             />
           )}
           {sec.key === "freeze_kit" && blocks && <SparePicker blocks={blocks} value={prep.blocks} onChange={setBlocks} {...blockLinks} />}
@@ -600,24 +602,6 @@ function StepsView({
               ))}
             </ul>
             </div>
-          )}
-          {sec.key === "deepen" && npcs && (
-            <NpcCardBuilder
-              npcs={npcs}
-              ai={npcAi}
-              aiWhy={aiWhy}
-              onAdd={(text) =>
-                update((p) => {
-                  let npcSec = p.sections.find((s) => s.key === "npcs");
-                  if (!npcSec) {
-                    const f = FOLDED_SECTIONS.find((s) => s.key === "npcs")!;
-                    npcSec = { ...f, items: [] };
-                    p.sections.push(npcSec);
-                  }
-                  npcSec.items.push({ id: newId(), text, done: false });
-                })
-              }
-            />
           )}
           {!BLOCK_STEPS.has(sec.key) && !(plan && PLAN_STEPS.has(sec.key)) && (
             <AddItem key={sec.key} worldId={worldId} index={index} label={sec.title} onAdd={(text) => update((p) => void p.sections[si].items.push({ id: newId(), text, done: false }))} />

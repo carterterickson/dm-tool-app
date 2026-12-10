@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { PrepBlock } from "@/features/blocks/catalog";
+import { HANDOUTS_MAX, type PrepBlock } from "@/features/blocks/catalog";
 import { readScene, sceneText } from "@/features/blocks/scene";
 import { blockMeta } from "@/features/blocks/blocks-shelf";
 import { useFieldAi } from "@/features/ai/field-ai";
@@ -14,8 +14,10 @@ import { MentionTextarea } from "@/features/lore/mention-textarea";
 import type { SearchEntry } from "@/features/lore/search";
 import { buttonQuiet, input as inputCls, select } from "@/components/ui/styles";
 import { DEEPEN_FIELDS, deepenDone, partsFor, type BlockFieldMap, type DevelopPart, type PrepBlocks } from "./prep";
-import { CHECKS, handoutFor, joinRewards, PUZZLE_TYPES, readDetail, readHandout, REWARD_SLOTS, rewardSlots, writeHandout, type HandoutPlan } from "./plan";
+import { CHECKS, handoutBlank, handoutFor, handoutLabel, joinRewards, PUZZLE_TYPES, readDetail, readHandout, readHandouts, REWARD_SLOTS, rewardSlots, writeHandout, writeHandouts, type HandoutPlan } from "./plan";
 import type { AiCtx } from "./prep-plan";
+import { NpcCardBuilder, type NpcCardAiCall } from "./npc-card-builder";
+import { cardOnBlock, type NpcOption } from "./npc-cards";
 
 const EMPTY: PrepBlocks = { order: [], spares: [] };
 const fieldDef = (key: string) => DEEPEN_FIELDS.find((f) => f.key === key)!;
@@ -58,10 +60,12 @@ export function DevelopBlocks({
   sceneDraft = draftScene,
   context = {},
   secrets = [],
+  people,
 }: {
   blocks: PrepBlock[];
   value?: PrepBlocks;
-  onChange: (b: PrepBlocks) => void;
+  /** Takes the new blocks, or an updater run on the latest ones (for answers that land late). */
+  onChange: (b: PrepBlocks | ((was: PrepBlocks) => PrepBlocks)) => void;
   fields: BlockFieldMap;
   onField: (blockId: string, key: string, text: string) => void;
   worldId: string;
@@ -74,6 +78,8 @@ export function DevelopBlocks({
   context?: Record<string, string>;
   /** Secrets from the prep notes, offered on the Secret part. */
   secrets?: string[];
+  /** NPCs (suggested first) and the AI for the NPC card on the People part (card #451). */
+  people?: PeopleCtx;
 }) {
   const v = value ?? EMPTY;
   const byId = new Map(blocks.map((b) => [b.id, b]));
@@ -123,6 +129,25 @@ export function DevelopBlocks({
       else delete next[`${id}.${field}`];
       onChange({ ...v, aside: next });
     },
+  };
+  // Handout drafts (card #451): one per type, kept in prep until saved onto the block.
+  const dkey = (type: string) => `${id}.${type || "own"}`;
+  const drafts: Drafts = {
+    get: (type) => v.handoutDrafts?.[dkey(type)],
+    current: () => {
+      const c = v.handoutDrafts?.[`${id}.current`];
+      return c && c !== "own" ? c : "";
+    },
+    // Merged into the latest blocks, so a late AI answer never rolls back other prep changes.
+    set: (put, current) =>
+      onChange((was) => {
+        const next = { ...(was.handoutDrafts ?? {}) };
+        for (const [type, text] of put)
+          if (text) next[dkey(type)] = text;
+          else delete next[dkey(type)];
+        next[`${id}.current`] = current || "own";
+        return JSON.stringify(next) === JSON.stringify(was.handoutDrafts ?? {}) ? was : { ...was, handoutDrafts: next };
+      }),
   };
   const skipped = !written(part) && marked.has(part.key);
   const slotName = (i: number) => (i === 0 ? "Strong start" : `Block ${i + 1}`);
@@ -220,7 +245,7 @@ export function DevelopBlocks({
         {skipped ? (
           <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-muted">Skipped for tonight.</p>
         ) : (
-          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} aside={aside} rewardsInput={rewardsInput} sceneDraft={sceneDraft} />
+          <PartBody key={`${id}-${part.key}`} part={part} f={f} save={(k, t) => onField(id, k, t)} worldId={worldId} index={index} blockName={b.name} ai={ai} suggest={suggest} aiFor={aiFor} secrets={secrets} aside={aside} drafts={drafts} people={people} rewardsInput={rewardsInput} sceneDraft={sceneDraft} />
         )}
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
@@ -251,7 +276,10 @@ export function DevelopBlocks({
   );
 }
 
+type PeopleCtx = { npcs?: NpcOption[]; ai?: NpcCardAiCall; aiWhy?: string };
 type Aside = { list: (field: string) => string[]; set: (field: string, list: string[]) => void };
+/** This block's unsaved handout drafts, one per type (card #451). `current` is the type last open. */
+type Drafts = { get: (type: string) => string | undefined; current: () => string; set: (put: [type: string, text: string | null][], current: string) => void };
 type RewardsInput = () => Parameters<FieldAiCall>[0];
 
 type AiFor = (key: string, label: string, hint: string, secret?: boolean, long?: boolean) => ReturnType<NonNullable<Parameters<typeof useFieldAi>[0]["input"]>>;
@@ -268,6 +296,8 @@ function PartBody({
   aiFor,
   secrets,
   aside,
+  drafts,
+  people,
   rewardsInput,
   sceneDraft,
 }: {
@@ -282,6 +312,8 @@ function PartBody({
   aiFor: AiFor;
   secrets: string[];
   aside: Aside;
+  drafts: Drafts;
+  people?: PeopleCtx;
   rewardsInput: RewardsInput;
   sceneDraft: typeof draftScene;
 }) {
@@ -300,7 +332,17 @@ function PartBody({
       />
     );
   if (part.key === "look_closer") return <LookCloser text={f.look_closer} onSave={(t) => save("look_closer", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} aside={aside} />;
-  if (part.key === "handout") return <HandoutPart text={f.handout} onSave={(t) => save("handout", t)} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
+  if (part.key === "handout") return <HandoutPart text={f.handout} onSave={(t) => save("handout", t)} drafts={drafts} ai={ai} suggest={suggest} aiFor={aiFor} blockName={blockName} />;
+  if (part.key === "people")
+    return (
+      <PeoplePart f={f} save={save} people={people}>
+        {(gen) =>
+          part.fields.map((k) => (
+            <TextPart key={`${k}-${gen}`} k={k} sub value={f[k] ?? ""} onSave={(t) => save(k, t)} worldId={worldId} index={index} blockName={blockName} ai={ai} suggest={suggest} aiFor={aiFor} picks={[]} />
+          ))
+        }
+      </PeoplePart>
+    );
   if (part.key === "rewards") return <Rewards text={f.reward} onSave={(t) => save("reward", t)} ai={ai} suggest={suggest} aiFor={aiFor} aside={aside} rewardsInput={rewardsInput} />;
   return (
     <div className="flex flex-col gap-3">
@@ -691,26 +733,107 @@ function RewardSlot({
   );
 }
 
-/** Handout or puzzle (Carter's pick B): pick a proven type, reskin it to this block, then edit. */
-function HandoutPart({ text, onSave, ai, suggest, aiFor, blockName }: { text?: string; onSave: (t: string) => void; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; blockName: string }) {
-  const [h, setH] = useState<HandoutPlan>(() => readHandout(text));
+/**
+ * Handout or puzzle (Carter's pick B): pick a proven type, reskin it to this block, then edit.
+ * Card #451: each type keeps its own draft (switching type starts that type empty; switching back
+ * brings yours back), and Save adds it to the block, so one block can hold several.
+ */
+function HandoutPart({ text, onSave, drafts, ai, suggest, aiFor, blockName }: { text?: string; onSave: (t: string) => void; drafts: Drafts; ai: AiCtx; suggest: FieldAiCall; aiFor: AiFor; blockName: string }) {
+  const saved = readHandouts(text);
+  const draftFor = (type: string): HandoutPlan => {
+    const raw = drafts.get(type);
+    return raw ? { ...readHandout(raw), type } : handoutFor(type);
+  };
+  const [h, setH] = useState<HandoutPlan>(() => draftFor(drafts.current()));
+  // Editing a saved one: its index. Edits to a saved handout save straight onto the block.
+  const [editing, setEditing] = useState<number | null>(null);
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const t = PUZZLE_TYPES.find((x) => x.key === h.type);
   const puzzle = t?.kind === "Puzzle";
-  const save = (next: HandoutPlan) => {
-    if (writeHandout(next) !== (text ?? "").trim()) onSave(writeHandout(next));
+  const blank = handoutBlank(h);
+
+  /** The whole field must fit the block's limit; otherwise nothing is saved and the draft stays. */
+  const fits = (list: HandoutPlan[]) => {
+    if (writeHandouts(list).length <= HANDOUTS_MAX) return true;
+    setError("That's more than one block's handouts can hold. Shorten one, or remove one you don't need.");
+    return false;
   };
-  const live = useRef(h);
+  /** Keep what's in the editor: as this type's draft, or on the saved handout being edited. */
+  /** False when a saved handout's edits don't fit on the block: nothing is written and the editor stays put. */
+  const keep = (next: HandoutPlan, at = editing): boolean => {
+    if (at !== null) {
+      const list = saved.map((x, i) => (i === at ? next : x));
+      if (writeHandouts(list) === (text ?? "").trim()) return true;
+      if (!fits(list)) return false;
+      onSave(writeHandouts(list));
+      return true;
+    }
+    drafts.set([[next.type, handoutBlank(next) ? null : writeHandout(next)]], next.type);
+    return true;
+  };
+  const live = useRef({ h, editing });
   useEffect(() => {
-    live.current = h;
+    live.current = { h, editing };
   });
-  const saveRef = useRef(save);
+  const keepRef = useRef(keep);
+  const draftRef = useRef(draftFor);
+  const draftsLive = useRef(drafts);
   useEffect(() => {
-    saveRef.current = save;
+    keepRef.current = keep;
+    draftRef.current = draftFor;
+    draftsLive.current = drafts;
   });
-  useEffect(() => () => saveRef.current(live.current), []);
-  const set = (patch: Partial<HandoutPlan>) => setH((x) => ({ ...x, ...patch }));
+  // Leaving the part: edits that no longer fit on the block become that type's draft, so they aren't lost.
+  useEffect(
+    () => () => {
+      const { h: last, editing: at } = live.current;
+      if (!keepRef.current(last, at)) draftsLive.current.set([[last.type, writeHandout(last)]], last.type);
+    },
+    [],
+  );
+  const set = (patch: Partial<HandoutPlan>) => (setH((x) => ({ ...x, ...patch })), setNote(""));
+
+  const pickType = (type: string) => {
+    // One write: this type's draft is kept, and the new type opens on its own draft (or empty).
+    drafts.set([[h.type, handoutBlank(h) ? null : writeHandout(h)]], type);
+    setH(draftFor(type));
+    setError("");
+    setNote("");
+  };
+  const saveNew = () => {
+    if (blank || !fits([...saved, h])) return;
+    setError("");
+    onSave(writeHandouts([...saved, h]));
+    drafts.set([[h.type, null]], h.type);
+    setH(handoutFor(h.type));
+    setNote(`Saved as handout ${saved.length + 1}. This one is empty for your next.`);
+  };
+  const edit = (i: number) => {
+    if (!keep(h)) return;
+    setEditing(i);
+    setH(saved[i]);
+    setError("");
+    setNote("");
+  };
+  const doneEditing = () => {
+    if (!keep(h)) return;
+    setEditing(null);
+    setH(draftFor(drafts.current()));
+    setNote("Saved.");
+  };
+  const remove = (i: number) => {
+    // A reskin still writing is for the handout as it was; a removal would shift which one it lands on.
+    if (busy) return;
+    onSave(writeHandouts(saved.filter((_, j) => j !== i)));
+    if (editing === i) {
+      setEditing(null);
+      setH(draftFor(drafts.current()));
+    } else if (editing !== null && i < editing) setEditing(editing - 1);
+    setNote("");
+  };
+
   const reskin = () => {
     if (!t) return;
     setError("");
@@ -728,15 +851,19 @@ function HandoutPart({ text, onSave, ai, suggest, aiFor, blockName }: { text?: s
           { key: "from", label: "From", hint: t.voice ?? "Who wrote it", secret: false, long: false },
           { key: "reveal", label: "Revealed when", hint: "How the players earn it in this block.", secret: true, long: false },
         ];
+    const at = editing;
     start(async () => {
       const r = await suggest({ ...base, ask, count: 1, previous: [] }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI. Try again." }));
       if (!r.ok) return setError(r.error);
       const o = (k: string) => r.options[k]?.[0] ?? "";
+      const cur = live.current.h;
+      // The DM may have switched type while the AI wrote: the answer goes to the type it was asked for.
+      const into = cur.type === h.type && live.current.editing === at ? cur : at === null ? draftRef.current(h.type) : h;
       const next: HandoutPlan = puzzle
-        ? { ...h, text: o("text") || h.text, solution: o("solution") || h.solution, hints: [o("hint1") || h.hints[0], o("hint2") || h.hints[1], o("hint3") || h.hints[2]] }
-        : { ...h, text: o("text") || h.text, from: o("from") || h.from, reveal: o("reveal") || h.reveal };
-      setH(next);
-      save(next);
+        ? { ...into, text: o("text") || into.text, solution: o("solution") || into.solution, hints: [o("hint1") || into.hints[0], o("hint2") || into.hints[1], o("hint3") || into.hints[2]] }
+        : { ...into, text: o("text") || into.text, from: o("from") || into.from, reveal: o("reveal") || into.reveal };
+      if (into === cur) setH(next);
+      keepRef.current(next, at);
     });
   };
   const field = (label: string, value: string, on: (v: string) => void, rows = 0) => (
@@ -746,67 +873,151 @@ function HandoutPart({ text, onSave, ai, suggest, aiFor, blockName }: { text?: s
     </label>
   );
   return (
-    <div className="flex flex-col gap-3" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && save(h)}>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-          <span className="font-medium">Type</span>
-          <select
-            value={h.type}
-            onChange={(e) => {
-              const next = e.target.value ? handoutFor(e.target.value, h) : { ...h, type: "" };
-              setH(next);
-              save(next);
-            }}
-            aria-label="Puzzle or handout type"
-            className={select}
-          >
-            <option value="">Write it yourself</option>
-            {(["Puzzle", "Handout"] as const).map((k) => (
-              <optgroup key={k} label={k === "Puzzle" ? "Puzzles" : "Handouts"}>
-                {PUZZLE_TYPES.filter((x) => x.kind === k).map((x) => (
-                  <option key={x.key} value={x.key}>
-                    {x.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        {ai && t && (
-          <button type="button" onClick={reskin} disabled={busy} aria-busy={busy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-md border border-border bg-surface px-3 text-left text-sm font-medium text-accent hover:border-accent disabled:opacity-60 sm:min-h-9 sm:self-auto">
-            <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
-            {busy ? "Thinking…" : `Reskin for ${blockName}`}
-          </button>
-        )}
-      </div>
-      {t && <p className="text-xs text-muted">{t.blurb}</p>}
-      {error && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
+    <div className="flex flex-col gap-4">
+      {saved.length > 0 && (
+        <section aria-labelledby="handouts-saved-h" className="flex flex-col gap-2">
+          <h5 id="handouts-saved-h" className="text-sm font-semibold">
+            Saved on this block ({saved.length})
+          </h5>
+          <ol aria-label="Saved handouts and puzzles" className="flex flex-col gap-1.5">
+            {saved.map((x, i) => {
+              const l = handoutLabel(x);
+              const on = editing === i;
+              return (
+                <li key={i} className={`flex flex-wrap items-start gap-x-2 rounded-md border px-3 py-2 text-sm ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}>
+                  <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                    <span className="block text-xs font-medium text-muted">
+                      {i + 1} · {l.kind}
+                      {on && " · editing"}
+                    </span>
+                    <span className="block break-words">{l.text}</span>
+                  </span>
+                  {!on && (
+                    <button type="button" onClick={() => edit(i)} disabled={busy} aria-label={`Edit handout ${i + 1}`} className="-ml-2 min-h-9 shrink-0 rounded-md px-2 disabled:opacity-50 sm:ml-0 text-sm font-medium text-accent hover:underline">
+                      Edit
+                    </button>
+                  )}
+                  <button type="button" onClick={() => remove(i)} disabled={busy} aria-label={`Remove handout ${i + 1}`} className="min-h-9 shrink-0 rounded-md px-2 disabled:opacity-50 text-sm text-muted hover:text-bad hover:underline">
+                    Remove
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
-      {field(puzzle ? "The puzzle as they find it" : t ? "The handout's text" : "Handout or puzzle", h.text, (v) => set({ text: v }), 4)}
-      {puzzle && (
-        <>
-          {field("Solution", h.solution, (v) => set({ solution: v }))}
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Hint ladder</legend>
-            {h.hints.map((x, i) => (
-              <textarea key={i} rows={2} value={x} onChange={(e) => set({ hints: h.hints.map((y, j) => (j === i ? e.target.value : y)) as HandoutPlan["hints"] })} aria-label={`Hint ${i + 1}`} className={`${inputCls} h-auto py-2`} />
-            ))}
-          </fieldset>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem]">
-            {field("If they fail", h.fail, (v) => set({ fail: v }), 3)}
-            {field("Bypass, at a price", h.bypass, (v) => set({ bypass: v }), 3)}
-            {field("Time cap", h.time, (v) => set({ time: v }))}
+
+      <section aria-label={editing === null ? "New handout or puzzle" : `Editing handout ${editing + 1}`} className="flex flex-col gap-3" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && keep(h)}>
+        {saved.length > 0 && <h5 className="text-sm font-semibold">{editing === null ? "Add another" : `Editing handout ${editing + 1}`}</h5>}
+        <div className="flex flex-col gap-1">
+          <label htmlFor="handout-type" className="text-sm font-medium">
+            Type
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select id="handout-type" value={h.type} disabled={editing !== null} onChange={(e) => pickType(e.target.value)} aria-label="Puzzle or handout type" className={`${select} min-w-0 flex-1 disabled:opacity-70`}>
+              <option value="">Write it yourself</option>
+              {(["Puzzle", "Handout"] as const).map((k) => (
+                <optgroup key={k} label={k === "Puzzle" ? "Puzzles" : "Handouts"}>
+                  {PUZZLE_TYPES.filter((x) => x.kind === k).map((x) => (
+                    <option key={x.key} value={x.key}>
+                      {x.label}
+                      {editing === null && x.key !== h.type && drafts.get(x.key) ? " · draft" : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {ai && t && (
+              <button type="button" onClick={reskin} disabled={busy} aria-busy={busy} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-md border border-border bg-surface px-3 text-left text-sm font-medium text-accent hover:border-accent disabled:opacity-60 sm:min-h-10 sm:self-auto">
+                <QuillIcon size={14} className={busy ? "animate-pulse" : ""} />
+                {busy ? "Thinking…" : `Reskin for ${blockName}`}
+              </button>
+            )}
           </div>
-        </>
-      )}
-      {t?.kind === "Handout" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {field("From", h.from, (v) => set({ from: v }))}
-          {field("Revealed when", h.reveal, (v) => set({ reveal: v }))}
+          <p className="text-xs text-muted">{editing === null ? "Each type keeps what you wrote, so you can switch and come back." : "To change its type, start a new one and remove this one."}</p>
         </div>
+        {t && <p className="text-xs text-muted">{t.blurb}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            {error}
+          </p>
+        )}
+        {field(puzzle ? "The puzzle as they find it" : t ? "The handout's text" : "Handout or puzzle", h.text, (v) => set({ text: v }), 4)}
+        {puzzle && (
+          <>
+            {field("Solution", h.solution, (v) => set({ solution: v }))}
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 text-sm font-medium">Hint ladder</legend>
+              {h.hints.map((x, i) => (
+                <textarea key={i} rows={2} value={x} onChange={(e) => set({ hints: h.hints.map((y, j) => (j === i ? e.target.value : y)) as HandoutPlan["hints"] })} aria-label={`Hint ${i + 1}`} className={`${inputCls} h-auto py-2`} />
+              ))}
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem]">
+              {field("If they fail", h.fail, (v) => set({ fail: v }), 3)}
+              {field("Bypass, at a price", h.bypass, (v) => set({ bypass: v }), 3)}
+              {field("Time cap", h.time, (v) => set({ time: v }))}
+            </div>
+          </>
+        )}
+        {t?.kind === "Handout" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {field("From", h.from, (v) => set({ from: v }))}
+            {field("Revealed when", h.reveal, (v) => set({ reveal: v }))}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {editing === null ? (
+            <button type="button" onClick={saveNew} disabled={blank} className="min-h-10 rounded-md border border-accent bg-surface px-3 text-sm font-medium text-accent hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-50">
+              {saved.length ? "Save and add another" : "Save to this block"}
+            </button>
+          ) : (
+            <button type="button" onClick={doneEditing} className="min-h-10 rounded-md border border-accent bg-surface px-3 text-sm font-medium text-accent hover:bg-accent-soft">
+              Done editing
+            </button>
+          )}
+          {note && (
+            <span role="status" className="text-sm text-good">
+              {note}
+            </span>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * People (card #451, pick A): the two boxes, plus the NPC card maker. A card is a cheat sheet for
+ * playing one person; saving it writes their line into Who's here and their lines into NPC lines,
+ * so Run shows it with this block.
+ */
+function PeoplePart({ f, save, people, children }: { f: Record<string, string>; save: (key: string, text: string) => void; people?: PeopleCtx; children: (gen: number) => React.ReactNode }) {
+  // Bumped when a card lands, so the two boxes show it.
+  const [gen, setGen] = useState(0);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="rounded-md border border-border bg-accent-soft px-3 py-2 text-sm">
+        <b>An NPC card</b> is a cheat sheet for playing one person tonight: what they want, what gets a yes or a no, how they sound, and lines ready to say. Make one below and it fills these two boxes, so Run shows it with this block.
+      </p>
+      {children(gen)}
+      {people?.npcs && (
+        <NpcCardBuilder
+          npcs={people.npcs}
+          ai={people.ai}
+          aiWhy={people.aiWhy}
+          title="Make an NPC card"
+          intro="Pick who's here, say what they want, and their lines draft themselves. Change anything."
+          addLabel="Save card to this block"
+          addedNote="Saved to this block"
+          onAdd={(c) => {
+            const r = cardOnBlock(c, { cast: f.cast, npc_lines: f.npc_lines });
+            // Each box holds 4,000 characters on the block; keep the card on screen rather than lose it.
+            if (r.cast.length > 4000 || r.npc_lines.length > 4000) return "This block's People boxes are full. Shorten or remove some lines above, then save the card again.";
+            save("cast", r.cast);
+            save("npc_lines", r.npc_lines);
+            setGen((g) => g + 1);
+          }}
+        />
       )}
     </div>
   );

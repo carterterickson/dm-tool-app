@@ -81,6 +81,21 @@ describe("prep", () => {
     expect(readPrep(null).blocks).toBeUndefined();
   });
 
+  it("keeps handout drafts per block and type, and drops junk (card #451)", () => {
+    const a = "11111111-1111-4111-8111-111111111111";
+    const gone = "33333333-3333-4333-8333-333333333333";
+    const drafts = { [`${a}.sequence`]: "Puzzle · Sequence\nNine bells", [`${a}.current`]: "letter", [`${a}.Bad Key`]: "x", "nope.letter": "x", [`${a}.own`]: "  ", [`${a}.letter`]: 3, [`${gone}.letter`]: "a block no longer tonight" };
+    expect(readPrep({ blocks: { order: [a], spares: [], handoutDrafts: drafts } }).blocks).toEqual({
+      order: [a],
+      spares: [],
+      handoutDrafts: { [`${a}.sequence`]: "Puzzle · Sequence\nNine bells", [`${a}.current`]: "letter" },
+    });
+    // Every type on every one of tonight's 12 blocks and 4 spares fits.
+    const ids = Array.from({ length: 16 }, (_, i) => `${String(i).padStart(8, "0")}-1111-4111-8111-111111111111`);
+    const all = Object.fromEntries(ids.flatMap((id) => [...["riddle", "mechanism", "sequence", "logic", "cipher", "matching", "letter", "journal", "map", "notice", "wanted", "own"].map((t) => [`${id}.${t}`, "x"]), [`${id}.current`, "own"]]));
+    expect(Object.keys(readPrep({ blocks: { order: ids.slice(0, 12), spares: ids.slice(12), handoutDrafts: all } }).blocks!.handoutDrafts!)).toHaveLength(16 * 13);
+  });
+
   it("counts the block steps ready their own way", () => {
     const ids = ["a", "b", "c"].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
     const p = readPrep({ blocks: { order: ids.slice(0, 2), spares: [] } });

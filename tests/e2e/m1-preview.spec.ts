@@ -521,26 +521,3 @@ test("cockpit: the TV button in the header jumps to the TV controls", async ({ p
   await expect(page.getByRole("navigation", { name: "Cockpit panes" }).getByRole("button", { name: "Tools & TV" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("prep NPC card (Develop blocks): suggested NPCs, about them, drafted lines, saved to NPC notes", async ({ page, isMobile }) => {
-  await page.goto("/dev/m1/prep");
-  await page.getByRole("navigation", { name: "Prep steps" }).getByRole("button", { name: /^Develop blocks/ }).click();
-  const card = page.getByRole("region", { name: "Build an NPC card" });
-  await card.getByRole("button", { name: /^NPC:/ }).click();
-  const list = card.getByRole("listbox", { name: "NPC" });
-  await expect(list).toContainText("Suggested for this session");
-  await expect(list.getByRole("option").first()).toContainText("In last session (4)");
-  await list.getByRole("option", { name: /Ysolde Varn/ }).click();
-  await expect(card.getByRole("textbox", { name: "What they want", exact: true })).toHaveValue("The ledger back before the Guild sees it");
-  await card.getByRole("button", { name: "Random: they say no if" }).click();
-  await expect(card.getByRole("textbox", { name: "They say no if", exact: true })).not.toHaveValue("");
-  await expect(card.getByRole("textbox", { name: "Replies (one per line)", exact: true })).toHaveValue(/^If .+: ".+"\n/);
-  await expect(card.getByRole("textbox", { name: "The big moment", exact: true })).not.toHaveValue("");
-  await card.getByRole("button", { name: "Fill with AI" }).click();
-  await expect(card.getByRole("textbox", { name: "They say yes if", exact: true })).toHaveValue("you bring proof against the Guild");
-  await card.getByRole("textbox", { name: "Opening line", exact: true }).fill('"Shut the door."');
-  await card.getByRole("button", { name: "Add card to prep" }).click();
-  await expect(card.getByRole("status")).toContainText("Added Ysolde Varn");
-  // The card lands in the NPC notes shown beside Develop blocks (in the Reference sheet on phones).
-  if (isMobile) await page.getByRole("button", { name: "Reference", exact: true }).click();
-  await expect(page.getByRole("region", { name: "From your notes: NPC notes" }).first()).toContainText('Opening line: "Shut the door."');
-});

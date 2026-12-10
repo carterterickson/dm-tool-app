@@ -251,12 +251,48 @@ test("Develop blocks: a puzzle from a proven type, reskinned to the block, with 
   await pell.getByRole("button", { name: "Reskin for Squeeze Old Pell" }).click();
   await expect(pell.getByLabel("The puzzle as they find it")).toHaveValue(/Sequence puzzle, as the players meet it here for Squeeze Old Pell/);
   await expect(pell.getByLabel("Solution")).toHaveValue("Solution for Squeeze Old Pell.");
-  await expect(pell.getByLabel("1 of 10 parts done").or(pell.getByLabel("2 of 10 parts done"))).toBeVisible();
+  // Nothing is on the block until Save (card #451).
+  await expect(pell.getByRole("button", { name: "Handout or puzzle, not done" })).toBeVisible();
 
-  // A handout type asks who wrote it and when it's revealed instead.
+  // A handout type asks who wrote it and when it's revealed instead, and starts empty (card #451).
   await pell.getByLabel("Puzzle or handout type").selectOption("letter");
   await expect(pell.getByLabel("From")).toBeVisible();
   await expect(pell.getByLabel("Hint 1")).toHaveCount(0);
+  await expect(pell.getByLabel("The handout's text")).toHaveValue("");
+  await pell.getByLabel("The handout's text").fill("From: Captain Mira\nMeet me at the docks.");
+  // Switching back brings the sequence back, AI text and all; the letter keeps its own draft.
+  await pell.getByLabel("Puzzle or handout type").selectOption("sequence");
+  await expect(pell.getByLabel("The puzzle as they find it")).toHaveValue(/Sequence puzzle, as the players meet it here/);
+  await expect(pell.getByLabel("Solution")).toHaveValue("Solution for Squeeze Old Pell.");
+  await expect(pell.getByLabel("Puzzle or handout type").locator("option:checked")).toHaveText("Sequence");
+  await expect(pell.getByLabel("Puzzle or handout type").locator('option[value="letter"]')).toHaveText("Letter · draft");
+
+  // Save puts it on the block and empties the editor for the next one.
+  await pell.getByRole("button", { name: "Save to this block" }).click();
+  const saved = pell.getByRole("list", { name: "Saved handouts and puzzles" });
+  await expect(saved.getByRole("listitem")).toHaveCount(1);
+  await expect(saved).toContainText("Puzzle · Sequence");
+  await expect(pell.getByLabel("The puzzle as they find it")).toHaveValue("");
+  await expect(pell.getByRole("button", { name: "Handout or puzzle, done" })).toBeVisible();
+
+  // The letter's draft survives leaving the part and coming back.
+  await pell.getByRole("button", { name: /^Rewards/ }).click();
+  await pell.getByRole("button", { name: /^Handout or puzzle/ }).click();
+  await pell.getByLabel("Puzzle or handout type").selectOption("letter");
+  await expect(pell.getByLabel("The handout's text")).toHaveValue("From: Captain Mira\nMeet me at the docks.");
+  await pell.getByRole("button", { name: "Save and add another" }).click();
+  await expect(saved.getByRole("listitem")).toHaveCount(2);
+  await expect(saved.getByRole("listitem").nth(1)).toContainText("Handout · Letter");
+
+  // Edit a saved one in place, then remove the other.
+  await saved.getByRole("button", { name: "Edit handout 2" }).click();
+  await expect(pell.getByLabel("The handout's text")).toHaveValue("From: Captain Mira\nMeet me at the docks.");
+  await pell.getByRole("textbox", { name: "From", exact: true }).fill("Mira, to her brother");
+  await pell.getByRole("button", { name: "Done editing" }).click();
+  await saved.getByRole("button", { name: "Remove handout 1" }).click();
+  await expect(saved.getByRole("listitem")).toHaveCount(1);
+  await saved.getByRole("button", { name: "Edit handout 1" }).click();
+  await expect(pell.getByRole("textbox", { name: "From", exact: true })).toHaveValue("Mira, to her brother");
 });
 
 test("Plan tonight: Add another block opens here, the AI makes one, or build it step by step (note #375)", async ({ page, isMobile }) => {
@@ -399,4 +435,33 @@ test("Develop blocks: edit and set aside added lines, and plan every reward for 
   await expect(hidden).toContainText("Hidden prize from Squeeze Old Pell");
   await hidden.getByRole("button", { name: /^Set aside/ }).click();
   await expect(pell.getByRole("region", { name: "Hidden" }).getByText("Set aside (1)")).toBeVisible();
+});
+
+test("Develop blocks: an NPC card on the People part lands on the block (card #451)", async ({ page }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  await (await openShelf(page)).getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await steps.getByRole("button", { name: /^Develop blocks/ }).click();
+  // No card maker floating under the block any more.
+  await expect(page.getByRole("region", { name: "Build an NPC card" })).toHaveCount(0);
+  const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
+  await expect(pell.getByRole("region", { name: "Make an NPC card" })).toHaveCount(0);
+  await pell.getByRole("button", { name: /^People, / }).click();
+  await expect(pell).toContainText("An NPC card is a cheat sheet for playing one person tonight");
+  const card = pell.getByRole("region", { name: "Make an NPC card" });
+  await card.getByRole("button", { name: /^NPC:/ }).click();
+  const list = card.getByRole("listbox", { name: "NPC" });
+  await expect(list).toContainText("Suggested for this session");
+  await list.getByRole("option", { name: /Ysolde Varn/ }).click();
+  await expect(card.getByRole("textbox", { name: "What they want", exact: true })).toHaveValue("The ledger back before the Guild sees it");
+  await card.getByRole("button", { name: "Fill with AI" }).click();
+  await expect(card.getByRole("textbox", { name: "They say yes if", exact: true })).toHaveValue("you bring proof against the Guild");
+  await card.getByRole("textbox", { name: "Opening line", exact: true }).fill('"Shut the door."');
+  await card.getByRole("button", { name: "Save card to this block" }).click();
+  await expect(card.getByRole("status")).toContainText("Saved to this block: Ysolde Varn");
+  await expect(pell.getByRole("textbox", { name: "Who's here, Squeeze Old Pell" })).toContainText("Ysolde Varn");
+  await expect(pell.getByRole("textbox", { name: "Who's here, Squeeze Old Pell" })).toContainText("yes if you bring proof against the Guild");
+  await expect(pell.getByRole("textbox", { name: "NPC lines, Squeeze Old Pell" })).toContainText('Ysolde Varn: "Shut the door."');
+  await expect(pell.getByRole("button", { name: "People, done" })).toBeVisible();
 });

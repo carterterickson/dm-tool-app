@@ -122,3 +122,27 @@ export function cardLine(c: Card) {
   ];
   return parts.filter(Boolean).join(" · ");
 }
+
+/**
+ * A card saved onto a block (card #451, pick A): one "Who's here" line and its lines in "NPC lines".
+ * A card for someone already on the block replaces their old lines, so saving twice never doubles up.
+ */
+export function cardOnBlock(c: Card, fields: { cast?: string; npc_lines?: string }): { cast: string; npc_lines: string } {
+  const who = c.id ? `@[${c.name}](${c.id})` : c.name;
+  const q = (s: string) => `"${s.trim().replace(/^["“]|["”]$/g, "")}"`;
+  const about = [c.want.trim() && `wants ${q(c.want)}`, c.yes.trim() && `yes if ${c.yes.trim()}`, c.no.trim() && `no if ${c.no.trim()}`, c.voice.trim() && `sounds ${c.voice.trim()}`].filter(Boolean).join(" · ");
+  const said = [
+    c.opening.trim() && `${who}: ${q(c.opening)}`,
+    ...c.replies.split("\n").map((r) => r.trim()).filter(Boolean).map((r) => `${who}: ${r}`),
+    c.moment.trim() && `${who} (big moment): ${q(c.moment)}`,
+  ].filter(Boolean) as string[];
+  // Their own lines only: the line starts with them as the speaker ("Mara:", "@[Mara](id): …", or just them).
+  // A line that only mentions them, or names several people, stays (Codex on #520).
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // A linked NPC is matched by id, so a namesake's lines stay; an unlinked one by name.
+  const lead = [c.id ? `@\\[[^\\]]*\\]\\(${esc(c.id)}\\)` : `@\\[${esc(c.name)}\\]\\([^)]*\\)`, esc(c.name)].join("|");
+  const own = new RegExp(`^(?:${lead})(?:\\s*\\(big moment\\))?\\s*(?::|$)`);
+  const theirs = (line: string) => own.test(line.trim());
+  const keep = (t?: string) => (t ?? "").split("\n").filter((l) => l.trim() && !theirs(l));
+  return { cast: [...keep(fields.cast), about ? `${who}: ${about}` : who].join("\n"), npc_lines: [...keep(fields.npc_lines), ...said].join("\n") };
+}

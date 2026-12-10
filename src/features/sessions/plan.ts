@@ -434,10 +434,38 @@ export function readHandout(raw: string | undefined): HandoutPlan {
   return h;
 }
 
-/** A fresh plan for a type, with the hint ladder, cost, bypass and time cap filled in. */
-export function handoutFor(type: string, keep?: HandoutPlan): HandoutPlan {
+/** A fresh plan for a type, with the hint ladder, cost, bypass and time cap filled in. Every type starts empty (card #451). */
+export function handoutFor(type: string): HandoutPlan {
   const t = PUZZLE_TYPES.find((x) => x.key === type);
-  const h = { ...emptyHandout(), text: keep?.text ?? "", type };
-  if (t?.kind === "Puzzle") return { ...h, solution: keep?.solution ?? "", hints: [...(t.hints ?? ["", "", ""])] as [string, string, string], fail: t.fail ?? "", bypass: t.bypass ?? "", time: `${t.minutes ?? 15} min` };
-  return { ...h, from: keep?.from ?? "", reveal: keep?.reveal ?? "" };
+  const h = { ...emptyHandout(), type };
+  if (t?.kind === "Puzzle") return { ...h, hints: [...(t.hints ?? ["", "", ""])] as [string, string, string], fail: t.fail ?? "", bypass: t.bypass ?? "", time: `${t.minutes ?? 15} min` };
+  return h;
+}
+
+/** True when a plan holds nothing the DM wrote (a type's own presets don't count). */
+export function handoutBlank(h: HandoutPlan): boolean {
+  return writeHandout(h) === writeHandout(handoutFor(h.type)) || !writeHandout(h).trim();
+}
+
+/** Between saved handouts in the block's Handout field. Run shows the field as text, so it reads as a divider. */
+export const HANDOUT_SEP = "═══ Next handout ═══";
+
+/** The block's saved handouts and puzzles (card #451: one block can hold several). */
+export function readHandouts(raw: string | undefined): HandoutPlan[] {
+  return (raw ?? "")
+    .split(/\n?^[ \t]*═══ Next handout ═══[ \t]*$\n?/m)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map(readHandout);
+}
+
+export function writeHandouts(list: HandoutPlan[]): string {
+  return list.map(writeHandout).filter((x) => x.trim()).join(`\n${HANDOUT_SEP}\n`);
+}
+
+/** One line naming a saved handout: "Puzzle · Sequence: Nine bells hang…". */
+export function handoutLabel(h: HandoutPlan): { kind: string; text: string } {
+  const t = PUZZLE_TYPES.find((x) => x.key === h.type);
+  const line = h.text.trim().split("\n")[0] ?? "";
+  return { kind: t ? `${t.kind} · ${t.label}` : "Written by you", text: line.length > 90 ? `${line.slice(0, 88)}…` : line || "(no text yet)" };
 }

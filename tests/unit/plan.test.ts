@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { HANDOUTS_MAX } from "@/features/blocks/catalog";
+import { HANDOUT_DRAFT_MAX } from "@/features/sessions/prep";
 import type { PrepBlock } from "@/features/blocks/catalog";
 import type { StoryRow } from "@/features/sessions/prep";
 import { readPrep } from "@/features/sessions/prep";
 import { startPrompt } from "@/features/sessions/start-prompt";
-import { handoutFor, joinRewards, readDetail, readHandout, readStart, writeHandout, readTurn, recommendBlocks, rewardSlots, startTests, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
+import { handoutBlank, handoutFor, handoutLabel, readHandouts, writeHandouts, joinRewards, readDetail, readHandout, readStart, writeHandout, readTurn, recommendBlocks, rewardSlots, startTests, sessionShape, sessionsWaited, stepsFor, suggestSpotlight, trackedFrom, turnEvents, waitedText } from "@/features/sessions/plan";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const block = (n: number, name: string, job: string, extra: Record<string, string> = {}): PrepBlock => ({ id: id(n), name, summary: "", type: "talk", variant: "", job, source: "world", fields: { job, ...extra } });
@@ -131,5 +133,35 @@ describe("handouts and puzzles", () => {
   it("keeps handout text that looks like a labelled line", () => {
     const h = { ...handoutFor("letter"), text: "From: Captain Mira\nMeet at the docks.", from: "Mira, to her brother" };
     expect(readHandout(writeHandout(h))).toEqual(h);
+  });
+
+  it("holds several handouts on one block, and reads an older single one as the first (card #451)", () => {
+    const a = { ...handoutFor("sequence"), text: "Nine bells hang in the cellar.", solution: "Hymn order" };
+    const b = { ...handoutFor("letter"), text: "Meet at the docks.", from: "Mira" };
+    const c = { ...handoutFor(""), text: "A scrap of sailcloth with a tide table." };
+    const text = writeHandouts([a, b, c]);
+    expect(text.match(/═══ Next handout ═══/g)).toHaveLength(2);
+    expect(readHandouts(text)).toEqual([a, b, c]);
+    expect(readHandouts(writeHandout(a))).toEqual([a]);
+    expect(readHandouts("A note from Pell")).toMatchObject([{ type: "", text: "A note from Pell" }]);
+    expect(readHandouts("")).toEqual([]);
+    expect(writeHandouts([a, handoutFor("")])).toBe(writeHandout(a));
+  });
+
+  it("lets a block's Handout field hold several full handouts, past a plain field's 4000 (Codex on #520)", () => {
+    const long = (type: string) => ({ ...handoutFor(type), text: "x".repeat(3500) });
+    const three = writeHandouts([long("letter"), long("journal"), long("notice")]);
+    expect(three.length).toBeGreaterThan(4000);
+    expect(three.length).toBeLessThanOrEqual(HANDOUTS_MAX);
+    // A draft is never cut shorter than what the block can hold.
+    expect(HANDOUT_DRAFT_MAX).toBe(HANDOUTS_MAX);
+  });
+
+  it("starts every type empty, with only its presets, and names saved ones", () => {
+    expect(handoutFor("letter")).toMatchObject({ text: "", from: "", reveal: "" });
+    expect(handoutBlank(handoutFor("sequence"))).toBe(true);
+    expect(handoutBlank({ ...handoutFor("sequence"), solution: "x" })).toBe(false);
+    expect(handoutBlank(handoutFor(""))).toBe(true);
+    expect(handoutLabel({ ...handoutFor("letter"), text: "Meet at the docks.\nCome alone." })).toEqual({ kind: "Handout · Letter", text: "Meet at the docks." });
   });
 });

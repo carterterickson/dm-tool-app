@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "@/lib/dice";
-import { cardLine, fillDraft, pickDraft, rankNpcs, wantPhrase } from "@/features/sessions/npc-cards";
+import { cardLine, cardOnBlock, fillDraft, pickDraft, rankNpcs, wantPhrase } from "@/features/sessions/npc-cards";
 
 const npc = (id: string, name: string, fields: Record<string, string> = {}) => ({ id, name, summary: "", fields });
 
@@ -37,5 +37,38 @@ describe("prep NPC cards", () => {
   it("turns a card into one checklist line in the step's shape", () => {
     const line = cardLine({ id: "x1", name: "Bree", want: "My boat back", yes: "you pay", no: "you lie", voice: "Slow", opening: "Shut the door.", replies: "If they lie: \"No.\"", moment: "I'd do it again." });
     expect(line).toBe('**NPC:** @[Bree](x1) · Wants: "My boat back" · Yes if: you pay · No if: you lie · Voice: Slow · Opening line: "Shut the door." · If they lie: "No." · Big moment: "I\'d do it again."');
+  });
+});
+
+describe("NPC card on a block (card #451)", () => {
+  const card = { id: "n1", name: "Mara Vey", want: "Proof. Not heroes.", yes: "you bring the ledger", no: "you boast", voice: "clipped", opening: "You're late.", replies: "If they lie: \"I know.\"\n", moment: "Then we burn it." };
+  it("writes their line into Who's here and their lines into NPC lines", () => {
+    const r = cardOnBlock(card, { cast: "@[Old Pell](p1)", npc_lines: "" });
+    expect(r.cast).toBe('@[Old Pell](p1)\n@[Mara Vey](n1): wants "Proof. Not heroes." · yes if you bring the ledger · no if you boast · sounds clipped');
+    expect(r.npc_lines.split("\n")).toEqual(['@[Mara Vey](n1): "You\'re late."', '@[Mara Vey](n1): If they lie: "I know."', '@[Mara Vey](n1) (big moment): "Then we burn it."']);
+  });
+  it("replaces an NPC's old lines instead of doubling them", () => {
+    const once = cardOnBlock(card, { cast: "@[Mara Vey](n1)\n@[Old Pell](p1)", npc_lines: "@[Old Pell](p1): \"Boat's mine.\"" });
+    const twice = cardOnBlock({ ...card, opening: "Sit." }, once);
+    expect(twice.cast.match(/Mara Vey/g)).toHaveLength(1);
+    expect(twice.cast).toContain("@[Old Pell](p1)");
+    expect(twice.npc_lines).toContain('"Sit."');
+    expect(twice.npc_lines).not.toContain("You're late.");
+    expect(twice.npc_lines).toContain("Boat's mine.");
+  });
+  it("keeps other people's lines that only mention them, and shared cast lines (Codex on #520)", () => {
+    const r = cardOnBlock(card, {
+      cast: "@[Old Pell](p1), @[Mara Vey](n1)\nMara Vey: old note",
+      npc_lines: "@[Old Pell](p1): Ask @[Mara Vey](n1) about the boat.\n@[Mara Vey](n1) (big moment): \"Old.\"",
+    });
+    expect(r.cast.split("\n")[0]).toBe("@[Old Pell](p1), @[Mara Vey](n1)");
+    expect(r.cast).not.toContain("old note");
+    expect(r.npc_lines).toContain("Ask @[Mara Vey](n1) about the boat.");
+    expect(r.npc_lines).not.toContain('"Old."');
+  });
+  it("leaves a namesake's lines alone when the card is linked (Codex on #520)", () => {
+    const r = cardOnBlock(card, { cast: "@[Mara Vey](n2): the other Mara", npc_lines: "@[Mara Vey](n2): Keep this line." });
+    expect(r.cast).toContain("the other Mara");
+    expect(r.npc_lines).toContain("Keep this line.");
   });
 });

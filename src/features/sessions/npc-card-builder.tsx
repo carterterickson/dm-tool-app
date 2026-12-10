@@ -6,7 +6,7 @@ import { ChoiceSelect, type ChoiceOption } from "@/features/create/choice-select
 import { randomField } from "@/features/create/generators";
 import { DiceIcon, QuillIcon } from "@/features/create/rollers";
 import type { NpcCardAi } from "@/features/ai/npc-card";
-import { cardLine, fillDraft, pickDraft, rollNo, rollWant, rollYes, type CardDraft, type DraftPicks, type NpcOption } from "./npc-cards";
+import { fillDraft, pickDraft, rollNo, rollWant, rollYes, type Card, type CardDraft, type DraftPicks, type NpcOption } from "./npc-cards";
 
 export type NpcCardAiCall = (req: { npcId: string; name: string; want: string; yes: string; no: string; voice: string; part: "about" | "lines" }) => Promise<NpcCardAi>;
 
@@ -21,7 +21,26 @@ const iconBtn = "grid size-9 shrink-0 place-items-center rounded-md border borde
  * fill what they want, what gets a yes or a no, and how they sound (by hand, dice or AI), then
  * edit the opening line, replies and big moment drafted from those. Adds one checklist line.
  */
-export function NpcCardBuilder({ npcs, ai, aiWhy, onAdd }: { npcs: NpcOption[]; ai?: NpcCardAiCall; aiWhy?: string; onAdd: (line: string) => void }) {
+export function NpcCardBuilder({
+  npcs,
+  ai,
+  aiWhy,
+  onAdd,
+  title = "Make an NPC card",
+  intro = "Pick who, say what they want, and the lines draft themselves. Change anything.",
+  addLabel = "Save card",
+  addedNote = "Saved",
+}: {
+  npcs: NpcOption[];
+  ai?: NpcCardAiCall;
+  aiWhy?: string;
+  /** Returns an error to show when the card can't be saved; the card then stays on screen. */
+  onAdd: (card: Card) => string | void;
+  title?: string;
+  intro?: string;
+  addLabel?: string;
+  addedNote?: string;
+}) {
   const [npcId, setNpcId] = useState("");
   const [about, setAbout] = useState<About>(EMPTY);
   const [picks, setPicks] = useState<DraftPicks | null>(null);
@@ -76,7 +95,9 @@ export function NpcCardBuilder({ npcs, ai, aiWhy, onAdd }: { npcs: NpcOption[]; 
     if (!lines) return;
     cardNo.current++;
     setBusy("");
-    onAdd(cardLine({ id: npc?.id ?? "", name, ...about, ...lines }));
+    const problem = onAdd({ id: npc?.id ?? "", name, ...about, ...lines });
+    if (problem) return setError(problem);
+    setError("");
     setAdded(name);
     setNpcId("");
     setAbout(EMPTY);
@@ -98,9 +119,9 @@ export function NpcCardBuilder({ npcs, ai, aiWhy, onAdd }: { npcs: NpcOption[]; 
     <section aria-labelledby="npc-card-h" className="flex flex-col gap-4 rounded-lg border border-border p-4">
       <div>
         <h4 id="npc-card-h" className="text-base font-semibold">
-          Build an NPC card
+          {title}
         </h4>
-        <p className="text-sm text-muted">Pick who, say what they want, and the lines draft themselves. Change anything.</p>
+        <p className="text-sm text-muted">{intro}</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -115,7 +136,7 @@ export function NpcCardBuilder({ npcs, ai, aiWhy, onAdd }: { npcs: NpcOption[]; 
         {npc && npc.reasons.length > 0 && <p className="text-xs text-muted">Suggested: {npc.reasons.join(" · ")}</p>}
         {added && !npcId && (
           <p role="status" className="text-xs font-medium text-good">
-            Added {added}&rsquo;s card to the checklist.
+            {addedNote}: {added}&rsquo;s card.
           </p>
         )}
       </div>
@@ -178,7 +199,7 @@ export function NpcCardBuilder({ npcs, ai, aiWhy, onAdd }: { npcs: NpcOption[]; 
       {lines && (
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">
           <button type="button" onClick={add} className={button}>
-            Add card to prep
+            {addLabel}
           </button>
           <button
             type="button"

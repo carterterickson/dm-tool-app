@@ -151,9 +151,14 @@ export type PrepBlocks = {
   hours?: number;
   /** Lines set aside in Develop (note #399), by "<blockId>.<field>": off the block, kept to put back. */
   aside?: Record<string, string[]>;
+  /** Unsaved handout drafts in Develop (card #451), by "<blockId>.<type key or own>": each type keeps its own. */
+  handoutDrafts?: Record<string, string>;
 };
 
 const ASIDE_KEY = /^[0-9a-f-]{36}\.(look_closer|reward)$/;
+const DRAFT_KEY = /^[0-9a-f-]{36}\.[a-z_]{1,24}$/;
+/** A draft can be as long as the block's whole Handout field (HANDOUTS_MAX in blocks/catalog), so none is cut on save. */
+export const HANDOUT_DRAFT_MAX = 16_000;
 
 const ID = /^[0-9a-f-]{36}$/;
 /** Keep only well-formed block lists: uuid ids, at most 12 tonight and 4 spares, no repeats. */
@@ -178,7 +183,20 @@ export function readPrepBlocks(raw: unknown): PrepBlocks | undefined {
         const keep = v.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.slice(0, 2000)).slice(0, 20);
         if (keep.length) aside[k] = keep;
       }
-  return { order, spares, ...(Object.keys(deepen).length ? { deepen } : {}), ...(hours ? { hours } : {}), ...(Object.keys(aside).length ? { aside } : {}) };
+  const handoutDrafts: Record<string, string> = {};
+  if (r.handoutDrafts && typeof r.handoutDrafts === "object" && !Array.isArray(r.handoutDrafts))
+    // Only tonight's blocks and spares keep drafts, so the cap (16 blocks × every type, "own" and "current") is never hit.
+    for (const [k, v] of Object.entries(r.handoutDrafts))
+      if (DRAFT_KEY.test(k) && (order.includes(k.slice(0, 36)) || spares.includes(k.slice(0, 36))) && typeof v === "string" && v.trim() && Object.keys(handoutDrafts).length < 16 * 14)
+        handoutDrafts[k] = v.slice(0, HANDOUT_DRAFT_MAX);
+  return {
+    order,
+    spares,
+    ...(Object.keys(deepen).length ? { deepen } : {}),
+    ...(hours ? { hours } : {}),
+    ...(Object.keys(aside).length ? { aside } : {}),
+    ...(Object.keys(handoutDrafts).length ? { handoutDrafts } : {}),
+  };
 }
 
 /** Block fields by block id, open and DM-only together, so Deepen can tell what's written. */

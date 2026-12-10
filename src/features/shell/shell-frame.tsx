@@ -56,10 +56,14 @@ export function ShellFrame({
   const worlds = allWorlds.filter((w) => !w.archived_at);
   const world = worlds.find((w) => w.id === worldId);
   const campaigns = (world?.campaigns ?? []).filter((c) => !c.archived_at);
-  const targets = sessionTargets(campaigns.find((c) => c.id === campaignId)?.sessions);
-  const subs = world ? subNav(area, world.id, campaignId, targets) : [];
+  const open = campaigns.find((c) => c.id === campaignId);
+  const targets = sessionTargets(open?.sessions);
+  const started = !!open?.sessions?.some((s) => s.status === "played");
+  const subs = world ? subNav(area, world.id, campaignId, targets, started) : [];
   const sub = here ? currentSub(subs, here.pathname, here.search) : undefined;
-  const items = world ? navItems(world.id, campaignId, targets) : [];
+  // Choice 2 A: campaign areas open the world's first campaign off its pages, and hide when there is none.
+  const items = world ? navItems(world.id, campaignId, targets, campaignId ? undefined : campaigns[0]?.id).filter((i) => !i.needsCampaign) : [];
+  const noCampaign = !!world && campaigns.length === 0;
 
   return (
     <div className={`flex min-h-full flex-1 flex-col ${world ? "pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0 [html[data-framed]_&]:pb-0" : ""}`}>
@@ -110,7 +114,7 @@ export function ShellFrame({
               <Switcher
                 label="Campaign"
                 value={campaignId ? `/w/${world.id}/c/${campaignId}` : ""}
-                placeholder="All campaigns"
+                placeholder={campaigns.length ? "All campaigns" : "No campaign yet"}
                 options={[
                   ...campaigns.map((c) => ({
                     href: `/w/${world.id}/c/${c.id}`,
@@ -136,7 +140,8 @@ export function ShellFrame({
         </div>
         {world && <CommandPalette worldId={world.id} campaignId={campaignId} preload={paletteIndex} />}
         <CalmToggle className="ml-auto hidden shrink-0 sm:flex" />
-        {LOCAL_MODE && <FeedbackButton />}
+        {/* Phones with a world keep Feedback in the More sheet so the campaign name has room (first-time review, fix 8). */}
+        {LOCAL_MODE && <FeedbackButton triggerClassName={world ? "max-sm:hidden" : ""} />}
         {/* The local app has one DM and no accounts, so there is nothing to sign out of. */}
         {!LOCAL_MODE && (
           <form action={signOut} className="shrink-0 max-sm:ml-auto">
@@ -149,7 +154,7 @@ export function ShellFrame({
 
       <div className="flex flex-1 flex-col sm:flex-row">
         {world && (
-          <PhoneTabBar items={items} area={area} worldHref={`/w/${world.id}`} worldName={world.name} />
+          <PhoneTabBar items={items} area={area} worldHref={`/w/${world.id}`} worldName={world.name} feedback={LOCAL_MODE} />
         )}
         {world && (
           <div className="contents [html[data-framed]_&]:hidden">
@@ -162,7 +167,7 @@ export function ShellFrame({
                     <Link
                       href={item.href!}
                       aria-current={item.key === area ? (sub ? "true" : "page") : undefined}
-                      title={item.needsCampaign ? "Pick a campaign first" : item.label}
+                      title={item.label}
                       className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "bg-accent-soft font-semibold text-text" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
                     >
                       <NavIcon area={item.key} className={`size-[18px] ${item.key === area ? "text-accent" : ""}`} />
@@ -185,6 +190,17 @@ export function ShellFrame({
                     )}
                   </div>
                 ))}
+                {group === "campaign" && noCampaign && (
+                  <Link
+                    href={`/w/${world.id}/start`}
+                    aria-current={here?.pathname === `/w/${world.id}/start` ? "page" : undefined}
+                    title="Start a campaign"
+                    className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm font-semibold text-accent sm:py-2 ${here?.pathname === `/w/${world.id}/start` ? "bg-accent-soft" : "hover:bg-surface-2"}`}
+                  >
+                    <span aria-hidden className="grid size-[18px] place-items-center text-base leading-none">+</span>
+                    <span className="[html[data-rail=icons]_&]:sm:sr-only">Start a campaign</span>
+                  </Link>
+                )}
               </div>
             ))}
             <RailToggle />

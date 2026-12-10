@@ -11,7 +11,7 @@ import { PlayerRail } from "./player-rail";
 import { RAIL_RESTORE } from "@/features/shell/restore-scripts";
 import { playHref } from "./wiki";
 
-export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "models" | "more";
+export type PlayerTab = "home" | "live" | "wiki" | "maps" | "character" | "aids" | "handouts" | "recaps" | "journal" | "party" | "pitch" | "models" | "guide" | "more";
 
 type TabDef = { key: PlayerTab; label: string; path: string };
 
@@ -23,7 +23,7 @@ const PHONE_TABS: TabDef[] = [
   { key: "aids", label: "My turn", path: "/aids" },
   { key: "more", label: "More", path: "/more" },
 ];
-const UNDER_MORE: PlayerTab[] = ["maps", "character", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
+const UNDER_MORE: PlayerTab[] = ["guide", "maps", "character", "handouts", "recaps", "journal", "party", "pitch", "models", "more"];
 
 /**
  * Player portal frame (T-10.02.06): tabs sit at the bottom on phones (thumb reach); laptops get

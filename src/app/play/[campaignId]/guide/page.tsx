@@ -26,7 +26,7 @@ async function Guide({ params }: Props) {
   const row = full.find((r) => r.type === GUIDE_TYPE && r.campaign_id === campaignId);
   const str = (v: unknown) => Object.fromEntries(Object.entries(v && typeof v === "object" ? v : {}).filter((e): e is [string, string] => typeof e[1] === "string"));
   return (
-    <PlayerShell campaign={campaign} tab="more" wide={false} back={{ href: `/play/${campaign.id}/more`, label: "More" }}>
+    <PlayerShell campaign={campaign} tab="guide" wide={false}>
       <h1 className="text-2xl font-semibold tracking-tight">Campaign guide</h1>
       <PlayerGuide
         guide={row ? { id: row.id, name: row.name, summary: row.summary, fields: str(row.fields) } : null}

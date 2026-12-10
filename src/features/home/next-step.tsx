@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_SECTIONS } from "@/features/sessions/prep";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { button, buttonQuiet, input } from "@/components/ui/styles";
@@ -105,7 +106,7 @@ export function NextStep({ base, campaignId, sessions, prep }: { base: string; c
           <p className="eyebrow">Next up</p>
           <p className="text-xl font-semibold">{sessions.length === 0 ? "Plan your first session" : "Plan the next session"}</p>
           <p className="text-sm text-muted">
-            Prep opens with 12 short steps: look back, the PCs, the world turn, a strong start and more.{mode.usual ? ` You usually play ${mode.usual}s.` : ""}
+            Prep opens with {DEFAULT_SECTIONS.length} short steps: look back, the PCs, the world turn, a strong start and more.{mode.usual ? ` You usually play ${mode.usual}s.` : ""}
           </p>
           <input type="hidden" name="campaignId" value={campaignId} />
           <label htmlFor="session-title" className="sr-only">

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { card } from "@/components/ui/styles";
+import { button, card } from "@/components/ui/styles";
 import { setCampaignArchived } from "@/features/worlds/actions";
 import { AddCampaignTile } from "@/features/worlds/add-campaign";
 import { getWorld, rememberWorld } from "@/features/worlds/data";
 import { pageTitle } from "@/lib/site";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SampleWorldButton } from "@/features/sample/sample-ui";
 import { SAMPLE_MARKER } from "@/features/sample/marker";
 
@@ -59,6 +58,18 @@ async function World({ params }: Pick<PageProps<"/w/[worldId]">, "params">) {
           </div>
         )}
 
+        {/* First-time review fix 2: with no campaign yet, starting one is the clear first step. */}
+        {campaigns.length === 0 && (
+          <section aria-labelledby="first-campaign" className="flex flex-col gap-3 rounded-lg border border-accent/40 bg-accent-soft p-4 sm:p-5">
+            <h2 id="first-campaign" className="text-lg font-semibold">Start your first campaign</h2>
+            <p className="text-sm text-muted">
+              Name it, say when you play, then start alone or with your players. Have notes already?{" "}
+              <Link href={`/w/${world.id}/import`} className="text-accent underline">Import them</Link> first.
+            </p>
+            <Link href={`/w/${world.id}/start`} className={`${button} self-start`}>Start a campaign</Link>
+          </section>
+        )}
+
         {/* Carter's note #220: the ideas inbox had no button on the world page. */}
         <Link href={`/w/${world.id}/inbox`} className={`${card} flex flex-col gap-0.5 py-3 hover:border-accent`}>
           <span className="font-medium">Ideas inbox</span>
@@ -92,18 +103,11 @@ async function World({ params }: Pick<PageProps<"/w/[worldId]">, "params">) {
           </div>
         </section>
 
+        {campaigns.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="campaigns-heading">
           <h2 id="campaigns-heading" className="eyebrow">
             Campaigns
           </h2>
-          {campaigns.length === 0 && (
-            <EmptyState
-              compact
-              icon="calendar"
-              title="No campaigns yet"
-              hint={<>Press Start a campaign: name it, say when you play, then start alone or with your players. <Link href={`/w/${world.id}/import`} className="text-accent underline">Import notes</Link> first if you have them.</>}
-            />
-          )}
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             {campaigns.map((c) => (
               <li key={c.id} className={`${card} relative flex min-h-24 flex-col gap-1 hover:border-accent hover:bg-surface-2`}>
@@ -128,6 +132,7 @@ async function World({ params }: Pick<PageProps<"/w/[worldId]">, "params">) {
             </li>
           </ul>
         </section>
+        )}
 
         {archived.length > 0 && (
           <details className="text-muted">

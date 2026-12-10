@@ -21,6 +21,18 @@ describe("areas", () => {
     expect(items.find((i) => i.key === "prep")).toMatchObject({ href: "/w/w1", needsCampaign: true });
     expect(navItems("w1", "c1").find((i) => i.key === "prep")?.href).toBe("/w/w1/c/c1/prep");
   });
+
+  it("opens the world's first campaign off campaign pages when one exists (first-time review, choice 2 A)", () => {
+    const items = navItems("w1", undefined, undefined, "c9");
+    expect(items.find((i) => i.key === "prep")).toMatchObject({ href: "/w/w1/c/c9/prep" });
+    expect(items.find((i) => i.key === "prep")?.needsCampaign).toBeUndefined();
+    expect(items.find((i) => i.key === "home")?.href).toBe("/w/w1");
+  });
+
+  it("drops Campaign start from Home's pages once a session is played (fix 14)", () => {
+    expect(subNav("home", "w1", "c1").map((s) => s.label)).toContain("Campaign start");
+    expect(subNav("home", "w1", "c1", undefined, true).map((s) => s.label)).not.toContain("Campaign start");
+  });
 });
 
 describe("every old page keeps a home in sidebar B", () => {

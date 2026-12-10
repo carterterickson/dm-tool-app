@@ -80,23 +80,6 @@ async function Worlds({ searchParams }: Pick<PageProps<"/worlds">, "searchParams
           <Link href="/guide" className="self-start text-sm text-muted underline">How to run a session with this tool</Link>
         )}
 
-        <section aria-labelledby="sample-heading" className={`${card} flex flex-col gap-2 border-dashed sm:flex-row sm:items-center sm:justify-between`}>
-          <span className="flex flex-col gap-0.5">
-            <span id="sample-heading" className="font-semibold">Sample world for testing</span>
-            <span className="text-sm text-muted">
-              {sample
-                ? "A fake coastal campaign with everything filled in. Reset it any time to start clean."
-                : "Load a fake coastal campaign with every kind of page filled in: lore, maps, sessions, players. Your own worlds aren't touched."}
-            </span>
-            {sampleNeeded && !sample && <span role="alert" className="text-sm font-semibold">That test uses the sample world. Load it here, then go back to the test.</span>}
-            {sampleError && <span role="alert" className="text-sm text-bad">The sample world didn&apos;t load: {sampleError}</span>}
-          </span>
-          <span className="flex flex-wrap gap-2">
-            {sample && <Link href={`/w/${sample.id}`} className={buttonQuiet}>Open</Link>}
-            <SampleWorldButton label={sample ? "Reset sample world" : "Load sample world"} quiet={Boolean(sample)} />
-          </span>
-        </section>
-
         <ul className="grid gap-3 sm:grid-cols-2">
           {active.map((world) => {
             const campaigns = world.campaigns.filter((c) => !c.archived_at);
@@ -118,6 +101,23 @@ async function Worlds({ searchParams }: Pick<PageProps<"/worlds">, "searchParams
             );
           })}
         </ul>
+
+        <section aria-labelledby="sample-heading" className={`${card} flex flex-col gap-2 border-dashed sm:flex-row sm:items-center sm:justify-between`}>
+          <span className="flex flex-col gap-0.5">
+            <span id="sample-heading" className="font-semibold">Sample world to explore</span>
+            <span className="text-sm text-muted">
+              {sample
+                ? "A fake coastal campaign with everything filled in. Reset it any time to start clean."
+                : "Load a fake coastal campaign with every kind of page filled in: lore, maps, sessions, players. Your own worlds aren't touched."}
+            </span>
+            {sampleNeeded && !sample && <span role="alert" className="text-sm font-semibold">That test uses the sample world. Load it here, then go back to the test.</span>}
+            {sampleError && <span role="alert" className="text-sm text-bad">The sample world didn&apos;t load: {sampleError}</span>}
+          </span>
+          <span className="flex flex-wrap gap-2">
+            {sample && <Link href={`/w/${sample.id}`} className={buttonQuiet}>Open</Link>}
+            <SampleWorldButton label={sample ? "Reset sample world" : "Load sample world"} quiet={Boolean(sample)} />
+          </span>
+        </section>
 
         {archived.length > 0 && (
           <details className="text-muted">

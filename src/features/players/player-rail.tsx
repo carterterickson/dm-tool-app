@@ -23,6 +23,7 @@ const ICONS: Record<string, ReactNode> = {
   handouts: <path d="M4 6.5h16v11H4zM4 6.5l8 6 8-6" />,
   recaps: NAV_ICON_PATHS.remember,
   party: NAV_ICON_PATHS.players,
+  guide: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5zM6.5 8h2.5M6.5 11h2.5M15 8h2.5M15 11h2.5" />,
   models: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   feedback: <path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />,
@@ -47,6 +48,8 @@ export const RAIL_GROUPS: { label: string; items: Item[] }[] = [
     label: "World",
     items: [
       { key: "wiki", label: "Wiki", path: "/wiki" },
+      // First-time review fix 11: the phone had the guide under More; the laptop menu had none.
+      { key: "guide", label: "Campaign guide", path: "/guide" },
       { key: "maps", label: "Maps", path: "/maps" },
       { key: "handouts", label: "Handouts", path: "/handouts" },
       { key: "recaps", label: "Recaps", path: "/recaps" },
@@ -135,7 +138,7 @@ export function PlayerRail({
       </Suspense>
       {RAIL_GROUPS.map((g) => (
         <div key={g.label} className="contents">
-          <p className={`mt-4 px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase [html[data-rail=icons]_&]:h-px [html[data-rail=icons]_&]:overflow-hidden [html[data-rail=icons]_&]:bg-border [html[data-rail=icons]_&]:p-0 [html[data-rail=icons]_&]:text-transparent`}>
+          <p className={`mt-3 px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase [html[data-rail=icons]_&]:h-px [html[data-rail=icons]_&]:overflow-hidden [html[data-rail=icons]_&]:bg-border [html[data-rail=icons]_&]:p-0 [html[data-rail=icons]_&]:text-transparent`}>
             {g.label}
           </p>
           {g.items.map((t) => {
@@ -163,16 +166,19 @@ export function PlayerRail({
               <PlayerIcon name="feedback" />
               <span className={hideWhenIcons}>Feedback</span>
             </FeedbackButton>
-            <Link href="/play" title="Your tables" className={`${row} font-medium text-muted hover:bg-surface-2 hover:text-text`}>
-              <PlayerIcon name="tables" />
-              <span className={hideWhenIcons}>Your tables</span>
-            </Link>
-            <form action={signOut}>
-              <button title="Sign out" className={`${row} font-medium text-muted hover:bg-surface-2 hover:text-text`}>
-                <PlayerIcon name="out" />
-                <span className={hideWhenIcons}>Sign out</span>
-              </button>
-            </form>
+            {/* Side by side so Sign out stays on screen on a 900px-high laptop (fix 11). */}
+            <div className="grid grid-cols-2 gap-0.5 [html[data-rail=icons]_&]:grid-cols-1">
+              <Link href="/play" title="Your tables" className={`${row} px-2! font-medium text-muted hover:bg-surface-2 hover:text-text`}>
+                <PlayerIcon name="tables" />
+                <span className={hideWhenIcons}>Tables</span>
+              </Link>
+              <form action={signOut}>
+                <button title="Sign out" className={`${row} px-2! font-medium text-muted hover:bg-surface-2 hover:text-text`}>
+                  <PlayerIcon name="out" />
+                  <span className={hideWhenIcons}>Sign out</span>
+                </button>
+              </form>
+            </div>
           </>
         )}
         <RailToggle className="" />

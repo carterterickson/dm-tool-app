@@ -4,7 +4,7 @@ test("N or + opens the Add shelf with every group, and a typed name carries into
   await page.goto("/dev/m1/lore");
   const dialog = page.getByRole("dialog", { name: "Create new" });
   await expect(async () => {
-    if (isMobile) await page.getByRole("button", { name: "Create new" }).click({ timeout: 1000 });
+    if (isMobile) await page.getByRole("button", { name: "Add something new" }).click({ timeout: 1000 });
     else await page.keyboard.press("n");
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass();

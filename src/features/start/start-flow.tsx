@@ -228,7 +228,7 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
                 aria-hidden
                 className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border text-sm font-semibold ${s.done ? "border-good bg-good text-surface" : "border-border bg-surface text-muted"}`}
               >
-                {s.done ? "✓" : i + 1}
+                {s.done ? "✓" : s.key === "run" ? "→" : i + 1}
               </span>
               <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
                 <h2 id={`start-${s.key}`} className="text-lg font-semibold">

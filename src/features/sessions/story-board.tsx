@@ -59,7 +59,11 @@ export function StoryBoard({
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="secrets-h">
-        <h2 id="secrets-h" className="text-lg font-semibold text-dm-only">Secrets and clues</h2>
+        <div className="flex flex-col gap-0.5">
+          <h2 id="secrets-h" className="text-lg font-semibold text-dm-only">Secrets and clues</h2>
+          {/* Gold marks DM-only; say so in words too (first-time review, fix 9). */}
+          <p className="text-sm text-muted">Only you see these. Dots show how much a secret matters.</p>
+        </div>
         <AddForm worldId={worldId} campaignId={campaignId} type="secret" placeholder="A secret in one sentence" />
         <ul className="flex flex-col gap-2">
           {secrets.map((s) => {
@@ -124,9 +128,9 @@ function AddForm({ worldId, campaignId, type, placeholder, secretId, small }: { 
       <input id={`add-${type}-${secretId ?? ""}`} name="name" required maxLength={200} placeholder={placeholder} className={`${input} ${small ? "min-h-9 sm:text-sm" : ""}`} />
       {type === "secret" && (
         <select name="importance" defaultValue="2" aria-label="Importance" className="min-h-11 sm:min-h-9 rounded-md border border-border bg-surface px-2 text-base sm:text-sm">
-          <option value="1">●</option>
-          <option value="2">●●</option>
-          <option value="3">●●●</option>
+          <option value="1">● Minor</option>
+          <option value="2">●● Useful</option>
+          <option value="3">●●● Key</option>
         </select>
       )}
       <button className={`${buttonQuiet} shrink-0 ${small ? "min-h-9" : ""}`}>Add</button>

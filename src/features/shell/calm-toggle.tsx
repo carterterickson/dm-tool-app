@@ -37,7 +37,7 @@ export function CalmToggle({ className = "" }: { className?: string; withLabel?:
       type="button"
       aria-pressed={calm}
       onClick={toggle}
-      title={calm ? "Calm mode is on: animations are off" : "Calm mode: turn off animations"}
+      title={calm ? "Calm mode is on: fewer colors and no motion" : "Calm mode: fewer colors and no motion, for reading at the table"}
       className={`flex min-h-9 items-center gap-2 rounded-md px-2 text-sm ${calm ? "bg-accent-soft font-semibold text-text" : "text-muted hover:bg-surface-2 hover:text-text"} ${className}`}
     >
       {/* A small on/off switch next to the words, so it reads as a setting (note #245). */}

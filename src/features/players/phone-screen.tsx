@@ -62,15 +62,23 @@ export function PhoneScreen({
       {label}
     </button>
   );
+  // Nothing on the table yet: say so plainly instead of "Connecting…" over a black box (first-time review, fix 10).
+  const idle = !scene && !initiative;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold tracking-tight">At the table</h1>
-        <span role="status" className={`flex items-center gap-1.5 text-xs ${connected ? "text-good" : "text-muted"}`}>
-          <span className={`size-2 rounded-full ${connected ? "bg-good" : "bg-muted"}`} aria-hidden />
-          {connected ? "Live" : "Connecting…"}
+        <span role="status" className={`flex items-center gap-1.5 text-xs ${connected && !idle ? "text-good" : "text-muted"}`}>
+          <span className={`size-2 rounded-full ${connected && !idle ? "bg-good" : "bg-muted"}`} aria-hidden />
+          {idle ? "No game running" : connected ? "Live" : "Connecting…"}
         </span>
       </div>
+      {idle && (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border bg-surface px-4 py-10 text-center">
+          <p className="font-semibold">No game running right now</p>
+          <p className="max-w-sm text-sm text-muted">When your DM starts the session, the map and turn order show up here on their own.</p>
+        </div>
+      )}
 
       {nudge && (
         <div role="alert" className="rounded-lg border border-dm-only-line bg-dm-only-soft p-3 text-dm-only">
@@ -79,13 +87,13 @@ export function PhoneScreen({
         </div>
       )}
 
-      <div className="flex gap-1 rounded-lg border border-border bg-surface p-1 lg:hidden">
+      <div className={`flex gap-1 rounded-lg border border-border bg-surface p-1 lg:hidden ${idle ? "hidden" : ""}`}>
         {tabBtn("map", "Map")}
         {tabBtn("order", "Turn order")}
       </div>
 
       {/* Laptop: map and turn order side by side, no tabs. */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className={`grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start ${idle ? "hidden" : ""}`}>
         <div className={`flex-col gap-2 ${tab === "map" ? "flex" : "hidden lg:flex"}`}>
           <div
             aria-label="Table view"
@@ -121,7 +129,7 @@ export function PhoneScreen({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 lg:hidden">
+      <div className={`grid grid-cols-2 gap-2 ${idle ? "" : "lg:hidden"}`}>
         <Link href={playHref(campaignId, "/aids")} className="flex min-h-11 items-center justify-center rounded-md border border-border bg-surface text-sm font-medium">
           My turn card
         </Link>

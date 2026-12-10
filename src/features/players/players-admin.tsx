@@ -220,6 +220,25 @@ export function PlayersAdmin({
                 <span className="font-display text-lg font-semibold">{p.display_name || "Player"}</span>
                 <span className={small}>Joined, no character linked yet</span>
               </div>
+              {/* First-time review fix 6: link them right here. */}
+              {data.pcs.some((pc) => !ownerOf(pc.id)) ? (
+                <form action={actions.linkPc} className="w-full">
+                  {ids}
+                  <input type="hidden" name="userId" value={p.user_id} />
+                  <AutoSelect name="entityId" defaultValue="" aria-label={`Character for ${p.display_name || "Player"}`} className={`${select} w-full`}>
+                    <option value="" disabled>Link a character…</option>
+                    {data.pcs.filter((pc) => !ownerOf(pc.id)).map((pc) => (
+                      <option key={pc.id} value={pc.id}>
+                        {pc.name}
+                      </option>
+                    ))}
+                  </AutoSelect>
+                </form>
+              ) : (
+                <Link href={`/w/${worldId}/lore/new?type=pc&campaign=${campaignId}`} className={`${buttonQuiet} w-full`}>
+                  Add their character
+                </Link>
+              )}
               <a href={`/play/${campaignId}/preview?as=${p.user_id}`} className="text-sm font-semibold text-accent hover:underline">
                 View as {p.display_name || "Player"} →
               </a>

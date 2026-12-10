@@ -7,12 +7,13 @@ import { CalmToggle } from "./calm-toggle";
 import { GROUP_LABELS, PHONE_MAIN, type AreaKey, type NavItem } from "./nav";
 import { NavIcon } from "./nav-icons";
 import { useCloseWhenHidden } from "@/lib/close-when-hidden";
+import { OPEN_FEEDBACK } from "@/features/feedback/feedback-button";
 
 /**
  * Phone area nav: a bottom bar with Home, Prep, Run and Wiki plus More, which opens a
  * sheet with the rest (After, Story, World, Tools), grouped like the laptop rail. Laptops keep the left rail (this bar is sm:hidden).
  */
-export function PhoneTabBar({ items, area, worldHref, worldName }: { items: NavItem[]; area?: AreaKey; worldHref: string; worldName: string }) {
+export function PhoneTabBar({ items, area, worldHref, worldName, feedback = false }: { items: NavItem[]; area?: AreaKey; worldHref: string; worldName: string; /** Show "Send feedback" (the header hides it on phones). */ feedback?: boolean }) {
   const sheet = useRef<HTMLDialogElement>(null);
   useCloseWhenHidden(sheet);
   const pathname = usePathname();
@@ -71,6 +72,11 @@ export function PhoneTabBar({ items, area, worldHref, worldName }: { items: NavI
           <div className="border-t border-border pt-1">
             <CalmToggle withLabel className="min-h-12 w-full px-3" />
           </div>
+          {feedback && (
+            <button type="button" onClick={() => { sheet.current?.close(); window.dispatchEvent(new Event(OPEN_FEEDBACK)); }} className="flex min-h-12 items-center rounded-md px-3 text-left text-sm hover:bg-surface-2">
+              Send feedback
+            </button>
+          )}
           <Link href={worldHref} className="flex min-h-12 items-center rounded-md px-3 text-sm hover:bg-surface-2">
             World overview: {worldName}
           </Link>

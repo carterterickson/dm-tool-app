@@ -136,12 +136,14 @@ export function CommandPalette({
       <button
         type="button"
         onClick={() => open("new")}
-        aria-label="Create new"
-        title="Create new (N)"
+        aria-label="Add something new"
+        title="Add something new (N)"
         aria-keyshortcuts="N"
-        className="grid size-10 shrink-0 place-items-center rounded-md border border-border bg-surface-2 text-lg text-muted hover:text-text sm:size-9"
+        className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-md border border-border bg-surface-2 px-2 text-sm font-medium text-muted hover:text-text sm:min-h-9 sm:min-w-9 sm:px-3"
       >
-        +
+        <span aria-hidden className="text-lg leading-none">+</span>
+        {/* First-time review fix 7: the button says what it does (word hidden on phones). */}
+        <span className="max-sm:hidden">Add</span>
       </button>
       <dialog
         ref={dialog}

@@ -21,7 +21,7 @@ export type SubItem = { label: string; href: string };
 
 /** The sessions the Run and Prep tabs open, so a tap goes straight there (no redirect hop). */
 export type SessionTargets = { run?: string; prep?: string };
-type Paths = { w: string; c?: string; t?: SessionTargets };
+type Paths = { w: string; c?: string; t?: SessionTargets; /** A session has been played, so the campaign's start steps are behind it. */ started?: boolean };
 type Area = {
   key: AreaKey;
   label: string;
@@ -47,8 +47,9 @@ const AREAS: Area[] = [
     // Start a campaign (Stage 9) and its session zero live here, not under Prep.
     world: [/^$/, /^\/start(\/|$)/],
     inCampaign: [/^$/, /^\/(start|zero|setup)(\/|$)/],
-    subs: ({ w, c }) => [
-      ...(c ? [{ label: "Campaign home", href: c }, { label: "Campaign start", href: `${c}/start` }] : []),
+    subs: ({ w, c, started }) => [
+      // Campaign start drops out once a session has been played (first-time review, fix 14).
+      ...(c ? [{ label: "Campaign home", href: c }, ...(started ? [] : [{ label: "Campaign start", href: `${c}/start` }])] : []),
       { label: "World overview", href: w },
     ],
   },
@@ -219,18 +220,25 @@ export function sessionTargets(sessions?: { id: string; number: number; status: 
   return { run: run?.id, prep: next?.id };
 }
 
-export function navItems(worldId: string, campaignId?: string, t?: SessionTargets): NavItem[] {
+/**
+ * The rail's items. Off a campaign's pages, campaign areas open `fallbackCampaignId` (the world's
+ * first campaign); with no campaign at all they are marked needsCampaign and the shell hides them
+ * (first-time review, choice 2 A).
+ */
+export function navItems(worldId: string, campaignId?: string, t?: SessionTargets, fallbackCampaignId?: string): NavItem[] {
   const p = paths(worldId, campaignId, t);
+  const f = fallbackCampaignId ? paths(worldId, fallbackCampaignId) : undefined;
   return AREAS.map((a) => {
     const needs = a.campaign && !p.c;
-    return { key: a.key, label: a.label, group: a.group, href: needs ? p.w : a.href(p), needsCampaign: needs || undefined };
+    const href = !needs ? a.href(p) : f ? a.href(f) : p.w;
+    return { key: a.key, label: a.label, group: a.group, href, needsCampaign: (needs && !f) || undefined };
   });
 }
 
 /** The open area's own pages, for the laptop rail. Campaign areas list none without a campaign. */
-export function subNav(area: AreaKey | undefined, worldId: string, campaignId?: string, t?: SessionTargets): SubItem[] {
+export function subNav(area: AreaKey | undefined, worldId: string, campaignId?: string, t?: SessionTargets, started = false): SubItem[] {
   const a = AREAS.find((x) => x.key === area);
-  const p = paths(worldId, campaignId, t);
+  const p = { ...paths(worldId, campaignId, t), started };
   if (!a?.subs || (a.campaign && !p.c)) return [];
   return a.subs(p);
 }

@@ -95,7 +95,7 @@ export function PlayerShell({
             <p className="truncate text-sm font-semibold">{campaign.name}</p>
           </div>
           {/* A DM's preview has no account actions: the bar above holds Switch and Exit. */}
-          {!preview && <PlayerMenu signOut={signOut} feedback />}
+          <PlayerMenu signOut={signOut} feedback={!preview} preview={!!preview} />
         </div>
       </header>
       {tab !== "live" && !preview && (

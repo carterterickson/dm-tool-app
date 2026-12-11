@@ -143,7 +143,10 @@ export function CommandPalette({
         aria-keyshortcuts="N"
         className="flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-md border border-border bg-surface-2 px-2 text-sm font-medium text-muted hover:text-text sm:min-h-9 sm:min-w-9 sm:px-3"
       >
-        <span aria-hidden className="text-lg leading-none">+</span>
+        {/* Drawn, not typed: a typed + sits on the font's baseline, below the word (card #562). */}
+        <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M8 3v10M3 8h10" />
+        </svg>
         {/* First-time review fix 7: the button says what it does (word hidden on phones). */}
         <span className="max-sm:hidden">Add</span>
       </button>

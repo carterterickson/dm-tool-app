@@ -159,28 +159,35 @@ export function PlayerRail({
         </div>
       ))}
       <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
-        {/* A DM's preview has no account actions: the bar above the page holds Switch and Exit. */}
-        {!preview && (
-          <>
+        {/* A DM's preview shows the same rows a player sees (card #564); Sign out does nothing there. */}
+        <>
+            {!preview && (
             <FeedbackButton online={!LOCAL_MODE} triggerClassName={`${row} px-3! font-medium`}>
               <PlayerIcon name="feedback" />
               <span className={hideWhenIcons}>Feedback</span>
             </FeedbackButton>
+            )}
             {/* Side by side so Sign out stays on screen on a 900px-high laptop (fix 11). */}
             <div className="grid grid-cols-2 gap-0.5 [html[data-rail=icons]_&]:grid-cols-1">
               <Link href="/play" title="Your tables" className={`${row} px-2! font-medium text-muted hover:bg-surface-2 hover:text-text`}>
                 <PlayerIcon name="tables" />
                 <span className={hideWhenIcons}>Tables</span>
               </Link>
-              <form action={signOut}>
-                <button title="Sign out" className={`${row} px-2! font-medium text-muted hover:bg-surface-2 hover:text-text`}>
+              {preview ? (
+                <button type="button" disabled title="Preview: exit it from the bar above" className={`${row} px-2! cursor-not-allowed font-medium text-muted`}>
                   <PlayerIcon name="out" />
                   <span className={hideWhenIcons}>Sign out</span>
                 </button>
-              </form>
+              ) : (
+                <form action={signOut}>
+                  <button title="Sign out" className={`${row} px-2! font-medium text-muted hover:bg-surface-2 hover:text-text`}>
+                    <PlayerIcon name="out" />
+                    <span className={hideWhenIcons}>Sign out</span>
+                  </button>
+                </form>
+              )}
             </div>
-          </>
-        )}
+        </>
         <RailToggle className="" />
       </div>
     </nav>

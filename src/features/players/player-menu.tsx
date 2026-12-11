@@ -10,7 +10,7 @@ const item = "flex min-h-11 w-full items-center rounded-md px-3 text-left text-s
  * Phone top bar (Carter's pick C, Dec 7): one ⋯ button holds Send feedback, Your tables and Sign out,
  * so the campaign name gets the whole bar. Laptops keep the words in the bar.
  */
-export function PlayerMenu({ signOut, feedback }: { signOut: (form: FormData) => void | Promise<void>; feedback: boolean }) {
+export function PlayerMenu({ signOut, feedback, preview = false }: { signOut: (form: FormData) => void | Promise<void>; feedback: boolean; preview?: boolean }) {
   return (
     <Popover
       label="Menu"
@@ -37,9 +37,15 @@ export function PlayerMenu({ signOut, feedback }: { signOut: (form: FormData) =>
           <Link href="/play" className={item} onClick={close}>
             Your tables
           </Link>
-          <form action={signOut}>
-            <button className={item}>Sign out</button>
-          </form>
+          {preview ? (
+            <button type="button" disabled title="Preview: exit it from the bar above" className={`${item} cursor-not-allowed opacity-60`}>
+              Sign out
+            </button>
+          ) : (
+            <form action={signOut}>
+              <button className={item}>Sign out</button>
+            </form>
+          )}
         </div>
       )}
     </Popover>

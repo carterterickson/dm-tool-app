@@ -884,7 +884,7 @@ export function Sheet5eForm({
             {gear}
           </div>
           {who}
-          <div className="sticky bottom-16 z-10 flex items-center gap-3 rounded-lg border border-border bg-surface/95 p-2 backdrop-blur sm:bottom-2">
+          <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-3 rounded-lg border border-border bg-surface/95 p-2 backdrop-blur sm:bottom-2">
             <button className={button}>Save character</button>
             <span className="text-xs text-muted">The party strip and initiative use AC, HP, initiative and Perception from here.</span>
           </div>

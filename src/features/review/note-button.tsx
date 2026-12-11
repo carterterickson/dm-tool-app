@@ -74,7 +74,7 @@ export function NoteButton({ waiting }: { waiting: number }) {
     <div data-review-skip className="print:hidden">
       {panel && <ReviewPanel mode={panel} waiting={count} onWaiting={setCount} onNote={openBox} />}
       {/* Phones: sit above the bottom tab bar, not on top of Lore/Remember/More. */}
-      <div className={`fixed right-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 sm:right-4 sm:bottom-4 ${panel ? "max-sm:top-3 max-sm:bottom-auto sm:right-[calc(var(--review-panel-w,26rem)+1rem)]" : ""}`}>
+      <div className={`fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 sm:right-4 sm:bottom-4 ${panel ? "max-sm:top-3 max-sm:bottom-auto sm:right-[calc(var(--review-panel-w,26rem)+1rem)]" : ""}`}>
         {sent && (
           <a
             href={sent.url}

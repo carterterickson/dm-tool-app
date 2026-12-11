@@ -135,6 +135,10 @@ Use the shared strings in `src/components/ui/styles.ts`. Do not write these clas
 | Tabs | Underline tabs switch pages. A segmented control switches views of the same page. |
 | Chips | Only for 2 or 3 options. More than that is a dropdown. No sideways-scrolling rows. |
 | Progress bar | 4 to 8px tall track in `--surface-2`, fill in `--spark`. |
+| Pop-up panel | Centred card (`.ui-dialog`, `.ui-pop`). 22px corners, no border, shadow `--shadow-pop` = `0 40px 80px -30px rgb(0 0 0 / 0.55)`. Width: confirms 448px, forms 512 to 576px, search 640px, Add 736px (the most). Backdrop black at 40%. |
+| Top bar | Frosted glass (`.top-glass`): `--surface` at 78%, `blur(14px) saturate(1.3)`, bottom line `--text` at 8%. Solid `--surface` in the Run screen's table modes. |
+| Sidebar, current page | No fill (`.rail-current`). 3px accent bar on the left edge (gold inside the rail), accent text, weight 650, corners 0 10px 10px 0. Current sub-page: accent text, weight 600, no fill. |
+| Phone tab bar | Floating pill (`.tab-float`): 12px in from each side, 10px + safe area above the bottom, 4px padding, 48px cells that are pills, `--surface` at 80% with `blur(14px)`, cell text in `--text` (muted text fails 4.5:1 on glass), 1px line `--text` at 10%, shadow `0 18px 40px -16px rgb(40 25 5 / 0.45)`. Pages leave 80px + safe area under their content (`.tab-float-room`). |
 
 Wording: **New** makes a new thing, **Add** attaches an existing one.
 

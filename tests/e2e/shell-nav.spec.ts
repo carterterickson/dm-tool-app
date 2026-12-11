@@ -29,7 +29,9 @@ test("phone shows Home, Prep, Run, Wiki and More at the bottom; laptop keeps the
   await expect(bar.getByRole("link")).toHaveText(["Home", "Prep", "Run", "Wiki"]);
   await expect(bar.getByRole("link", { name: "Prep" })).toHaveAttribute("aria-current", "page");
   const box = await bar.boundingBox();
-  expect(Math.round(box!.y + box!.height)).toBe(page.viewportSize()!.height);
+  // The bar floats 10px above the bottom edge and 12px in from the sides (Cadence shell, Dec 11).
+  expect(page.viewportSize()!.height - Math.round(box!.y + box!.height)).toBe(10);
+  expect(Math.round(box!.x)).toBe(12);
   await bar.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More areas" });
   await expect(sheet.getByRole("link")).toHaveText(["After", "Story", "Workshop", "Maps", "Assets", "Inbox", "Players", "Settings", /World overview/]);

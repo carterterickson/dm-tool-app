@@ -588,7 +588,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               onSave={p.preview ? async () => ({}) : undefined}
             />
           )}
-          <span className="relative ml-auto flex items-center gap-1">
+          <span className="run-tools relative ml-auto flex items-center gap-1">
             <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
             {!blockMode && <OffScriptButton open={offScript} onClick={() => setOffScript((o) => !o)} />}
             <button

@@ -137,7 +137,7 @@ export function LoreAiPicture({ worldId, entityId, name, defaultSubject, default
         }} className={`${buttonQuiet} min-h-9 gap-1.5 shadow-sm`}>
         <QuillIcon size={14} /> {!canMake ? "AI pictures" : hasPicture ? "New AI picture" : "Make a picture"}
       </button>
-      <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={`ai-pic-${entityId}`} className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/50">
+      <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby={`ai-pic-${entityId}`} className="ui-pop m-auto w-[min(36rem,calc(100vw-2rem))] border bg-surface p-0 text-text backdrop:bg-black/50">
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           <h2 id={`ai-pic-${entityId}`} className="text-lg font-semibold">
             {canMake ? `Make a picture of ${name}` : `AI pictures for ${name}`}

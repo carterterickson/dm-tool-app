@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { useCloseWhenHidden } from "@/lib/close-when-hidden";
 
 const item = "flex min-h-10 w-full items-center rounded-md px-3 text-left text-sm hover:bg-surface-2";
-const dialogCls = "m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40";
+const dialogCls = "ui-pop m-auto w-[min(36rem,calc(100vw-2rem))] border bg-surface p-0 text-text backdrop:bg-black/40";
 
 /**
  * The prep page's ⋯ menu (Carter, Dec 7: the header had too much going on). Session details, the

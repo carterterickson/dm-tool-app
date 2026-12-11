@@ -70,12 +70,12 @@ export function ShellFrame({
   const headed = !!area && HEAD_AREAS.includes(area) && !!areaLabel;
 
   return (
-    <div className={`flex min-h-full flex-1 flex-col ${world ? "pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0 [html[data-framed]_&]:pb-0" : ""}`}>
+    <div className={`flex min-h-full flex-1 flex-col ${world ? "tab-float-room" : ""}`}>
       {/* Inside the Run viewer's frame the page shows alone (no top bar, nav or back link).
           Set before first paint so the chrome never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: "if(window.self!==window.top)document.documentElement.dataset.framed='1';" + CALM_RESTORE + RAIL_RESTORE + INK_ONCE }} />
       <UpdateBanner />
-      <header className="sticky top-0 z-10 flex print:hidden [html[data-framed]_&]:hidden items-center gap-3 border-b border-border bg-surface px-3 py-2 sm:gap-4 sm:px-4">
+      <header className="sticky top-0 z-10 flex print:hidden [html[data-framed]_&]:hidden items-center gap-3 border-b top-glass px-3 py-2 sm:gap-4 sm:px-4">
         {/* Back (the previous screen, browser style) and Up (one level up the path) sit side by
             side, so one is never mistaken for the other far away (note #201). */}
         <div className="-ml-1 flex shrink-0 items-center gap-1 sm:-ml-2">
@@ -172,7 +172,7 @@ export function ShellFrame({
                       href={item.href!}
                       aria-current={item.key === area ? (sub && !headed ? "true" : "page") : undefined}
                       title={item.label}
-                      className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "bg-accent-soft font-semibold text-text" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
+                      className={`flex shrink-0 items-center gap-2.5 rounded-md px-3 py-1.5 text-sm sm:py-2 ${item.key === area ? "rail-current" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
                     >
                       <NavIcon area={item.key} className={`size-[18px] ${item.key === area ? "text-accent" : ""}`} />
                       <span className="[html[data-rail=icons]_&]:sm:sr-only">{item.label}</span>
@@ -184,7 +184,7 @@ export function ShellFrame({
                             <Link
                               href={s.href}
                               aria-current={s.href === sub ? "page" : undefined}
-                              className={`block rounded-md px-2 py-1 text-[13px] ${s.href === sub ? "bg-surface-2 font-semibold text-text" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+                              className={`block rounded-md px-2 py-1 text-[13px] ${s.href === sub ? "rail-current-sub" : "text-muted hover:bg-surface-2 hover:text-text"}`}
                             >
                               {s.label}
                             </Link>

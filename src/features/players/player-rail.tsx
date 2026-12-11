@@ -149,7 +149,7 @@ export function PlayerRail({
                 href={playHref(campaign.id, t.path)}
                 aria-current={on ? "page" : undefined}
                 title={t.label}
-                className={`${row} ${on ? "bg-accent-soft font-semibold text-text" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
+                className={`${row} ${on ? "rail-current" : "font-medium text-muted hover:bg-surface-2 hover:text-text"}`}
               >
                 <PlayerIcon name={t.key} className={`size-[18px] ${on ? "text-accent" : ""}`} />
                 <span className={hideWhenIcons}>{t.label}</span>

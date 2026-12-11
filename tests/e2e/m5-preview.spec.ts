@@ -160,7 +160,8 @@ test("phone: tabs sit at the bottom within thumb reach", async ({ page, isMobile
   const nav = page.getByRole("navigation", { name: "Player sections" }).last();
   const box = await nav.boundingBox();
   const vh = page.viewportSize()!.height;
-  expect(box!.y + box!.height).toBeGreaterThan(vh - 4);
+  // The bar floats 10px above the bottom edge (Cadence shell, Dec 11).
+  expect(box!.y + box!.height).toBeGreaterThan(vh - 16);
   for (const b of await nav.getByRole("link").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 

@@ -150,7 +150,7 @@ export function CommandPalette({
       <dialog
         ref={dialog}
         aria-label={mode === "new" ? "Create new" : "Search and commands"}
-        className={`m-0 mx-auto mt-[4vh] rounded-lg ${mode === "new" ? "w-[min(60rem,calc(100vw-1.5rem))]" : "w-[min(40rem,calc(100vw-1.5rem))]"} border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40`}
+        className={`ui-pop m-auto ${mode === "new" ? "w-[min(46rem,calc(100vw-1.5rem))]" : "w-[min(40rem,calc(100vw-1.5rem))]"} border bg-surface p-0 text-text backdrop:bg-black/40`}
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
       >
         <div className="flex flex-col">

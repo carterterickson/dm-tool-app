@@ -185,7 +185,7 @@ export function AddPicker({
       )}
 
       {!r.filter && (
-        <div role="group" aria-label="Groups" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div role="group" aria-label="Groups" className="grid grid-cols-2 gap-2">
           {order(ADD_GROUPS).map((g) => {
             const on = g.key === group;
             return (

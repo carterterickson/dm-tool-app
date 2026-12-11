@@ -73,11 +73,11 @@ export function PlayerShell({
   const w = wide === "full" ? "max-w-[1840px] lg:px-6" : wide ? "max-w-7xl lg:px-8" : "max-w-3xl";
   const preview = campaign.preview ?? null;
   return (
-    <div className="flex min-h-full flex-1 flex-col pb-16 sm:flex-row sm:pb-0" data-preview={preview ? "" : undefined}>
+    <div className="tab-float-room flex min-h-full flex-1 flex-col sm:flex-row" data-preview={preview ? "" : undefined}>
       <script dangerouslySetInnerHTML={{ __html: RAIL_RESTORE }} />
       <PlayerRail campaign={campaign} tab={tab} preview={!!preview} />
       <div className="flex min-w-0 flex-1 flex-col">
-      <header className="sticky top-0 z-10 bg-surface">
+      <header className="top-glass sticky top-0 z-10">
         {preview && <PreviewBar campaignId={campaign.id} preview={preview} />}
         {!preview && campaign.isDm && campaign.worldId && (
           <DmBar
@@ -121,7 +121,7 @@ export function PlayerShell({
       </div>
       <nav
         aria-label="Player sections"
-        className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden"
+        className="tab-float z-10 flex gap-1 sm:hidden"
       >
         {nav(PHONE_TABS)}
       </nav>

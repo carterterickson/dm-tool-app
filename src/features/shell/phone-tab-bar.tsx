@@ -28,7 +28,7 @@ export function PhoneTabBar({ items, area, worldHref, worldName, feedback = fals
     <>
       <nav
         aria-label="Areas"
-        className="fixed inset-x-0 bottom-0 z-10 flex gap-1 border-t border-border bg-surface px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] print:hidden sm:hidden [html[data-framed]_&]:hidden"
+        className="tab-float z-10 flex gap-1 print:hidden sm:hidden [html[data-framed]_&]:hidden"
       >
         {main.map((i) => (
           <Link key={i.key} href={i.href!} aria-current={i.key === area ? "page" : undefined} className={cell(i.key === area)}>

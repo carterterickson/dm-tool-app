@@ -47,7 +47,7 @@ export function Dialog({
         // A click on the backdrop lands on the <dialog> itself.
         if (e.target === e.currentTarget) onClose();
       }}
-      className={`${shape} border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/40`}
+      className={`${shape} border ${side ? "border-border shadow-xl" : ""} bg-surface p-0 text-text backdrop:bg-black/40`}
     >
       <div className="flex max-h-[inherit] flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">

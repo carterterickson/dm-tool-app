@@ -108,7 +108,7 @@ const ON: Record<Presence, string> = {
   absent: "bg-bad text-bg",
 };
 const dialogCls =
-  "m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40";
+  "ui-pop m-auto w-[min(28rem,calc(100vw-2rem))] border bg-surface p-0 text-text backdrop:bg-black/40";
 
 /** Here / Late / Away for one PC: three buttons in one group. */
 function PresencePick({

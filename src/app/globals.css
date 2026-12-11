@@ -95,6 +95,9 @@
   --dur-arrive: 280ms;
   --dur-hover: 200ms;
   --rise: 6px;
+
+  /* Pop-up panels (Add, search, pickers, confirms): one deep shadow, no border. */
+  --shadow-pop: 0 40px 80px -30px rgb(0 0 0 / 0.55);
 }
 /* Hairlines: the text colour at 14% over the surface, so every theme and table mode gets its own.
    Own rule: one color-mix per rule (see the tag-chip note below). */
@@ -330,7 +333,7 @@ body {
 .mention-card-summary { font-size: 0.875rem; color: var(--text-muted); }
 
 /* UI kit (T-00.07.01): native <dialog> as a centered dialog or a sheet. */
-.ui-dialog { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(85vh, 40rem); border-radius: var(--radius-lg); }
+.ui-dialog { margin: auto; width: min(32rem, calc(100vw - 2rem)); max-height: min(85vh, 40rem); }
 .ui-sheet { max-height: 85vh; }
 .ui-sheet-bottom, .ui-sheet-right {
   margin: auto auto 0; width: 100vw; max-width: 100vw;
@@ -894,6 +897,63 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   background-color: var(--spark);
 }
 
+/* ---------- Shared parts and shell (Carter's batch 1 picks, Dec 11). Numbers live in DESIGN.md. ---------- */
+
+/* Pop-up panel: a centred card with 22px corners, no border, one deep shadow. */
+.ui-dialog,
+.ui-pop {
+  border-radius: var(--radius-xl);
+  border-color: transparent;
+  box-shadow: var(--shadow-pop);
+}
+
+/* Top bar: frosted glass. One color-mix per rule. */
+.top-glass { background-color: color-mix(in srgb, var(--surface) 78%, transparent); }
+.top-glass { border-bottom-color: color-mix(in srgb, var(--text) 8%, transparent); }
+.top-glass {
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+/* The table modes on the Run screen want a solid bar. */
+:is(.table-dim, .table-contrast) .top-glass { background-color: var(--surface); }
+
+/* Sidebar: the current page has no fill. A 3px bar on the left and the accent colour mark it
+   (inside .rail the accent is gold). */
+.rail-current {
+  box-shadow: inset 3px 0 0 var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--accent);
+  font-weight: 650;
+}
+.rail-current-sub {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Phone tab bar: a floating pill, 12px in from the sides and 10px above the bottom. */
+.tab-float {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 18px 40px -16px rgb(40 25 5 / 0.45);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.tab-float { background-color: color-mix(in srgb, var(--surface) 80%, transparent); }
+.tab-float { border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); }
+.tab-float > :is(a, button) { border-radius: var(--radius-pill); }
+/* Full-strength text on the glass: muted text failed 4.5:1 when a bright or dark thing scrolled under the bar. */
+.tab-float > :is(a, button):not([aria-current]) { color: var(--text); }
+/* Room under the page so the last line clears the floating bar (58px bar + 10px + 12px air). */
+.tab-float-room { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 40rem) {
+  .tab-float-room { padding-bottom: 0; }
+}
+html[data-framed] .tab-float-room { padding-bottom: 0; }
+
 /*
  * BRIDGE. These rules restyle the old utility classes so every page moves to the Cadence numbers at once.
  * Each area step of the redesign replaces the classes it touches with the shared parts and tokens,
@@ -932,3 +992,10 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 #main-content [class~="gap-5"]:not([class*=":gap-"]) { gap: var(--gap-group); }
 #main-content [class~="gap-4"]:not([class*=":gap-"]) { gap: var(--gap-item); }
 #main-content [class~="gap-3"]:not([class*=":gap-"]) { gap: var(--gap-tight); }
+
+/* Run top row on phones: tighter pills so Record, End session, Off-script!, TV and the gear fit 393px on one line. */
+@media (max-width: 39.99rem) {
+  .run-tools > button[class~="rounded-md"][class*="inline-flex"][class*="px-3"] {
+    padding-inline: 0.6rem;
+  }
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
-import { button, buttonQuiet, card, input } from "@/components/ui/styles";
+import { button, buttonQuiet, card, input, label, panel, progressFill, progressTrack, select, textarea } from "@/components/ui/styles";
 import { ShellFrame } from "@/features/shell/app-shell";
 import { KitDemo } from "./kit-demo";
 import { pageTitle } from "@/lib/site";
@@ -25,6 +25,7 @@ const worlds = [
 const swatches = [
   ["accent", "bg-accent"],
   ["accent-soft", "bg-accent-soft"],
+  ["spark", "bg-spark"],
   ["lifeline", "bg-lifeline"],
   ["dm-only", "bg-dm-only"],
   ["pc", "bg-pc"],
@@ -47,7 +48,7 @@ export default function UiKit() {
           <button className={button} disabled>
             Disabled
           </button>
-          <button className="inline-flex min-h-11 items-center rounded-md bg-lifeline px-4 text-sm font-medium text-lifeline-text">
+          <button className="inline-flex min-h-11 items-center rounded-full bg-lifeline px-4 text-sm font-semibold text-lifeline-text sm:min-h-9">
             Off-script
           </button>
         </section>
@@ -74,6 +75,40 @@ export default function UiKit() {
             sold the party&apos;s ship manifest to the smugglers.
           </div>
         </div>
+
+        {/* Cadence layer (DESIGN.md): every shared part on the tokens. */}
+        <section aria-label="Cadence parts" className={`${panel} flex flex-col gap-[var(--gap-item)]`}>
+          <p className="eyebrow">Cadence parts</p>
+          <h2 className="text-xl">A page panel with a section title</h2>
+          <p className="story">Story text sits in Literata at 17px on a 1.55 line, so read-aloud passages feel like a page of a book.</p>
+          <div className="grid gap-[var(--gap-item)] sm:grid-cols-2">
+            <label className={label}>
+              Field
+              <input className={input} placeholder="10px corners" />
+            </label>
+            <label className={label}>
+              Select
+              <select className={select} defaultValue="b">
+                <option value="a">Option A</option>
+                <option value="b">Option B</option>
+              </select>
+            </label>
+            <label className={`${label} sm:col-span-2`}>
+              Text area
+              <textarea className={textarea} rows={2} placeholder="Notes…" />
+            </label>
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className={progressTrack} role="progressbar" aria-label="Sample progress" aria-valuemin={0} aria-valuemax={8} aria-valuenow={3}>
+              <div className={progressFill} style={{ width: "37.5%" }} />
+            </div>
+            <span className="text-xs text-muted">3 of 8 steps ready</span>
+          </div>
+          <div className={card}>
+            <h3 className="text-lg font-semibold">A card inside the panel</h3>
+            <p className="text-sm text-muted">16px corners, a hairline, fluid padding.</p>
+          </div>
+        </section>
 
         <table className="w-full text-sm">
           <thead className="text-left text-muted">

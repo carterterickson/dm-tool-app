@@ -236,7 +236,7 @@ export function RequestFlow({
           </ul>
         </section>
 
-        <div className={`sticky ${mode === "player" ? "bottom-[calc(3.5rem+env(safe-area-inset-bottom))] sm:bottom-0" : "bottom-0"} z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0`}>
+        <div className={`sticky ${mode === "player" ? "bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:bottom-0" : "bottom-0"} z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0`}>
           <button type="button" className={button} disabled={pending} onClick={send}>
             {pending ? "Saving…" : sendLabel}
           </button>

@@ -145,7 +145,7 @@ export function LoreGrid({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted">{selecting ? `${picked.size} selected` : `${rows.length} shown`}</span>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <div role="group" aria-label="View" className="flex rounded-md border border-border bg-surface p-0.5">
             {VIEWS.map(({ key: v, label }) => (
               <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`min-h-8 rounded px-2.5 text-sm ${view === v ? "bg-accent-soft font-semibold text-text" : "text-muted hover:text-text"}`}>

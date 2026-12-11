@@ -311,18 +311,20 @@ test("character sheet: D&D Beyond layout with Actions in the middle and side col
   await inv.getByRole("button", { name: "Swap in my purse" }).click();
   await expect(inv.getByRole("button", { name: "10 gold, click to change" })).toBeVisible();
   const notes = page.getByRole("region", { name: "Quick notes" });
-  await expect(notes).toContainText("2 today");
+  await expect(notes).toContainText("2 this session");
   await notes.getByLabel("New quick note").fill("Brann owes us 5 gp");
   await notes.getByLabel("New quick note").press("Enter");
-  await expect(notes).toContainText("Brann owes us 5 gp");
-  await expect(notes).toContainText("3 today");
-  // Features: click opens a box with the details; Background slides in without resizing.
+  await expect(notes).toContainText("3 this session");
+  await expect(notes.getByLabel("New quick note")).toHaveValue("");
+  // Features show in place (card #557): key ones start open; opening another closes the rest.
   const feats = page.getByRole("region", { name: "Features & traits" });
   const f0 = (await feats.boundingBox())!.height;
-  await feats.getByRole("button", { name: "Pact Magic" }).click();
-  await expect(page.getByRole("dialog", { name: "Pact Magic" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const pact = feats.getByRole("button", { name: "Pact Magic" });
+  await expect(feats.getByRole("button", { expanded: true }).first()).toBeVisible();
+  if ((await pact.getAttribute("aria-expanded")) === "true") await pact.click();
+  await pact.click();
+  await expect(pact).toHaveAttribute("aria-expanded", "true");
+  await expect(feats.getByRole("button", { expanded: true })).toHaveCount(1);
   await feats.getByRole("tab", { name: "Background" }).click();
   await expect(feats.getByRole("tabpanel", { name: "Background" })).toContainText("Wants");
   expect((await feats.boundingBox())!.height).toBe(f0);
@@ -333,6 +335,19 @@ test("character sheet: D&D Beyond layout with Actions in the middle and side col
   else {
     expect(ib.x + ib.width).toBeLessThan(ab.x);
     expect(fb.x).toBeGreaterThan(ab.x + ab.width - 1);
+    // Every column ends on the same line (card #557).
+    const bottom = async (loc: ReturnType<typeof page.getByRole>) => {
+      const b = (await loc.boundingBox())!;
+      return b.y + b.height;
+    };
+    const ends = [
+      await bottom(page.getByRole("complementary", { name: "Search, inventory and notes" })),
+      await bottom(page.getByRole("region", { name: "Proficiencies & training" })),
+      await bottom(page.getByRole("region", { name: "Skills" })),
+      await bottom(page.getByRole("region", { name: "Actions" })),
+      await bottom(page.getByRole("complementary", { name: "Features and background" })),
+    ];
+    for (const e of ends) expect(Math.abs(e - ends[0])).toBeLessThan(3);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.getByRole("link", { name: "Build" }).click();

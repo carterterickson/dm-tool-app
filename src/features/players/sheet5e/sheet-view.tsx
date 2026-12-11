@@ -7,7 +7,7 @@
 // middle gets cramped, and the menu folds to icons here for room. HP, inspiration, conditions,
 // coins, uses and slots save a moment later (sheet5e/live.tsx). Build is the full editor.
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { RAIL_EVENT } from "@/features/shell/restore-scripts";
 import { addQuickNote } from "../actions";
 import type { TurnCard, TurnOption } from "../aids";
@@ -42,6 +42,17 @@ const small = "text-[10.5px] font-bold tracking-[.06em] text-muted uppercase";
 const cardBox = "flex min-w-0 flex-col overflow-hidden rounded-xl border-[1.5px] border-border bg-surface";
 const titleBar = "flex min-h-8 items-center justify-between gap-2 border-b border-border bg-surface-2 px-3 py-1";
 const titleText = "text-[11px] font-bold tracking-[.08em] text-text uppercase";
+/** A side column: one tinted panel the height of the sheet, with sections inside (card #557). */
+const sidebar = "flex min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-surface-2 shadow-[inset_0_1px_0_var(--surface)]";
+/** A section heading inside a sidebar. */
+function SideHead({ label, right }: { label: string; right?: ReactNode }) {
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-2 border-y border-border bg-surface px-3 py-1">
+      <h2 className={titleText}>{label}</h2>
+      {right}
+    </div>
+  );
+}
 
 /** A block with its name in a small title bar on top (card #532: every block clearly labeled). */
 function Block({ label, children, className = "", body = "p-3", right }: { label: string; children: ReactNode; className?: string; body?: string; right?: ReactNode }) {
@@ -92,7 +103,7 @@ function SlideTabs({ label, tabs, at, setAt, panels, size = "sm", pad = "px-3 py
         )}
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <div className="flex h-full transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${at * 100}%)` }}>
+        <div className="absolute inset-0 flex transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${at * 100}%)` }}>
           {panels.map((p, i) => (
             <div key={tabs[i]} role="tabpanel" aria-label={tabs[i]} inert={i !== at} className={`h-full w-full shrink-0 overflow-y-auto ${pad}`}>
               {p}
@@ -165,24 +176,28 @@ export function SheetView(p: SheetViewProps) {
   const subclass = d.cls?.subclasses.find((x) => x.id === sheet.subclass || x.name === sheet.subclass);
   const who = [sp ? (sub ? `${sp.name} (${sub.name})` : sp.name) : "", d.cls ? `${d.cls.name} ${sheet.level}` : "", subclass?.name].filter(Boolean).join(" · ");
 
-  // Laptop (sheet area 1000px and up): always three columns. Under 1140px the page scrolls
+  // Laptop (sheet area 1000px and up): always three columns. Under 1160px the page scrolls
   // sideways instead of squeezing the middle (card #532: saving throws overlapped).
   return (
     <div className="@container/sheet">
       <h1 className="sr-only">{p.name}&apos;s character sheet</h1>
       <div className="@min-[1000px]/sheet:overflow-x-auto @min-[1000px]/sheet:pb-2">
-        <div className="flex flex-col gap-3 @min-[1000px]/sheet:grid @min-[1000px]/sheet:min-w-[1140px] @min-[1000px]/sheet:grid-cols-[210px_minmax(0,1fr)_240px] @min-[1000px]/sheet:items-start">
-          <div className="order-2 flex min-w-0 flex-col gap-3 @min-[1000px]/sheet:order-none">
-            <WikiSearch campaignId={p.live.campaignId ?? ""} rows={p.rows} placeholder="Wiki search" />
+        {/* Card #557: the side columns are their own full-height sidebars (a tinted panel, not more
+            cards), and every column ends at the same line at the bottom. */}
+        <div className="flex flex-col gap-4 @min-[1000px]/sheet:grid @min-[1000px]/sheet:min-w-[1160px] @min-[1000px]/sheet:grid-cols-[220px_minmax(0,1fr)_240px] @min-[1000px]/sheet:items-stretch">
+          <aside aria-label="Search, inventory and notes" className={`${sidebar} order-2 @min-[1000px]/sheet:order-none`}>
+            <div className="p-3 pb-1">
+              <WikiSearch campaignId={p.live.campaignId ?? ""} rows={p.rows} placeholder="Wiki search" />
+            </div>
             <InventoryBlock sheet={sheet} update={update} buildHref={p.buildHref} />
-            <QuickNotesBlock sheet={sheet} campaignId={p.live.campaignId} notes={p.notes ?? []} />
-          </div>
+            <QuickNotesBlock campaignId={p.live.campaignId} notes={p.notes ?? []} earlier={sheet.notes} />
+          </aside>
           <div className="order-1 min-w-0 @min-[1000px]/sheet:order-none">
             <Center {...p} sheet={sheet} d={d} update={update} status={status} limited={limited} setUsed={setUsed} who={who} rest={rest} setRest={setRest} />
           </div>
-          <div className="order-3 min-w-0 @min-[1000px]/sheet:sticky @min-[1000px]/sheet:top-3 @min-[1000px]/sheet:order-none">
-            <FeaturesBlock sheet={sheet} d={d} story={p.story} />
-          </div>
+          <aside aria-label="Features and background" className={`${sidebar} order-3 h-[680px] @min-[1000px]/sheet:order-none @min-[1000px]/sheet:h-auto`}>
+            <FeaturesBlock sheet={sheet} d={d} story={p.story} limited={limited} />
+          </aside>
         </div>
       </div>
     </div>
@@ -215,7 +230,7 @@ function Center(p: CenterProps) {
     </button>
   );
   return (
-    <div className="@container/c flex flex-col gap-3">
+    <div className="@container/c flex h-full flex-col gap-3">
       {/* Header: who, then rests and Build. */}
       <section aria-label="Character" className="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface p-3">
         {p.portrait ? (
@@ -253,14 +268,14 @@ function Center(p: CenterProps) {
       <Strip sheet={sheet} d={d} update={update} />
 
       {/* Body: three columns like D&D Beyond; one column on phones with Initiative and AC first. */}
-      <div className="flex flex-col gap-3 @min-[660px]/c:grid @min-[660px]/c:grid-cols-[176px_196px_minmax(0,1fr)] @min-[660px]/c:items-start">
+      <div className="flex flex-col gap-3 @min-[660px]/c:grid @min-[660px]/c:flex-1 @min-[660px]/c:grid-cols-[176px_196px_minmax(0,1fr)] @min-[660px]/c:items-stretch">
         <div className="contents @min-[660px]/c:flex @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
           <SavesBlock d={d} className="order-2" />
           <SensesBlock d={d} className="order-3" />
-          <ProfsBlock sheet={sheet} d={d} className="order-5" />
+          <ProfsBlock sheet={sheet} d={d} className="order-5 @min-[660px]/c:flex-1" />
         </div>
         <div className="contents @min-[660px]/c:flex @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
-          <SkillsBlock d={d} className="order-4" />
+          <SkillsBlock d={d} className="order-4 @min-[660px]/c:flex-1" />
         </div>
         <div className="contents @min-[660px]/c:flex @min-[660px]/c:min-w-0 @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
           <CombatBlock sheet={sheet} d={d} update={update} className="order-1" />
@@ -708,8 +723,9 @@ function ActionsBlock(p: CenterProps & { className: string }) {
   ];
   const tops = spells.length ? ["Actions", "Spells"] : ["Actions"];
   return (
-    // Fixed height so the card never jumps as tabs change (card #532).
-    <Block label="Actions" className={`h-[560px] ${p.className}`} body="p-0">
+    // Fixed by the page, not by the tab's contents, so the card never jumps as tabs change; on a
+    // laptop it grows to end level with the other columns (card #557).
+    <Block label="Actions" className={`h-[560px] @min-[660px]/c:h-auto @min-[660px]/c:min-h-[520px] @min-[660px]/c:flex-1 ${p.className}`} body="p-0">
       <SlideTabs
         label="Actions or spells"
         size="lg"
@@ -819,70 +835,19 @@ function SpellsTab({ sheet, d, update, spells, open, toggle, limited, setUsed }:
 
 // ---- Side columns --------------------------------------------------------------------------------
 
-type Pop = { name: string; text: string; top: number; left: number; pinned: boolean };
-
-/** A small box over the page with a feature's details: hover shows it, a click keeps it open. */
-function FeaturePop({ pop, close }: { pop: Pop; close: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const away = (e: MouseEvent) => pop.pinned && !ref.current?.contains(e.target as Node) && !(e.target as HTMLElement).closest?.("[data-feature]") && close();
-    // Scrolling the page away closes the box; its own long text, or a nudge from the tap, does not.
-    const start = new Map<EventTarget, number>();
-    const scroll = (e: Event) => {
-      const t = e.target as Node;
-      if (!t || ref.current?.contains(t)) return;
-      const el = (t === document ? document.scrollingElement : t) as Element | null;
-      const top = el?.scrollTop ?? 0;
-      if (!start.has(t)) start.set(t, top);
-      if (Math.abs(top - (start.get(t) ?? top)) > 40) close();
-    };
-    window.addEventListener("keydown", key);
-    window.addEventListener("mousedown", away);
-    window.addEventListener("scroll", scroll, true);
-    return () => {
-      window.removeEventListener("keydown", key);
-      window.removeEventListener("mousedown", away);
-      window.removeEventListener("scroll", scroll, true);
-    };
-  }, [pop.pinned, close]);
-  return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={pop.name}
-      className="fixed z-50 flex max-h-[60vh] w-[min(340px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border-[1.5px] border-border bg-surface shadow-xl"
-      style={{ top: pop.top, left: pop.left }}
-    >
-      <div className={titleBar}>
-        <h3 className="text-sm font-bold">{pop.name}</h3>
-        {pop.pinned && (
-          <button type="button" onClick={close} aria-label="Close" className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface hover:text-text">
-            ×
-          </button>
-        )}
-      </div>
-      <p className="overflow-y-auto px-3 py-2 text-[13px] leading-snug whitespace-pre-line">{pop.text || <span className="text-muted">No details written for this one. Add them in Build.</span>}</p>
-    </div>
-  );
-}
-
-function placePop(el: HTMLElement) {
-  const r = el.getBoundingClientRect();
-  const w = Math.min(340, window.innerWidth - 16);
-  // Beside the item (left of the right-hand column) when there's room, else under it.
-  const beside = r.left - w - 8 >= 8;
-  const left = beside ? r.left - w - 8 : Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-  const top = beside ? Math.max(8, Math.min(r.top - 8, window.innerHeight - 320)) : Math.min(r.bottom + 6, window.innerHeight - 200);
-  return { top, left };
-}
-
-function FeaturesBlock({ sheet, d, story }: { sheet: Sheet5e; d: Derived; story: SheetViewProps["story"] }) {
+/**
+ * Features & traits shown in place, no clicking needed (card #557). The key ones (limited uses and
+ * short ones) start open; opening another closes the rest, so the column always has room.
+ */
+function FeaturesBlock({ sheet, d, story, limited }: { sheet: Sheet5e; d: Derived; story: SheetViewProps["story"]; limited: Limited[] }) {
   const [tab, setTab] = useState(0);
-  const [pop, setPop] = useState<Pop | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const bg = findBackground(sheet.background);
   const hidden = /^(Size|Speed|Creature Type|Ability Score Increase|Languages|Proficiencies|Hit Points)$/i;
+  const items = d.features.flatMap((g) => g.items.filter((f) => !hidden.test(f.name)).map((f) => ({ ...f, group: g.group })));
+  const limitedNames = new Set(limited.map((f) => f.name.toLowerCase().replace(/\s*\(.*\)$/, "")));
+  const key = [...items.filter((f) => limitedNames.has(f.name.toLowerCase())), ...items.filter((f) => f.text && f.text.length <= 240)].map((f) => `${f.group}/${f.name}`);
+  const [open, setOpen] = useState<Set<string>>(() => new Set(key.slice(0, 4)));
+  const toggle = (k: string) => setOpen((o) => (o.has(k) ? new Set([...o].filter((x) => x !== k)) : new Set([k])));
+  const bg = findBackground(sheet.background);
   const storyRows: [string, string][] = (
     [
       ["Background", bg ? `${bg.name}. Ability boosts ${bg.abilities.map((a) => a.toUpperCase()).join(", ")}; ${bg.feat}.` : ""],
@@ -893,42 +858,29 @@ function FeaturesBlock({ sheet, d, story }: { sheet: Sheet5e; d: Derived; story:
       ["Backstory", story.backstory],
     ] as [string, string][]
   ).filter(([, v]) => v);
-  const close = () => setPop(null);
-  const open = (el: HTMLElement, name: string, text: string, pinned: boolean) => setPop({ name, text, pinned, ...placePop(el) });
   const features = d.features.length ? (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
       {d.features.map((g) => (
         <div key={g.group}>
           <p className="text-xs font-bold tracking-[.06em] text-accent uppercase">{g.group}</p>
           <ul className="flex flex-col">
             {g.items
               .filter((f) => !hidden.test(f.name))
-              .map((f) => (
-                <li key={f.name} className="border-t border-border first:border-t-0">
-                  <button
-                    type="button"
-                    data-feature
-                    aria-haspopup="dialog"
-                    aria-expanded={pop?.name === f.name && pop.pinned}
-                    onClick={(e) => (pop?.name === f.name && pop.pinned ? close() : open(e.currentTarget, f.name, f.text, true))}
-                    onMouseEnter={(e) => {
-                      const el = e.currentTarget;
-                      clearTimeout(hoverTimer.current);
-                      if (!pop?.pinned && window.matchMedia("(hover: hover)").matches) hoverTimer.current = setTimeout(() => open(el, f.name, f.text, false), 350);
-                    }}
-                    onMouseLeave={() => {
-                      clearTimeout(hoverTimer.current);
-                      setPop((x) => (x && !x.pinned ? null : x));
-                    }}
-                    className="flex w-full items-baseline justify-between gap-2 py-1.5 text-left text-sm font-semibold hover:text-accent"
-                  >
-                    {f.name}
-                    <span className="text-muted" aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                </li>
-              ))}
+              .map((f) => {
+                const k = `${g.group}/${f.name}`;
+                const on = open.has(k);
+                return (
+                  <li key={f.name} className="border-t border-border first:border-t-0">
+                    <button type="button" aria-expanded={on} onClick={() => toggle(k)} className="flex w-full items-baseline justify-between gap-2 pt-1.5 pb-1 text-left text-sm font-semibold hover:text-accent">
+                      {f.name}
+                      <span className={`text-muted transition-transform motion-reduce:transition-none ${on ? "rotate-90" : ""}`} aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                    {on && <p className="pb-2 text-[13px] leading-snug whitespace-pre-line text-muted">{f.text || "No details written for this one. Add them in Build."}</p>}
+                  </li>
+                );
+              })}
           </ul>
         </div>
       ))}
@@ -949,11 +901,10 @@ function FeaturesBlock({ sheet, d, story }: { sheet: Sheet5e; d: Derived; story:
     <p className="text-sm text-muted">Add a background and story in Build.</p>
   );
   return (
-    // Fixed height: switching tabs slides, the card never changes size (card #532).
-    <Block label="Features & traits" body="p-0" className="h-[640px] @min-[1000px]/sheet:h-[calc(100vh-7rem)] @min-[1000px]/sheet:max-h-[980px] @min-[1000px]/sheet:min-h-[560px]">
+    <section aria-label="Features & traits" className="flex min-h-0 flex-1 flex-col">
+      <SideHead label="Features & traits" />
       <SlideTabs label="Features or background" size="lg" tabs={["Features", "Background"]} at={tab} setAt={setTab} panels={[features, background]} />
-      {pop && <FeaturePop pop={pop} close={close} />}
-    </Block>
+    </section>
   );
 }
 
@@ -1018,25 +969,33 @@ function Converter({ coins, setCoins }: { coins: Record<Coin, number>; setCoins:
   const got = Math.floor(worth / COIN_CP[to]);
   const left = worth - got * COIN_CP[to];
   const next = exchange(coins, n, from, to);
-  const sel = "h-7 rounded-md border border-border bg-surface px-1 text-xs uppercase";
+  const sel = "h-8 min-w-0 flex-1 rounded-md border border-border bg-surface px-1 text-sm";
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface-2 p-2 text-xs" role="group" aria-label="Coin converter">
-      <div className="flex items-center gap-1">
-        <input inputMode="numeric" aria-label="Amount to convert" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))} className="h-7 w-14 rounded-md border border-border bg-surface text-center tabular-nums" />
+    // Stacked rows so it fits the column (card #557: it was cramped and the button hung off).
+    <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-surface p-2 text-sm" role="group" aria-label="Coin converter">
+      <div className="flex items-center gap-1.5">
+        <span className="w-10 shrink-0 text-xs text-muted">Pay</span>
+        <input inputMode="numeric" aria-label="Amount to convert" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))} className="h-8 w-16 shrink-0 rounded-md border border-border bg-surface-2 text-center tabular-nums" />
         <select aria-label="From coin" value={from} onChange={(e) => setFrom(e.target.value as Coin)} className={sel}>
           {COINS.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <span className="text-muted">=</span>
-        <b className="tabular-nums">{got}</b>
-        <select aria-label="To coin" value={to} onChange={(e) => setTo(e.target.value as Coin)} className={sel}>
-          {COINS.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {COIN_NAME[c]}
+            </option>
           ))}
         </select>
       </div>
-      {left > 0 && n > 0 && <p className="text-muted">plus {left} cp left over</p>}
+      <div className="flex items-center gap-1.5">
+        <span className="w-10 shrink-0 text-xs text-muted">Get</span>
+        <b className="w-16 shrink-0 text-center tabular-nums">{got}</b>
+        <select aria-label="To coin" value={to} onChange={(e) => setTo(e.target.value as Coin)} className={sel}>
+          {COINS.map((c) => (
+            <option key={c} value={c}>
+              {COIN_NAME[c]}
+            </option>
+          ))}
+        </select>
+      </div>
+      {left > 0 && n > 0 && <p className="text-xs text-muted">plus {left} copper left over</p>}
       <button
         type="button"
         disabled={!next}
@@ -1044,7 +1003,7 @@ function Converter({ coins, setCoins }: { coins: Record<Coin, number>; setCoins:
           if (next) setCoins(next);
           setAmount("");
         }}
-        className="h-7 rounded-md border border-border bg-surface font-semibold disabled:opacity-50"
+        className="h-8 w-full rounded-md border border-border bg-surface-2 text-sm font-semibold disabled:opacity-50"
         title={next ? "Swap the coins in your purse" : n > coins[from] ? `You have ${coins[from]} ${from}` : "Type an amount"}
       >
         Swap in my purse
@@ -1058,31 +1017,32 @@ function InventoryBlock({ sheet, update, buildHref }: { sheet: Sheet5e; update: 
   const setCoins = (coins: Record<Coin, number>) => update({ ...sheet, coins });
   const total = COINS.reduce((t, c) => t + sheet.coins[c] * COIN_CP[c], 0) / 100;
   return (
-    <Block
-      label="Inventory"
-      right={
-        <Link href={`${buildHref}#gear`} className="text-xs text-muted hover:underline">
-          Edit
-        </Link>
-      }
-    >
-      <div className="grid grid-cols-5 gap-1">
-        {COINS.map((c) => (
-          <CoinBox key={c} c={c} value={sheet.coins[c]} set={(n) => setCoins({ ...sheet.coins, [c]: Math.max(0, Math.min(999999, n)) })} />
-        ))}
-      </div>
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-muted">
-          Worth <b className="text-text tabular-nums">{total.toLocaleString(undefined, { maximumFractionDigits: 2 })} gp</b>
-        </span>
-        <button type="button" aria-expanded={calc} onClick={() => setCalc(!calc)} className="rounded-md border border-border px-2 py-0.5 font-semibold hover:bg-surface-2">
-          {calc ? "Close" : "Convert"}
-        </button>
-      </div>
-      {calc && <Converter coins={sheet.coins} setCoins={setCoins} />}
-      <div className="max-h-56 overflow-y-auto border-t border-border pt-1">
+    <section aria-label="Inventory" className="flex flex-col">
+      <SideHead
+        label="Inventory"
+        right={
+          <Link href={`${buildHref}#gear`} className="text-xs text-muted hover:underline">
+            Edit
+          </Link>
+        }
+      />
+      <div className="flex flex-col gap-2 p-3">
+        <div className="grid grid-cols-5 gap-1">
+          {COINS.map((c) => (
+            <CoinBox key={c} c={c} value={sheet.coins[c]} set={(n) => setCoins({ ...sheet.coins, [c]: Math.max(0, Math.min(999999, n)) })} />
+          ))}
+        </div>
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-muted">
+            Worth <b className="text-text tabular-nums">{total.toLocaleString(undefined, { maximumFractionDigits: 2 })} gp</b>
+          </span>
+          <button type="button" aria-expanded={calc} onClick={() => setCalc(!calc)} className="rounded-md border border-border bg-surface px-2 py-0.5 font-semibold hover:bg-surface-2">
+            {calc ? "Close" : "Convert"}
+          </button>
+        </div>
+        {calc && <Converter coins={sheet.coins} setCoins={setCoins} />}
         {sheet.gear.length ? (
-          <ul className="flex flex-col text-[13px]">
+          <ul className="flex flex-col rounded-lg border border-border bg-surface px-2 text-[13px]">
             {sheet.gear.map((g, i) => (
               <li key={`${g.name}-${i}`} className="flex items-center justify-between gap-2 border-t border-border py-1 first:border-t-0">
                 <span className="min-w-0">
@@ -1096,24 +1056,27 @@ function InventoryBlock({ sheet, update, buildHref }: { sheet: Sheet5e; update: 
         ) : (
           <p className="text-sm text-muted">Nothing yet.</p>
         )}
+        <p className="text-xs text-muted">Attuned {sheet.attuned.filter(Boolean).length} of 3</p>
       </div>
-      <p className="text-xs text-muted">Attuned {sheet.attuned.filter(Boolean).length} of 3</p>
-    </Block>
+    </section>
   );
 }
 
 // ---- Quick notes ---------------------------------------------------------------------------------
 
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+/** A game night can run past midnight, so "this session" = the last 12 hours, not the calendar day. */
+const SESSION_MS = 12 * 60 * 60_000;
+const inSession = (at: string) => Date.now() - new Date(at).getTime() < SESSION_MS;
 
-/** Type a note, Add (or Enter): it goes to the player's Journal as a "Quick note" (card #532). */
-function QuickNotesBlock({ sheet, campaignId, notes }: { sheet: Sheet5e; campaignId?: string; notes: QuickNote[] }) {
-  const [list, setList] = useState(notes);
+/**
+ * A notepad filling the rest of the left column (card #557). Add note (or Enter; Shift+Enter for
+ * a new line) saves it to the Journal as a "Quick note"; the count top right links there.
+ */
+function QuickNotesBlock({ campaignId, notes, earlier }: { campaignId?: string; notes: QuickNote[]; earlier: string }) {
+  const [count, setCount] = useState(() => notes.filter((n) => inSession(n.at)).length);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const now = new Date();
-  const today = list.filter((n) => sameDay(new Date(n.at), now));
   const add = async () => {
     const body = text.trim();
     if (!body || busy) return;
@@ -1121,61 +1084,59 @@ function QuickNotesBlock({ sheet, campaignId, notes }: { sheet: Sheet5e; campaig
     const res = campaignId ? await addQuickNote(campaignId, body) : ({ ok: false, error: "Preview: not saved" } as const);
     setBusy(false);
     if (res.ok || res.error.startsWith("Preview")) {
-      setList((l) => [{ id: res.ok ? res.id : `local-${Date.now()}`, body, at: res.ok ? res.at : new Date().toISOString() }, ...l]);
+      setCount((n) => n + 1);
       setText("");
-      setMsg(res.ok ? "" : res.error);
+      setMsg(res.ok ? "Added to your Journal" : res.error);
     } else setMsg(res.error);
   };
   const journal = campaignId ? playHref(campaignId, "/journal") : "#";
   return (
-    <Block
-      label="Quick notes"
-      className="h-[340px]"
-      right={
-        <Link href={journal} className="rounded-full border border-border px-2 text-[11px] font-semibold text-muted hover:text-text" title="All your notes in the Journal">
-          {today.length} today →
-        </Link>
-      }
-    >
+    <section aria-label="Quick notes" className="flex min-h-[260px] flex-1 flex-col">
+      <SideHead
+        label="Quick notes"
+        right={
+          <Link href={journal} className="rounded-full border border-border bg-surface-2 px-2 text-[11px] font-semibold text-muted hover:text-text" title="All your notes in the Journal">
+            {count} this session →
+          </Link>
+        }
+      />
       <form
-        className="flex gap-1.5"
+        className="flex min-h-0 flex-1 flex-col gap-2 p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void add();
         }}
       >
-        <input
+        <textarea
           value={text}
           maxLength={2000}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void add();
+            }
+          }}
           aria-label="New quick note"
           placeholder="Names, debts, clues…"
-          className="h-8 min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-2 text-[13px]"
+          className="min-h-40 w-full flex-1 resize-none rounded-md border border-[color-mix(in_oklab,var(--gold)_45%,var(--border))] px-3 py-0 text-[14px] leading-[28px] shadow-sm"
+          style={{ background: "repeating-linear-gradient(color-mix(in oklab, var(--gold) 10%, var(--surface)), color-mix(in oklab, var(--gold) 10%, var(--surface)) 27px, color-mix(in oklab, var(--gold) 35%, var(--border)) 28px)", backgroundAttachment: "local" }}
         />
-        <button type="submit" disabled={!text.trim() || busy} className="h-8 shrink-0 rounded-md border border-border px-2 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50">
-          Add note
-        </button>
-      </form>
-      {msg && (
-        <p className="text-xs text-muted" role="status">
-          {msg}
-        </p>
-      )}
-      <ul className="-mx-3 min-h-0 flex-1 overflow-y-auto px-3 text-[13px]" aria-label="This session's notes">
-        {today.map((n) => (
-          <li key={n.id} className="flex gap-2 border-t border-border py-1.5 leading-snug first:border-t-0">
-            <span className="shrink-0 text-[11px] text-muted tabular-nums">{new Date(n.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
-            <span className="min-w-0 break-words whitespace-pre-line">{n.body}</span>
-          </li>
-        ))}
-        {!today.length && <li className="py-1 text-muted">No notes yet this session.</li>}
-        {sheet.notes.trim() && (
-          <li className="border-t border-border pt-1.5">
-            <p className={small}>Earlier notes</p>
-            <p className="leading-snug whitespace-pre-line text-muted">{sheet.notes}</p>
-          </li>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted" role="status">
+            {msg}
+          </span>
+          <button type="submit" disabled={!text.trim() || busy} className="h-8 shrink-0 rounded-md border border-border bg-surface px-3 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50">
+            Add note
+          </button>
+        </div>
+        {earlier.trim() && (
+          <details className="text-[13px]">
+            <summary className="cursor-pointer text-xs font-semibold text-muted">Earlier notes</summary>
+            <p className="mt-1 max-h-32 overflow-y-auto leading-snug whitespace-pre-line text-muted">{earlier}</p>
+          </details>
         )}
-      </ul>
-    </Block>
+      </form>
+    </section>
   );
 }

@@ -81,13 +81,17 @@ test("character page: build a 5e character, the math follows the rules, and it a
   await page.getByLabel("Add a condition").selectOption("Prone");
   const note = `Brass key fits the mill ${Date.now()}`;
   await expect(page.getByRole("region", { name: "Character" })).toContainText("Saved", { timeout: 10_000 });
-  // Quick notes (card #532): Enter adds the note to this session's list and the Journal.
+  // Quick notes (cards #532, #557): Enter adds the note to the Journal.
   const notes = page.getByRole("region", { name: "Quick notes" });
   await notes.getByLabel("New quick note").fill(note);
   await notes.getByLabel("New quick note").press("Enter");
-  await expect(notes).toContainText(note, { timeout: 10_000 });
+  await expect(notes).toContainText("Added to your Journal", { timeout: 10_000 });
+  // It lands in the Journal (card #557: the sheet keeps a notepad, not a list).
+  const journal = await ctx.newPage();
+  await journal.goto(`/play/${campaign}/journal`);
+  await expect(journal.getByText(note)).toBeVisible();
+  await journal.close();
   await page.reload();
-  await expect(notes).toContainText(note);
   await expect(page.getByRole("region", { name: "Hit points" }).getByLabel("42 of 49 hit points")).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Prone" })).toBeVisible();
   await page.getByRole("button", { name: "Remove Prone" }).click();

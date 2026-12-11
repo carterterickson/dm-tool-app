@@ -260,7 +260,7 @@ export function trackedFrom(rows: StoryRow[]): Tracked[] {
   }
   // Only active fronts advance, as in the World page's own world turn (proposeWorldTurn).
   for (const fr of of("front").map(frontView).filter((f) => f.next && f.status === "active")) {
-    out.push({ id: fr.id, kind: "front", name: `${fr.name} (front)`, label: `Portent: ${plainName(fr.next!)}`, filled: fr.done, segments: fr.portents.length });
+    out.push({ id: fr.id, kind: "front", name: `${fr.name} (threat)`, label: `Warning sign: ${plainName(fr.next!)}`, filled: fr.done, segments: fr.portents.length });
   }
   const places = new Set(rows.filter((r) => ["location", "site", "room", "shop", "region"].includes(r.type)).map((r) => r.id));
   for (const n of of("npc").filter((n) => n.fields.agenda === "yes" && !["dead", "gone"].includes(n.status))) {

@@ -285,7 +285,7 @@ export function CampaignHome({
               <p className="-mt-2 text-xs text-muted">
                 {worldTurnReady ? "Done for this session." : "Not run yet for this session. Closest to their goal first."}
               </p>
-              {world.length === 0 && <Empty>No factions or fronts yet. Add them on the World turn page.</Empty>}
+              {world.length === 0 && <Empty>No factions or threats yet. Add them on the World turn page.</Empty>}
               <ul className="flex flex-col divide-y divide-border">
                 {world.map((m) => (
                   <li key={m.id}>

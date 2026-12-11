@@ -108,7 +108,7 @@ test("World turn: tracked things move by Stays / +1 / +2, news attaches, Apply l
   const guild = list.getByRole("group", { name: "The Tide Guild: how far it moves" });
   await guild.getByRole("button", { name: "+2" }).click();
   await expect(guild.getByRole("button", { name: "+2" })).toHaveAttribute("aria-pressed", "true");
-  await list.getByRole("group", { name: "The Drowned King (front): how far it moves" }).getByRole("button", { name: "Next portent" }).click();
+  await list.getByRole("group", { name: "The Drowned King (threat): how far it moves" }).getByRole("button", { name: "Next sign" }).click();
   await page.getByText("Something new happened…").click();
   await page.getByLabel("What happened").fill("The harbor chain is sold to the Guild");
   await page.getByLabel("It's about").selectOption({ label: "The Tide Guild" });
@@ -377,7 +377,7 @@ test("World turn: clocks show their slices and what +1 / +2 will fill", async ({
   await plus.click();
   await expect(guild).toContainText(`${filled}/${total} → ${filled + 1}/${total}`);
   await expect(guild.getByRole("img")).toHaveAttribute("aria-label", `The Tide Guild: ${filled} of ${total}, moving to ${filled + 1}`);
-  await expect(list.getByRole("group", { name: "The Drowned King (front): how far it moves" }).getByRole("button", { name: "Next portent" })).toHaveAttribute("title", /^Fills the next slice/);
+  await expect(list.getByRole("group", { name: "The Drowned King (threat): how far it moves" }).getByRole("button", { name: "Next sign" })).toHaveAttribute("title", /^Fills the next slice/);
 });
 
 // Note #401: AI beside the question, ideas stay after a pick, Save for later.

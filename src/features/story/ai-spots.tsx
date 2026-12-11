@@ -197,3 +197,37 @@ export function PuzzleAi({ worldId, campaignId, puzzle, call = suggestFields, pr
     </div>
   );
 }
+
+const CANNED_BEATS = [
+  [
+    "The keeper's daughter asks for help — When the party next visits the harbour",
+    "A wreck washes up with Fenmoor's seal on the cargo — At dawn after a storm",
+    "The villain offers the party a deal — If the party takes something the villain needs",
+  ],
+];
+
+/** Next beat for a story arc (pick B, card #568): three options from the arc and the campaign. */
+export function BeatAi({ worldId, campaignId, arc, beats, order, preview = false }: { worldId: string; campaignId: string; arc: { id: string; name: string; question: string; stakes: string }; beats: string[]; order: number; preview?: boolean }) {
+  return (
+    <AiAdd
+      worldId={worldId}
+      campaignId={campaignId}
+      preview={preview}
+      {...(preview ? { call: fakeOptions("beat", CANNED_BEATS) } : {})}
+      type="beat"
+      label="Beat"
+      cta="Suggest a next beat"
+      hint="One beat that could happen next in this arc, written as: what could happen, in under 12 words — when it happens (a trigger the party causes or a time). A beat is a situation, not a script: the party decides how it goes. Build on the beats already in the arc and use names already in the campaign. Make the three options different: one the villain causes, one a person asks for, one the party stumbles into. Never repeat a beat already listed."
+      context={() => ({
+        kind: "Beat in a story arc (something that could happen next, not a script)",
+        name: arc.name,
+        summary: [arc.question, arc.stakes].filter(Boolean).join(" Stakes: "),
+        known: (beats.length ? { "Beats already in this arc, in order": beats.join("; ").slice(0, 2000) } : {}) as Record<string, string>,
+      })}
+      parse={(o) => {
+        const [name, trigger = ""] = splitOption(o);
+        return { name, fields: { arc: arc.id, order: String(order), trigger: trigger.slice(0, 200) } };
+      }}
+    />
+  );
+}

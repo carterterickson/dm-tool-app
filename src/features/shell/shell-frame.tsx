@@ -177,7 +177,7 @@ export function ShellFrame({
                       <NavIcon area={item.key} className={`size-[18px] ${item.key === area ? "text-accent" : ""}`} />
                       <span className="[html[data-rail=icons]_&]:sm:sr-only">{item.label}</span>
                     </Link>
-                    {item.key === area && subs.length > 0 && !(headed && sub) && (
+                    {item.key === area && subs.length > 0 && !(headed && sub) && item.key !== "lore" && (
                       <ul aria-label={`${item.label} pages`} className="mb-1 ml-5 hidden flex-col gap-px border-l border-border pl-2 sm:flex [html[data-rail=icons]_&]:sm:hidden">
                         {subs.map((s) => (
                           <li key={s.href}>

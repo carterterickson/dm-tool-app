@@ -143,7 +143,7 @@ export function worldToMove(rows: StoryRow[], limit = 5): WorldMove[] {
       id: f.id,
       name: f.name,
       kind: "front",
-      detail: f.next ? `Next portent: ${f.next}` : c ? `${c.name}: ${c.filled} of ${c.segments}` : f.fields.impulse ? `Impulse: ${f.fields.impulse}` : "No portents yet",
+      detail: f.next ? `Next warning sign: ${f.next}` : c ? `${c.name}: ${c.filled} of ${c.segments}` : f.fields.impulse ? `Impulse: ${f.fields.impulse}` : "No warning signs yet",
       filled: c?.filled ?? f.done,
       segments: c?.segments ?? f.portents.length,
     });

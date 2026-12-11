@@ -156,7 +156,7 @@ describe("world turn", () => {
     expect(frontView(input.fronts[0]).next).toBe("Fog never lifts");
     const many = Array.from({ length: 30 }, (_, s) => proposeWorldTurn(input, "season", s)).flat();
     const p = many.find((p) => p.key === "front-Drowned King");
-    expect(p?.text).toBe("Grim portent: Fog never lifts");
+    expect(p?.text).toBe("Warning sign: Fog never lifts");
     expect(p?.effects[0]).toEqual({ kind: "portent", front: "Drowned King" });
   });
   it("seeded rng stays in [0,1)", () => {

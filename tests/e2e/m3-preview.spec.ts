@@ -4,15 +4,25 @@ import { expect, test } from "@playwright/test";
 
 test("arcs: storyline lanes with the party marker", async ({ page }) => {
   await page.goto("/dev/m3/arcs");
-  await expect(page.getByText("▼ Party is here")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Beats in The Tide Guild's grip" }).getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByText("Party here", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Beats in The Tide Guild's grip" }).getByRole("listitem")).toHaveCount(5);
   await expect(page.getByText("↳ branches from Ysolde's offer")).toBeVisible();
 });
 
 test("characters: spotlight flags the quiet PC and shows hooks", async ({ page }) => {
   await page.goto("/dev/m3/characters");
-  await expect(page.getByText("needs a moment").first()).toBeVisible();
-  await expect(page.getByText("Will Mira choose her sister over power?")).toBeVisible();
+  // C2 (card #568): one PC at a time, picked from the chips; Mira is the quiet one.
+  const chips = page.getByRole("navigation", { name: "Player characters" });
+  // Tamsin is the quiet one: her chip says so before she's opened.
+  await expect(chips.getByRole("link", { name: /Tamsin.*needs a moment/ })).toBeVisible();
+  await chips.getByRole("link", { name: /Mira/ }).click();
+  await expect(page).toHaveURL(/\?pc=/);
+  const mira = page.getByRole("article", { name: "Mira" });
+  // Several arcs per PC: the arc on her sheet, then her extra pc_arc.
+  const arcs = mira.getByRole("list", { name: /arcs$/ });
+  await expect(arcs.locator(":scope > li")).toHaveCount(2);
+  await expect(arcs).toContainText("Will Mira choose her sister over power?");
+  await expect(arcs).toContainText("Will Mira break with her patron before the bill comes due?");
   await expect(page.getByLabel("Hook status: Her patron wants the Lantern")).toHaveValue("in play");
 });
 
@@ -41,6 +51,8 @@ test("world: roll a world turn, approve, and roll a rumor", async ({ page }) => 
 
 test("mysteries: clue map and news sheet", async ({ page }) => {
   await page.goto("/dev/m3/mysteries");
+  // Pick A (card #568): the clue map sits behind a button.
+  await page.locator("summary", { hasText: "Clue map" }).click();
   await expect(page.getByRole("img", { name: /Clue map: 5 clues/ })).toBeVisible();
   await page.goto("/dev/m3/news");
   await expect(page.getByRole("heading", { name: "The Shattered Coast Crier" })).toBeVisible();
@@ -77,12 +89,12 @@ test("debrief: move the party marker on an arc", async ({ page }) => {
 
 test("world: NPC agendas list flagged NPCs and the preview world turn includes their move", async ({ page }) => {
   await page.goto("/dev/m3/world");
-  const agendas = page.getByRole("region", { name: "NPC agendas" });
+  const agendas = page.getByRole("list", { name: "NPC agendas" });
   await expect(agendas).toContainText("Harbormaster Quell");
-  // Card parts sit under their own labels (card header pick A, #294).
-  const quell = agendas.getByRole("article", { name: "Harbormaster Quell" });
-  await expect(quell).toContainText(/Now at\s*Duskport/);
-  await expect(quell).toContainText(/Next move\s*Quietly raises the berth fees \(\+2 more\)/);
+  // Factions pick A (card #568): one row per NPC with what they want, their next move and where they are.
+  const quell = agendas.getByRole("listitem").filter({ hasText: "Harbormaster Quell" });
+  await expect(quell).toContainText("Now at Duskport");
+  await expect(quell).toContainText("Next: Quietly raises the berth fees (+2 more)");
   await expect(page.getByRole("list", { name: "Proposed events" })).toContainText(/Harbormaster Quell/);
 });
 
@@ -395,13 +407,13 @@ test("duplicates: How they connect is a fixed list, and a new one joins it for t
   await expect(next.getByRole("combobox").locator("optgroup[label='Added in this world'] option")).toHaveText(["owes a debt to", "hides in"]);
 });
 
-test("the open tab lists its own pages in the rail, with the current one marked", async ({ page, isMobile }) => {
-  test.skip(isMobile, "phones keep the area row and back links");
+test("the Wiki lists its pages as tabs at the top, and only Wiki is lit in the rail (card #569)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones get the pages as a dropdown");
   await page.goto("/dev/m3/duplicates");
-  const pages = page.getByRole("list", { name: "Wiki pages" });
-  await expect(pages.getByRole("link", { name: "People & cultures" })).toBeVisible();
-  await expect(pages.getByRole("link", { name: "Relationships" })).toBeVisible();
-  await expect(pages.getByRole("link", { name: "Possible duplicates" })).toHaveAttribute("aria-current", "page");
+  const tabs = page.getByRole("navigation", { name: "Wiki pages" });
+  await expect(tabs.getByRole("link")).toHaveText(["Entries", "Books and rules", "Relationships", "Possible duplicates"]);
+  await expect(tabs.getByRole("link", { name: "Possible duplicates" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("list", { name: "Wiki pages" })).toHaveCount(0);
 });
 
 test("merge rows show a linked place's name, not its id", async ({ page }) => {
@@ -443,7 +455,7 @@ test("world: Faction tracker shows the goal ladder, archetype and role", async (
   ]);
   await expect(guild).toContainText("labor");
   await expect(guild).toContainText("antagonist");
-  await expect(guild).toContainText("Active in The Duskport docks, expanding into Saltmarsh Mill");
+  await expect(guild).toContainText("in The Duskport docks, expanding into Saltmarsh Mill");
   await expect(page.getByRole("article", { name: "Marsh Smugglers" }).getByRole("list", { name: "Marsh Smugglers goals" })).toContainText("MidNot set");
 });
 
@@ -477,6 +489,8 @@ test("the sidebar stays put while the page scrolls, and scrolls itself to reach 
   test.skip((page.viewportSize()?.width ?? 1280) < 640, "laptop rail only");
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto("/dev/m3/characters");
+  // The page body streams in (it reads ?pc=), so wait for it before scrolling.
+  await expect(page.getByRole("navigation", { name: "Player characters" })).toBeVisible();
   const rail = page.locator("nav.rail");
   const before = await rail.boundingBox();
   await page.mouse.wheel(0, 1500);

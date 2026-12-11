@@ -68,13 +68,13 @@ describe("world turn list", () => {
   ];
   const tracked = trackedFrom(rows);
   it("lists faction goal clocks, fronts and agenda NPCs; full and paused clocks drop out", () => {
-    expect(tracked.map((t) => `${t.kind}:${t.name}:${t.label}`)).toEqual(["clock:The Tide Guild:Guild buys the berths", "front:The Drowned King (front):Portent: Fog stays", "npc:Quell:Agenda: Sails to Gull Rock"]);
+    expect(tracked.map((t) => `${t.kind}:${t.name}:${t.label}`)).toEqual(["clock:The Tide Guild:Guild buys the berths", "front:The Drowned King (threat):Warning sign: Fog stays", "npc:Quell:Agenda: Sails to Gull Rock"]);
     expect(stepsFor(tracked[0])).toEqual([0, 1]);
   });
   it("turns moves and news into world-turn events", () => {
     const plan = readTurn({ moves: { [id(300)]: 1, [id(200)]: 1, [id(15)]: 0 }, news: [{ text: "The chain is sold", source: id(30) }, { text: " " }] })!;
     const ev = turnEvents(tracked, plan);
-    expect(ev.map((e) => e.text)).toEqual(["The Tide Guild: Guild buys the berths moves to 8/8", "Portent: Fog stays", "The chain is sold"]);
+    expect(ev.map((e) => e.text)).toEqual(["The Tide Guild: Guild buys the berths moves to 8/8", "Warning sign: Fog stays", "The chain is sold"]);
     expect(ev[0].effects).toEqual([{ kind: "tick", clock: id(300), by: 1 }]);
     expect(ev[1].effects).toEqual([{ kind: "portent", front: id(200) }]);
     expect(ev[2].source).toBe(id(30));

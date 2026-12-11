@@ -357,7 +357,7 @@ export function SetupWizard({ worldId, campaignId, campaignName, initialPitch = 
                   Add a threat
                 </button>
               )}
-              <p className="text-xs text-muted">Each becomes a front on the Story board. &ldquo;If nobody acts&rdquo; stays DM-only.</p>
+              <p className="text-xs text-muted">Each becomes a threat on the Story board. &ldquo;If nobody acts&rdquo; stays DM-only.</p>
             </div>
           )}
 

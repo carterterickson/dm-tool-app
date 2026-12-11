@@ -27,6 +27,7 @@ import { PacingTimer } from "./pacing-timer";
 import { AttendanceChip, SessionControl } from "./end-session";
 import { RunViewer, useRunViewer } from "./run-viewer";
 import { SearchPins, type Pin } from "./side-panel";
+import { ArcGlance } from "./arc-glance";
 import { NowScene } from "./now-scene";
 import { castFor } from "./cast";
 import { SceneList } from "@/features/scenes/scene-cards";
@@ -94,7 +95,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   }
   const [pins, setPins] = useState<Pin[]>([]);
   // Guided Run (#464): the look-up, note, TV and Off script panels open from buttons; combat opens full screen.
-  const [open, setOpen] = useState<"look" | "note" | "tv" | "off" | "roll" | null>(null);
+  const [open, setOpen] = useState<"look" | "note" | "tv" | "off" | "roll" | "arcs" | null>(null);
   const [combatOpen, setCombatOpen] = useState(false);
   const [rules, setRules] = useState<Record<string, RuleEntry>>({});
   const [combatId, setCombatId] = useState(p.combat?.id);
@@ -106,6 +107,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
   const first = useRef(true);
   const resolve = useMemo(() => makeResolver(worldId, index), [worldId, index]);
   const pcs = story.filter((r) => r.type === "pc" && !["retired", "dead"].includes(r.status));
+  const [arcsOpen, setArcsOpen] = useState(false);
   const boost = useMemo(() => new Set(p.prep.sections.flatMap((s) => s.items.flatMap((i) => extractMentions(i.text).map((m) => m.id)))), [p.prep]);
 
   // Combat music when initiative starts (T-09.04.04): round goes from 0 to 1.
@@ -449,6 +451,11 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               <SessionLog events={events} resolve={resolve} />
             </div>
           </Popover>
+          {pcs.length > 0 && (
+            <Popover label="Arcs" icon={<span aria-hidden>◎</span>} open={open === "arcs"} onOpenChange={toggle("arcs")} width="44rem">
+              <ArcGlance pcs={pcs} rows={story} worldId={worldId} campaignId={p.campaignId} className="columns-2 gap-2" />
+            </Popover>
+          )}
           <Popover label="TV" icon={<span aria-hidden>📺</span>} open={open === "tv"} onOpenChange={toggle("tv")} width="26rem" keepMounted>
             <CockpitTv combat={combat} combatId={combatId} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
           </Popover>
@@ -602,6 +609,18 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
           </span>
         </div>
         <PartyStrip pcs={pcs} combat={combat} />
+        {pcs.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={arcsOpen}
+            onClick={() => setArcsOpen((o) => !o)}
+            className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-md px-1 text-sm font-semibold text-accent sm:min-h-9"
+          >
+            Arcs
+            <span aria-hidden className={`text-xs transition-transform ${arcsOpen ? "rotate-180" : ""}`}>▾</span>
+          </button>
+        )}
+        {arcsOpen && <ArcGlance pcs={pcs} rows={story} worldId={worldId} campaignId={p.campaignId} />}
       </div>
 
       <div className="flex-1" ref={fitRef}>

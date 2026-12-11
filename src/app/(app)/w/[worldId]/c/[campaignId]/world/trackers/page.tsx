@@ -24,7 +24,7 @@ async function Body({ params }: Props) {
   const [{ rows }, ai] = await Promise.all([livingStory(worldId, campaignId), featureReady("brainstorm")]);
   return (
     <>
-      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6">
+      <main className="flex w-full max-w-6xl flex-col gap-6 px-4 sm:px-8 py-6">
         <WorldBoard ctx={ctx} rows={rows} aiFlavor={ai.ready} view="trackers" />
       </main>
     </>

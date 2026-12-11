@@ -461,6 +461,14 @@ export const ENTITIES: SampleEntity[] = [
     fields: { pc: "pc-tamsin", scene: "Lamp Night, top of the lighthouse", setup: "She must learn the Lamp Prayers from Ilse first." },
   },
   {
+    ref: "pc-arc-brannoc", type: "pc_arc", name: "Brannoc and his father's crew", summary: "", status: "active",
+    fields: { pc: "pc-brannoc", arc_question: "Will Brannoc forgive the crew that left his father to drown?", arc_type: "connecting", arc_stage: "inciting incident", obstacle: "Captain Orrin Galt, who sailed away the night his father drowned", struggle: "Anger he has never said out loud", hook: "Orrin asks Brannoc for a favor" },
+  },
+  {
+    ref: "pc-arc-wren", type: "pc_arc", name: "Wren and Orrin's crew", summary: "", status: "active",
+    fields: { pc: "pc-wren", arc_question: "Will Wren take over Orrin's crew?", arc_type: "controlling", arc_stage: "inciting incident", obstacle: "The Tide Guild wants the crew too", struggle: "She has never led anyone" },
+  },
+  {
     ref: "situation", type: "situation", name: "Strike on Lamp Night", summary: "The Tide Guild threatens a strike; the governor threatens back.", status: "brewing",
     fields: { actors: "Tide Guild: safe waters / strike / boats\nHouse Fenmoor: salvage / law and thugs / money", moves: "Guild posts strike notice\nFenmoor arrests a captain\nThe docks riot", nothing: "The strike happens on Lamp Night, and nobody watches the light.", clock: "clock-strike" },
   },

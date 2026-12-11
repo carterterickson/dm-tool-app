@@ -38,6 +38,9 @@ const arcSets = {
   ],
   struggle: [["Guilt over the sister she left behind on the Gannet", "Fear of hoping, in case the hope is false", "Pride: she won't ask anyone for help"]],
   clue: [["A Tide Guild ribbon caught on the chapel's bell rope", "Wet green thread snagged on the valve wheel", "A ledger page with the Gannet's cargo crossed out"]],
+  // Card #580: secrets with their clues, as lines.
+  secret: [["Key: Orrin sank the Gannet himself — It turns Wren's friend into the man who drowned her sister.\nClue: The Gannet's logbook in Orrin's sea chest — The Gull & Anchor, upstairs\nClue: Mara Vey saw Orrin row out that night — Brinehold docks\nClue: Salvage tokens stamped for Orrin — on any wrecker caught", "Useful: The Lamp-Mother's son crews a wrecker boat — It explains the bribe.\nClue: A boy's oilskin with her stitching — the Sunken Chapel\nClue: He brags on payday — The Gull & Anchor", "Minor: Fenmoor's guards fear the Sunken Chapel — A place to hide from them.\nClue: Guards make a warding sign at the marsh — Brinehold road"]],
+  beat: [["Corva Fenmoor offers the party a bargain — When they next visit the manor", "A wrecker boat burns in the harbour — The night after Lamp Night", "Orrin begs the party to hide him — If the party saves him from the guards"]],
   conclusion: [["Corva Fenmoor hid the lamp oil to bargain for her sister — why it matters: the party can trade with her", "The Tide Guild knew the wreck was coming — why it matters: they will strike on Lamp Night", "Orrin Galt saw the lamp go out — why it matters: he is the only witness"]],
 };
 const encounter = {

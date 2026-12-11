@@ -17,10 +17,10 @@ import { patchPrep } from "@/features/sessions/patch-prep";
 import { frontImpulse } from "./front-kinds";
 
 const uuid = z.uuid();
-const M3_QUICK = ["arc", "beat", "moment", "conclusion", "foreshadow", "situation", "front", "clock", "event", "rumor", "clue", "thread"] as const;
+const M3_QUICK = ["arc", "beat", "moment", "conclusion", "foreshadow", "situation", "front", "clock", "event", "rumor", "clue", "thread", "secret", "pc_arc"] as const;
 const DEFAULT_STATUS: Record<string, string> = {
   arc: "active", beat: "planned", moment: "idea", conclusion: "open", foreshadow: "planted", situation: "active",
-  front: "active", clock: "running", event: "happened", rumor: "unheard", clue: "unfound", thread: "open", puzzle: "ready",
+  front: "active", clock: "running", event: "happened", rumor: "unheard", clue: "unfound", thread: "open", puzzle: "ready", secret: "hidden", pc_arc: "active",
 };
 
 /** Read one entity with DM fields merged in. */
@@ -131,6 +131,26 @@ export async function aiQuickAdd(raw: { worldId: string; campaignId: string | nu
   const id = await create({ worldId, campaignId, type, name, summary, fields });
   done(worldId);
   return { id };
+}
+
+/**
+ * Add an AI-suggested secret with its clues in one go (card #580): the secret keeps how much it
+ * matters (1 Minor, 2 Useful, 3 Key) and each clue points back to it, with where it can be found.
+ */
+export async function aiAddSecret(raw: { worldId: string; campaignId: string; name: string; summary?: string; importance: number; clues: { name: string; where?: string }[] }) {
+  const worldId = uuid.parse(raw.worldId);
+  const campaignId = uuid.parse(raw.campaignId);
+  const name = z.string().trim().min(1).max(200).parse(raw.name.trim().slice(0, 200));
+  const summary = z.string().max(500).parse((raw.summary ?? "").trim().slice(0, 500));
+  const importance = z.number().int().min(1).max(3).parse(raw.importance);
+  const clues = z
+    .array(z.object({ name: z.string().trim().min(1).max(200), where: z.string().trim().max(300).optional() }))
+    .max(5)
+    .parse(raw.clues.map((c) => ({ name: c.name.trim().slice(0, 200), where: (c.where ?? "").trim().slice(0, 300) })).filter((c) => c.name));
+  const id = await create({ worldId, campaignId, type: "secret", name, summary, fields: { importance: String(importance) } });
+  for (const c of clues) await create({ worldId, campaignId, type: "clue", name: c.name, fields: { secret: id, where: c.where ?? "" } });
+  done(worldId);
+  return { id, clues: clues.length };
 }
 
 /** Save AI-written puzzle parts the DM kept (hints, fail-forward, solution); only empty ones are filled. */
@@ -264,7 +284,7 @@ export async function stepPortent(form: FormData) {
   const cur = await load(id);
   const n = Math.max(0, (Number(cur.row.fields.portents_done) || 0) + by);
   await patch(id, { portents_done: String(n) });
-  if (by > 0) await logToLive(cur.campaignId, `Portent: ${cur.row.name} step ${n}`, id);
+  if (by > 0) await logToLive(cur.campaignId, `Warning sign: ${cur.row.name} step ${n}`, id);
   done(cur.worldId);
 }
 

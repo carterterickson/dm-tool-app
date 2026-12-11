@@ -24,7 +24,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     worldId: world.id, campaignId, sessions: sessions.data ?? [], entities: entities.data ?? [], maps: maps.data ?? [],
     requests: (requests.data ?? []).map((x) => ({ id: x.id, entityId: x.entity_id, medium: x.medium })),
   });
-  // ?step=… comes along, so a link can still open one step (lib/step-link.ts).
-  const step = request.nextUrl.searchParams.get("step");
-  return go(path ? (step ? `${path}?step=${encodeURIComponent(step)}#step=${encodeURIComponent(step)}` : path) : `/w/${world.id}/c/${campaignId}?sample_missing=1`);
+  if (!path) return go(`/w/${world.id}/c/${campaignId}?sample_missing=1`);
+  // The link's own query comes along (?pick=new-secret, ?shelf=…); ?step=… also opens that step (lib/step-link.ts).
+  const [noHash, hash = ""] = path.split("#");
+  const [bare, own = ""] = noHash.split("?");
+  const q = new URLSearchParams(own);
+  request.nextUrl.searchParams.forEach((v, k) => q.set(k, v));
+  const step = q.get("step");
+  const qs = q.toString();
+  return go(`${bare}${qs ? `?${qs}` : ""}${step ? `#step=${encodeURIComponent(step)}` : hash ? `#${hash}` : ""}`);
 }

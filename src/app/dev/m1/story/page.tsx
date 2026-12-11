@@ -17,7 +17,7 @@ export default function Page() {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">Story</h1>
         <ClueWarnings ctx={{ worldId: W, campaignId: C }} rows={m3} />
-        <StoryBoard worldId={W} campaignId={C} threads={threadStatus(story, 5)} secrets={carryForwardSecrets(story, 100)} clues={story.filter((s) => s.type === "clue")} />
+        <StoryBoard preview base="/dev/m1/story" worldId={W} campaignId={C} threads={threadStatus(story, 5)} secrets={carryForwardSecrets(story, 100)} clues={story.filter((s) => s.type === "clue")} />
       </main>
     </ShellFrame>
   );

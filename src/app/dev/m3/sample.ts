@@ -33,6 +33,7 @@ export const rows: StoryRow[] = [
   r(120, "Lights under the water", "beat", "planned", { arc: id(101), order: "1" }),
   r(121, "The Lantern wakes", "beat", "skipped", { arc: id(101), order: "2" }),
   r(130, "Mira faces Ilse at the shrine", "moment", "set up", { pc: id(51), scene: "Shrine of the Tides" }),
+  r(131, "Mira and her patron", "pc_arc", "active", { pc: id(51), arc_question: "Will Mira break with her patron before the bill comes due?", arc_type: "controlling", arc_stage: "rising action", obstacle: "Her patron, who holds her true name", struggle: "She likes the power too much", hook: "The patron sends a gift" }),
   r(140, "Who set the mill fire?", "conclusion", "open", { beat: id(112) }),
   r(141, "Captain Marrow is alive", "conclusion", "open"),
   r(142, "Where the Lantern came from", "conclusion", "reached"),

@@ -333,7 +333,7 @@ export function proposeWorldTurn(input: WorldInput, elapsed: Elapsed, seed: numb
     const clock = clocks.get(f.fields.clock ?? "");
     out.push({
       key: `front-${f.id}`,
-      text: `Grim portent: ${v.next}`,
+      text: `Warning sign: ${v.next}`,
       source: f.id,
       sourceName: f.name,
       roll: `d6 ${pick - rolls + 1}${rolls > 1 ? ` + ${rolls - 1} for time` : ""} ≥ 4`,

@@ -23,8 +23,8 @@ async function Body({ params }: Props) {
   const { rows } = await livingStory(worldId, campaignId);
   return (
     <>
-      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6">
-        <ArcsBoard ctx={ctx} rows={rows} />
+      <main className="flex w-full max-w-6xl flex-col gap-6 px-4 sm:px-8 py-6">
+        <ArcsBoard ctx={ctx} rows={rows} back={`/w/${worldId}/c/${campaignId}/story/arcs`} />
       </main>
     </>
   );

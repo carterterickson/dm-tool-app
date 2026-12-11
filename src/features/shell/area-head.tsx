@@ -17,7 +17,7 @@ export function AreaHead({ label, subs, current }: { label: string; subs: SubIte
     <div data-area-head className="flex w-full max-w-7xl flex-col gap-3 px-4 pt-6 sm:px-8 print:hidden [html[data-framed]_&]:hidden">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{label}</h1>
-        {here?.hint && <p className="max-w-prose text-sm text-muted">{here.hint}</p>}
+        {here?.hint && <p className="max-w-prose text-sm text-pretty text-muted">{here.hint}</p>}
       </div>
       <nav aria-label={`${label} pages`} className={`gap-1 border-b border-border ${many ? "hidden lg:flex" : "flex"}`}>
         {subs.map((s) => (

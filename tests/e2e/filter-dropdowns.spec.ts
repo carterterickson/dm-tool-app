@@ -15,7 +15,7 @@ test("lore: type and tag dropdowns are grouped and filter the list", async ({ pa
 
   await type.selectOption("npc");
   await expect(page).toHaveURL(/\/dev\/m1\/lore\?type=npc$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("NPCs");
+  await expect(page.getByRole("heading", { level: 2, name: "NPCs" })).toBeVisible();
   await expect(page.getByText("Ysolde Varn").first()).toBeVisible();
   await expect(page.getByText("The Tide Guild", { exact: true })).toHaveCount(0);
 

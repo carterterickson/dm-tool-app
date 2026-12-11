@@ -28,7 +28,7 @@ export async function campaignStory(campaignId: string): Promise<StoryRow[]> {
     .from("entities")
     .select("id, name, type, status, summary, fields, entity_secrets(body)")
     .eq("campaign_id", campaignId)
-    .in("type", ["thread", "secret", "clue", "pc", "consequence", "conclusion"])
+    .in("type", ["thread", "secret", "clue", "pc", "pc_arc", "consequence", "conclusion"])
     .is("archived_at", null)
     .order("name");
   if (error) throw new Error(error.message);

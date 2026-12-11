@@ -66,25 +66,19 @@ export function LoreList({
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-          {type ? typeDef(type).plural : (shelf?.label ?? "Wiki")}
-          {tag && (
-            <span className={`${tagClass(tag)} rounded-full px-2.5 py-0.5 text-base font-medium`}>#{tag}</span>
-          )}
-        </h1>
-        <div className="flex shrink-0 items-center gap-2">
-          {!type && !tag && !shelf && (
-            <Link href="/library" className={buttonQuiet}>
-              Books and rules
-            </Link>
-          )}
-          <Link href={`/w/${worldId}/lore/new${type || shelf ? `?type=${type ?? shelf!.types[0]}` : ""}`} className={button}>
-            New {type || shelf ? typeDef(type ?? shelf!.types[0]).label : "entry"}
-          </Link>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {type || shelf || tag ? (
+          <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+            {type ? typeDef(type).plural : (shelf?.label ?? "Wiki")}
+            {tag && <span className={`${tagClass(tag)} rounded-full px-2.5 py-0.5 text-sm font-medium`}>#{tag}</span>}
+          </h2>
+        ) : (
+          <h2 className="sr-only">All entries</h2>
+        )}
+        <Link href={`/w/${worldId}/lore/new${type || shelf ? `?type=${type ?? shelf!.types[0]}` : ""}`} className={`${button} ml-auto`}>
+          New {type || shelf ? typeDef(type ?? shelf!.types[0]).label : "entry"}
+        </Link>
       </div>
-      {!type && !tag && !shelf && <p className="-mt-2 max-w-prose text-sm text-muted">Everything in your world: people, places, factions, gods and more. Search it, filter it, or add to it.</p>}
       {bar}
       {!type && !tag && !shelf && !keep.q && <QuickLore worldId={worldId} known={(known ?? rows).map((r) => ({ id: r.id, name: r.name, type: r.type }))} />}
       <div role="search" aria-label="Filter lore" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">

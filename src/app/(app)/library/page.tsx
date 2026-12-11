@@ -66,7 +66,7 @@ async function Library({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow">Monsters, spells, items, rules</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Books and rules</h1>
+          <h1 data-page-title className="text-2xl font-semibold tracking-tight">Books and rules</h1>
         </div>
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/library/queue" className={links}>

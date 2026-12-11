@@ -217,7 +217,7 @@ function SpotCard({
 
 // World turn (pick A: "Advance list") -------------------------------------------------------
 
-const STEP_LABEL = (t: Tracked, n: number) => (n === 0 ? "Stays" : t.kind === "clock" ? `+${n}` : t.kind === "front" ? "Next portent" : "Moves");
+const STEP_LABEL = (t: Tracked, n: number) => (n === 0 ? "Stays" : t.kind === "clock" ? `+${n}` : t.kind === "front" ? "Next sign" : "Moves");
 
 /**
  * Everything the world tracks in one list (faction clocks, fronts, NPC agendas) with Stays / +1 / +2.
@@ -314,7 +314,7 @@ export function WorldTurnList({
         </span>
       </div>
       {tracked.some((t) => t.kind !== "npc") && !locked && (
-        <p className="text-xs text-muted">Each slice of a clock is one step. +1 fills one slice, +2 fills two. Next portent fills a front&rsquo;s next slice, and that portent happens. Light slices show the move before you apply it.</p>
+        <p className="text-xs text-muted">Each slice of a clock is one step. +1 fills one slice, +2 fills two. Next sign fills a threat&rsquo;s next slice, and that warning sign happens. Light slices show the move before you apply it.</p>
       )}
       {note && (
         <p role="alert" className="text-sm text-bad">
@@ -322,7 +322,7 @@ export function WorldTurnList({
         </p>
       )}
       {tracked.length === 0 ? (
-        <p className="text-sm text-muted">Nothing tracked yet. Factions with goal clocks, fronts and NPCs with agendas show here.</p>
+        <p className="text-sm text-muted">Nothing tracked yet. Factions with goal clocks, threats and NPCs with agendas show here.</p>
       ) : (
         <ul aria-label="Tracked in your world" className={`${panel} flex flex-col divide-y divide-border`}>
           {tracked.map((t) => {
@@ -421,7 +421,7 @@ export function WorldTurnList({
       <div className="flex flex-wrap items-center gap-2">
         {locked ? (
           <p role="status" className="text-sm text-good">
-            ✓ Applied{preview ? " (preview)" : ` as world turn ${plan.applied}`}. Clocks and fronts moved; events are in the World log.
+            ✓ Applied{preview ? " (preview)" : ` as world turn ${plan.applied}`}. Clocks and threats moved; events are in the World log.
           </p>
         ) : (
           <>

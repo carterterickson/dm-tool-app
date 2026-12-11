@@ -18,8 +18,9 @@ export default function StoryPage(props: Props) {
   );
 }
 
-async function Story({ params }: Props) {
-  const { worldId, campaignId } = await params;
+async function Story({ params, searchParams }: Props) {
+  const [{ worldId, campaignId }, sp] = await Promise.all([params, searchParams]);
+  const pick = typeof sp.pick === "string" ? sp.pick : undefined;
   const load = early(Promise.all([campaignStory(campaignId), listSessions(campaignId)]));
   const world = await getWorld(worldId);
   if (!world?.campaigns.some((c) => c.id === campaignId)) notFound();
@@ -28,7 +29,7 @@ async function Story({ params }: Props) {
   const revealed = story.filter((s) => s.type === "secret" && s.status === "revealed");
   return (
     <>
-      <main className="flex w-full max-w-5xl flex-col gap-6 px-4 sm:px-8 py-6">
+      <main className="flex w-full max-w-6xl flex-col gap-6 px-4 sm:px-8 py-6">
         <ClueWarnings ctx={{ worldId, campaignId }} rows={story} />
         <StoryBoard
           worldId={worldId}
@@ -36,6 +37,8 @@ async function Story({ params }: Props) {
           threads={threadStatus(story, current)}
           secrets={[...carryForwardSecrets(story, 1000), ...carryForwardSecrets([...revealed.map((r) => ({ ...r, status: "hidden" })), ...story.filter((r) => r.type === "clue")], 1000).map((r) => ({ ...r, status: "revealed" }))]}
           clues={story.filter((r) => r.type === "clue")}
+          pick={pick}
+          base={`/w/${worldId}/c/${campaignId}/story`}
         />
       </main>
     </>

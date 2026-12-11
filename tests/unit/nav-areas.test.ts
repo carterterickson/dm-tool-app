@@ -55,12 +55,12 @@ describe("every old page keeps a home in sidebar B", () => {
 });
 
 describe("rail sub-pages", () => {
-  it("lists Lore's shelves and marks the one you're on, from ?shelf= or a ?type= inside it", () => {
+  it("lists the Wiki's four tabs; Entries stays lit on a shelf or type (card #569, pick C)", () => {
     const subs = subNav("lore", "w1");
-    expect(subs.map((s) => s.label)).toEqual(expect.arrayContaining(["All entries", "People & cultures", "Factions & orgs", "Possible duplicates", "Books and rules"]));
+    expect(subs.map((s) => s.label)).toEqual(["Entries", "Books and rules", "Relationships", "Possible duplicates"]);
     expect(currentSub(subs, "/w/w1/lore/duplicates", "")).toBe("/w/w1/lore/duplicates");
-    expect(currentSub(subs, "/w/w1/lore", "shelf=groups")).toBe("/w/w1/lore?shelf=groups");
-    expect(currentSub(subs, "/w/w1/lore", "type=npc&tag=x")).toBe("/w/w1/lore?shelf=people");
+    expect(currentSub(subs, "/w/w1/lore", "shelf=groups")).toBe("/w/w1/lore");
+    expect(currentSub(subs, "/w/w1/lore", "type=npc&tag=x")).toBe("/w/w1/lore");
     expect(currentSub(subs, "/w/w1/lore", "")).toBe("/w/w1/lore");
     expect(currentSub(subs, "/w/w1/lore/abc", "")).toBeUndefined();
   });

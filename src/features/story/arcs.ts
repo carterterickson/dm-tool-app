@@ -112,6 +112,50 @@ export function arcView(pc: StoryRow): ArcView {
   return { pc, type: t && t in ARC_TYPES ? t : null, obstacle, struggle, stage: arcStage(pc.fields.arc_stage), missing };
 }
 
+/** One arc of a PC. A PC can have several (Carter, Dec 11); the first may live on the PC's own fields. */
+export type PcArc = {
+  id: string;
+  /** The entity to edit: the PC itself for the arc kept on its fields. */
+  editId: string;
+  name: string;
+  question: string;
+  type: ArcType | null;
+  stage: string;
+  obstacle: string;
+  struggle: string;
+  hook: string;
+  status: string;
+  /** Kept on the PC's own fields (from before several arcs per PC). */
+  onPc: boolean;
+};
+
+const hasOwnArc = (pc: StoryRow) => ["arc_question", "arc_type", "obstacle", "struggle", "arc_stage"].some((k) => (pc.fields[k] ?? "").trim());
+
+/** Every arc of a PC: the one on the PC's fields (if any), then its PC arc entries in the order added. */
+export function pcArcs(pc: StoryRow, rows: StoryRow[]): PcArc[] {
+  const view = (r: StoryRow, onPc: boolean): PcArc => {
+    const t = r.fields.arc_type as ArcType | undefined;
+    return {
+      id: r.id,
+      editId: r.id,
+      name: onPc ? pc.name : r.name,
+      question: (r.fields.arc_question ?? "").trim(),
+      type: t && t in ARC_TYPES ? t : null,
+      stage: arcStage(r.fields.arc_stage),
+      obstacle: (r.fields.obstacle ?? "").trim(),
+      struggle: (r.fields.struggle ?? "").trim() || (onPc ? (pc.fields.fears ?? "").trim() : ""),
+      hook: (r.fields.hook ?? "").trim(),
+      status: onPc ? "active" : r.status,
+      onPc,
+    };
+  };
+  const own = hasOwnArc(pc) ? [view(pc, true)] : [];
+  return [...own, ...rows.filter((r) => r.type === "pc_arc" && r.fields.pc === pc.id).map((r) => view(r, false))];
+}
+
+/** Index of a stage on the five-step track (0 when unset). */
+export const stageIndex = (stage: string) => Math.max(0, ARC_STAGES.indexOf(stage as (typeof ARC_STAGES)[number]));
+
 /** A question for the missing half; `n` picks one (a d20 roll, or any number). */
 export function leadingQuestion(missing: ArcView["missing"], n: number): string {
   const pool = LEADING_QUESTIONS.filter((x) => missing === "both" || missing === null || x.finds === missing);

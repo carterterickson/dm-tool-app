@@ -85,6 +85,6 @@ describe("prep cards", () => {
     const moves = worldToMove(rows);
     expect(moves.map((m) => m.name)).toEqual(["House Fenmoor", "The Wreckers", "Tide Guild"]);
     expect(moves[0].detail).toBe("The next wreck: 3 of 6");
-    expect(moves[1].detail).toBe("Next portent: The lamp goes dark");
+    expect(moves[1].detail).toBe("Next warning sign: The lamp goes dark");
   });
 });

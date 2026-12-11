@@ -26,7 +26,7 @@ const DEFS: Def[] = [
   { label: "Story arcs", area: "Story", path: "/story/arcs", campaign: true, keywords: "arcs storyline beats" },
   { label: "Character arcs", area: "Story", path: "/story/characters", campaign: true, keywords: "characters character arcs pc arcs spotlight goals" },
   { label: "Mysteries", area: "Story", path: "/story/mysteries", campaign: true, keywords: "mysteries three clue conclusions clue map foreshadowing puzzles" },
-  { label: "World turn", area: "Story", path: "/world", campaign: true, keywords: "world turn fronts clocks factions renown rumors agendas living" },
+  { label: "World turn", area: "Story", path: "/world", campaign: true, keywords: "world turn threats fronts clocks factions renown rumors agendas living" },
   { label: "News sheet for players", area: "Story", path: "/world/news", campaign: true, keywords: "news sheet newspaper broadsheet rumors" },
   { label: "Players", area: "Players", path: "/players", campaign: true, keywords: "players invite links portal visibility who plays whom live table" },
   { label: "Approvals", area: "Players", path: "/approvals", campaign: true, keywords: "approvals pitches proposals accept player lore ai suggestions transcript" },

@@ -1,4 +1,4 @@
-import { LORE_SHELVES, shelfFor } from "@/features/lore/shelves";
+import { shelfFor } from "@/features/lore/shelves";
 
 /**
  * The app's areas: one list that drives the laptop rail, the phone bar and its More sheet,
@@ -117,11 +117,11 @@ const AREAS: Area[] = [
     // Your books and the SRD are the wiki's "everything" shelf; the homebrew workshop and the importer live elsewhere.
     app: [/^\/library(\/e(\/.*)?)?\/?$/],
     subs: ({ w }) => [
-      { label: "All entries", href: `${w}/lore` },
-      ...LORE_SHELVES.map((s) => ({ label: s.label, href: `${w}/lore?shelf=${s.key}` })),
-      { label: "Books and rules", href: "/library" },
-      { label: "Relationships", href: `${w}/lore/graph` },
-      { label: "Possible duplicates", href: `${w}/lore/duplicates` },
+      // Wiki pick C (card #569): four tabs at the top; the shelves sit in a list beside the entries.
+      { label: "Entries", href: `${w}/lore`, hint: "Everything in your world: people, places, factions, gods and more." },
+      { label: "Books and rules", href: "/library", hint: "Monsters, spells and items from your books and the SRD." },
+      { label: "Relationships", href: `${w}/lore/graph`, hint: "Who is tied to whom across your world." },
+      { label: "Possible duplicates", href: `${w}/lore/duplicates`, hint: "Entries that may be the same thing twice. Merge them or mark them apart." },
     ],
   },
   {
@@ -204,7 +204,7 @@ const AREAS: Area[] = [
 ];
 
 /** Areas whose pages open under one title, the menu word, with their pages as tabs (first-time review, choice 4 A). */
-export const HEAD_AREAS: AreaKey[] = ["story", "remember", "workshop", "assets", "players", "settings"];
+export const HEAD_AREAS: AreaKey[] = ["story", "lore", "remember", "workshop", "assets", "players", "settings"];
 
 /** The phone bar: the session loop plus the Wiki for lookups at the table; the rest sit under More, grouped. */
 export const PHONE_MAIN: AreaKey[] = ["home", "prep", "run", "lore"];
@@ -264,7 +264,8 @@ export function areaFor(pathname: string): AreaKey | undefined {
 export function currentSub(items: SubItem[], pathname: string, search: string): string | undefined {
   const sp = new URLSearchParams(search);
   const shelf = sp.get("shelf") ?? (sp.get("type") ? shelfFor(sp.get("type")!)?.key : undefined);
-  if (shelf) return items.find((i) => i.href === `${pathname}?shelf=${shelf}`)?.href;
+  const byShelf = shelf ? items.find((i) => i.href === `${pathname}?shelf=${shelf}`)?.href : undefined;
+  if (byShelf) return byShelf;
   // A sub link can point at a spot on its page (#factions-h); the page is what counts.
   const path = (href: string) => href.split("#")[0];
   return items.find((i) => path(i.href) === pathname)?.href;

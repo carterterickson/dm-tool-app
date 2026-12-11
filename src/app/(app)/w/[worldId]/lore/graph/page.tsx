@@ -32,7 +32,7 @@ async function Body({ params, searchParams }: Props) {
         <Link href={`/w/${worldId}/lore`} className="text-sm text-muted hover:underline">
           Lore
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Relationships</h1>
+        <h1 data-page-title className="text-2xl font-semibold tracking-tight">Relationships</h1>
         <p className="text-sm text-muted">Who is tied to whom: family, rivals, debts, factions. Tap a dot or pick a name to see its ties.</p>
       </div>
       <RelationGraph

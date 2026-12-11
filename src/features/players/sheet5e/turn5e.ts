@@ -17,7 +17,7 @@ export type TurnSpell = {
   components: string;
   duration: string;
   area: string;
-  /** "+5 to hit", "DC 13 Dexterity save", or "". */
+  /** "+5 to hit", "DC 13 DEX save", or "". */
   check: string;
   /** "2d10 Fire", "3 beams, 1d10 Force each", "2d8 + 3 healing", or "". */
   roll: string;
@@ -45,7 +45,7 @@ export function spellRoll(detail: SpellDetail, s: Sheet5e, d: Derived): Pick<Tur
   const check = detail.attack
     ? `${sp ? `+${sp.attack}` : "Spell attack"} to hit`
     : detail.save
-      ? `DC ${sp?.dc ?? "?"} ${detail.save} save`
+      ? `DC ${sp?.dc ?? "?"} ${detail.save.slice(0, 3).toUpperCase()} save`
       : "";
   let roll = "";
   const m = detail.damage.match(/^(\d+)d(\d+)(.*)$/);

@@ -73,7 +73,7 @@ test("my turn card (cards #496, #533, #558): one This turn card, rule inside it,
   // Kept on reload, cleared by a new turn.
   await page.reload();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
-  await turn.getByRole("button", { name: "Start a new turn" }).click();
+  await page.getByRole("button", { name: "Start a new turn" }).click();
   await expect(turn.getByLabel("Action: 1 left", { exact: true })).toBeVisible();
 
   // No stat tiles; concentration and conditions top right; no rests.
@@ -92,7 +92,7 @@ test("my turn card (cards #496, #533, #558): one This turn card, rule inside it,
   // Each reaction spell has its own row in the Reaction box.
   await reaction.getByRole("button", { name: /Hellish Rebuke/ }).click();
   const rebuke = turn.getByRole("region", { name: "Hellish Rebuke spell" });
-  await expect(rebuke).toContainText("DC 13 Dexterity save");
+  await expect(rebuke).toContainText("DC 13 DEX save");
   await rebuke.getByRole("button", { name: "Perform this action" }).click();
   await expect(turn.getByLabel("Reaction: 0 left", { exact: true })).toBeVisible();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Hellish Rebuke");
@@ -116,15 +116,29 @@ test("my turn card (cards #496, #533, #558): one This turn card, rule inside it,
   await expect(rules.locator("optgroup[label=Conditions] option")).toHaveCount(15);
   await rules.getByLabel("Pick a rule").selectOption("Restrained");
   await expect(rules).toContainText("Speed 0");
+  // The open rule stays inside the screen (Codex on #603: it ran off the left edge on phones).
+  const pop = (await rules.getByRole("button", { name: "Close rule" }).locator("..").locator("..").boundingBox())!;
+  expect(pop.x).toBeGreaterThanOrEqual(0);
+  expect(pop.x + pop.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await rules.getByLabel("Pick a rule").selectOption("Advantage");
   await expect(rules).toContainText("keep the higher one");
 
   if (!isMobile) {
-    // Laptop: Stuck? and Rules sit in the right column; only This turn's body scrolls.
+    // Card #588: Action spans the left side with the other three under it; HP and This turn on
+    // the right; Rules beside concentration at the top; This turn ends inside the window.
     const t = (await turn.boundingBox())!;
-    expect((await rules.boundingBox())!.x).toBeGreaterThan(t.x + t.width - 1);
-    expect((await rp.boundingBox())!.x).toBeGreaterThan(t.x + t.width - 1);
-    expect(t.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    const a = (await action.boundingBox())!;
+    const bonusBox = (await page.getByRole("region", { name: "Bonus action" }).boundingBox())!;
+    const freeBox = (await page.getByRole("region", { name: "Free", exact: true }).boundingBox())!;
+    expect(bonusBox.y).toBeGreaterThan(a.y + a.height - 1);
+    expect(Math.abs(freeBox.x + freeBox.width - (a.x + a.width))).toBeLessThan(2);
+    expect(t.x).toBeGreaterThan(a.x + a.width - 1);
+    expect((await rules.boundingBox())!.y).toBeLessThan(a.y);
+    expect(t.y + t.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("region", { name: "Hit points" }).getByRole("heading", { name: "HP", exact: true })).toBeVisible();
+    // Start a new turn sits by the class line, above the boxes.
+    expect((await page.getByRole("button", { name: "Start a new turn" }).boundingBox())!.y).toBeLessThan(a.y);
     await action.getByRole("button", { name: "Magic", exact: true }).click();
     const body = turn.locator("> div").last();
     expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");

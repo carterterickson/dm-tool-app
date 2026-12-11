@@ -1,23 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  button,
-  buttonQuiet,
-  card,
-  input,
-  select,
-} from "@/components/ui/styles";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { button, buttonQuiet, card, input, select } from "@/components/ui/styles";
 import type { TurnBudget, TurnCard, TurnOption } from "./aids";
 import { useLive, type LiveProps } from "./sheet5e/live";
-import {
-  NONE,
-  moveLeft,
-  turnLeft,
-  type Counted,
-  type TurnState,
-  type Used,
-} from "./turn-math";
+import { NONE, moveLeft, turnLeft, type Counted, type TurnState, type Used } from "./turn-math";
 import { CONDITIONS, signed, type Derived } from "./sheet5e/derive";
 import {
   heal,
@@ -82,6 +69,8 @@ const CHOICES: Record<string, string[]> = {
 };
 /** Picks that cost nothing: the option's use is spent only on its "+" pick (Monk, 2024). */
 const FREE_PICK = new Set(["Patient Defense", "Step of the Wind"]);
+/** "DC 13 DEX save" reads "DEX save" in lists; the DC sits on the Save DC line (card #588). */
+const shortCheck = (c: string) => c.replace(/^DC \S+ /, "");
 const budgetOf = (k: TurnBudget) => BUDGETS.find((b) => b.key === k)!;
 type Open =
   | { kind: "option"; budget: TurnBudget; option: TurnOption }
@@ -100,7 +89,9 @@ export function TurnBoard({
   live,
   features = [],
   side,
+  rules,
   heading,
+  sub,
 }: {
   /** localStorage key: one turn per character. */
   storeKey: string;
@@ -113,15 +104,58 @@ export function TurnBoard({
   live?: LiveProps;
   /** Old short sheets: feature lines. */
   features?: { name: string; what: string }[];
-  /** Right column under HP (roleplay card, Rules). */
+  /** Under the option boxes (roleplay card). */
   side?: ReactNode;
-  /** The page title, top left; concentration and conditions sit top right. */
+  /** Top right, beside concentration and conditions (the Rules dropdown). */
+  rules?: ReactNode;
+  /** The page title, top left. */
   heading?: ReactNode;
+  /** The line under the title (class and level); Start a new turn sits beside it (card #588). */
+  sub?: ReactNode;
 }) {
   const [s, setS] = useState<TurnState>(NONE);
   const [open, setOpenState] = useState<Open | null>(null);
   const [shown, setShown] = useState<Open | null>(null);
   const boxRef = useRef<HTMLElement>(null);
+  // Card #588: on a laptop This turn runs to the bottom of the window, never past it.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0);
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      // Room the page keeps under the grid: bottom padding, borders and margins of the grid and
+      // its parents. Read from styles, not scrollHeight, so the grid's own overflow can't skew it.
+      let below = 0;
+      for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        below += parseFloat(cs.marginBottom) || 0;
+        if (n !== el)
+          below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+      }
+      setFit(Math.floor(window.innerHeight - (r.top + window.scrollY) - below - 2));
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const head = el.previousElementSibling;
+    const ro = new ResizeObserver(measure);
+    if (head) ro.observe(head);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  // Second pass: take off any part that still hangs past the window bottom.
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el || !fit) return;
+    const over = Math.ceil(el.getBoundingClientRect().bottom - window.innerHeight);
+    const scroll = Math.ceil(document.documentElement.scrollHeight - window.innerHeight);
+    const cut = Math.max(over, scroll) + 1;
+    if (cut > 1 && fit - cut >= 520) setFit(fit - cut);
+  }, [fit]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { sheet, d, update, status } = useLive(live);
 
@@ -164,8 +198,7 @@ export function TurnBoard({
       if (r.top < 0 || r.top > window.innerHeight * 0.6)
         el.scrollIntoView({
           block: "start",
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
             ? "auto"
             : "smooth",
         });
@@ -176,12 +209,8 @@ export function TurnBoard({
   const { left } = turnLeft(turn, s);
   const move = moveLeft(speed, s);
   const canUse = (b: TurnBudget) => b === "free" || left[b] > 0;
-  const limited = useMemo(
-    () => (sheet && d ? limitedFeatures(sheet, d) : []),
-    [sheet, d],
-  );
-  const limitedBy = (key?: string) =>
-    key ? limited.find((f) => f.key === key) : undefined;
+  const limited = useMemo(() => (sheet && d ? limitedFeatures(sheet, d) : []), [sheet, d]);
+  const limitedBy = (key?: string) => (key ? limited.find((f) => f.key === key) : undefined);
 
   const spend = (u: Used, sign: 1 | -1) => {
     if (!sheet || (!u.slot && !u.use)) return;
@@ -189,15 +218,10 @@ export function TurnBoard({
       ...sheet,
       uses: { ...sheet.uses },
       slotsUsed: u.slot
-        ? withSlot(
-            sheet.slotsUsed,
-            u.slot,
-            (sheet.slotsUsed[u.slot - 1] ?? 0) + sign,
-          )
+        ? withSlot(sheet.slotsUsed, u.slot, (sheet.slotsUsed[u.slot - 1] ?? 0) + sign)
         : sheet.slotsUsed,
     };
-    if (u.use)
-      next.uses[u.use] = Math.max(0, (next.uses[u.use] ?? 0) + sign * (u.n ?? 1));
+    if (u.use) next.uses[u.use] = Math.max(0, (next.uses[u.use] ?? 0) + sign * (u.n ?? 1));
     update(next);
   };
   const perform = (u: Used) => {
@@ -207,9 +231,7 @@ export function TurnBoard({
     save({ ...s, used: [...s.used, u], extra });
     spend(u, 1);
     // A concentration spell replaces the one you were holding.
-    if (
-      spells.some((x) => x.name === u.name && /concentration/i.test(x.duration))
-    )
+    if (spells.some((x) => x.name === u.name && /concentration/i.test(x.duration)))
       saveConc(u.name);
     setOpen(null);
   };
@@ -217,13 +239,11 @@ export function TurnBoard({
     const u = s.used[i];
     const extra = { ...s.extra };
     for (const [k, n] of Object.entries(u.grants ?? {}))
-      if (k !== "free")
-        extra[k as Counted] = Math.max(0, extra[k as Counted] - (n ?? 0));
+      if (k !== "free") extra[k as Counted] = Math.max(0, extra[k as Counted] - (n ?? 0));
     save({ ...s, used: s.used.filter((_, j) => j !== i), extra });
     spend(u, -1);
   };
-  const isOpen = (o: TurnOption) =>
-    open?.kind === "option" && open.option.name === o.name;
+  const isOpen = (o: TurnOption) => open?.kind === "option" && open.option.name === o.name;
 
   const helper =
     shown && open ? (
@@ -240,323 +260,307 @@ export function TurnBoard({
       />
     ) : (
       <p className="m-auto max-w-xs py-10 text-center text-sm text-muted">
-        Pick an option in the boxes above. Its rule shows here, with what to
-        roll and a button to use it.
+        Pick an option in the boxes above. Its rule shows here, with what to roll and a button to
+        use it.
       </p>
     );
+
+  const newTurn = (
+    <button
+      type="button"
+      className={`${buttonQuiet} min-h-8 px-2.5 py-1 text-sm`}
+      onClick={() => {
+        save(NONE);
+        setOpen(null);
+      }}
+      disabled={
+        s.used.length === 0 && s.moved === 0 && Object.values(s.extra).every((n) => n === 0)
+      }
+    >
+      Start a new turn
+    </button>
+  );
 
   // Layout A (Carter, card #533): the four boxes in one row (Action wider), the helper under them
   // with the turn tracker, and HP and Key features apart on the right. No rests here: nobody
   // rests mid-fight. The top right shows concentration and conditions.
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {heading}
-        <TurnCorner
-          conc={conc}
-          setConc={saveConc}
-          sheet={sheet}
-          update={update}
-        />
+      <div className="-mt-2 flex flex-wrap items-start justify-between gap-3 lg:flex-nowrap">
+        <div className="flex shrink-0 flex-col gap-1">
+          {heading}
+          <div className="flex flex-wrap items-center gap-3">
+            {sub}
+            {newTurn}
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-start gap-2 lg:justify-end">
+          <TurnCorner conc={conc} setConc={saveConc} sheet={sheet} update={update} />
+          {rules}
+        </div>
       </div>
+      {/* Card #588: the option boxes and the roleplay card on the left (Action full width, the
+          other three smaller under it); HP and This turn on the right, This turn down to the
+          bottom of the window so nothing is cut off. */}
       <div
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2.1fr)_repeat(3,minmax(0,1fr))]"
-        aria-label="What you can do"
+        ref={gridRef}
+        style={{ "--fit": `${Math.max(520, fit)}px` } as CSSProperties}
+        className="flex flex-col gap-3 lg:grid lg:h-[var(--fit)] lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]"
       >
-        {BUDGETS.map((b) => {
-          const items = turn[b.key];
-          const spentAll = b.key !== "free" && left[b.key] <= 0;
-          return (
-            <section
-              key={b.key}
-              aria-label={b.title}
-              className={`${card} flex flex-col gap-2 border-t-4 p-3`}
-              style={{ borderTopColor: b.tone }}
-            >
-              <header>
-                <div>
-                  <h2
-                    className="text-base font-semibold"
-                    style={{ color: b.tone }}
-                  >
-                    {b.title}
-                  </h2>
-                  <p className="text-xs text-muted">{b.note}</p>
-                </div>
-              </header>
-              {items.length === 0 ? (
-                <p className="text-sm text-muted">
-                  Nothing yet. Some spells and class features give you one.
-                </p>
-              ) : (
-                <ul
-                  className={`grid gap-1 ${b.key === "action" ? "grid-cols-2" : "grid-cols-1"} ${spentAll ? "opacity-55" : ""}`}
+        <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3">
+          <div
+            className="order-2 grid gap-3 sm:grid-cols-3 lg:order-none"
+            aria-label="What you can do"
+          >
+            {BUDGETS.map((b) => {
+              const items = turn[b.key];
+              const spentAll = b.key !== "free" && left[b.key] <= 0;
+              return (
+                <section
+                  key={b.key}
+                  aria-label={b.title}
+                  className={`${card} flex flex-col gap-2 border-t-4 p-3 ${b.key === "action" ? "sm:col-span-3" : ""}`}
+                  style={{ borderTopColor: b.tone }}
                 >
-                  {items
-                    .filter((o) => b.key === "action" || !o.spells)
-                    .map((o) => {
-                      const done = s.used.some(
-                        (u) =>
-                          u.budget === b.key &&
-                          u.name.split(": ")[0] === o.name,
-                      );
-                      const lim = limitedBy(o.use);
-                      return (
-                        <li key={o.name}>
-                          <button
-                            type="button"
-                            aria-expanded={isOpen(o)}
-                            onClick={() =>
-                              setOpen(
-                                isOpen(o)
-                                  ? null
-                                  : {
-                                      kind: "option",
-                                      budget: b.key,
-                                      option: o,
-                                    },
-                              )
-                            }
-                            className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${isOpen(o) ? "ring-2 ring-inset" : ""}`}
-                            style={{
-                              ...(done ? { background: b.soft } : {}),
-                              ...(isOpen(o)
-                                ? { ["--tw-ring-color" as string]: b.tone }
-                                : {}),
-                            }}
-                          >
-                            <span className="text-sm leading-snug font-medium">
-                              {o.name}
-                              {o.tag && (
-                                <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-normal">
-                                  {o.tag}
+                  <header>
+                    <div>
+                      <h2 className="text-base font-semibold" style={{ color: b.tone }}>
+                        {b.title}
+                      </h2>
+                      <p className="text-xs text-muted">{b.note}</p>
+                    </div>
+                  </header>
+                  {items.length === 0 ? (
+                    <p className="text-sm text-muted">
+                      Nothing yet. Some spells and class features give you one.
+                    </p>
+                  ) : (
+                    <ul
+                      className={`grid gap-1 ${b.key === "action" ? "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"} ${spentAll ? "opacity-55" : ""}`}
+                    >
+                      {items
+                        .filter((o) => b.key === "action" || !o.spells)
+                        .map((o) => {
+                          const done = s.used.some(
+                            (u) => u.budget === b.key && u.name.split(": ")[0] === o.name,
+                          );
+                          const lim = limitedBy(o.use);
+                          return (
+                            <li key={o.name}>
+                              <button
+                                type="button"
+                                aria-expanded={isOpen(o)}
+                                onClick={() =>
+                                  setOpen(
+                                    isOpen(o)
+                                      ? null
+                                      : {
+                                          kind: "option",
+                                          budget: b.key,
+                                          option: o,
+                                        },
+                                  )
+                                }
+                                className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${isOpen(o) ? "ring-2 ring-inset" : ""}`}
+                                style={{
+                                  ...(done ? { background: b.soft } : {}),
+                                  ...(isOpen(o) ? { ["--tw-ring-color" as string]: b.tone } : {}),
+                                }}
+                              >
+                                <span className="text-sm leading-snug font-medium">
+                                  {o.name}
+                                  {o.tag && (
+                                    <span className="ml-1 rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-normal">
+                                      {o.tag}
+                                    </span>
+                                  )}
+                                  {lim && (
+                                    <span className="ml-1 text-[11px] font-normal text-muted tabular-nums">
+                                      {lim.max - lim.used}/{lim.max}
+                                    </span>
+                                  )}
                                 </span>
-                              )}
-                              {lim && (
-                                <span className="ml-1 text-[11px] font-normal text-muted tabular-nums">
-                                  {lim.max - lim.used}/{lim.max}
-                                </span>
-                              )}
-                            </span>
-                            {o.hint && b.key !== "action" && (
-                              <span className="text-xs leading-snug text-muted">
-                                {o.hint}
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  {/* Card #533: bonus-action and reaction spells each get their own row. */}
-                  {b.key !== "action" &&
-                    items.some((o) => o.spells) &&
-                    spells
-                      .filter((x) => x.budget === b.key)
-                      .map((sp) => {
-                        const on =
-                          open?.kind === "spell" && open.spell.name === sp.name;
-                        const done = s.used.some(
-                          (u) => u.budget === b.key && u.name === sp.name,
-                        );
-                        return (
-                          <li key={`spell-${sp.name}`}>
-                            <button
-                              type="button"
-                              aria-expanded={on}
-                              onClick={() =>
-                                setOpen(
-                                  on ? null : { kind: "spell", spell: sp },
-                                )
-                              }
-                              className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${on ? "ring-2 ring-inset" : ""}`}
-                              style={{
-                                ...(done ? { background: b.soft } : {}),
-                                ...(on
-                                  ? { ["--tw-ring-color" as string]: b.tone }
-                                  : {}),
-                              }}
-                            >
-                              <span className="text-sm leading-snug font-medium">
-                                {sp.name}
-                              </span>
-                              <span className="text-xs leading-snug text-muted">
-                                {sp.level === 0
-                                  ? "Cantrip"
-                                  : `Level ${sp.level} spell`}
-                                {sp.check ? ` · ${sp.check}` : ""}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start">
-        <section
-          ref={boxRef}
-          aria-label="This turn"
-          className="flex min-w-0 scroll-mt-4 flex-col overflow-hidden rounded-lg border border-border bg-surface lg:h-[min(680px,calc(100dvh-2rem))]"
-        >
-          <div className="flex flex-col gap-3 border-b border-border p-4">
-            <header className="flex flex-wrap items-center justify-between gap-2">
+                                {o.hint && b.key !== "action" && (
+                                  <span className="text-xs leading-snug text-muted">{o.hint}</span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      {/* Card #533: bonus-action and reaction spells each get their own row. */}
+                      {b.key !== "action" &&
+                        items.some((o) => o.spells) &&
+                        spells
+                          .filter((x) => x.budget === b.key)
+                          .map((sp) => {
+                            const on = open?.kind === "spell" && open.spell.name === sp.name;
+                            const done = s.used.some(
+                              (u) => u.budget === b.key && u.name === sp.name,
+                            );
+                            return (
+                              <li key={`spell-${sp.name}`}>
+                                <button
+                                  type="button"
+                                  aria-expanded={on}
+                                  onClick={() => setOpen(on ? null : { kind: "spell", spell: sp })}
+                                  className={`flex min-h-11 w-full flex-col items-start justify-center rounded-md px-2 py-1 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent sm:min-h-9 ${on ? "ring-2 ring-inset" : ""}`}
+                                  style={{
+                                    ...(done ? { background: b.soft } : {}),
+                                    ...(on
+                                      ? {
+                                          ["--tw-ring-color" as string]: b.tone,
+                                        }
+                                      : {}),
+                                  }}
+                                >
+                                  <span className="text-sm leading-snug font-medium">
+                                    {sp.name}
+                                  </span>
+                                  <span className="text-xs leading-snug text-muted">
+                                    {sp.level === 0 ? "Cantrip" : `Level ${sp.level} spell`}
+                                    {sp.check ? ` · ${shortCheck(sp.check)}` : ""}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+          {side && (
+            <div className="order-4 lg:order-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:rounded-lg">
+              {side}
+            </div>
+          )}
+        </div>
+        <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3">
+          {sheet && d && (
+            <div className="order-1 lg:order-none">
+              <HpCard sheet={sheet} d={d} update={update} status={status} />
+            </div>
+          )}
+          <section
+            ref={boxRef}
+            aria-label="This turn"
+            className="order-3 flex min-w-0 scroll-mt-4 flex-col overflow-hidden lg:order-none rounded-lg border border-border bg-surface lg:min-h-0 lg:flex-1"
+          >
+            <div className="flex flex-col gap-2 border-b border-border px-4 pt-3 pb-3">
               <h2 className="text-base font-semibold">This turn</h2>
-              <button
-                type="button"
-                className={buttonQuiet}
-                onClick={() => {
-                  save(NONE);
-                  setOpen(null);
-                }}
-                disabled={
-                  s.used.length === 0 &&
-                  s.moved === 0 &&
-                  Object.values(s.extra).every((n) => n === 0)
-                }
-              >
-                Start a new turn
-              </button>
-            </header>
-            <div className="flex flex-wrap gap-2" aria-label="Left this turn">
-              {(["action", "bonus", "reaction"] as const).map((k) => (
-                <span
-                  key={k}
-                  aria-label={`${budgetOf(k).title}: ${Math.max(0, left[k])} left`}
-                  className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1 text-sm"
-                  style={{
-                    background: left[k] > 0 ? budgetOf(k).soft : undefined,
-                  }}
-                >
+              <div className="flex flex-wrap gap-1.5" aria-label="Left this turn">
+                {(["action", "bonus", "reaction"] as const).map((k) => (
                   <span
-                    className="size-2.5 rounded-sm"
-                    style={{ background: budgetOf(k).tone }}
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={
-                      left[k] > 0 ? "font-medium" : "text-muted line-through"
-                    }
-                  >
-                    {budgetOf(k).title}
-                  </span>
-                  <span className="text-muted tabular-nums">
-                    {Math.max(0, left[k])} left
-                  </span>
-                </span>
-              ))}
-            </div>
-            <div
-              aria-label="Movement"
-              role="group"
-              className="flex flex-wrap items-center gap-x-3 gap-y-2"
-            >
-              <span className="text-sm font-medium">Movement</span>
-              <div
-                className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-surface-2"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none"
-                  style={{
-                    width: `${move.max ? (move.moved / move.max) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <span aria-live="polite" className="text-sm tabular-nums">
-                <b>{move.left} ft</b> left of {move.max}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Moved 5 feet less"
-                  className={`${buttonQuiet} min-w-11 px-2`}
-                  disabled={s.moved <= 0}
-                  onClick={() =>
-                    save({ ...s, moved: Math.max(0, s.moved - 5) })
-                  }
-                >
-                  −5
-                </button>
-                {[5, 10, 30].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-label={`Moved ${n} feet`}
-                    className={`${buttonQuiet} min-w-11 px-2`}
-                    disabled={move.left <= 0}
-                    onClick={() =>
-                      save({ ...s, moved: Math.min(move.max, s.moved + n) })
-                    }
-                  >
-                    +{n}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {s.used.length > 0 && (
-              <ol
-                className="flex flex-wrap gap-1.5"
-                aria-label="Used this turn"
-              >
-                {s.used.map((u, i) => (
-                  <li
-                    key={`${u.name}-${i}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border py-0.5 pr-0.5 pl-2 text-sm"
+                    key={k}
+                    aria-label={`${budgetOf(k).title}: ${Math.max(0, left[k])} left`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-sm"
+                    style={{
+                      background: left[k] > 0 ? budgetOf(k).soft : undefined,
+                    }}
                   >
                     <span
-                      className="size-2 shrink-0 rounded-sm"
-                      style={{ background: budgetOf(u.budget).tone }}
+                      className="size-2.5 rounded-sm"
+                      style={{ background: budgetOf(k).tone }}
                       aria-hidden="true"
                     />
-                    <span className="sr-only">
-                      {budgetOf(u.budget).title}:
+                    <span className={left[k] > 0 ? "font-medium" : "text-muted line-through"}>
+                      {budgetOf(k).title}
                     </span>
-                    <span className="font-medium">{u.name}</span>
-                    {u.slot && (
-                      <span className="text-xs text-muted">
-                        level {u.slot} slot
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => undo(i)}
-                      className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-surface-2"
-                      aria-label={`Undo ${u.name}`}
-                    >
-                      Undo
-                    </button>
-                  </li>
+                    <span className="text-muted tabular-nums">{Math.max(0, left[k])} left</span>
+                  </span>
                 ))}
-              </ol>
-            )}
-          </div>
-          <div
-            ref={scrollRef}
-            className="flex min-h-48 flex-1 flex-col p-4 lg:min-h-0 lg:overflow-y-auto"
-          >
-            {helper}
-          </div>
-        </section>
-        <div className="flex flex-col gap-3">
-          {sheet && d && (
-            <HpCard sheet={sheet} d={d} update={update} status={status} />
-          )}
-          {!sheet && features.length > 0 && (
-            <section
-              aria-label="Key features"
-              className={`${card} flex flex-col gap-2`}
+              </div>
+            </div>
+            {/* Movement sits in its own band, apart from what's left this turn (card #588). */}
+            <div className="flex flex-col gap-2 border-b border-border bg-surface-2 px-4 py-3">
+              <div
+                aria-label="Movement"
+                role="group"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2"
+              >
+                <h3 className="text-sm font-semibold">Movement</h3>
+                <div
+                  className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-surface-2"
+                  aria-hidden="true"
+                >
+                  <div
+                    className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none"
+                    style={{
+                      width: `${move.max ? (move.moved / move.max) * 100 : 0}%`,
+                    }}
+                  />
+                </div>
+                <span aria-live="polite" className="text-sm tabular-nums">
+                  <b>{move.left} ft</b> left of {move.max}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Moved 5 feet less"
+                    className={`${buttonQuiet} min-w-11 px-2`}
+                    disabled={s.moved <= 0}
+                    onClick={() => save({ ...s, moved: Math.max(0, s.moved - 5) })}
+                  >
+                    −5
+                  </button>
+                  {[5, 10, 30].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-label={`Moved ${n} feet`}
+                      className={`${buttonQuiet} min-w-11 px-2`}
+                      disabled={move.left <= 0}
+                      onClick={() => save({ ...s, moved: Math.min(move.max, s.moved + n) })}
+                    >
+                      +{n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {s.used.length > 0 && (
+                <ol className="flex flex-wrap gap-1.5" aria-label="Used this turn">
+                  {s.used.map((u, i) => (
+                    <li
+                      key={`${u.name}-${i}`}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-border py-0.5 pr-0.5 pl-2 text-sm"
+                    >
+                      <span
+                        className="size-2 shrink-0 rounded-sm"
+                        style={{ background: budgetOf(u.budget).tone }}
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">{budgetOf(u.budget).title}:</span>
+                      <span className="font-medium">{u.name}</span>
+                      {u.slot && <span className="text-xs text-muted">level {u.slot} slot</span>}
+                      <button
+                        type="button"
+                        onClick={() => undo(i)}
+                        className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-surface-2"
+                        aria-label={`Undo ${u.name}`}
+                      >
+                        Undo
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            <div
+              ref={scrollRef}
+              className="flex min-h-48 flex-1 flex-col p-4 lg:min-h-0 lg:overflow-y-auto"
             >
+              {helper}
+            </div>
+          </section>
+          {!sheet && features.length > 0 && (
+            <section aria-label="Key features" className={`${card} flex flex-col gap-2`}>
               <h2 className="text-base font-semibold">Key features</h2>
               <ul className="flex flex-col gap-1.5">
                 {features.map((f) => (
                   <li key={f.name} className="text-sm leading-snug">
                     <span className="font-medium">{f.name}</span>
-                    {f.what && (
-                      <span className="block text-muted">{f.what}</span>
-                    )}
+                    {f.what && <span className="block text-muted">{f.what}</span>}
                   </li>
                 ))}
               </ul>
@@ -573,7 +577,6 @@ export function TurnBoard({
               openName={open?.kind === "spell" ? open.spell.name : ""}
             />
           )}
-          {side}
         </div>
       </div>
     </>
@@ -647,10 +650,7 @@ function RuleBox({
     >
       <header className="flex items-start justify-between gap-2">
         <div>
-          <p
-            className="text-xs font-bold tracking-wide uppercase"
-            style={{ color: b.tone }}
-          >
+          <p className="text-xs font-bold tracking-wide uppercase" style={{ color: b.tone }}>
             {b.title}
             {o.tag ? ` · ${o.tag}` : ""}
           </p>
@@ -688,9 +688,7 @@ function RuleBox({
             max={Math.max(1, leftOf)}
             value={amount}
             onChange={(e) =>
-              setAmount(
-                Math.max(1, Math.min(leftOf || 1, Math.floor(Number(e.target.value)) || 1)),
-              )
+              setAmount(Math.max(1, Math.min(leftOf || 1, Math.floor(Number(e.target.value)) || 1)))
             }
             className={`${input} w-20`}
           />
@@ -715,19 +713,14 @@ function RuleBox({
               type="button"
               className={button}
               disabled={
-                none ||
-                spent ||
-                (FREE_PICK.has(o.name) && !!pick?.includes("+") && leftOf <= 0)
+                none || spent || (FREE_PICK.has(o.name) && !!pick?.includes("+") && leftOf <= 0)
               }
               onClick={() =>
                 perform({
                   budget,
                   name: pick ? `${o.name}: ${pick}` : o.name,
                   dash: pick ? pick.startsWith("Dash") : o.dash,
-                  use:
-                    FREE_PICK.has(o.name) && !pick?.includes("+")
-                      ? undefined
-                      : o.use,
+                  use: FREE_PICK.has(o.name) && !pick?.includes("+") ? undefined : o.use,
                   n: lim?.pool && o.name === "Lay on Hands" ? amount : undefined,
                   grants: o.grants,
                 })
@@ -773,8 +766,7 @@ function SpellBox({
 }) {
   const sp = open.spell;
   // Which slot to spend: free cast first if there is one, then the lowest slot that fits.
-  const rows =
-    sheet && d ? slotRows(sheet, d).filter((r) => r.level >= sp.level) : [];
+  const rows = sheet && d ? slotRows(sheet, d).filter((r) => r.level >= sp.level) : [];
   const free = limitedBy(sp.freeKey);
   const freeLeft = !!free && free.used < free.max;
   const firstSlot = rows.find((r) => r.used < r.max)?.level;
@@ -783,9 +775,7 @@ function SpellBox({
   // The box stays mounted while closed, so the pick can go stale after a cast or a rest:
   // use it only while that slot or free cast is still there.
   const stillThere = (c: string) =>
-    c === "free"
-      ? freeLeft
-      : rows.some((r) => String(r.level) === c && r.used < r.max);
+    c === "free" ? freeLeft : rows.some((r) => String(r.level) === c && r.used < r.max);
   const cost = picked && stillThere(picked) ? picked : fallback;
   const leveled = sp.level > 0;
   const tracked = leveled && !!sheet;
@@ -805,10 +795,7 @@ function SpellBox({
     >
       <header className="flex items-start justify-between gap-2">
         <div>
-          <p
-            className="text-xs font-bold tracking-wide uppercase"
-            style={{ color: b.tone }}
-          >
+          <p className="text-xs font-bold tracking-wide uppercase" style={{ color: b.tone }}>
             {b.title} · {sp.level === 0 ? "Cantrip" : `Level ${sp.level} spell`}
             {sp.ritual ? " · Ritual" : ""}
           </p>
@@ -846,20 +833,14 @@ function SpellBox({
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-3">
           {facts.map(([k, v]) => (
             <div key={k}>
-              <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">
-                {k}
-              </dt>
+              <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{k}</dt>
               <dd className="leading-snug">{v}</dd>
             </div>
           ))}
         </dl>
       )}
       <p className="max-w-prose text-sm leading-relaxed">{sp.text}</p>
-      {sp.higher && (
-        <p className="max-w-prose text-sm leading-relaxed text-muted">
-          {sp.higher}
-        </p>
-      )}
+      {sp.higher && <p className="max-w-prose text-sm leading-relaxed text-muted">{sp.higher}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {tracked && (
           <label className="mr-auto flex items-center gap-2 text-sm">
@@ -870,31 +851,17 @@ function SpellBox({
               onChange={(e) => setCost(e.target.value)}
               aria-label="Slot to spend"
             >
-              {!freeLeft && !firstSlot && (
-                <option value="">No slots left</option>
-              )}
-              {freeLeft && (
-                <option value="free">
-                  Free cast ({free!.max - free!.used} left)
-                </option>
-              )}
+              {!freeLeft && !firstSlot && <option value="">No slots left</option>}
+              {freeLeft && <option value="free">Free cast ({free!.max - free!.used} left)</option>}
               {rows.map((r) => (
-                <option
-                  key={r.level}
-                  value={String(r.level)}
-                  disabled={r.used >= r.max}
-                >
+                <option key={r.level} value={String(r.level)} disabled={r.used >= r.max}>
                   Level {r.level} slot ({r.max - r.used} of {r.max} left)
                 </option>
               ))}
             </select>
           </label>
         )}
-        {!leveled && (
-          <span className="mr-auto text-sm text-muted">
-            Cantrip: no slot needed
-          </span>
-        )}
+        {!leveled && <span className="mr-auto text-sm text-muted">Cantrip: no slot needed</span>}
         <button
           type="button"
           className={button}
@@ -903,11 +870,7 @@ function SpellBox({
             perform({
               budget: sp.budget,
               name: sp.name,
-              ...(tracked
-                ? cost === "free"
-                  ? { use: sp.freeKey }
-                  : { slot: Number(cost) }
-                : {}),
+              ...(tracked ? (cost === "free" ? { use: sp.freeKey } : { slot: Number(cost) }) : {}),
             })
           }
         >
@@ -934,19 +897,15 @@ function HpCard({
   const [amount, setAmount] = useState("");
   const n = Math.max(0, Math.min(999, Number.parseInt(amount, 10) || 0));
   const pct = d.hpMax ? Math.round((d.hp / d.hpMax) * 100) : 0;
-  const tone =
-    pct <= 25 ? "var(--bad)" : pct <= 50 ? "var(--warn)" : "var(--good)";
+  const tone = pct <= 25 ? "var(--bad)" : pct <= 50 ? "var(--warn)" : "var(--good)";
   const apply = (next: Sheet5e) => {
     update(next);
     setAmount("");
   };
   return (
-    <section
-      aria-label="Hit points"
-      className={`${card} flex flex-col gap-3`}
-    >
+    <section aria-label="Hit points" className={`${card} flex flex-col gap-3`}>
       <header className="flex items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">Hit points</h2>
+        <h2 className="text-base font-semibold">HP</h2>
         <span className="text-xs text-muted" aria-live="polite">
           {status}
         </span>
@@ -958,10 +917,7 @@ function HpCard({
         </span>
       </header>
       <div className="flex items-end justify-between gap-3">
-        <p
-          className="leading-none"
-          aria-label={`${d.hp} of ${d.hpMax} hit points`}
-        >
+        <p className="leading-none" aria-label={`${d.hp} of ${d.hpMax} hit points`}>
           <span className="text-4xl font-semibold tabular-nums">{d.hp}</span>
           <span className="text-lg text-muted tabular-nums"> / {d.hpMax}</span>
         </p>
@@ -969,15 +925,10 @@ function HpCard({
           <span className="block text-[11px] font-semibold tracking-wide text-muted uppercase">
             Temp
           </span>
-          <span className="text-xl font-semibold tabular-nums">
-            {sheet.temp}
-          </span>
+          <span className="text-xl font-semibold tabular-nums">{sheet.temp}</span>
         </p>
       </div>
-      <div
-        className="h-2.5 overflow-hidden rounded-full bg-surface-2"
-        aria-hidden="true"
-      >
+      <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
         <div
           className="h-full rounded-full transition-[width] motion-reduce:transition-none"
           style={{ width: `${pct}%`, background: tone }}
@@ -993,9 +944,7 @@ function HpCard({
           className={`${input} w-20 text-center tabular-nums`}
           placeholder="0"
           value={amount}
-          onChange={(e) =>
-            setAmount(e.target.value.replace(/\D/g, "").slice(0, 3))
-          }
+          onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 3))}
         />
         <button
           type="button"
@@ -1033,9 +982,7 @@ function HpCard({
           </p>
           {(["ok", "fail"] as const).map((k) => (
             <div key={k} className="flex items-center gap-2">
-              <span className="w-20 text-muted">
-                {k === "ok" ? "Successes" : "Failures"}
-              </span>
+              <span className="w-20 text-muted">{k === "ok" ? "Successes" : "Failures"}</span>
               {[0, 1, 2].map((i) => (
                 <button
                   key={i}
@@ -1055,11 +1002,7 @@ function HpCard({
                   style={{
                     borderColor: k === "ok" ? "var(--good)" : "var(--bad)",
                     background:
-                      sheet.death[k] > i
-                        ? k === "ok"
-                          ? "var(--good)"
-                          : "var(--bad)"
-                        : undefined,
+                      sheet.death[k] > i ? (k === "ok" ? "var(--good)" : "var(--bad)") : undefined,
                   }}
                 />
               ))}
@@ -1100,10 +1043,7 @@ function SpellsCard({
     });
   };
   return (
-    <section
-      aria-label="Spells"
-      className={`${card} order-4 flex flex-col gap-3 lg:order-none`}
-    >
+    <section aria-label="Spells" className={`${card} order-4 flex flex-col gap-3 lg:order-none`}>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-base font-semibold">Spells</h2>
         {d?.spell && (
@@ -1112,17 +1052,12 @@ function SpellsCard({
             <b className="text-text">{signed(d.spell.attack)}</b>
           </span>
         )}
-        {!d && slots && (
-          <span className="text-sm text-muted">Slots: {slots}</span>
-        )}
+        {!d && slots && <span className="text-sm text-muted">Slots: {slots}</span>}
       </header>
       {rows.length > 0 && (
         <div className="flex flex-col gap-1.5" aria-label="Spell slots">
           {rows.map((r) => (
-            <div
-              key={r.level}
-              className="flex flex-wrap items-center gap-2 text-sm"
-            >
+            <div key={r.level} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="w-28 text-muted">
                 {d?.pact ? `Pact slots (lvl ${r.level})` : `Level ${r.level}`}
               </span>
@@ -1132,11 +1067,7 @@ function SpellsCard({
                   type="button"
                   aria-label={`Level ${r.level} slot ${i + 1}`}
                   aria-pressed={i < r.used}
-                  title={
-                    i < r.used
-                      ? "Spent (tap to get it back)"
-                      : "Ready (tap to spend)"
-                  }
+                  title={i < r.used ? "Spent (tap to get it back)" : "Ready (tap to spend)"}
                   onClick={() => toggleSlot(r.level, i, r.used)}
                   className="size-6 rounded-full border-2 border-accent"
                   style={{
@@ -1167,11 +1098,7 @@ function SpellsCard({
                     aria-expanded={openName === sp.name}
                     onClick={() => onOpen(sp)}
                     className="flex min-h-11 w-full items-center gap-2 rounded-md px-1.5 text-left hover:bg-surface-2 sm:min-h-9"
-                    style={
-                      openName === sp.name
-                        ? { background: "var(--accent-soft)" }
-                        : undefined
-                    }
+                    style={openName === sp.name ? { background: "var(--accent-soft)" } : undefined}
                   >
                     <span
                       className="size-2.5 shrink-0 rounded-sm"
@@ -1181,7 +1108,7 @@ function SpellsCard({
                     />
                     <span className="text-sm font-medium">{sp.name}</span>
                     <span className="ml-auto truncate text-xs text-muted tabular-nums">
-                      {[sp.check, sp.roll].filter(Boolean).join(" · ")}
+                      {[sp.check && shortCheck(sp.check), sp.roll].filter(Boolean).join(" · ")}
                     </span>
                   </button>
                 </li>
@@ -1202,19 +1129,23 @@ export function RulesWords({
   const [pick, setPick] = useState("");
   const w = words.find((x) => x.term === pick);
   const groups = [...new Set(words.map((x) => x.group))];
+  // Card #588: a compact bar beside concentration and conditions; the rule opens under it.
   return (
-    <section aria-label="Rules" className={`${card} flex flex-col gap-2`}>
-      <h2 className="text-base font-semibold">Rules</h2>
+    <section
+      aria-label="Rules"
+      className="relative flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm"
+    >
+      <h2 className="text-[11px] font-bold tracking-wide text-muted uppercase">Rules</h2>
       <label className="sr-only" htmlFor="rules-word">
         Pick a rule
       </label>
       <select
         id="rules-word"
-        className={select}
+        className="max-w-48 rounded-md border border-border bg-surface px-1 py-0.5 text-xs"
         value={pick}
         onChange={(e) => setPick(e.target.value)}
       >
-        <option value="">Look up a rule or condition…</option>
+        <option value="">Look up a rule…</option>
         {groups.map((g) => (
           <optgroup key={g} label={g}>
             {words
@@ -1229,12 +1160,22 @@ export function RulesWords({
       </select>
       {w && (
         <div
-          className="border-l-[3px] border-[var(--gold)] pl-3 text-sm leading-relaxed"
+          className="absolute top-full left-0 z-30 lg:right-0 lg:left-auto mt-1 w-80 max-w-[90vw] rounded-lg border border-border border-l-[3px] border-l-[var(--gold)] bg-surface p-3 text-sm leading-relaxed shadow-lg"
           aria-live="polite"
         >
-          <p>
-            <b>{w.term}</b> · {w.what}
-          </p>
+          <div className="flex items-start justify-between gap-2">
+            <p>
+              <b>{w.term}</b> · {w.what}
+            </p>
+            <button
+              type="button"
+              onClick={() => setPick("")}
+              aria-label="Close rule"
+              className="text-muted hover:text-text"
+            >
+              ✕
+            </button>
+          </div>
           <p className="text-muted">Example: {w.example}</p>
         </div>
       )}
@@ -1254,9 +1195,7 @@ export function castCost(
   if (sp.level === 0 || !sheet || !d) return {};
   const free = limitedBy(sp.freeKey);
   if (free && free.used < free.max) return { use: sp.freeKey };
-  const row = slotRows(sheet, d).find(
-    (r) => r.level >= sp.level && r.used < r.max,
-  );
+  const row = slotRows(sheet, d).find((r) => r.level >= sp.level && r.used < r.max);
   return row ? { slot: row.level } : null;
 }
 
@@ -1292,16 +1231,13 @@ function SpellPicker({
   const levels = [...new Set(spells.map((x) => x.level))].sort((a, b) => a - b);
   if (!spells.length)
     return (
-      <p className="text-sm text-muted">
-        No spells for this yet. Add them on the Character tab.
-      </p>
+      <p className="text-sm text-muted">No spells for this yet. Add them on the Character tab.</p>
     );
   return (
     <div className="flex flex-col gap-2">
       {d?.spell && (
         <p className="text-sm text-muted">
-          Save DC <b className="text-text tabular-nums">{d.spell.dc}</b> · Spell
-          attack{" "}
+          Save DC <b className="text-text tabular-nums">{d.spell.dc}</b> · Spell attack{" "}
           <b className="text-text tabular-nums">{signed(d.spell.attack)}</b>
         </p>
       )}
@@ -1314,11 +1250,7 @@ function SpellPicker({
               (d?.pact ? rows.find((x) => x.level >= lv) : undefined));
         const list = spells.filter((x) => x.level === lv);
         return (
-          <details
-            key={lv}
-            open
-            className="group rounded-lg border border-border"
-          >
+          <details key={lv} open className="group rounded-lg border border-border">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold tracking-wide text-muted uppercase">
               <span
                 className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -1337,15 +1269,12 @@ function SpellPicker({
                       key={i}
                       className="size-2.5 rounded-full border-[1.5px] border-accent"
                       style={{
-                        background:
-                          i < r.max - r.used ? "var(--accent)" : "transparent",
+                        background: i < r.max - r.used ? "var(--accent)" : "transparent",
                       }}
                       aria-hidden="true"
                     />
                   ))}
-                  <span className="ml-1 tracking-normal tabular-nums">
-                    {r.max - r.used} left
-                  </span>
+                  <span className="ml-1 tracking-normal tabular-nums">{r.max - r.used} left</span>
                 </span>
               )}
             </summary>
@@ -1363,17 +1292,13 @@ function SpellPicker({
                       onClick={() => details(sp)}
                       className="min-w-0 flex-1 text-left hover:underline"
                     >
-                      <span className="block text-sm font-semibold">
-                        {sp.name}
-                      </span>
+                      <span className="block text-sm font-semibold">{sp.name}</span>
                       <span className="block truncate text-xs text-muted tabular-nums">
                         {[
                           sp.range,
-                          sp.check,
+                          sp.check && shortCheck(sp.check),
                           sp.roll,
-                          /concentration/i.test(sp.duration)
-                            ? "concentration"
-                            : "",
+                          /concentration/i.test(sp.duration) ? "concentration" : "",
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -1394,10 +1319,7 @@ function SpellPicker({
                                 ? `Spends a level ${cost.slot} slot`
                                 : "No slot needed"
                       }
-                      onClick={() =>
-                        cost &&
-                        perform({ budget: sp.budget, name: sp.name, ...cost })
-                      }
+                      onClick={() => cost && perform({ budget: sp.budget, name: sp.name, ...cost })}
                       className={`${buttonQuiet} shrink-0 px-3 whitespace-nowrap`}
                     >
                       {USE_AS[sp.budget]}
@@ -1486,14 +1408,10 @@ function TurnCorner({
             }
             className="rounded-md border border-border bg-surface px-1 py-0.5 text-xs"
           >
-            <option value="">
-              {sheet.conditions.length ? "Add…" : "None · add…"}
-            </option>
-            {CONDITIONS.filter((c) => !sheet.conditions.includes(c)).map(
-              (c) => (
-                <option key={c}>{c}</option>
-              ),
-            )}
+            <option value="">{sheet.conditions.length ? "Add…" : "None · add…"}</option>
+            {CONDITIONS.filter((c) => !sheet.conditions.includes(c)).map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
         </div>
       )}

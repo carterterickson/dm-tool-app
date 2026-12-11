@@ -38,7 +38,7 @@ describe("My turn from the full sheet (card #496)", () => {
     const eb = spells.find((s) => s.name === "Eldritch Blast")!;
     expect(eb).toMatchObject({ budget: "action", check: "+5 to hit", roll: "1 beam, 1d10 Force each" });
     const rebuke = spells.find((s) => s.name === "Hellish Rebuke")!;
-    expect(rebuke).toMatchObject({ budget: "reaction", check: "DC 13 Dexterity save", roll: "2d10 Fire", freeKey: "free-Hellish Rebuke" });
+    expect(rebuke).toMatchObject({ budget: "reaction", check: "DC 13 DEX save", roll: "2d10 Fire", freeKey: "free-Hellish Rebuke" });
     const t = turn5e(mira, d, spells);
     expect(t.action.find((o) => o.name === "Magic")?.spells).toBe("action");
     expect(t.bonus.find((o) => o.spells === "bonus")?.hint).toBe("Misty Step");

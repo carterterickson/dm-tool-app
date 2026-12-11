@@ -1239,14 +1239,15 @@ export function AidsView({
   return (
     <>
       <TurnBoard
-        heading={
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">{sheet.name}&apos;s turn</h1>
+        heading={<h1 className="text-2xl font-semibold tracking-tight">{sheet.name}&apos;s turn</h1>}
+        sub={
+          <>
+            {/* Card #588: Start a new turn sits right by the class line. */}
             {who && <p className={small}>{who}</p>}
             {!d && stats.length > 0 && (
               <p className="text-sm text-muted">{stats.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>
             )}
-          </div>
+          </>
         }
         storeKey={`dmt-turn-${sheet.entityId}`}
         turn={t}
@@ -1294,9 +1295,9 @@ export function AidsView({
                 <dd>{rp.voice}</dd>
               </dl>
             </section>
-            <RulesWords words={GLOSSARY} />
           </>
         }
+        rules={<RulesWords words={GLOSSARY} />}
       />
     </>
   );

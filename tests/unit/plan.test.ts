@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PLAYER_OWNED, draftableFields } from "@/features/create/plan";
 import { HANDOUTS_MAX } from "@/features/blocks/catalog";
 import { HANDOUT_DRAFT_MAX } from "@/features/sessions/prep";
 import type { PrepBlock } from "@/features/blocks/catalog";
@@ -163,5 +164,16 @@ describe("handouts and puzzles", () => {
     expect(handoutBlank({ ...handoutFor("sequence"), solution: "x" })).toBe(false);
     expect(handoutBlank(handoutFor(""))).toBe(true);
     expect(handoutLabel({ ...handoutFor("letter"), text: "Meet at the docks.\nCome alone." })).toEqual({ kind: "Handout · Letter", text: "Meet at the docks." });
+  });
+});
+
+describe("AI drafting on a new player character (usage test pick, Dec 10)", () => {
+  it("never drafts what belongs to the player", () => {
+    const keys = draftableFields("pc").map((f) => f.key);
+    for (const k of PLAYER_OWNED) expect(keys, k).not.toContain(k);
+    expect(keys).toContain("hook");
+  });
+  it("still drafts every text field on an NPC", () => {
+    expect(draftableFields("npc").length).toBeGreaterThan(3);
   });
 });

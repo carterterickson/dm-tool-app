@@ -45,7 +45,7 @@ async function EditEntity({ params, searchParams }: Props) {
           <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${ai.ok ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
             {ai.ok
               ? drafted.length || ai.notes || ai.dmNotes
-                ? `AI drafted ${drafted.length} field${drafted.length === 1 ? "" : "s"}${ai.notes || ai.dmNotes ? " and the notes" : ""}. Change anything you like. Nothing is kept until you press Save.`
+                ? `AI drafted ${drafted.length} field${drafted.length === 1 ? "" : "s"}${ai.notes || ai.dmNotes ? " and the notes" : ""}. Change anything you like. Nothing is kept until you press Save.${e.type === "pc" ? " The player's name, goals, flaw, ties and bonds are left for your player to fill in." : ""}`
                 : "Everything was already filled in, so AI had nothing to add."
               : `AI couldn't draft this: ${ai.error} Fill it in yourself below.`}
           </p>

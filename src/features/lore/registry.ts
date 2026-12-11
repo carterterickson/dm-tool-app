@@ -407,3 +407,12 @@ export function parseClock(v: string): { filled: number; total: number } | null 
   const m = v.match(/^(\d+)\/(\d+)$/);
   return m ? { filled: Number(m[1]), total: Number(m[2]) } : null;
 }
+
+/**
+ * Who sees a new entry. Player characters start visible to the party (usage test pick, Dec 10):
+ * the party knows who is in it, and a player can hide their own page from the others. DM-only
+ * notes stay in entity_secrets either way. Everything else starts DM-only.
+ */
+export function newVisibility(type: string): "dm" | "party" {
+  return type === "pc" ? "party" : "dm";
+}

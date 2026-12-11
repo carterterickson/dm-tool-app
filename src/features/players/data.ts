@@ -143,6 +143,8 @@ export async function playedSessions(campaignId: string) {
 export type SheetView = {
   entityId: string;
   name: string;
+  /** Who sees this PC's page: the party, only its player (they hid it), or the DM alone. */
+  privacy: "party" | "hidden" | "dm";
   summary: string;
   portrait_url: string;
   ddb_url: string;
@@ -170,7 +172,7 @@ export async function mySheets(campaignId: string, asUserArg?: string): Promise<
   if (!ids.length) return [];
   const [{ data: sheets }, { data: pcs }] = await Promise.all([
     supabase.from("pc_sheets").select("*").in("entity_id", ids),
-    supabase.from("entities").select("id, name, summary, fields").in("id", ids),
+    supabase.from("entities").select("id, name, summary, fields, visibility").in("id", ids),
   ]);
   const wikiRows = pcs?.length ? pcs : (await wiki(campaignId, asUser)).filter((r) => ids.includes(r.id));
   // A PC page the DM keeps hidden still belongs to its player: take its name from the roster,
@@ -186,6 +188,7 @@ export async function mySheets(campaignId: string, asUserArg?: string): Promise<
     return {
       entityId: id,
       name: e?.name ?? rosterNames.get(id) ?? "Your character",
+      privacy: pagePrivacy(pcs?.find((x) => x.id === id)?.visibility),
       summary: e?.summary ?? "",
       portrait_url: s?.portrait_url ?? "",
       ddb_url: s?.ddb_url ?? "",
@@ -443,4 +446,9 @@ export async function playerPortrait(campaignId: string, entityId: string, tier:
   const { data: signed } = await supabase.storage.from("assets").createSignedUrls([path], HOUR);
   const url = signed?.[0]?.signedUrl;
   return url ? { url, focusY } : null;
+}
+
+/** A row the player can't read at all is one the DM keeps to themselves. */
+function pagePrivacy(v: string | undefined): SheetView["privacy"] {
+  return v === "party" || v === "public" ? "party" : v === "players" ? "hidden" : "dm";
 }

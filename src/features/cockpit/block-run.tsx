@@ -46,6 +46,10 @@ export type BlockApi = {
   offScriptIdeas: (i: { worldId: string; campaignId: string; block: string; did: string }) => Promise<TableAiResult>;
   twistIdeas: (i: { worldId: string; campaignId: string; block: string }) => Promise<TableAiResult>;
   reskinSpare: (i: { worldId: string; campaignId: string; block: string; spare: string; where: string }) => Promise<{ ok: true; reskin: Reskin; cost: number } | { ok: false; error: string }>;
+  /** "Write one now": a read-aloud for a block without one (usage test pick, Dec 10). */
+  readAloudNow?: (i: { worldId: string; campaignId: string; block: string }) => Promise<{ ok: true; text: string; cost: number } | { ok: false; error: string }>;
+  /** Saves one field on the block, so the new read-aloud is there next time too. */
+  saveBlockField?: (i: { blockId: string; key: string; value: string }) => Promise<unknown>;
 };
 
 /** Fired by "Set the scene" for a TV picture; the cockpit's TV corner shows it. */
@@ -301,7 +305,7 @@ export function BlockFocus({
       </blockquote>
     </section>
   ) : (
-    <p className="text-sm text-muted">No read-aloud yet. Deepen this block in Prep to add one.</p>
+    <WriteReadAloud key={b.id} s={s} book={!!book} />
   );
 
   const npc = lines.length > 0 && (
@@ -460,7 +464,7 @@ export function BlockFocus({
         <Markdown text={b.fields.read_aloud} resolve={resolve} />
       </section>
     ) : (
-      <p className="text-sm text-muted">No read-aloud yet. Deepen this block in Prep to add one.</p>
+      <WriteReadAloud key={b.id} s={s} book={!!book} />
     );
     const closer = b.fields.look_closer?.trim() && (
       <section aria-label="If they look closer" className="ra-box closer">
@@ -915,6 +919,75 @@ export function WikiPop({ s, index }: { s: BlockRunState; index: SearchEntry[] }
         </ul>
       )}
       {q.trim() && hits.length === 0 && <p className="text-xs text-muted">Nothing called that.</p>}
+    </section>
+  );
+}
+
+/**
+ * A block with no read-aloud, mid-session (usage test pick, Dec 10): "Write one now" drafts one
+ * from the block and the campaign notes. The DM can edit it, then Use it, which saves it to the
+ * block so it is there next time too.
+ */
+function WriteReadAloud({ s, book }: { s: BlockRunState; book: boolean }) {
+  const b = s.block;
+  const [st, setSt] = useState<{ busy: boolean; draft: string; saved: string; error: string }>({ busy: false, draft: "", saved: "", error: "" });
+  const api = s.ctx.api;
+  if (!b) return null;
+  if (st.saved)
+    return book ? (
+      <section aria-label="Read aloud" className="ra-box text-lg">
+        <p className="ra-label">Read aloud · arriving</p>
+        <p>{st.saved}</p>
+      </section>
+    ) : (
+      <section aria-label="Read aloud" className="flex flex-col gap-1">
+        <h3 className="eyebrow">Read aloud</h3>
+        <blockquote className="max-w-prose border-l-2 border-accent/50 pl-4 font-display text-lg leading-relaxed text-pretty">{st.saved}</blockquote>
+      </section>
+    );
+  if (!api.readAloudNow) return <p className="text-sm text-muted">No read-aloud yet. Deepen this block in Prep to add one.</p>;
+  const write = async () => {
+    setSt((x) => ({ ...x, busy: true, error: "" }));
+    const r = await api.readAloudNow!({ worldId: s.ctx.worldId, campaignId: s.ctx.campaignId, block: blockText(b) }).catch(() => ({ ok: false as const, error: "Couldn't reach the AI." }));
+    setSt((x) => (r.ok ? { ...x, busy: false, draft: r.text } : { ...x, busy: false, error: r.error }));
+  };
+  const use = async () => {
+    const text = st.draft.trim();
+    if (!text) return;
+    if (!s.ctx.preview) await api.saveBlockField?.({ blockId: b.id, key: "read_aloud", value: text }).catch(() => {});
+    setSt((x) => ({ ...x, saved: text }));
+  };
+  return (
+    <section aria-label="No read-aloud yet" className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted">No read-aloud for this block yet.</p>
+        {!st.draft && (
+          <button type="button" onClick={write} disabled={st.busy} className="inline-flex min-h-9 items-center rounded-md border border-accent px-3 font-semibold text-accent hover:bg-accent-soft disabled:opacity-60">
+            {st.busy ? "Writing…" : "Write one now"}
+          </button>
+        )}
+      </div>
+      {st.error && (
+        <p role="alert" className="text-bad">
+          {st.error}{" "}
+          <button type="button" onClick={write} className="font-semibold underline">
+            Try again
+          </button>
+        </p>
+      )}
+      {st.draft && (
+        <>
+          <textarea aria-label="Read-aloud draft" value={st.draft} onChange={(e) => setSt((x) => ({ ...x, draft: e.target.value }))} rows={4} className="w-full rounded-md border border-border bg-surface p-2 font-display text-base leading-relaxed" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={use} className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90">
+              Use it
+            </button>
+            <button type="button" onClick={write} disabled={st.busy} className="inline-flex min-h-9 items-center rounded-md border border-border px-3 font-medium hover:bg-surface-2 disabled:opacity-60">
+              {st.busy ? "Writing…" : "Try another"}
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }

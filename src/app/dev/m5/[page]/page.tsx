@@ -171,8 +171,12 @@ async function DevCharacter({ searchParams }: { searchParams: Promise<Record<str
 /** Two quick notes from "this session" for the sheet preview (card #532). */
 function devNotes() {
   const now = Date.now();
+  // Both notes stay "today" even just after midnight (the e2e counts "2 today").
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  const ago = (m: number) => new Date(Math.max(now - m * 60_000, day.getTime() + (m < 30 ? 2 : 1) * 1000)).toISOString();
   return [
-    { id: "n2", body: "Harbormaster Vell owes us 20 gp for the eel job.", at: new Date(now - 20 * 60_000).toISOString() },
-    { id: "n1", body: "The bell tolls at midnight, not dawn. Ask Brother Osk why.", at: new Date(now - 65 * 60_000).toISOString() },
+    { id: "n2", body: "Harbormaster Vell owes us 20 gp for the eel job.", at: ago(20) },
+    { id: "n1", body: "The bell tolls at midnight, not dawn. Ask Brother Osk why.", at: ago(65) },
   ];
 }

@@ -8,7 +8,7 @@ import { requireUser } from "@/features/worlds/data";
 import { readBody } from "./data";
 import { logAttitude } from "@/features/renown/renown";
 import { attitudeAfterEdit } from "@/features/renown/actions";
-import { splitFields, typeDef } from "./registry";
+import { newVisibility, splitFields, typeDef } from "./registry";
 import { saveLinks } from "./links";
 import { linkAll, matchNames } from "./unlinked";
 import { unlinkedMentions } from "./unlinked-data";
@@ -39,7 +39,8 @@ const entityForm = z.object({
   parentId: uuid.optional(),
   md: z.string().max(100_000).default(""),
   dmMd: z.string().max(100_000).default(""),
-  visibility: z.enum(["dm", "party"]).default("dm"),
+  // "players" = a player hid their own PC page; the form keeps it as it is.
+  visibility: z.enum(["dm", "party", "players"]).default("dm"),
 });
 
 const asObject = (v: Json | undefined): Record<string, Json | undefined> => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -85,7 +86,7 @@ export async function saveEntity(form: FormData) {
     parent_id: v.parentId ?? null,
     body: { md: v.md },
     fields: fields.open,
-    visibility: v.visibility,
+    ...(v.visibility === "players" ? {} : { visibility: v.visibility }),
   };
 
   // Renown typed in by hand (T-01.05.06): remember the old score so the band logic still runs.
@@ -139,6 +140,7 @@ export async function createStub(input: { worldId: string; name: string; type: s
     .insert({
       world_id: worldId,
       type,
+      visibility: newVisibility(type),
       name,
       summary: (input.summary ?? "").slice(0, 500),
       tags: (input.tags ?? []).slice(0, 10),

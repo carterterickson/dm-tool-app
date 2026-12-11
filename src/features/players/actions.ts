@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requireUser } from "@/features/worlds/data";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
-import { refuseInPreview } from "./data";
+import { previewing as previewingAny, refuseInPreview } from "./data";
 import { QUICK_NOTE, SAVE_ABILITIES, SAVE_NOTES_MAX, SAVES_LINE_MAX, formatSaves } from "./aids";
 import { derive, legacyStats, readSheet } from "./sheet5e/derive";
 import { playHref } from "./wiki";
@@ -420,4 +420,16 @@ export async function addQuickNote(campaignId: string, text: string): Promise<{ 
   if (error) return { ok: false, error: error.message };
   revalidatePath(playHref(campaignId, "/journal"));
   return { ok: true, id: data.id, at: data.created_at };
+}
+
+/** A player hides their own character page from the other players, or shows it again (usage test pick, Dec 10). */
+export async function setMyPageHidden(campaignId: string, entityId: string, hidden: boolean): Promise<{ ok: boolean; privacy?: "party" | "hidden" | "dm"; error?: string }> {
+  const ids = z.object({ c: z.uuid(), e: z.uuid() }).safeParse({ c: campaignId, e: entityId });
+  if (!ids.success) return { ok: false, error: "That character couldn't be found." };
+  if (await previewingAny(campaignId)) return { ok: false, error: "This is a preview. Nothing is saved." };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("set_my_pc_hidden", { p_entity: entityId, p_hidden: hidden });
+  if (error) return { ok: false, error: "Couldn't change who sees your page. Try again." };
+  revalidatePath(`/play/${campaignId}`, "layout");
+  return { ok: true, privacy: data === "hidden" ? "hidden" : data === "party" ? "party" : "dm" };
 }

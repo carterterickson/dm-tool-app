@@ -11,7 +11,7 @@ import { fieldApplies } from "@/features/blocks/catalog";
 import { useFieldAi } from "@/features/ai/field-ai";
 import { saveEntity } from "./actions";
 import { MentionTextarea } from "./mention-textarea";
-import { TYPES, typeDef, type FieldDef } from "./registry";
+import { TYPES, newVisibility, typeDef, type FieldDef } from "./registry";
 import type { SearchEntry } from "./search";
 
 export type FormEntity = {
@@ -148,9 +148,15 @@ export function EntityForm({
         )}
         <label className={label}>
           Who can see it
-          <select name="visibility" defaultValue={entity?.visibility === "party" ? "party" : "dm"} className={input}>
+          <select
+            key={entity ? "edit" : type}
+            name="visibility"
+            defaultValue={entity ? (entity.visibility === "party" || entity.visibility === "players" ? entity.visibility : "dm") : newVisibility(type)}
+            className={input}
+          >
             <option value="dm">Only me (DM)</option>
             <option value="party">The party</option>
+            {entity?.visibility === "players" && <option value="players">Its player only (they hid it)</option>}
           </select>
         </label>
       </div>

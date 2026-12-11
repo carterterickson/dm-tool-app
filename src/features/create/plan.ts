@@ -75,5 +75,15 @@ export function idList(v: string | undefined, max = 12): string[] {
 
 /** Fields "Draft the rest with AI" writes: free text, not logs, lists of relations or links. */
 export function draftableFields(type: string): FieldDef[] {
-  return typeDef(type).fields.filter((f) => (f.kind === "text" || f.kind === "long") && !f.key.endsWith("_log") && !["relations", "rivals", "allies", "assets", "hooks", "log"].includes(f.key));
+  const own = type === "pc" ? PLAYER_OWNED : [];
+  return typeDef(type).fields.filter(
+    (f) => (f.kind === "text" || f.kind === "long") && !f.key.endsWith("_log") && !["relations", "rivals", "allies", "assets", "hooks", "log"].includes(f.key) && !own.includes(f.key),
+  );
 }
+
+/**
+ * A player character's fields that belong to its player (usage test pick, Dec 10): AI never
+ * drafts the real player's name, their goals, flaw, ties, bonds or what they enjoy, and never
+ * invents saving throws, which come from the character sheet.
+ */
+export const PLAYER_OWNED = ["player", "goal_short", "goal_mid", "goals", "fears", "ties", "bonds", "enjoys", "saves"];

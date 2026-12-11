@@ -7,7 +7,7 @@ import { briefFor, campaignSources, dmWorld } from "@/features/ai/data";
 import { buildPassages, formatPassages, rank } from "@/features/ai/retrieve";
 import { readBody } from "@/features/lore/data";
 import { saveLinks } from "@/features/lore/links";
-import { splitFields, typeDef } from "@/features/lore/registry";
+import { newVisibility, splitFields, typeDef } from "@/features/lore/registry";
 import { patchPrep } from "@/features/sessions/patch-prep";
 import { newId, readPrep } from "@/features/sessions/prep";
 import { requireUser } from "@/features/worlds/data";
@@ -82,6 +82,7 @@ export async function createGuided(raw: z.input<typeof input>): Promise<Result> 
         world_id: v.worldId,
         campaign_id: campaignId,
         type: v.type,
+        visibility: newVisibility(v.type),
         name,
         summary: v.summary,
         status: def.statuses.includes(v.status) ? v.status : (def.statuses[0] ?? ""),

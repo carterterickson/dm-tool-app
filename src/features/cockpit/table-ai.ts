@@ -98,3 +98,24 @@ export async function reskinSpare(raw: z.input<typeof base> & { spare: string; w
   });
   return res.ok ? { ok: true, reskin: res.data, cost: res.cost } : res;
 }
+
+/**
+ * "Write one now" (usage test pick, Dec 10): a read-aloud for a block that has none, mid-session.
+ * The DM struggles to describe on the fly, so this is short, sensory and spoiler-free.
+ */
+export async function readAloudNow(raw: z.input<typeof base>): Promise<{ ok: true; text: string; cost: number } | { ok: false; error: string }> {
+  const p = base.safeParse(raw);
+  if (!p.success) return { ok: false, error: "Couldn't read the scene." };
+  const ctx = await context(p.data.worldId, p.data.campaignId, p.data.block);
+  if (!ctx) return { ok: false, error: "Only the world's DM can ask for this." };
+  const res = await runAi({
+    feature: "brainstorm",
+    campaignId: p.data.campaignId,
+    system: SYSTEM,
+    prompt: `${ctx.notes}\n\nThe scene in play:\n${p.data.block || "(no block open)"}\n\nWrite the read-aloud for the moment the players arrive in this scene: 2 to 4 short sentences, second person plural, in the present tense. One thing they see, one they hear or smell, something moving, and one detail that invites a closer look. Use the place and people named in the scene. No secrets, no clues they haven't earned, nothing about what the characters feel or decide.`,
+    schema: z.object({ read_aloud: z.string().describe("2 to 4 short sentences, ready to read out.") }),
+    effort: "low",
+    maxTokens: 1500,
+  });
+  return res.ok ? { ok: true, text: res.data.read_aloud.trim().slice(0, 1500), cost: res.cost } : res;
+}

@@ -281,9 +281,17 @@ test("before play, Start session sits by Off-script! and asks who's at the table
   await expect(who.getByRole("group", { name: "Rook attendance" }).getByRole("button", { name: "Here" })).toHaveAttribute("aria-pressed", "true");
   await who.getByRole("group", { name: "Tamsin attendance" }).getByRole("button", { name: "Away" }).click();
   await expect(who.getByRole("button", { name: "Start session" })).toBeVisible();
-  // Recording is findable before play (review #341): a Record button, and Start session records by default.
+  // Recording is findable before play (review #341): a Record button. The checkbox remembers the
+  // last choice on this laptop and starts unticked the first time (usage test pick, Dec 10).
   await expect(page.getByRole("button", { name: "Record", exact: true })).toBeVisible();
-  await expect(who.getByRole("checkbox", { name: "Record the table on this laptop" })).toBeChecked();
+  const rec = who.getByRole("checkbox", { name: "Record the table on this laptop" });
+  await expect(rec).not.toBeChecked();
+  await rec.check();
+  await who.getByRole("button", { name: "Not yet" }).click();
+  await page.evaluate(() => localStorage.setItem("dm-tool:record-at-start", "1"));
+  await page.reload();
+  await page.getByText("Start session", { exact: true }).first().click();
+  await expect(page.getByRole("dialog", { name: "Who's at the table?" }).getByRole("checkbox", { name: "Record the table on this laptop" })).toBeChecked();
 });
 
 test("NPCs card lists tonight's NPCs, and one opens inside Run", async ({ page, isMobile }) => {

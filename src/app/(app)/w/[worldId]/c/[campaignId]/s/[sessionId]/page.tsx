@@ -18,7 +18,7 @@ import { PrepMenu } from "@/features/sessions/prep-menu";
 import { LastTimeRef, PartyRef, SecretsRef, ThreadsRef } from "@/features/sessions/prep-reference";
 import { getSession, listSessions, campaignStory, sessionEvents } from "@/features/sessions/data";
 import { npcCardOptions } from "@/features/sessions/npc-card-data";
-import { carryForwardSecrets, partyNotes, readPrep, seedPrep, stepScore, threadStatus } from "@/features/sessions/prep";
+import { carryForwardSecrets, firstSessionPrep, partyNotes, readPrep, seedPrep, stepScore, threadStatus } from "@/features/sessions/prep";
 import { livingStory, spotlightEvents } from "@/features/story/data";
 import { factionLines } from "@/features/story/arcs";
 import { shelfLines } from "@/features/lore/intake";
@@ -89,7 +89,7 @@ async function SessionPrep({ params }: Props) {
     world_turn: { title: "From your Faction tracker", href: `/w/${worldId}/c/${campaignId}/world/trackers#factions-h`, lines: factionLines(living.rows.filter((r) => r.type === "faction")) },
   };
   const notes = partyNotes(pcs, { lastAttendance, needsMoment });
-  const prep = seedPrep(readPrep(session.prep), secrets, pcs, lastNotes);
+  const prep = firstSessionPrep(seedPrep(readPrep(session.prep), secrets, pcs, lastNotes), !last);
   const resolve = makeResolver(worldId, index);
   const location = index.find((e) => e.id === session.location_id) ?? null;
   const base = `/w/${worldId}/c/${campaignId}`;

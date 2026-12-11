@@ -125,5 +125,6 @@ export const fakeBlockApi: BlockApi = {
       idea("Mira's patron stirs", "Mira's shadow moves a heartbeat after she does.", "Mira's patron is watching"),
     ],
   }),
+  readAloudNow: async () => ({ ok: true, cost: 0, text: "Fog hangs over the causeway. Water slaps the stones on both sides, and somewhere ahead a bell rings once. Fresh boot prints lead off into the reeds." }),
   reskinSpare: async () => ({ ok: true, cost: 0, reskin: { name: "Guild toll at the mill gate", read_aloud: "Three guild men in tar-black coats block the mill gate, clubs resting on their shoulders.", npc_lines: "Guild thug: Toll's gone up. Fire tax." } }),
 };

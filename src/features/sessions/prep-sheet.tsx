@@ -19,6 +19,8 @@ import { pitchStrongStarts } from "./start-ai";
 import { PrepTimer } from "./clocks";
 import Link from "next/link";
 import { suggestPrep, type SuggestResult } from "@/features/ai/prep-suggest";
+import { RehearseAloud } from "./prep-rehearse";
+import { rehearseLines, replaceLine } from "./prep-rehearse-lines";
 import { npcCardAi } from "@/features/ai/npc-card";
 import type { NpcCardAiCall } from "./npc-card-builder";
 import { SpotlightPicker, WorldTurnList, type PlanData } from "./prep-plan";
@@ -34,7 +36,7 @@ import {
   prepScore,
   sectionReady,
   shownSections,
-  STEP_GUIDE,
+  stepGuide,
   stepParts,
   stepScore,
   type BlockFieldMap,
@@ -375,7 +377,7 @@ function StepsView({
   const prev = pos > 0 ? shown[pos - 1].i : null;
   const next = pos < shown.length - 1 ? shown[pos + 1].i : null;
   const pass = passOf(sec.key);
-  const guide = STEP_GUIDE[sec.key];
+  const guide = stepGuide(sec);
   const markDone = () =>
     update((p) => {
       p.done = [...new Set([...(p.done ?? []), sec.key])];
@@ -582,6 +584,14 @@ function StepsView({
               />
             );
           })()}
+          {sec.key === "review" && blocks && (
+            <RehearseAloud
+              lines={rehearseLines(prep.blocks?.order ?? [], blocks, fields)}
+              onReplace={(line, next) => writeField(line.blockId, line.key, replaceLine(fields[line.blockId]?.[line.key] ?? blocks.find((b) => b.id === line.blockId)?.fields[line.key] ?? "", line, next))}
+              ai={plan?.fake ? { worldId, campaignId: worldId } : (plan?.ai ?? null)}
+              suggest={plan?.fake?.suggest}
+            />
+          )}
           {sec.items.length > 0 && (
             <div className="flex flex-col gap-1">
             {/* Note #401: these lines read as part of the tool until they had a name. */}

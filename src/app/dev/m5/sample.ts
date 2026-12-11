@@ -46,7 +46,7 @@ export const since = "2026-11-25T00:00:00Z";
 export const nudges = [{ id: "n1", text: "Your character recognizes the symbol on the stranger's ring: the Tide Guild's old crest.", created_at: "2026-12-05T20:40:00Z", seen_at: null }];
 
 export const sheet: SheetView = {
-  entityId: id(51), name: "Mira", summary: "Tiefling warlock 3", portrait_url: "", ddb_url: "https://www.dndbeyond.com/characters/000000",
+  entityId: id(51), name: "Mira", privacy: "party", summary: "Tiefling warlock 3", portrait_url: "", ddb_url: "https://www.dndbeyond.com/characters/000000",
   backstory: "Grew up on the Duskport docks. Made a deal with something under the bay to save her sister.",
   stats: { class: "Warlock", level: "3", species: "Tiefling", ac: "13", hp_max: "21", speed: "30", init: "+2", passive: "11", saves: "Wis +4, Cha +5", slots: { "2": "2" } },
   want: "Find out what her patron wants with the Lantern.", fear: "Deep water", voice: "Soft, slow; never says her patron's name",

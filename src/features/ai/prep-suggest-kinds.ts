@@ -19,7 +19,7 @@ export const STEP_ASK: Record<string, string> = {
   npcs: "an NPC card: what they want in their own words, what makes them say yes or no, voice and mannerism, an opening line, and one reply for a likely player move",
   monsters: "an encounter for a likely fight with compendium monster names, or a reward tied to a PC goal with a +1 (a lead, a contact or a complication)",
   freeze_kit: "a freeze-kit line: five names that fit the world, or a complication that can drop into any scene",
-  review: "one gap in this prep worth fixing before game night, and the fix",
+  review: "one line from tonight's read-alouds or NPC lines worth rehearsing, rewritten so it is easy to say out loud: short sentences, plain words, the same facts",
 };
 
 export const SUGGEST_STYLES = {

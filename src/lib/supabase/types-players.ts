@@ -155,6 +155,8 @@ export type PlayerFunctions = {
   unclaimed_pcs: { Args: { p_campaign: string; p_as?: string }; Returns: { id: string; name: string; summary: string }[] };
   claim_pc: { Args: { p_campaign: string; p_entity: string }; Returns: undefined };
   set_reveal: { Args: { p_entity: string; p_campaign: string; p_tier: RevealTier }; Returns: undefined };
+  /** Migration 20261211010000_pc_page_privacy.sql: a player hides or shows their own PC page. */
+  set_my_pc_hidden: { Args: { p_entity: string; p_hidden: boolean }; Returns: string };
 };
 
 /** Player world maps (migration 20261202230000_player_maps.sql). */

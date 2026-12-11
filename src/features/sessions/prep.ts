@@ -432,6 +432,24 @@ export function seedPrep(prep: Prep, secrets: SecretView[], pcs: { id: string; n
 }
 
 /** A session's prep as its prep page shows it: secrets carried forward, active PCs listed. */
+/** Session 1 has no last time: its first step is "Where things stand" (usage test pick, Dec 10). */
+export const FIRST_LOOK = { title: "Where things stand", hint: "How the world looks as play opens: who wants what, and what is already moving" };
+const FIRST_LOOK_GUIDE: StepGuide = {
+  minutes: 4,
+  how: ["Nothing has been played yet. Note 2 or 3 things already in motion as the campaign opens.", "Use the pitch and start situation; each line is something you can say or show at the start."],
+};
+
+/** Renames Look back on a campaign's first session; other sessions are unchanged. */
+export function firstSessionPrep(prep: Prep, isFirst: boolean): Prep {
+  if (!isFirst) return prep;
+  return { ...prep, sections: prep.sections.map((s) => (s.key === "look_back" ? { ...s, title: FIRST_LOOK.title, hint: FIRST_LOOK.hint } : s)) };
+}
+
+/** The how-to box for a step, with session 1's own text for Where things stand. */
+export function stepGuide(sec: { key: string; title: string }): StepGuide | undefined {
+  return sec.key === "look_back" && sec.title === FIRST_LOOK.title ? FIRST_LOOK_GUIDE : STEP_GUIDE[sec.key];
+}
+
 export function seedPrepFromStory(prep: Prep, story: StoryRow[]): Prep {
   const pcs = story.filter((r) => r.type === "pc" && r.status !== "retired" && r.status !== "dead");
   return seedPrep(prep, carryForwardSecrets(story), pcs);

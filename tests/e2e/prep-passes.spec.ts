@@ -465,3 +465,26 @@ test("Develop blocks: an NPC card on the People part lands on the block (card #4
   await expect(pell.getByRole("textbox", { name: "NPC lines, Squeeze Old Pell" })).toContainText('Ysolde Varn: "Shut the door."');
   await expect(pell.getByRole("button", { name: "People, done" })).toBeVisible();
 });
+
+// Usage test pick (Dec 10): Rehearse aloud shows tonight's lines, ready to say, with a tick each.
+test("Rehearse aloud lists tonight's read-alouds and NPC lines to say out loud", async ({ page }) => {
+  await page.goto("/dev/m1/prep", { waitUntil: "networkidle" });
+  const steps = page.getByRole("navigation", { name: "Prep steps" });
+  await steps.getByRole("button", { name: /^Plan tonight/ }).click();
+  const shelf = await openShelf(page);
+  await shelf.getByRole("searchbox", { name: "Find a block" }).fill("pell");
+  await shelf.getByRole("button", { name: "Add Squeeze Old Pell" }).click();
+  await steps.getByRole("button", { name: /^Develop blocks/ }).click();
+  const pell = page.getByRole("region", { name: "Develop Squeeze Old Pell" });
+  await pell.getByRole("button", { name: /^People, / }).click();
+  await pell.getByRole("textbox", { name: "NPC lines, Squeeze Old Pell" }).fill('Old Pell: "Tide waits for no one."\nOld Pell: "Pay first."');
+  await steps.getByRole("button", { name: /^Rehearse aloud/ }).click();
+  const lines = page.getByRole("region", { name: "Lines to say out loud" });
+  await expect(lines.getByText(/^NPC line · Squeeze Old Pell/).first()).toBeVisible();
+  await expect(lines).toContainText("Tide waits for no one.");
+  const n = await lines.getByRole("listitem").count();
+  expect(n).toBeGreaterThanOrEqual(2);
+  await lines.getByRole("button", { name: "I said it" }).first().click();
+  await expect(lines).toContainText(`1 of ${n} said`);
+  await expect(lines.getByRole("button", { name: /^Make it easier to say/ }).first()).toBeVisible();
+});

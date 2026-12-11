@@ -327,6 +327,23 @@ export async function myHandouts(campaignId: string) {
     thumbUrl: (r.thumb_path && url.get(r.thumb_path)) || url.get(r.path) || null,
   }));
 }
+/**
+ * Written handouts given to my phone (usage test pick: one Give to row), newest first. Empty until
+ * migration 20261211020000_letter_reveals.sql is applied, and in a DM preview.
+ */
+export async function myLetters(campaignId: string) {
+  const { supabase } = await requireUser();
+  if (await previewing(campaignId)) return [];
+  const { data, error } = await supabase.rpc("player_letters", { p_campaign: campaignId });
+  if (error) return [];
+  const rows = (data ?? []).sort((a, b) => b.revealed_at.localeCompare(a.revealed_at));
+  const paths = [...new Set(rows.flatMap((r) => (r.image_path ? [r.image_path] : [])))];
+  const { data: signed } = paths.length ? await supabase.storage.from("assets").createSignedUrls(paths, HOUR) : { data: [] };
+  const url = new Map((signed ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl] as [string, string]] : [])));
+  return rows.map((r) => ({ id: r.handout_id, title: r.title, style: r.style, body: r.body, image: (r.image_path && url.get(r.image_path)) || null, justForMe: r.just_for_me, revealedAt: r.revealed_at }));
+}
+export type LetterView = Awaited<ReturnType<typeof myLetters>>[number];
+
 /** The DM previewing as a player: the same rows player_handouts() gives that player (party-wide + just for them). */
 async function previewHandouts(campaignId: string, as: string) {
   const { supabase } = await requireUser();

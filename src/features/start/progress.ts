@@ -2,7 +2,7 @@ import "server-only";
 import { inviteState } from "@/features/players/wiki";
 import { requireUser } from "@/features/worlds/data";
 import { GUIDE_TYPE } from "@/features/zero/zero";
-import { defaultCampaignName, isMeetingTitle, readPath, startSteps, type StartStep } from "./start";
+import { defaultCampaignName, isMeetingTitle, readPath, startSteps, tableDone, type StartStep } from "./start";
 
 /** A campaign's start steps, for Home's Next up before any session exists (first-time review, choice 1 A). */
 export async function startProgress(c: { id: string; name: string; summary?: string | null }, worldName: string, sessions: { title: string | null }[]): Promise<StartStep[]> {
@@ -19,5 +19,6 @@ export async function startProgress(c: { id: string; name: string; summary?: str
     hasFirstSession: sessions.some((s) => !isMeetingTitle(s.title)),
     hasMeeting: sessions.some((s) => isMeetingTitle(s.title)),
     named: c.name.trim() !== defaultCampaignName(worldName),
+    table: tableDone(fields),
   });
 }

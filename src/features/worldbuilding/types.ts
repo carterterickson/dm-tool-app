@@ -370,6 +370,8 @@ export const WORLDBUILDING_TYPES: TypeDef[] = [
     summaryHint: "The campaign pitch in one sentence",
     fields: [
       { key: "tone", label: "Tone", kind: "long", hint: "Grim and grounded, with room for jokes" },
+      { key: "party_size", label: "Players", kind: "text", hint: "How many players, e.g. 4" },
+      { key: "start_level", label: "Starting level", kind: "text", hint: "The level the characters start at, e.g. 3" },
       { key: "char_rules", label: "Character creation", kind: "long", hint: "Level, ability scores, allowed books, backgrounds" },
       { key: "table_rules", label: "Table rules", kind: "long", hint: "Phones, rolling in the open, PvP" },
       { key: "schedule", label: "Schedule", kind: "text", hint: "Every other Friday, 6–10 pm" },

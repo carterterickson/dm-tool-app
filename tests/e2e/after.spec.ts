@@ -25,7 +25,7 @@ test("after the session: cooldown → recap → one world update accepted → ba
   // The AI draft adds world update cards from the transcript and taps.
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Draft with AI" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "2 world updates added" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "2 world updates added to the next step. 2 new names to add to your wiki." })).toBeVisible();
   // The DM edits plain names (review #351); players still get wiki links.
   await expect(recap).toHaveValue(/docked at Duskport as/);
   await expect(recap).not.toHaveValue(/@\[|\*\*/);
@@ -57,6 +57,13 @@ test("after the session: cooldown → recap → one world update accepted → ba
   await expect(page.getByRole("listitem").filter({ hasText: "Captain Marrow is alive" })).toContainText("Done");
   // The clock card from the AI draft is in the stack too.
   await expect(page.getByRole("article", { name: /World update 2 of/ }).getByRole("heading")).toHaveText(/Old Pell|Tide Guild/);
+  // New in the world (usage test pick): names from tonight the wiki doesn't have, one tap each.
+  const fresh = page.getByRole("region", { name: "New in the world" });
+  await expect(fresh).toContainText("2 not in your wiki yet");
+  await fresh.getByRole("button", { name: "Add Brother Vael" }).click();
+  await expect(fresh.getByRole("listitem").filter({ hasText: "Brother Vael" })).toContainText("Added");
+  await fresh.getByRole("button", { name: "Skip Cracked obsidian key" }).click();
+  await expect(fresh).toContainText("All answered");
 
   if (phone) await page.getByLabel("Go to step").selectOption("share");
   else await page.getByRole("navigation", { name: "After the session steps" }).getByRole("button", { name: "Share with players" }).click();

@@ -40,6 +40,8 @@ const aiRecap = `**Where we were.** The party docked at @[Duskport](${id(20)}) a
 const aiCards: Update[] = [
   { key: `clock:${id(120)}`, kind: "clock", entityId: id(120), name: "The Tide Guild buys the harbor", by: 1, why: "Ysolde paid off the harbor watch while the party was at the mill." },
   { key: "thread:ai-0-who-is-paying-the-goblins", kind: "thread", name: "Who is paying the goblins?", why: "The goblins carried new guild coin." },
+  { key: "new:npc:brother-vael", kind: "new_entry", name: "Brother Vael", type: "npc", summary: "A mill priest who hid the party from the goblins." },
+  { key: "new:item:cracked-obsidian-key", kind: "new_entry", name: "Cracked obsidian key", type: "item", summary: "Found in the mill's ash; it fits no lock they've seen." },
 ];
 
 export default function Page(props: PageProps<"/dev/m2/after">) {

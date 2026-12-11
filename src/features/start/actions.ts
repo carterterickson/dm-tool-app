@@ -8,7 +8,9 @@ import { newId, readPrep } from "@/features/sessions/prep";
 import { PACKS } from "@/features/systems";
 import { requireUser } from "@/features/worlds/data";
 import { GUIDE_TYPE } from "@/features/zero/zero";
-import { CADENCES, DAYS, defaultCampaignName, firstSessionPrep, strongStartSection, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "./start";
+import type { Json } from "@/lib/supabase/types";
+import { makeOpeningBlock } from "./opening";
+import { CADENCES, DAYS, TABLE_KEYS, defaultCampaignName, firstSessionPrep, openingNote, strongStartSection, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "./start";
 
 const uuid = z.uuid();
 const str = (n: number) => z.string().trim().max(n).catch("");
@@ -123,10 +125,19 @@ export async function setStartPath(form: FormData) {
  * campaign and its guide (the player guide reads the guide), the start situation on the guide,
  * so it's still there when you come back, and the name on the campaign.
  */
-export async function saveStartText(input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name"; value: string }) {
+export async function saveStartText(input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name" | (typeof TABLE_KEYS)[number]; value: string }) {
   const worldId = uuid.parse(input.worldId);
   const campaignId = uuid.parse(input.campaignId);
   const { supabase } = await requireUser();
+  const tableKey = TABLE_KEYS.find((k) => k === input.key);
+  if (tableKey) {
+    // "Your table" (usage test pick): numbers only for players and level; text for the rest.
+    const raw = str(1000).parse(input.value);
+    const value = tableKey === "party_size" ? (/^[1-8]$/.test(raw) ? raw : "") : tableKey === "start_level" ? (/^([1-9]|1\d|20)$/.test(raw) ? raw : "") : raw;
+    await patchGuide(worldId, campaignId, { [tableKey]: value });
+    revalidatePath(`/w/${worldId}/c/${campaignId}/start`);
+    return;
+  }
   if (input.key === "pitch") {
     const pitch = str(300).parse(input.value);
     const { error } = await supabase.from("campaigns").update({ summary: pitch }).eq("id", campaignId).eq("world_id", worldId);
@@ -164,23 +175,27 @@ export async function prepFirstSession(form: FormData) {
   const first = (have ?? []).find((s) => !isMeetingTitle(s.title));
   let id = first?.id;
   if (!id) {
+    // The start situation becomes session 1's opening block (usage test pick, Dec 10).
+    const opening = start ? await makeOpeningBlock(worldId, campaignId, start) : null;
     const { data, error } = await supabase
       .from("sessions")
-      .insert({ campaign_id: campaignId, number: ((have ?? []).at(-1)?.number ?? 0) + 1, title: "Session 1", prep: firstSessionPrep(start) })
+      .insert({ campaign_id: campaignId, number: ((have ?? []).at(-1)?.number ?? 0) + 1, title: "Session 1", prep: firstSessionPrep(start, opening ?? undefined) as unknown as NonNullable<Json> })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
     id = data.id;
   } else if (start) {
-    // Session 1 already exists: add the start situation to its strong start, once.
+    // Session 1 already exists: add the start situation to its strong start, once, and make it
+    // the opening block when tonight has no blocks yet.
     const { data: row } = await supabase.from("sessions").select("prep").eq("id", id).single();
     const prep = readPrep(row?.prep);
     // readPrep always has the Strong start step; this guards an odd saved sheet.
     let strong = prep.sections.find((x) => x.key === "strong_start");
     if (!strong) prep.sections.push((strong = strongStartSection()));
-    if (!strong.items.some((i) => i.text === start)) {
-      strong.items.push({ id: newId(), text: start, done: false });
-      await patchPrep(id, { sections: prep.sections });
+    if (!strong.items.some((i) => i.text === start || i.text.endsWith(`): ${start}`))) {
+      const opening = prep.blocks?.order.length ? null : await makeOpeningBlock(worldId, campaignId, start);
+      strong.items.push({ id: newId(), text: openingNote(start, opening ?? undefined), done: false });
+      await patchPrep(id, opening ? { sections: prep.sections, blocks: { ...(prep.blocks ?? { spares: [] }), order: [opening.id] } } : { sections: prep.sections });
     }
   }
   revalidatePath(`/w/${worldId}`, "layout");

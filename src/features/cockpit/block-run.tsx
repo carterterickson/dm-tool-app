@@ -928,9 +928,12 @@ export function WikiPop({ s, index }: { s: BlockRunState; index: SearchEntry[] }
  * from the block and the campaign notes. The DM can edit it, then Use it, which saves it to the
  * block so it is there next time too.
  */
+/** Read-alouds written in Run this visit, by block id, so going to another block and back keeps them (Codex, PR #581). */
+const writtenHere = new Map<string, string>();
+
 function WriteReadAloud({ s, book }: { s: BlockRunState; book: boolean }) {
   const b = s.block;
-  const [st, setSt] = useState<{ busy: boolean; draft: string; saved: string; error: string }>({ busy: false, draft: "", saved: "", error: "" });
+  const [st, setSt] = useState<{ busy: boolean; draft: string; saved: string; error: string }>(() => ({ busy: false, draft: "", saved: (b && writtenHere.get(b.id)) || "", error: "" }));
   const api = s.ctx.api;
   if (!b) return null;
   if (st.saved)
@@ -954,8 +957,17 @@ function WriteReadAloud({ s, book }: { s: BlockRunState; book: boolean }) {
   const use = async () => {
     const text = st.draft.trim();
     if (!text) return;
-    if (!s.ctx.preview) await api.saveBlockField?.({ blockId: b.id, key: "read_aloud", value: text }).catch(() => {});
-    setSt((x) => ({ ...x, saved: text }));
+    // Only show it as used once it saved; otherwise keep the draft to fix or retry (Codex, PR #581).
+    if (!s.ctx.preview && api.saveBlockField) {
+      setSt((x) => ({ ...x, busy: true, error: "" }));
+      const ok = await api.saveBlockField({ blockId: b.id, key: "read_aloud", value: text }).then(
+        () => true,
+        () => false,
+      );
+      if (!ok) return setSt((x) => ({ ...x, busy: false, error: "Couldn't save it. Your draft is still here." }));
+    }
+    writtenHere.set(b.id, text);
+    setSt((x) => ({ ...x, busy: false, saved: text }));
   };
   return (
     <section aria-label="No read-aloud yet" className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3 text-sm">
@@ -970,16 +982,18 @@ function WriteReadAloud({ s, book }: { s: BlockRunState; book: boolean }) {
       {st.error && (
         <p role="alert" className="text-bad">
           {st.error}{" "}
-          <button type="button" onClick={write} className="font-semibold underline">
-            Try again
-          </button>
+          {!st.draft && (
+            <button type="button" onClick={write} className="font-semibold underline">
+              Try again
+            </button>
+          )}
         </p>
       )}
       {st.draft && (
         <>
-          <textarea aria-label="Read-aloud draft" value={st.draft} onChange={(e) => setSt((x) => ({ ...x, draft: e.target.value }))} rows={4} className="w-full rounded-md border border-border bg-surface p-2 font-display text-base leading-relaxed" />
+          <textarea aria-label="Read-aloud draft" maxLength={4000} value={st.draft} onChange={(e) => setSt((x) => ({ ...x, draft: e.target.value }))} rows={4} className="w-full rounded-md border border-border bg-surface p-2 font-display text-base leading-relaxed" />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={use} className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90">
+            <button type="button" onClick={use} disabled={st.busy} className="inline-flex min-h-9 items-center rounded-md bg-accent px-3 font-semibold text-accent-text hover:opacity-90 disabled:opacity-60">
               Use it
             </button>
             <button type="button" onClick={write} disabled={st.busy} className="inline-flex min-h-9 items-center rounded-md border border-border px-3 font-medium hover:bg-surface-2 disabled:opacity-60">

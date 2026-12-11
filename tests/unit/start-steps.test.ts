@@ -6,7 +6,7 @@ const base = { invites: 0, pitch: "", hasFirstSession: false, hasMeeting: false,
 describe("start path steps (first-time review, choice 1 A)", () => {
   it("Just me: pitch, then start situation; optional steps wait until last", () => {
     const steps = startSteps({ ...base, path: "solo" });
-    expect(steps.map((s) => s.key)).toEqual(["invite", "pitch", "start", "name"]);
+    expect(steps.map((s) => s.key)).toEqual(["invite", "pitch", "table", "start", "name"]);
     expect(nextStartStep(steps)?.key).toBe("pitch");
     expect(nextStartStep(startSteps({ ...base, path: "solo", pitch: "Ships vanish" }))?.key).toBe("start");
     expect(nextStartStep(startSteps({ ...base, path: "solo", pitch: "x", hasFirstSession: true }))?.key).toBe("invite");

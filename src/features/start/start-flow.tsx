@@ -4,8 +4,8 @@ import { button, buttonQuiet } from "@/components/ui/styles";
 import { CopyButton } from "@/features/players/copy-button";
 import { PITCH_EXAMPLES } from "@/features/setup/wizard";
 import type { suggestFields } from "@/features/ai/field-suggest";
-import { NameField, PitchField, type SaveText, StartSituationField, StartTextProvider } from "./start-fields";
-import { isMeetingTitle, MEETING, PATHS, scheduleLine, startSteps, type StartPath } from "./start";
+import { NameField, PitchField, type SaveText, StartSituationField, StartTextProvider, TableFields } from "./start-fields";
+import { isMeetingTitle, MEETING, PATHS, scheduleLine, startSteps, tableDone, type StartPath } from "./start";
 
 type Actions = {
   setStartPath?: (f: FormData) => Promise<void>;
@@ -51,7 +51,7 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
   const auto = { worldId, campaignId, save: actions.saveStartText };
   // Titles and done marks come from startSteps, which Home's Next up reads too (choice 1 A).
   const plan = Object.fromEntries(
-    startSteps({ path, invites: data.invites.length, pitch: data.pitch, hasFirstSession: !!first, hasMeeting: meeting.length > 0, named: data.campaignName.trim() !== data.defaultName }).map((x) => [x.key, x]),
+    startSteps({ path, invites: data.invites.length, pitch: data.pitch, hasFirstSession: !!first, hasMeeting: meeting.length > 0, named: data.campaignName.trim() !== data.defaultName, table: tableDone(data.guide) }).map((x) => [x.key, x]),
   );
   const nameStep = {
     key: "name",
@@ -95,6 +95,12 @@ export function StartFlow({ data, actions = {}, aiCall }: { data: StartData; act
             body: (
               <PitchField {...auto} initial={data.pitch} placeholder={PITCH_EXAMPLES[0]} examples={PITCH_EXAMPLES.slice(1)} />
             ),
+          },
+          {
+            key: "table",
+            title: plan.table.title,
+            done: plan.table.done,
+            body: <TableFields {...auto} initial={data.guide} />,
           },
           {
             key: "start",

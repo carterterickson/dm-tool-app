@@ -137,7 +137,27 @@ export type Update =
   | { key: string; kind: "improvised"; entityId: string; name: string; type: string }
   | { key: string; kind: "secret"; entityId: string; name: string; why: string }
   | { key: string; kind: "clock"; entityId: string; name: string; by: number; why: string }
-  | { key: string; kind: "thread"; name: string; why: string };
+  | { key: string; kind: "thread"; name: string; why: string }
+  | { key: string; kind: "new_entry"; name: string; type: NewEntryType; summary: string };
+
+/** What "New in the world" can add (usage test pick, Dec 10): people, places, items and groups named tonight. */
+export const NEW_ENTRY_TYPES = [
+  { key: "npc", label: "NPC" },
+  { key: "location", label: "Place" },
+  { key: "item", label: "Item" },
+  { key: "faction", label: "Group" },
+] as const;
+export type NewEntryType = (typeof NEW_ENTRY_TYPES)[number]["key"];
+export const isNewEntryType = (t: unknown): t is NewEntryType => NEW_ENTRY_TYPES.some((x) => x.key === t);
+
+/** The key a new entry is stored under: one per type and name, so a second draft never doubles it. */
+export const newEntryKey = (type: string, name: string) => `new:${type}:${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)}`;
+
+/** "New in the world": AI-found names from tonight that the wiki doesn't have yet, in the order found. */
+export function newEntries(extra: Update[], known: string[]): Extract<Update, { kind: "new_entry" }>[] {
+  const have = new Set(known.map((n) => n.trim().toLowerCase()));
+  return extra.filter((u): u is Extract<Update, { kind: "new_entry" }> => u.kind === "new_entry" && !have.has(u.name.trim().toLowerCase()));
+}
 
 function readUpdate(raw: unknown): Update | null {
   const u = obj(raw);
@@ -145,6 +165,7 @@ function readUpdate(raw: unknown): Update | null {
   const name = str(u.name, 200);
   if (!key || !name) return null;
   if (u.kind === "thread") return { key, kind: "thread", name, why: str(u.why, 500) };
+  if (u.kind === "new_entry") return isNewEntryType(u.type) ? { key, kind: "new_entry", name, type: u.type, summary: str(u.summary, 300) } : null;
   if (typeof u.entityId !== "string") return null;
   if (u.kind === "secret") return { key, kind: "secret", entityId: u.entityId, name, why: str(u.why, 500) };
   if (u.kind === "clock") {
@@ -167,6 +188,8 @@ export function describe(u: Update): { label: string; title: string; detail: str
       return { label: "Clock", title: u.name, detail: `${u.by > 0 ? "Advance" : "Roll back"} ${Math.abs(u.by)} ${Math.abs(u.by) === 1 ? "segment" : "segments"}${u.why ? `: ${u.why}` : ""}`, accept: u.by > 0 ? "Tick it" : "Roll it back" };
     case "thread":
       return { label: "New thread", title: u.name, detail: u.why || "A new open question from tonight.", accept: "Add thread" };
+    case "new_entry":
+      return { label: `New ${NEW_ENTRY_TYPES.find((t) => t.key === u.type)?.label ?? "entry"}`, title: u.name, detail: u.summary, accept: "Add" };
   }
 }
 

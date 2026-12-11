@@ -81,12 +81,31 @@ export function meetingPlan(split: boolean): Planned[] {
   ];
 }
 
-/** Session 1's prep with the start situation as its strong start. */
-export function firstSessionPrep(start: string): Prep {
-  const text = start.trim().slice(0, 4000);
+/**
+ * Session 1's prep with the start situation as its strong start. With an opening block (usage test
+ * pick, Dec 10), the block is tonight's block 1 and the strong start links to it.
+ */
+export function firstSessionPrep(start: string, opening?: { id: string; name: string }): Prep {
+  const text = openingNote(start, opening);
   // "Strong start" is a step again (Carter, Dec 7), so the start situation lands in it.
   const sections: Prep["sections"] = DEFAULT_SECTIONS.map((s) => ({ ...s, items: s.key === "strong_start" && text ? [{ id: newId(), text, done: false }] : [] }));
-  return { sections };
+  return opening ? { sections, blocks: { order: [opening.id], spares: [] } } : { sections };
+}
+
+/** The strong start line: the start situation, led by a link to its opening block when there is one. */
+export function openingNote(start: string, opening?: { id: string; name: string }): string {
+  const text = start.trim().slice(0, 4000);
+  if (!text || !opening) return text;
+  return `@[${opening.name.replace(/[[\]]/g, "")}](${opening.id}): ${text}`.slice(0, 4000);
+}
+
+/** A short name for the opening block when the AI can't name it: the start situation's first words. */
+export function openingName(start: string): string {
+  const first = start.trim().split(/(?<=[.!?])\s/)[0]?.replace(/[.!?]+$/, "").trim() ?? "";
+  if (!first) return "The opening scene";
+  if (first.length <= 60) return first;
+  const cut = first.slice(0, 60);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 30)).trim()}…`;
 }
 
 /** The "Strong start" step, empty (readPrep always has it; this is for older saved sheets). */
@@ -111,17 +130,21 @@ export function defaultCampaignName(worldName: string): string {
 export const START_HINT =
   "Session 1's opening scene, built straight out of the pitch. Start in motion: where the characters are and what just went wrong. One named NPC who wants something is already acting on it. End on a clear choice the party must make right now, not a cutscene. If player characters exist, hook at least one by their goal, bond or backstory. Use a place from the campaign if one fits. Read-aloud friendly: concrete sights and sounds, no more than four short sentences after the summary.";
 
-export type StartStep = { key: "invite" | "pitch" | "start" | "name" | "meeting" | "run"; title: string; done: boolean };
+export type StartStep = { key: "invite" | "pitch" | "table" | "start" | "name" | "meeting" | "run"; title: string; done: boolean };
 
 /**
  * The start path's steps in order, for the start page and for Home's Next up (first-time review,
  * choice 1 A: one guided path). "run" is the hand-off, never counted as a step to finish.
  */
-export function startSteps(s: { path: StartPath; invites: number; pitch: string; hasFirstSession: boolean; hasMeeting: boolean; named: boolean }): StartStep[] {
+/** The "Your table" answers on the campaign guide (usage test pick, Dec 10). */
+export const TABLE_KEYS = ["party_size", "start_level", "tone", "lines", "veils"] as const;
+export const tableDone = (guide: Record<string, string | undefined>) => TABLE_KEYS.some((k) => !!guide[k]?.trim());
+
+export function startSteps(s: { path: StartPath; invites: number; pitch: string; hasFirstSession: boolean; hasMeeting: boolean; named: boolean; table?: boolean }): StartStep[] {
   const invite: StartStep = { key: "invite", title: s.path === "solo" ? "Invite your players (optional)" : "Invite your players", done: s.invites > 0 };
   const name: StartStep = { key: "name", title: "Name it (optional)", done: s.named };
   return s.path === "solo"
-    ? [invite, { key: "pitch", title: "Pitch it in one sentence", done: !!s.pitch.trim() }, { key: "start", title: "Start situation, then prep session 1", done: s.hasFirstSession }, name]
+    ? [invite, { key: "pitch", title: "Pitch it in one sentence", done: !!s.pitch.trim() }, { key: "table", title: "Your table (optional)", done: !!s.table }, { key: "start", title: "Start situation, then prep session 1", done: s.hasFirstSession }, name]
     : [invite, { key: "meeting", title: "Plan the first meeting", done: s.hasMeeting }, name, { key: "run", title: "At the table", done: false }];
 }
 

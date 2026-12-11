@@ -11,7 +11,8 @@ import { patchPrep } from "@/features/sessions/patch-prep";
 import { quickAdd, setField, tick } from "@/features/story/actions";
 import { requireUser } from "@/features/worlds/data";
 import type { Json } from "@/lib/supabase/types";
-import { cooldownNotes, readAfter, readBlocks, readTaps, tapLines, type After, type Update, type Verdict } from "./after";
+import { createGuided } from "@/features/create/actions";
+import { cooldownNotes, isNewEntryType, newEntryKey, readAfter, readBlocks, readTaps, tapLines, type After, type Update, type Verdict } from "./after";
 
 const uuid = z.uuid();
 
@@ -42,6 +43,7 @@ const updateSchema = z.discriminatedUnion("kind", [
   z.object({ key: z.string().max(80), kind: z.literal("secret"), entityId: z.uuid(), name: z.string().max(200), why: z.string().max(500) }),
   z.object({ key: z.string().max(80), kind: z.literal("clock"), entityId: z.uuid(), name: z.string().max(200), by: z.number().int().min(-6).max(6), why: z.string().max(500) }),
   z.object({ key: z.string().max(80), kind: z.literal("thread"), name: z.string().min(1).max(200), why: z.string().max(500) }),
+  z.object({ key: z.string().max(80), kind: z.literal("new_entry"), name: z.string().min(1).max(200), type: z.enum(["npc", "location", "item", "faction"]), summary: z.string().max(300) }),
 ]);
 
 const form = (o: Record<string, string>) => {
@@ -73,6 +75,14 @@ export async function answerUpdate(sessionId: string, raw: Update, verdict: Verd
       await setField(form({ id: u.entityId, key: "revealed_in", value: String(session.number) }));
     }
     if (u.kind === "clock") await tick(form({ id: u.entityId, by: String(u.by), reason: `Session ${session.number}${u.why ? `: ${u.why}` : ""}`.slice(0, 300) }));
+    // "New in the world" (usage test pick): a DM-only entry with tonight's line as its summary.
+    if (u.kind === "new_entry") {
+      const made = await createGuided({ worldId, campaignId: session.campaign_id, type: u.type, name: u.name, summary: u.summary, fields: {} });
+      if (!made.ok) throw new Error(made.error);
+      await store(sessionId, { ...after, updates: { ...after.updates, [u.key]: v } });
+      revalidatePath(`/w/${worldId}`, "layout");
+      return { ok: true, id: made.id };
+    }
     if (u.kind === "thread") await quickAdd(form({ worldId, campaignId: session.campaign_id, type: "thread", name: u.name, f_last_session: String(session.number) }));
   }
   await store(sessionId, { ...after, updates: { ...after.updates, [u.key]: v } }, { decisions, improvised });
@@ -100,6 +110,9 @@ const recapSchema = z.object({
   secrets: z.array(z.object({ id: z.string(), why: z.string() })).describe("Secrets from the list that the players clearly learned tonight."),
   clocks: z.array(z.object({ id: z.string(), by: z.number().int(), why: z.string() })).describe("Clocks from the list that should move, and by how many segments (usually 1)."),
   threads: z.array(z.object({ name: z.string(), why: z.string() })).describe("New open questions the players now care about, phrased as a question. Not already in the thread list."),
+  new_entries: z
+    .array(z.object({ name: z.string(), type: z.enum(["npc", "location", "item", "faction"]), summary: z.string() }))
+    .describe("People, places, items and groups that were named tonight and are NOT in the known names list: names made up at the table. Summary: one sentence on who or what it is, from the sources only. Leave out the player characters and anything unnamed."),
 });
 
 const draftInput = z.object({ sessionId: z.uuid(), transcript: z.string().max(MAX_TRANSCRIPT * 2).optional(), after: z.unknown().optional() });
@@ -148,6 +161,7 @@ export async function draftAfterRecap(raw: z.input<typeof draftInput>): Promise<
       `Secrets not yet revealed (id · name):\n${list(secrets, (e) => (e.summary ? ` · ${e.summary}` : ""))}`,
       `Clocks (id · name · filled):\n${list(clocks, (e) => ` · ${e.fields.filled ?? "0"}/${e.fields.segments ?? "?"}`)}`,
       `Threads already tracked:\n${threads.map((t) => t.name).join("\n") || "(none)"}`,
+      `Known names (already in the wiki):\n${sources.entities.map((e) => e.name).slice(0, 400).join("; ") || "(none)"}`,
       text ? `<transcript>\n${formatPieces(pieces(text))}\n</transcript>` : "No transcript this time.",
     ].join("\n\n"),
     schema: recapSchema,
@@ -160,13 +174,19 @@ export async function draftAfterRecap(raw: z.input<typeof draftInput>): Promise<
   const ids = (rows: { id: string }[]) => new Set(rows.map((r) => r.id));
   const okSecret = ids(secrets);
   const okClock = ids(clocks);
+  const known = new Set(sources.entities.map((e) => e.name.trim().toLowerCase()));
   const extra: Update[] = [
     ...res.data.secrets.filter((s) => okSecret.has(s.id)).map((s): Update => ({ key: `secret:${s.id}`, kind: "secret", entityId: s.id, name: names.get(s.id)!, why: s.why.slice(0, 500) })),
     ...res.data.clocks.filter((c) => okClock.has(c.id) && c.by !== 0).map((c): Update => ({ key: `clock:${c.id}`, kind: "clock", entityId: c.id, name: names.get(c.id)!, by: Math.max(-6, Math.min(6, c.by)), why: c.why.slice(0, 500) })),
+    ...(res.data.new_entries ?? [])
+      .filter((e) => e.name.trim() && isNewEntryType(e.type) && !known.has(e.name.trim().toLowerCase()))
+      .slice(0, 8)
+      .map((e): Update => ({ key: newEntryKey(e.type, e.name), kind: "new_entry", name: e.name.trim().slice(0, 200), type: e.type, summary: e.summary.trim().slice(0, 300) })),
     ...res.data.threads.filter((t) => t.name.trim()).slice(0, 5).map((t, n): Update => ({ key: `thread:ai-${n}-${t.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`, kind: "thread", name: t.name.trim().slice(0, 200), why: t.why.slice(0, 500) })),
   ];
   const have = new Set(after.extra.map((u) => u.key));
-  const added = extra.filter((u) => !have.has(u.key));
+  // One card per key, even when the AI names the same thing twice.
+  const added = extra.filter((u) => !have.has(u.key) && (have.add(u.key), true));
   await store(p.data.sessionId, { ...after, extra: [...after.extra, ...added] });
   const r = res.data.recap;
   const recap = [`**Where we were.** ${r.where}`, `**What happened.** ${r.happened}`, `**Where we are now.** ${r.now}`].join("\n\n");

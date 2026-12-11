@@ -11,6 +11,8 @@ import {
   buildUpdates,
   cooldownNotes,
   describe,
+  NEW_ENTRY_TYPES,
+  newEntries,
   nextUpdate,
   plainRecap,
   recapEditable,
@@ -69,6 +71,8 @@ export function AfterFlow(p: Props) {
   const [recap, setRecap] = useState(p.recap);
   const [sharedAt, setSharedAt] = useState(p.sharedAt);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Entries added from "New in the world" this visit, by key, so each row links to its page. */
+  const [made, setMade] = useState<Record<string, string>>({});
   const [note, setNote] = useState<string | null>(null);
   const [saved, setSaved] = useState<"saved" | "saving" | "error">("saved");
   const firstSave = useRef(true);
@@ -141,9 +145,10 @@ export function AfterFlow(p: Props) {
     setBusy(null);
     if (!res.ok) return setNote(res.error);
     // The server already saved the new cards, so show them whatever happens to the recap.
-    const n = res.added.length;
+    const n = res.added.filter((u) => u.kind !== "new_entry").length;
+    const names = res.added.length - n;
     setAfter((a) => ({ ...a, extra: [...a.extra, ...res.added.filter((u) => !a.extra.some((x) => x.key === u.key))] }));
-    const cards = n ? ` ${n} world ${n === 1 ? "update" : "updates"} added to the next step.` : "";
+    const cards = [n ? ` ${n} world ${n === 1 ? "update" : "updates"} added to the next step.` : "", names ? ` ${names} new ${names === 1 ? "name" : "names"} to add to your wiki.` : ""].join("");
     if (recap.trim() && !window.confirm("Replace your recap with the AI draft?")) return setNote(`Kept your recap.${cards}`);
     setRecap(res.recap);
     setNote(`Drafted.${cards} Edit anything that's off.`);
@@ -192,6 +197,7 @@ export function AfterFlow(p: Props) {
     }
   }
 
+  const fresh = newEntries(after.extra, []);
   const current = nextUpdate(updates, after.updates);
   const answered = updates.filter((u) => after.updates[u.key]);
   const step = STEPS[at];
@@ -364,7 +370,28 @@ export function AfterFlow(p: Props) {
         {after.step === "updates" && (
           <>
             {p.renown}
+            {fresh.length > 0 && (
+              <NewInWorld
+                rows={fresh}
+                verdicts={after.updates}
+                made={made}
+                worldId={p.worldId}
+                busy={busy}
+                onAnswer={async (u, v) => {
+                  setBusy(u.key);
+                  try {
+                    const r = (await p.api.answer(p.sessionId, u, v)) as { id?: string } | undefined;
+                    if (r?.id) setMade((m) => ({ ...m, [u.key]: r.id! }));
+                    setAfter((a) => ({ ...a, updates: { ...a.updates, [u.key]: v } }));
+                  } catch {
+                    setNote("That didn't save. Try again.");
+                  }
+                  setBusy(null);
+                }}
+              />
+            )}
             {updates.length === 0 ? (
+              fresh.length > 0 ? null : 
               <p className={`${box} text-sm text-muted`}>Nothing to update from tonight&apos;s log. Draft the recap with AI to get suggestions from the transcript.</p>
             ) : current ? (
               <UpdateCard u={current} n={answered.length + 1} total={updates.length} busy={busy === current.key} onAnswer={(v) => answer(current, v)} />
@@ -486,6 +513,74 @@ function UpdateCard({ u, n, total, busy, onAnswer }: { u: Update; n: number; tot
         </button>
       </div>
     </article>
+  );
+}
+
+/**
+ * "New in the world" (usage test pick A, Dec 10): names from tonight the wiki doesn't have yet.
+ * One tap adds each as a DM-only entry with tonight's line as its summary.
+ */
+function NewInWorld({
+  rows,
+  verdicts,
+  made,
+  worldId,
+  busy,
+  onAnswer,
+}: {
+  rows: Extract<Update, { kind: "new_entry" }>[];
+  verdicts: Record<string, Verdict>;
+  made: Record<string, string>;
+  worldId: string;
+  busy: string | null;
+  onAnswer: (u: Update, v: Verdict) => void;
+}) {
+  const open = rows.filter((u) => !verdicts[u.key]).length;
+  return (
+    <section aria-labelledby="new-in-world" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="new-in-world" className="font-semibold">
+          New in the world
+        </h3>
+        <span className="text-xs text-muted">{open ? `${open} not in your wiki yet` : "All answered"}</span>
+      </div>
+      <p className="-mt-1 text-sm text-muted">Named tonight and not in your wiki. Add makes a DM-only page you can fill in later.</p>
+      <ul className="flex flex-col divide-y divide-border">
+        {rows.map((u) => {
+          const v = verdicts[u.key];
+          const kind = NEW_ENTRY_TYPES.find((t) => t.key === u.type)?.label ?? "Entry";
+          return (
+            <li key={u.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{u.name}</span>
+                <span className="text-sm text-muted"> · {kind}</span>
+                {u.summary && <span className="block text-sm text-muted">{u.summary}</span>}
+              </span>
+              {v === "accepted" ? (
+                made[u.key] ? (
+                  <a href={`/w/${worldId}/lore/${made[u.key]}`} className="text-sm font-medium text-accent hover:underline">
+                    Added · open
+                  </a>
+                ) : (
+                  <span className="text-sm font-medium text-accent">Added</span>
+                )
+              ) : v === "skipped" ? (
+                <span className="text-sm text-muted">Skipped</span>
+              ) : (
+                <span className="flex gap-2">
+                  <button type="button" className={button} disabled={busy === u.key} aria-label={`Add ${u.name}`} onClick={() => onAnswer(u, "accepted")}>
+                    {busy === u.key ? "Adding…" : "Add"}
+                  </button>
+                  <button type="button" className={buttonQuiet} disabled={busy === u.key} aria-label={`Skip ${u.name}`} onClick={() => onAnswer(u, "skipped")}>
+                    Skip
+                  </button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

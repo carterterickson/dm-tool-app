@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { card } from "@/components/ui/styles";
 import { Markdown } from "@/lib/markdown";
-import type { HandoutView } from "./data";
+import { HandoutView as PaperHandout, STYLES, type HandoutStyle } from "@/features/handouts/handout-view";
+import type { HandoutView, LetterView } from "./data";
 import { hideUnknownMentions, playHref, playerResolver, type WikiRow } from "./wiki";
 
 // Player pages added with the live table (F-10.03, F-10.09): shared recaps, handouts, and More.
@@ -60,11 +61,28 @@ export function RecapsView({ campaignId, recaps, rows }: { campaignId: string; r
   );
 }
 
-export function HandoutsView({ handouts }: { handouts: HandoutView[] }) {
+export function HandoutsView({ handouts, letters = [] }: { handouts: HandoutView[]; letters?: LetterView[] }) {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Handouts</h1>
-      {handouts.length === 0 && <p className={small}>Nothing yet. Letters, maps and posters your DM hands out show up here.</p>}
+      {handouts.length === 0 && letters.length === 0 && <p className={small}>Nothing yet. Letters, maps and posters your DM hands out show up here.</p>}
+      {letters.length > 0 && (
+        <ul aria-label="Letters and posters" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {letters.map((l) => (
+            <li key={l.id} className="flex flex-col gap-2">
+              <PaperHandout h={{ title: l.title, style: (STYLES.some((x) => x.key === l.style) ? l.style : "letter") as HandoutStyle, body: l.body, image: l.image }} />
+              {l.justForMe && <span className="self-start rounded-full bg-dm-only-soft px-2 py-0.5 text-xs text-dm-only">Just for you</span>}
+              {l.body.trim() && (
+                // The paper card is a fixed page, so a long letter can run off it (Codex, PR #586).
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-accent">Read it all</summary>
+                  <div className="mt-2 flex flex-col gap-2 whitespace-pre-line">{l.body}</div>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {handouts.map((h) => (
           <li key={h.id} className={`${card} flex flex-col gap-2 ${h.justForMe ? "border-dm-only-line" : ""}`}>

@@ -87,6 +87,8 @@ export type PlayerTables = {
     { id: string; campaign_id: string; asset_id: string; user_id: string | null; caption: string; revealed_at: string },
     "campaign_id" | "asset_id"
   >;
+  /** Migration 20261211020000_letter_reveals.sql: written handouts given to phones. */
+  letter_reveals: T<{ id: string; campaign_id: string; handout_id: string; user_id: string | null; revealed_at: string }, "campaign_id" | "handout_id">;
   table_live: T<
     { campaign_id: string; scene: Json; initiative: Json; frame: Json; updated_at: string },
     "campaign_id"
@@ -149,6 +151,10 @@ export type PlayerFunctions = {
       just_for_me: boolean;
       revealed_at: string;
     }[];
+  };
+  player_letters: {
+    Args: { p_campaign: string };
+    Returns: { handout_id: string; title: string; style: string; body: string; image_path: string | null; just_for_me: boolean; revealed_at: string }[];
   };
   mark_nudges_seen: { Args: { p_campaign: string }; Returns: undefined };
   /** Migration 20261210220000_claim_pc.sql (first-time review, choice 7). */

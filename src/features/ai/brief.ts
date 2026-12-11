@@ -95,6 +95,10 @@ export function campaignBrief(input: BriefInput, level: BriefLevel = "full"): st
     setting && f(setting, "laws") ? `Laws and customs everyone knows: ${clip(f(setting, "laws"), 300)}` : "",
     `Campaign: ${input.campaign.name}${input.campaign.summary ? `. Pitch: ${clip(input.campaign.summary, 300)}` : guide?.summary ? `. Pitch: ${clip(guide.summary, 300)}` : ""}`,
   ].filter(Boolean);
+  // "Your table" on Start a campaign (usage test pick, Dec 10): pitch foes and rewards at this party.
+  const size = guide ? f(guide, "party_size") : "";
+  const startLevel = guide ? f(guide, "start_level") : "";
+  if (size || startLevel) head.push(`The table: ${[size ? `${size} ${size === "1" ? "player" : "players"}` : "", startLevel ? `characters start at level ${startLevel}` : ""].filter(Boolean).join(", ")}. Scale foes, DCs and rewards to that.`);
   out.push({ title: "The game", lines: head });
 
   const feel = [

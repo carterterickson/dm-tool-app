@@ -49,6 +49,8 @@ function LineCard({ line, said, onSaid, onReplace, ai, suggest }: { line: Rehear
       campaignId: ai?.campaignId,
       kind: "Rehearse aloud",
       name: line.label,
+      // Saved rewrites belong to this one line as written, never to a sibling line (Codex, PR #581).
+      bank: `rehearse ${line.blockId} ${line.key} ${line.text.slice(0, 300)}`,
       summary: "",
       known: { Line: line.text },
       ask: [{ key: "spoken", label: "Easier to say aloud", hint: "Rewrite this line so it is easy to say out loud at the table: short sentences, plain words, the same facts and names, nothing new and no secrets.", secret: false, long: true }],

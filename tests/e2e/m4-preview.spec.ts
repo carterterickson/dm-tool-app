@@ -227,10 +227,34 @@ test("handouts: write a broadsheet, preview it, reveal it on the TV", async ({ c
   await page.getByLabel(/^Text/).fill("Fishermen report lights among the reeds.\n\nThe Guild offers a bounty.");
   await page.getByLabel("Delivers clue or secret").selectOption({ label: "Marrow is alive (clue)" });
   await expect(page.getByRole("article", { name: "Handout Goblins Seen in the Marsh" })).toContainText("The Duskport Crier");
-  await page.getByRole("button", { name: "Reveal on TV" }).click();
+  const giveTo = page.getByRole("group", { name: "Give to" });
+  await giveTo.getByRole("button", { name: "TV", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "marked found" })).toBeVisible();
   await expect(tv.getByRole("article", { name: "Handout Goblins Seen in the Marsh" })).toContainText("lights among the reeds");
   await expect(page.getByLabel("Handout list")).toContainText("Goblins Seen in the Marsh");
+});
+
+// Usage test pick (Dec 10): one Give to row for letters and files: party phones, one player, TV, print.
+test("handouts: one Give to row sends a letter or a file to phones, and takes it back", async ({ page }) => {
+  await page.goto("/dev/m4/handouts");
+  await page.getByLabel("Handout list").getByRole("button", { name: "A letter sealed in black wax" }).click();
+  const giveTo = page.getByRole("group", { name: "Give to" }).filter({ visible: true });
+  await expect(giveTo.getByRole("button", { name: "Print" })).toBeVisible();
+  await giveTo.getByRole("button", { name: "Party phones" }).click();
+  await expect(giveTo.getByRole("status")).toHaveText("On the party's phones");
+  await giveTo.getByLabel("One player").selectOption({ label: "Mara" });
+  await giveTo.getByRole("button", { name: "Give", exact: true }).click();
+  const has = giveTo.getByRole("list", { name: "Who has it" });
+  await expect(has).toContainText("The party");
+  await expect(has).toContainText("Mara");
+  await has.getByRole("listitem").filter({ hasText: "The party" }).getByRole("button", { name: "Take back" }).click();
+  await expect(has.getByRole("listitem")).toHaveCount(1);
+  // A file from Assets gets the same row, no second Share box.
+  await page.getByLabel("Handout list").getByRole("button", { name: /Guild charter/ }).click();
+  const fileGive = page.getByRole("region", { name: "File: Guild charter" }).getByRole("group", { name: "Give to" });
+  await fileGive.getByRole("button", { name: "Party phones" }).click();
+  await expect(fileGive.getByRole("list", { name: "Who has it" })).toContainText("The party");
+  await expect(page.getByRole("region", { name: "Share handouts with players" })).toHaveCount(0);
 });
 
 test("world map: TV shows only party-visible pins; ruler gives miles and travel days", async ({ context, page }) => {

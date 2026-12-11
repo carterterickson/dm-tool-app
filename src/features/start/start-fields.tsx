@@ -18,7 +18,8 @@ export function StartTextProvider({ initialPitch, children }: { initialPitch: st
 
 const VIBE_OPTIONS = VIBES.map((v) => ({ value: v.key, label: v.label, group: v.group, hint: v.blurb }));
 
-export type SaveText = (input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name"; value: string }) => Promise<void>;
+export type TableKey = "party_size" | "start_level" | "tone" | "lines" | "veils";
+export type SaveText = (input: { worldId: string; campaignId: string; key: "pitch" | "start" | "name" | TableKey; value: string }) => Promise<void>;
 
 type Common = { worldId: string; campaignId: string; save?: SaveText };
 
@@ -26,7 +27,7 @@ type Common = { worldId: string; campaignId: string; save?: SaveText };
  * Saves as you type (a second after you stop) and when you leave the box, so the start page
  * never needs a Save button (Carter, card #334).
  */
-function useAutoSave({ worldId, campaignId, save }: Common, key: "pitch" | "start" | "name", initial: string) {
+function useAutoSave({ worldId, campaignId, save }: Common, key: "pitch" | "start" | "name" | TableKey, initial: string) {
   const [value, setValue] = useState(initial);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   // The last value sent (not just confirmed), and a chain so saves land in the order they were made:
@@ -79,6 +80,69 @@ function Status({ state, id }: { state: string; id: string }) {
     <p id={id} aria-live="polite" className={`min-h-4 text-xs ${state === "error" ? "text-bad" : "text-muted"}`} data-testid={`${id}-state`}>
       {state === "saving" ? "Saving…" : state === "saved" ? "Saved" : state === "error" ? "Couldn't save. Check your connection and try again." : ""}
     </p>
+  );
+}
+
+/**
+ * "Your table" (usage test pick, Dec 10): players, starting level, tone, lines and veils, about a
+ * minute and skippable. Saved on the campaign guide, so every AI brief and the after-session
+ * cooldown round read them.
+ */
+export function TableFields({ initial, ...c }: Common & { initial: Partial<Record<TableKey, string>> }) {
+  const size = useAutoSave(c, "party_size", initial.party_size ?? "");
+  const level = useAutoSave(c, "start_level", initial.start_level ?? "");
+  const tone = useAutoSave(c, "tone", initial.tone ?? "");
+  const lines = useAutoSave(c, "lines", initial.lines ?? "");
+  const veils = useAutoSave(c, "veils", initial.veils ?? "");
+  const states = [size, level, tone, lines, veils].map((x) => x.state);
+  const state = states.includes("error") ? "error" : states.includes("saving") ? "saving" : states.includes("saved") ? "saved" : "idle";
+  const pick = (s: typeof size) => (e: { target: { value: string } }) => {
+    s.change(e.target.value);
+    s.flush(e.target.value);
+  };
+  return (
+    <div className="flex flex-col gap-3" data-testid="start-table">
+      <p className="text-sm text-muted">About a minute. The AI uses it to pitch foes, rewards and content at your table. Skip it if you don&apos;t know yet.</p>
+      <div className="flex flex-wrap gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          Players
+          <select value={size.value} onChange={pick(size)} className={input}>
+            <option value="">Not sure yet</option>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+              <option key={n} value={String(n)}>
+                {n} {n === 1 ? "player" : "players"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Starting level
+          <select value={level.value} onChange={pick(level)} className={input}>
+            <option value="">Not sure yet</option>
+            {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={String(n)}>
+                Level {n}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        Tone
+        <input value={tone.value} maxLength={300} placeholder="Grim and grounded, with room for jokes" onChange={(e) => tone.change(e.target.value)} onBlur={(e) => tone.flush(e.target.value)} className={input} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm">
+          Lines (never in the game)
+          <textarea rows={2} value={lines.value} maxLength={1000} placeholder="One per line, e.g. harm to children" onChange={(e) => lines.change(e.target.value)} onBlur={(e) => lines.flush(e.target.value)} className={textarea} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Veils (off screen only)
+          <textarea rows={2} value={veils.value} maxLength={1000} placeholder="One per line, e.g. torture" onChange={(e) => veils.change(e.target.value)} onBlur={(e) => veils.flush(e.target.value)} className={textarea} />
+        </label>
+      </div>
+      <Status state={state} id="start-table-status" />
+    </div>
   );
 }
 

@@ -22,6 +22,13 @@ describe("campaign brief", () => {
     expect(b).not.toContain("How much exists");
   });
 
+  it("tells the AI the table's size and starting level (usage test pick, Your table)", () => {
+    const guide = horror.entities.find((e) => e.type === "campaign_guide")!;
+    const b = campaignBrief({ ...horror, entities: horror.entities.map((e) => (e === guide ? { ...e, fields: { ...e.fields, party_size: "4", start_level: "3" } } : e)) });
+    expect(b).toContain("The table: 4 players, characters start at level 3. Scale foes, DCs and rewards to that.");
+    expect(campaignBrief(horror)).not.toContain("The table:");
+  });
+
   it("knows a rules-light cozy game is not 5e", () => {
     const b = campaignBrief(cozy);
     expect(b).toContain("Game: a rules-light system");

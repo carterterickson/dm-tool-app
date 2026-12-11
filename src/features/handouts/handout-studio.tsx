@@ -7,6 +7,7 @@ import { HandoutView, STYLES, type HandoutStyle } from "./handout-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FieldAi } from "@/features/ai/field-ai";
 import { splitHandout } from "./handout-ai";
+import { GiveTo, type ShareApi } from "./give-to";
 
 const small = buttonQuiet.replace("px-4", "px-3");
 
@@ -32,7 +33,13 @@ export function HandoutStudio({
   clues,
   sessionId,
   worldId,
+  share,
+  files = [],
 }: {
+  /** The campaign whose players can get handouts on their phones (usage test pick: one Give to row). */
+  share?: ShareApi;
+  /** Pictures and PDFs from Assets, given out the same way. */
+  files?: { id: string; name: string; kind: string; src: string | null }[];
   /** With a world, "Write it with AI" appears under the text. */
   worldId?: string;
   api: HandoutsApi;
@@ -45,6 +52,9 @@ export function HandoutStudio({
   const [rows, setRows] = useState(initial);
   const [cur, setCur] = useState<HandoutRow>(initial[0] ?? blank());
   const [status, setStatus] = useState("");
+  /** A file from Assets picked in the list, instead of a written handout. */
+  const [fileId, setFileId] = useState<string | null>(null);
+  const file = files.find((f) => f.id === fileId) ?? null;
   const image = images.find((i) => i.id === cur.assetId)?.src ?? null;
   const content = { title: cur.title || "Untitled", style: cur.style, body: cur.body, image };
 
@@ -82,6 +92,7 @@ export function HandoutStudio({
             className={button}
             onClick={() => {
               setCur(blank());
+              setFileId(null);
               setStatus("");
             }}
           >
@@ -94,16 +105,50 @@ export function HandoutStudio({
         <ul aria-label="Handout list" className="flex flex-col gap-1 lg:w-56 print:hidden">
           {rows.map((r) => (
             <li key={r.id}>
-              <button type="button" aria-current={cur.id === r.id} onClick={() => setCur(r)} className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm ${cur.id === r.id ? "bg-surface-2" : "hover:bg-surface-2"}`}>
+              <button type="button" aria-current={!file && cur.id === r.id} onClick={() => (setCur(r), setFileId(null))} className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm ${!file && cur.id === r.id ? "bg-surface-2" : "hover:bg-surface-2"}`}>
                 <span className="truncate">{r.title || "Untitled"}</span>
                 {r.revealedAt && <span className="text-xs text-muted">shown</span>}
               </button>
             </li>
           ))}
           {!rows.length && <li><EmptyState compact icon="image" title="No handouts yet" hint="Write a letter or poster above and save it." /></li>}
+          {share && files.length > 0 && (
+            <>
+              <li className="eyebrow mt-3 px-2">Files from Assets</li>
+              {files.map((f) => (
+                <li key={f.id}>
+                  <button type="button" aria-current={fileId === f.id} onClick={() => setFileId(f.id)} className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm ${fileId === f.id ? "bg-surface-2" : "hover:bg-surface-2"}`}>
+                    <span className="truncate">{f.name}</span>
+                    {f.kind === "pdf" && <span className="text-xs text-muted">PDF</span>}
+                  </button>
+                </li>
+              ))}
+            </>
+          )}
         </ul>
 
+        {file && (
+          <section aria-label={`File: ${file.name}`} className="flex flex-1 flex-col gap-3 print:hidden">
+            <h2 className="font-semibold">{file.name}</h2>
+            {file.src && file.kind !== "pdf" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={file.src} alt="" className="max-h-80 w-auto self-start rounded-md border border-border" />
+            ) : (
+              <p className="text-sm text-muted">A PDF from Assets. Players open it on their phones.</p>
+            )}
+            <GiveTo
+              key={file.id}
+              worldId={worldId ?? ""}
+              kind="file"
+              id={file.id}
+              share={share}
+              onTv={file.src && file.kind !== "pdf" ? () => tv.show({ mode: "handout", handout: { title: file.name, style: "image", body: "", image: file.src } }) : undefined}
+            />
+          </section>
+        )}
+
         <form
+          hidden={!!file}
           className="flex flex-1 flex-col gap-3 print:hidden"
           onSubmit={(e) => {
             e.preventDefault();
@@ -190,12 +235,6 @@ export function HandoutStudio({
             <button type="submit" className={small}>
               Save
             </button>
-            <button type="button" className={button} onClick={reveal}>
-              Reveal on TV
-            </button>
-            <button type="button" className={small} onClick={() => window.print()}>
-              Print or save PDF
-            </button>
             {cur.id && (
               <button
                 type="button"
@@ -214,9 +253,10 @@ export function HandoutStudio({
               {status}
             </span>
           </div>
+          <GiveTo key={cur.id || "new"} worldId={worldId ?? ""} kind="letter" id={cur.id} share={share} ensureSaved={save} onTv={reveal} onPrint={() => window.print()} />
         </form>
 
-        <div className="w-full max-w-sm self-center lg:w-80 print:max-w-none print:w-full">
+        <div hidden={!!file} className="w-full max-w-sm self-center lg:w-80 print:max-w-none print:w-full">
           <HandoutView h={content} />
         </div>
       </div>

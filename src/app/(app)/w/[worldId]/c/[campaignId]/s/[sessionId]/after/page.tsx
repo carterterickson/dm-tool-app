@@ -36,6 +36,9 @@ async function After({ params }: Props) {
     renownTracks(campaignId),
     supabase.from("sessions").select("status, prep").eq("id", sessionId).maybeSingle(),
   ]);
+  // No PCs yet but "Your table" says how many players (usage test pick): one star-and-wish row per seat.
+  const { data: guide } = data && data.pcs.length === 0 ? await supabase.from("entities").select("fields").eq("campaign_id", campaignId).eq("type", "campaign_guide").is("archived_at", null).order("created_at").limit(1).maybeSingle() : { data: null };
+  const seats = Number(((guide?.fields ?? {}) as Record<string, string>).party_size) || 0;
   if (!data || data.session.campaign_id !== campaignId) notFound();
   const { session } = data;
   const base = `/w/${worldId}/c/${campaignId}`;
@@ -50,7 +53,7 @@ async function After({ params }: Props) {
         <p className="text-sm text-muted">Cool down, write the recap, update the world, share it. About 15 minutes.</p>
       </div>
       <SessionTabs base={base} sessionId={session.id} current="after" />
-      <LiveAfter sessionId={session.id} worldId={worldId} title={`Session ${session.number}`} pcs={data.pcs} index={data.index} ai={ai} sharedAt={session.recap_shared_at}
+      <LiveAfter sessionId={session.id} worldId={worldId} title={`Session ${session.number}`} pcs={data.pcs.length ? data.pcs : Array.from({ length: Math.min(seats, 8) }, (_, i) => ({ id: `seat-${i + 1}`, name: `Player ${i + 1}` }))} index={data.index} ai={ai} sharedAt={session.recap_shared_at}
         renown={
           tracks.length > 0 ? (
             <RenownAuto

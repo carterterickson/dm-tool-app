@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { myHandouts } from "@/features/players/data";
+import { myHandouts, myLetters } from "@/features/players/data";
 import { loadPlay } from "@/features/players/load";
 import { PlayerShell } from "@/features/players/player-shell";
 import { HandoutsView } from "@/features/players/table-views";
@@ -22,10 +22,10 @@ export default function Page(props: Props) {
 async function Handouts({ params }: Props) {
   const { campaignId } = await params;
   const { campaign } = await loadPlay(campaignId);
-  const handouts = await myHandouts(campaignId).catch(() => []);
+  const [handouts, letters] = await Promise.all([myHandouts(campaignId).catch(() => []), myLetters(campaignId).catch(() => [])]);
   return (
     <PlayerShell campaign={campaign} tab="handouts">
-      <HandoutsView handouts={handouts} />
+      <HandoutsView handouts={handouts} letters={letters} />
     </PlayerShell>
   );
 }

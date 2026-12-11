@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstSessionPrep, isMeetingTitle, meetingPlan, readPath, scheduleLine } from "@/features/start/start";
+import { firstSessionPrep, isMeetingTitle, openingName, openingNote, meetingPlan, readPath, scheduleLine } from "@/features/start/start";
 
 describe("start a campaign", () => {
   it("reads the path", () => {
@@ -36,5 +36,23 @@ describe("isMeetingTitle", () => {
     for (const p of [...meetingPlan(false), ...meetingPlan(true)]) expect(isMeetingTitle(p.title)).toBe(true);
     expect(isMeetingTitle("Session 1")).toBe(false);
     expect(isMeetingTitle(null)).toBe(false);
+  });
+});
+
+describe("opening block (usage test pick, Dec 10)", () => {
+  const opening = { id: "11111111-2222-4333-8444-555555555555", name: "The ash bell" };
+  it("makes the opening block tonight's block 1 and links it from the strong start", () => {
+    const prep = firstSessionPrep("The ash bell rings at dusk.", opening);
+    expect(prep.blocks?.order).toEqual([opening.id]);
+    expect(prep.sections.find((s) => s.key === "strong_start")?.items[0]?.text).toBe(`@[The ash bell](${opening.id}): The ash bell rings at dusk.`);
+    expect(firstSessionPrep("The ash bell rings at dusk.").blocks).toBeUndefined();
+  });
+  it("names the block from the first sentence when the AI can't", () => {
+    expect(openingName("The ferry sinks. Everyone swims.")).toBe("The ferry sinks");
+    expect(openingName("")).toBe("The opening scene");
+    const long = openingName("A procession of ash-grey pilgrims winds up the mountain road toward the silent shrine of the broken oath");
+    expect(long.length).toBeLessThanOrEqual(61);
+    expect(long.endsWith("…")).toBe(true);
+    expect(openingNote("  x  ")).toBe("x");
   });
 });

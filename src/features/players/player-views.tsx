@@ -1255,8 +1255,8 @@ export function AidsView({
             : undefined
         }
         features={full ? [] : features}
-        below={
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-start">
+        side={
+          <>
             <section
               aria-label="Roleplay card"
               className={`${card} flex flex-col gap-2 border-l-4 border-l-[var(--gold)]`}
@@ -1291,7 +1291,7 @@ export function AidsView({
               </dl>
             </section>
             <RulesWords words={GLOSSARY} />
-          </div>
+          </>
         }
       />
     </>

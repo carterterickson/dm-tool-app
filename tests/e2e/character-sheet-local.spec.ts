@@ -124,17 +124,23 @@ test("my turn (card #496): the fighter's turn follows the sheet; HP and uses sav
   await hp.getByLabel("Amount").fill("10");
   await hp.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(hp).toContainText("Saved");
-  const feats = page.getByRole("region", { name: "Key features" });
-  const surge = feats.getByLabel("Action Surge use 1 spent");
-  await surge.uncheck();
-  await surge.check();
+  // Card #558: no Key features card; Action Surge is used from the Free box and spends its use.
+  await expect(page.getByRole("region", { name: "Key features" })).toHaveCount(0);
+  const turn = page.getByRole("region", { name: "This turn" });
+  await page.getByRole("region", { name: "Free", exact: true }).getByRole("button", { name: /Action Surge/ }).click();
+  await expect(turn.getByRole("region", { name: "Action Surge rule" })).toContainText("1 of 1 uses left");
+  await turn.getByRole("button", { name: "Perform this action" }).click();
+  await expect(turn.getByLabel("Action: 2 left", { exact: true })).toBeVisible();
   await expect(hp).toContainText("Saved");
   await page.waitForTimeout(400);
 
   await page.reload();
   await expect(hp.getByLabel("39 of 49 hit points")).toBeVisible();
-  await expect(surge).toBeChecked();
-  await surge.uncheck();
+  await page.getByRole("region", { name: "Free", exact: true }).getByRole("button", { name: /Action Surge/ }).click();
+  await expect(turn.getByRole("region", { name: "Action Surge rule" })).toContainText("0 of 1 uses left");
+  // Undo gives the use back to the character.
+  await turn.getByRole("button", { name: "Undo Action Surge" }).click();
+  await expect(turn.getByRole("region", { name: "Action Surge rule" })).toContainText("1 of 1 uses left");
   await hp.getByLabel("Amount").fill("10");
   await hp.getByRole("button", { name: "Heal", exact: true }).click();
   await expect(hp.getByLabel("49 of 49 hit points")).toBeVisible();

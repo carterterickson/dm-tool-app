@@ -29,7 +29,7 @@ test("wiki: search, name-only tier, hidden links are plain text", async ({ page 
   await expect(page.getByRole("link", { name: "Captain Marrow" })).toHaveCount(0);
 });
 
-test("my turn card (cards #496, #533 layout A): rule box, +/−, movement, spell helper, HP and uses", async ({ page }) => {
+test("my turn card (cards #496, #533, #558): one This turn card, rule inside it, movement, spells, HP, Rules", async ({ page, isMobile }) => {
   await page.goto("/dev/m5/aids");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -44,62 +44,61 @@ test("my turn card (cards #496, #533 layout A): rule box, +/−, movement, spell
   await expect(rp.getByRole("listitem")).toHaveCount(3);
   await expect(rp).toContainText("deep water");
 
-  // Tap an option: the rule box opens under the cards; Perform this action counts it.
+  // Card #558: no counters or +/- in the boxes; This turn says what's left and stays blank until a pick.
+  await expect(action.getByRole("button", { name: /Add one|Use one/ })).toHaveCount(0);
+  await expect(action).not.toContainText("of 1 left");
+  await expect(turn.getByLabel("Action: 1 left", { exact: true })).toBeVisible();
+  await expect(turn).toContainText("Pick an option in the boxes above");
+  await expect(page.getByRole("region", { name: "Action helper" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Key features" })).toHaveCount(0);
+
+  // Tap an option: its rule shows inside This turn; Perform this action counts it.
   await action.getByRole("button", { name: "Dodge", exact: true }).click();
-  const box = page.getByRole("region", { name: "Dodge rule" });
+  const box = turn.getByRole("region", { name: "Dodge rule" });
   await expect(box).toContainText("disadvantage");
   await box.getByRole("button", { name: "Perform this action" }).click();
-  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
+  await expect(turn.getByLabel("Action: 0 left", { exact: true })).toBeVisible();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
-  // A second action is refused until + adds one; − spends one on something else.
+  // A second action is refused.
   await action.getByRole("button", { name: "Attack", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Attack rule" }).getByRole("list", { name: "What to roll" })).toContainText("Dagger: +4 to hit");
-  await expect(page.getByRole("button", { name: "No action left" })).toBeDisabled();
-  await page.getByRole("region", { name: "Attack rule" }).getByRole("button", { name: "Close" }).click();
-  await action.getByRole("button", { name: /Add one action/ }).click();
-  await expect(action.getByLabel("1 of 2 left")).toBeVisible();
-  await action.getByRole("button", { name: /Use one action on something else/ }).click();
-  await expect(action.getByLabel("0 of 2 left")).toBeVisible();
+  await expect(turn.getByRole("region", { name: "Attack rule" }).getByRole("list", { name: "What to roll" })).toContainText("Dagger: +4 to hit");
+  await expect(turn.getByRole("button", { name: "No action left" })).toBeDisabled();
+  await turn.getByRole("region", { name: "Attack rule" }).getByRole("button", { name: "Close" }).click();
 
-  // Movement: feet moved and left; Dash adds the speed again.
+  // Movement: feet left, always at the top of This turn.
   const move = turn.getByRole("group", { name: "Movement" });
   await move.getByRole("button", { name: "Moved 10 feet" }).click();
-  await expect(move).toContainText("Moved 10 ft · 20 ft left of 30");
+  await expect(move).toContainText("20 ft left of 30");
 
   // Kept on reload, cleared by a new turn.
   await page.reload();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Dodge");
   await turn.getByRole("button", { name: "Start a new turn" }).click();
-  await expect(action.getByLabel("1 of 1 left")).toBeVisible();
+  await expect(turn.getByLabel("Action: 1 left", { exact: true })).toBeVisible();
 
-  // Layout A (card #533): no stat tiles; concentration and conditions top right; no rests.
+  // No stat tiles; concentration and conditions top right; no rests.
   await expect(page.getByRole("region", { name: "Concentration and conditions" })).toContainText("Nothing");
   await expect(page.getByRole("button", { name: "Short rest", exact: true })).toHaveCount(0);
-  // The helper lists the spells you can cast now, by level, with slots and Use as action.
-  const helper = page.getByRole("region", { name: "Action helper" });
-  await expect(helper).toContainText("Save DC 13");
-  await helper.getByRole("button", { name: "Use as action: Eldritch Blast" }).click();
-  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
-  await turn.getByRole("button", { name: "Start a new turn" }).click();
-  // Magic in the Action box: the same list; a spell's name opens its full card.
+  // Magic in the Action box: spells by level with slots; a spell's name opens its full card.
   await action.getByRole("button", { name: "Magic", exact: true }).click();
-  const magic = page.getByRole("region", { name: "Magic rule" });
+  const magic = turn.getByRole("region", { name: "Magic rule" });
+  await expect(magic).toContainText("Save DC 13");
   await magic.getByRole("button", { name: "Eldritch Blast", exact: false }).first().click();
-  const eb = page.getByRole("region", { name: "Eldritch Blast spell" });
+  const eb = turn.getByRole("region", { name: "Eldritch Blast spell" });
   await expect(eb).toContainText("+5 to hit");
   await expect(eb).toContainText("120 feet");
   await eb.getByRole("button", { name: "Perform this action" }).click();
-  await expect(action.getByLabel("0 of 1 left")).toBeVisible();
-  // Each reaction spell has its own row in the Reaction box (the tiefling free cast goes first).
+  await expect(turn.getByLabel("Action: 0 left", { exact: true })).toBeVisible();
+  // Each reaction spell has its own row in the Reaction box.
   await reaction.getByRole("button", { name: /Hellish Rebuke/ }).click();
-  const rebuke = page.getByRole("region", { name: "Hellish Rebuke spell" });
+  const rebuke = turn.getByRole("region", { name: "Hellish Rebuke spell" });
   await expect(rebuke).toContainText("DC 13 Dexterity save");
   await rebuke.getByRole("button", { name: "Perform this action" }).click();
-  await expect(reaction.getByLabel("0 of 1 left")).toBeVisible();
+  await expect(turn.getByLabel("Reaction: 0 left", { exact: true })).toBeVisible();
   await expect(turn.getByRole("list", { name: "Used this turn" })).toContainText("Hellish Rebuke");
   await expect(page.getByRole("region", { name: "Bonus action" })).toContainText("Hex");
 
-  // HP sits apart from Key features, with AC beside it.
+  // HP with AC beside it.
   const hp = page.getByRole("region", { name: "Hit points" });
   await expect(hp).toContainText("AC 13");
   await expect(hp.getByLabel("19 of 24 hit points")).toBeVisible();
@@ -108,18 +107,29 @@ test("my turn card (cards #496, #533 layout A): rule box, +/−, movement, spell
   await expect(hp.getByLabel("14 of 24 hit points")).toBeVisible();
   await expect(hp).toContainText("Preview: not saved");
 
-  // Key features: limited ones get checkboxes.
-  const feats = page.getByRole("region", { name: "Key features" });
-  await feats.getByLabel("Magical Cunning use 1 spent").check();
-  await expect(feats.getByLabel("Magical Cunning use 1 spent")).toBeChecked();
-
   // Conditions from the corner.
   await page.getByRole("region", { name: "Concentration and conditions" }).getByLabel("Add a condition").selectOption("Prone");
   await expect(page.getByRole("button", { name: "Remove Prone" })).toBeVisible();
 
-  // Rules words: one at a time from a dropdown.
-  await page.getByLabel("Pick a rules word").selectOption("Advantage");
-  await expect(page.getByRole("region", { name: "Rules words" })).toContainText("keep the higher one");
+  // Rules: a grouped dropdown, conditions included.
+  const rules = page.getByRole("region", { name: "Rules", exact: true });
+  await expect(rules.locator("optgroup[label=Conditions] option")).toHaveCount(15);
+  await rules.getByLabel("Pick a rule").selectOption("Restrained");
+  await expect(rules).toContainText("Speed 0");
+  await rules.getByLabel("Pick a rule").selectOption("Advantage");
+  await expect(rules).toContainText("keep the higher one");
+
+  if (!isMobile) {
+    // Laptop: Stuck? and Rules sit in the right column; only This turn's body scrolls.
+    const t = (await turn.boundingBox())!;
+    expect((await rules.boundingBox())!.x).toBeGreaterThan(t.x + t.width - 1);
+    expect((await rp.boundingBox())!.x).toBeGreaterThan(t.x + t.width - 1);
+    expect(t.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    await action.getByRole("button", { name: "Magic", exact: true }).click();
+    const body = turn.locator("> div").last();
+    expect(await body.evaluate((el) => getComputedStyle(el).overflowY)).toBe("auto");
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
 });
 
 test("DM players page: invite link, who plays whom, reveal tiers", async ({ page }) => {

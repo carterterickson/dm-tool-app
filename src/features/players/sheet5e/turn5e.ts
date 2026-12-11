@@ -105,12 +105,21 @@ const LIMITED_ON_TURN: Record<string, string> = {
   "Wild Shape": "wild-shape",
   "Second Wind": "second-wind",
   "Action Surge": "action-surge",
+  Indomitable: "indomitable",
+  "Lay on Hands": "lay-on-hands",
+  "Flurry of Blows": "focus",
+  "Patient Defense": "focus",
+  "Step of the Wind": "focus",
+  "Innate Sorcery": "innate-sorcery",
+  Metamagic: "sorcery-points",
 };
 
 const SPECIES_ON_TURN: { trait: (t: string) => boolean; budget: TurnBudget; option: TurnOption }[] = [
   { trait: (t) => t.startsWith("Breath Weapon"), budget: "action", option: { name: "Breath Weapon", what: "Replace one of your attacks with a breath of your element: a 15 ft Cone or a 30 ft Line. Each creature in it makes a Dexterity save.", hint: "Breathe your element", use: "breath-weapon" } },
   { trait: (t) => t === "Stonecunning", budget: "bonus", option: { name: "Stonecunning", what: "Gain Tremorsense 60 ft for 10 minutes while on or touching stone.", hint: "Sense through stone", use: "stonecunning" } },
   { trait: (t) => t === "Adrenaline Rush", budget: "bonus", option: { name: "Adrenaline Rush", what: "Take the Dash action and gain temp HP equal to your Proficiency Bonus.", hint: "Dash + temp HP", use: "adrenaline-rush", dash: true } },
+  { trait: (t) => t === "Relentless Endurance", budget: "free", option: { name: "Relentless Endurance", what: "When you drop to 0 HP but aren't killed outright, drop to 1 HP instead.", hint: "Stay at 1 HP", use: "relentless-endurance" } },
+  { trait: (t) => t.startsWith("Giant Ancestry:"), budget: "free", option: { name: "Giant Ancestry", what: "Use your giant power (see your species traits on the Character page).", hint: "Your giant power", use: "giant-ancestry" } },
   { trait: (t) => t === "Large Form", budget: "bonus", option: { name: "Large Form", what: "Become Large for 10 minutes: advantage on Strength checks, +10 ft speed.", hint: "Grow Large", use: "large-form" } },
 ];
 

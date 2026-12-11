@@ -4,7 +4,7 @@ import type { TurnBudget, TurnCard, TurnOption } from "./aids";
 import type { TurnSpell } from "./sheet5e/turn5e";
 
 export type Counted = Exclude<TurnBudget, "free">;
-export type Used = { budget: TurnBudget; name: string; dash?: boolean; slot?: number; use?: string; grants?: TurnOption["grants"] };
+export type Used = { budget: TurnBudget; name: string; dash?: boolean; slot?: number; use?: string; n?: number; grants?: TurnOption["grants"] };
 export type TurnState = { used: Used[]; extra: Record<Counted, number>; moved: number };
 
 export const NONE: TurnState = { used: [], extra: { action: 0, bonus: 0, reaction: 0 }, moved: 0 };

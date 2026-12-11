@@ -78,6 +78,7 @@ async function Character({ params, searchParams }: Props) {
               details={spellDetailsForSheet(s.spells, s.dnd5e)}
               basePath={playHref(campaignId, "/character")}
               notes={notes}
+              preview={!!campaign.preview}
             />
           </div>
         ))

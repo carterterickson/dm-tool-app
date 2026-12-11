@@ -7,7 +7,7 @@
 // middle gets cramped, and the menu folds to icons here for room. HP, inspiration, conditions,
 // coins, uses and slots save a moment later (sheet5e/live.tsx). Build is the full editor.
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { RAIL_EVENT } from "@/features/shell/restore-scripts";
 import { addQuickNote } from "../actions";
 import type { TurnCard, TurnOption } from "../aids";
@@ -34,6 +34,8 @@ export type SheetViewProps = {
   buildHref: string;
   /** This player's quick notes (journal entries titled "Quick note"), newest first. */
   notes?: QuickNote[];
+  /** A DM previewing as the player: quick notes can't be saved. */
+  preview?: boolean;
 };
 
 // ---- Small shared pieces --------------------------------------------------------------------
@@ -164,8 +166,34 @@ function useFoldRail() {
   }, []);
 }
 
+/**
+ * Card #585: on a laptop the whole sheet fits the window, no page scroll. Measures the room from
+ * the grid's top to the bottom of the window; columns scroll inside only if the window is tiny.
+ */
+function useFitHeight() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setH(Math.round(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 12));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  // Then take off whatever still spills past the window (the page's own bottom padding).
+  useEffect(() => {
+    if (!h) return;
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one correction after layout
+    if (over > 0 && h - over >= 600) setH(h - over);
+  }, [h]);
+  return { ref, h };
+}
+
 export function SheetView(p: SheetViewProps) {
   const { sheet, d, update, status } = useLive(p.live);
+  const { ref: fitRef, h: fitH } = useFitHeight();
   const [rest, setRest] = useState<"short" | "long" | null>(null);
   useFoldRail();
   if (!sheet || !d) return null;
@@ -184,15 +212,20 @@ export function SheetView(p: SheetViewProps) {
       <div className="@min-[1000px]/sheet:overflow-x-auto @min-[1000px]/sheet:pb-2">
         {/* Card #557: the side columns are their own full-height sidebars (a tinted panel, not more
             cards), and every column ends at the same line at the bottom. */}
-        <div className="flex flex-col gap-4 @min-[1000px]/sheet:grid @min-[1000px]/sheet:min-w-[1160px] @min-[1000px]/sheet:grid-cols-[220px_minmax(0,1fr)_240px] @min-[1000px]/sheet:items-stretch">
+        <div
+          ref={fitRef}
+          data-fit={fitH ? "ready" : undefined}
+          style={{ "--fit": `${Math.max(600, fitH)}px` } as CSSProperties}
+          className="flex flex-col gap-4 @min-[1000px]/sheet:grid @min-[1000px]/sheet:h-[var(--fit)] @min-[1000px]/sheet:min-w-[1160px] @min-[1000px]/sheet:grid-cols-[220px_minmax(0,1fr)_240px] @min-[1000px]/sheet:grid-rows-[minmax(0,1fr)] @min-[1000px]/sheet:items-stretch"
+        >
           <aside aria-label="Search, inventory and notes" className={`${sidebar} order-2 @min-[1000px]/sheet:order-none`}>
             <div className="p-3 pb-1">
               <WikiSearch campaignId={p.live.campaignId ?? ""} rows={p.rows} placeholder="Wiki search" />
             </div>
             <InventoryBlock sheet={sheet} update={update} buildHref={p.buildHref} />
-            <QuickNotesBlock campaignId={p.live.campaignId} notes={p.notes ?? []} earlier={sheet.notes} />
+            <QuickNotesBlock campaignId={p.live.campaignId} notes={p.notes ?? []} earlier={sheet.notes} preview={p.preview} />
           </aside>
-          <div className="order-1 min-w-0 @min-[1000px]/sheet:order-none">
+          <div className="order-1 min-w-0 @min-[1000px]/sheet:order-none @min-[1000px]/sheet:min-h-0">
             <Center {...p} sheet={sheet} d={d} update={update} status={status} limited={limited} setUsed={setUsed} who={who} rest={rest} setRest={setRest} />
           </div>
           <aside aria-label="Features and background" className={`${sidebar} order-3 h-[680px] @min-[1000px]/sheet:order-none @min-[1000px]/sheet:h-auto`}>
@@ -223,35 +256,38 @@ function Center(p: CenterProps) {
       type="button"
       aria-expanded={p.rest === r}
       onClick={() => p.setRest(p.rest === r ? null : r)}
-      className="inline-flex min-h-10 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2"
+      className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2"
       style={p.rest === r ? { background: "var(--accent-soft)" } : undefined}
     >
       {label}
     </button>
   );
   return (
-    <div className="@container/c flex h-full flex-col gap-3">
+    <div className="@container/c flex h-full min-h-0 flex-col gap-2.5">
       {/* Header: who, then rests and Build. */}
-      <section aria-label="Character" className="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface p-3">
+      <section aria-label="Character" className="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] border-border bg-surface px-3 py-2">
         {p.portrait ? (
           // eslint-disable-next-line @next/next/no-img-element -- player-supplied URL, any host
-          <img src={p.portrait} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
+          <img src={p.portrait} alt="" className="size-11 shrink-0 rounded-lg object-cover" />
         ) : (
-          <span className="grid size-14 shrink-0 place-items-center rounded-lg bg-accent-soft font-serif text-2xl font-semibold" aria-hidden="true">
+          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft font-serif text-xl font-semibold" aria-hidden="true">
             {p.name.slice(0, 1)}
           </span>
         )}
         <div className="min-w-0">
-          <p className="font-serif text-2xl leading-tight font-semibold">{p.name}</p>
+          <p className="flex items-baseline gap-2">
+            <span className="font-serif text-xl leading-tight font-semibold">{p.name}</span>
+            {/* Save status sits by the name so it never wraps the header (card #585). */}
+            <span className="truncate text-xs text-muted" aria-live="polite">
+              {p.status}
+            </span>
+          </p>
           <p className="text-sm text-muted">{p.who || "Pick a species and class in Build"}</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted" aria-live="polite">
-            {p.status}
-          </span>
           {restBtn("short", "Short rest")}
           {restBtn("long", "Long rest")}
-          <Link href={p.buildHref} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2">
+          <Link href={p.buildHref} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold hover:bg-surface-2">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M4 20h4L19 9l-4-4L4 16z" />
             </svg>
@@ -268,16 +304,17 @@ function Center(p: CenterProps) {
       <Strip sheet={sheet} d={d} update={update} />
 
       {/* Body: three columns like D&D Beyond; one column on phones with Initiative and AC first. */}
-      <div className="flex flex-col gap-3 @min-[660px]/c:grid @min-[660px]/c:flex-1 @min-[660px]/c:grid-cols-[176px_196px_minmax(0,1fr)] @min-[660px]/c:items-stretch">
-        <div className="contents @min-[660px]/c:flex @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
-          <SavesBlock d={d} className="order-2" />
-          <SensesBlock d={d} className="order-3" />
-          <ProfsBlock sheet={sheet} d={d} className="order-5 @min-[660px]/c:flex-1" />
+      <div className="flex flex-col gap-3 @min-[660px]/c:grid @min-[660px]/c:min-h-0 @min-[660px]/c:flex-1 @min-[660px]/c:grid-cols-[180px_206px_minmax(0,1fr)] @min-[660px]/c:grid-rows-[minmax(0,1fr)] @min-[660px]/c:items-stretch @min-[660px]/c:gap-2.5">
+        <div className="contents @min-[660px]/c:flex @min-[660px]/c:min-h-0 @min-[660px]/c:flex-col @min-[660px]/c:gap-2.5 @min-[660px]/c:overflow-y-auto">
+          {/* Codex on #601: these cards keep their content height; the column scrolls instead. */}
+          <SavesBlock d={d} className="order-2 shrink-0" />
+          <SensesBlock d={d} className="order-3 shrink-0" />
+          <ProfsBlock sheet={sheet} d={d} className="order-5 shrink-0 @min-[660px]/c:flex-[1_0_auto]" />
         </div>
-        <div className="contents @min-[660px]/c:flex @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
-          <SkillsBlock d={d} className="order-4 @min-[660px]/c:flex-1" />
+        <div className="contents @min-[660px]/c:flex @min-[660px]/c:min-h-0 @min-[660px]/c:flex-col">
+          <SkillsBlock d={d} className="order-4 @min-[660px]/c:min-h-0 @min-[660px]/c:flex-1" />
         </div>
-        <div className="contents @min-[660px]/c:flex @min-[660px]/c:min-w-0 @min-[660px]/c:flex-col @min-[660px]/c:gap-3">
+        <div className="contents @min-[660px]/c:flex @min-[660px]/c:min-h-0 @min-[660px]/c:min-w-0 @min-[660px]/c:flex-col @min-[660px]/c:gap-2.5">
           <CombatBlock sheet={sheet} d={d} update={update} className="order-1" />
           <ActionsBlock {...p} className="order-6" />
         </div>
@@ -294,67 +331,84 @@ function Strip({ sheet, d, update }: { sheet: Sheet5e; d: Derived; update: (s: S
     update(next);
     setAmount("");
   };
-  const vital = (label: string, value: ReactNode, sub: string) => (
-    <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 py-1.5 text-center">
+  const vital = (label: string, value: ReactNode, sub: string, name: string, title?: string) => (
+    <section aria-label={name} title={title} className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 py-1 text-center">
       <span className={small}>{label}</span>
-      <b className="text-[22px] leading-tight tabular-nums">{value}</b>
-      <span className="text-[11px] text-muted">{sub}</span>
-    </div>
+      <span className="flex items-baseline gap-1">
+        <b className="text-[19px] leading-tight tabular-nums">{value}</b>
+        {sub && <span className="text-[10.5px] text-muted">{sub}</span>}
+      </span>
+    </section>
   );
   return (
-    <div className="grid grid-cols-3 gap-2 @min-[560px]/c:grid-cols-6 @min-[1000px]/c:grid-cols-[repeat(9,minmax(0,1fr))_minmax(230px,2.4fr)]">
+    <div className="flex flex-col gap-2">
+    <div className="grid grid-cols-3 gap-2 @min-[560px]/c:grid-cols-6">
       {ABILITIES.map((a) => (
-        <div key={a.key} className="flex flex-col items-center rounded-xl border border-border bg-surface px-1 pt-1.5 pb-1 text-center" title={a.name}>
+        <div key={a.key} className="flex flex-col items-center rounded-xl border border-border bg-surface px-1 py-1 text-center" title={a.name}>
           <span className={small}>{a.name}</span>
-          <b className="text-[26px] leading-tight tabular-nums">{signed(d.mods[a.key])}</b>
-          <span className="rounded-full border border-border bg-surface-2 px-2 text-xs font-bold tabular-nums">{sheet.scores[a.key]}</span>
+          {/* Card #585: modifier and score side by side keep the row short. */}
+          <span className="flex items-center gap-1.5">
+            <b className="text-[20px] leading-tight tabular-nums">{signed(d.mods[a.key])}</b>
+            <span className="rounded-full border border-border bg-surface-2 px-1.5 text-[11px] font-bold tabular-nums" aria-label={`score ${sheet.scores[a.key]}`}>
+              {sheet.scores[a.key]}
+            </span>
+          </span>
         </div>
       ))}
-      {vital("Prof.", signed(d.pb), "bonus")}
-      {vital("Speed", d.speed, "ft walking")}
+    </div>
+    {/* Card #585: Initiative and AC moved up here, so Actions gets the room below. */}
+    <div className="grid grid-cols-3 gap-2 @min-[560px]/c:grid-cols-[repeat(5,minmax(0,1fr))_minmax(290px,3fr)]">
+      {vital("Init.", signed(d.init), "", "Initiative")}
+      {vital("AC", d.ac, "", "Armor class", d.acFrom)}
+      {vital("Prof.", signed(d.pb), "", "Proficiency bonus")}
+      {vital("Speed", d.speed, "ft", "Speed")}
       <button
         type="button"
         aria-pressed={sheet.inspiration}
         onClick={() => update({ ...sheet, inspiration: !sheet.inspiration })}
         title={sheet.inspiration ? "Heroic Inspiration: you have it (tap when spent)" : "Heroic Inspiration: tap when you get it"}
-        className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 py-1.5 text-center hover:bg-surface-2"
+        className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-border bg-surface px-1 py-1 text-center hover:bg-surface-2"
       >
         <span className={small}>Heroic</span>
-        <span
-          className="my-1 inline-block size-[18px] rounded-full border-2"
-          style={{ borderColor: "var(--accent)", background: sheet.inspiration ? "var(--accent)" : "transparent" }}
-          aria-hidden="true"
-        />
-        <span className="text-[11px] text-muted">Inspiration</span>
+        <span className="flex items-center gap-1">
+          <span
+            className="my-1 inline-block size-4 rounded-full border-2"
+            style={{ borderColor: "var(--accent)", background: sheet.inspiration ? "var(--accent)" : "transparent" }}
+            aria-hidden="true"
+          />
+          <span className="sr-only">Inspiration</span>
+        </span>
       </button>
       {/* HP: Heal / amount / Damage, then Current, Max, Temp. */}
-      <section aria-label="Hit points" className="col-span-3 grid grid-cols-[auto_1fr] items-center gap-2.5 rounded-xl border border-border bg-surface px-2.5 py-2 @min-[1000px]/c:col-span-1">
-        <div className="flex w-24 flex-col gap-1">
-          <button type="button" disabled={!n} onClick={() => apply(heal(sheet, d, n))} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase disabled:opacity-50" style={{ color: "var(--good)" }}>
-            Heal
-          </button>
+      <section aria-label="Hit points" className="col-span-3 flex items-center gap-2.5 rounded-xl border border-border bg-surface px-2.5 py-1 @min-[560px]/c:col-span-1">
+        <div className="flex shrink-0 items-center gap-1">
           <input
             inputMode="numeric"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 3))}
             aria-label="Amount"
             placeholder="0"
-            className="h-7 rounded-md border border-border bg-surface-2 text-center text-sm tabular-nums"
+            className="h-[50px] w-11 rounded-md border border-border bg-surface-2 text-center text-sm tabular-nums"
           />
-          <button type="button" disabled={!n} onClick={() => apply(takeDamage(sheet, d, n))} className="rounded-md border border-border px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase disabled:opacity-50" style={{ color: "var(--bad)" }}>
-            Damage
-          </button>
+          <div className="flex flex-col gap-0.5">
+            <button type="button" disabled={!n} onClick={() => apply(heal(sheet, d, n))} className="h-6 rounded-md border border-border px-1.5 text-[10.5px] font-bold tracking-wide uppercase disabled:opacity-50" style={{ color: "var(--good)" }}>
+              Heal
+            </button>
+            <button type="button" disabled={!n} onClick={() => apply(takeDamage(sheet, d, n))} className="h-6 rounded-md border border-border px-1.5 text-[10.5px] font-bold tracking-wide uppercase disabled:opacity-50" style={{ color: "var(--bad)" }}>
+              Damage
+            </button>
+          </div>
         </div>
-        <div className="grid grid-cols-3 text-center">
+        <div className="grid min-w-0 flex-1 grid-cols-3 text-center">
           <div>
             <span className={small}>Current</span>
-            <b className="block text-2xl leading-tight tabular-nums" aria-label={`${d.hp} of ${d.hpMax} hit points`}>
+            <b className="block text-[20px] leading-tight tabular-nums" aria-label={`${d.hp} of ${d.hpMax} hit points`}>
               {d.hp}
             </b>
           </div>
           <div>
             <span className={small}>Max</span>
-            <b className="block text-2xl leading-tight tabular-nums">{d.hpMax}</b>
+            <b className="block text-[20px] leading-tight tabular-nums">{d.hpMax}</b>
           </div>
           <label className="flex flex-col items-center">
             <span className={small}>Temp</span>
@@ -364,11 +418,12 @@ function Strip({ sheet, d, update }: { sheet: Sheet5e; d: Derived; update: (s: S
               placeholder="–"
               onChange={(e) => update({ ...sheet, temp: Math.min(999, Number(e.target.value.replace(/\D/g, "")) || 0) })}
               aria-label="Temp HP"
-              className="w-12 rounded-md bg-transparent text-center text-2xl leading-tight font-bold tabular-nums placeholder:text-muted focus:bg-surface-2"
+              className="w-12 rounded-md bg-transparent text-center text-[20px] leading-tight font-bold tabular-nums placeholder:text-muted focus:bg-surface-2"
             />
           </label>
         </div>
       </section>
+    </div>
     </div>
   );
 }
@@ -378,16 +433,16 @@ function Strip({ sheet, d, update }: { sheet: Sheet5e; d: Derived; update: (s: S
 
 function SavesBlock({ d, className }: { d: Derived; className: string }) {
   return (
-    <Block label="Saving throws" className={className}>
-      <ul className="grid grid-cols-2 gap-1.5 @min-[660px]/c:grid-cols-1 @min-[960px]/c:grid-cols-2">
+    <Block label="Saving throws" className={className} body="p-2">
+      <ul className="grid grid-cols-2 gap-1">
         {ABILITIES.map((a) => (
-          <li key={a.key} className="flex min-w-0 items-center justify-between gap-1 rounded-full border border-border py-0.5 pr-0.5 pl-2 text-xs font-semibold whitespace-nowrap">
+          <li key={a.key} className="flex min-w-0 items-center justify-between gap-1 rounded-full border border-border py-0.5 pr-0.5 pl-1.5 text-xs font-semibold whitespace-nowrap">
             <span className="flex min-w-0 items-center gap-1.5">
               <Dot on={d.saves[a.key].prof} />
               {a.label}
               <span className="sr-only">{d.saves[a.key].prof ? " (proficient)" : ""}</span>
             </span>
-            <Pill>{signed(d.saves[a.key].bonus)}</Pill>
+            <b className="min-w-7 shrink-0 rounded-full border border-border bg-surface-2 px-1 text-center tabular-nums">{signed(d.saves[a.key].bonus)}</b>
           </li>
         ))}
       </ul>
@@ -400,7 +455,7 @@ function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
   return (
     <ul className="-my-1 flex flex-col">
       {rows.map(([v, t], i) => (
-        <li key={i} className="flex items-center gap-2 border-t border-border py-1.5 text-[12.5px] font-semibold first:border-t-0">
+        <li key={i} className="flex items-center gap-2 border-t border-border py-1 text-[12.5px] leading-tight font-semibold first:border-t-0">
           {v}
           <span className="min-w-0">{t}</span>
         </li>
@@ -411,13 +466,14 @@ function Rows({ rows }: { rows: [ReactNode, ReactNode][] }) {
 
 function SensesBlock({ d, className }: { d: Derived; className: string }) {
   const rows: [ReactNode, ReactNode][] = [
-    [<Pill key="p">{d.passive.perception}</Pill>, "Passive Perception"],
-    [<Pill key="i">{d.passive.investigation}</Pill>, "Passive Investigation"],
-    [<Pill key="n">{d.passive.insight}</Pill>, "Passive Insight"],
+    [<Pill key="p">{d.passive.perception}</Pill>, "Perception"],
+    [<Pill key="i">{d.passive.investigation}</Pill>, "Investigation"],
+    [<Pill key="n">{d.passive.insight}</Pill>, "Insight"],
   ];
   if (d.darkvision > 0) rows.push([<Pill key="d">{d.darkvision}</Pill>, "Darkvision (ft)"]);
+  // Card #585: "Passive" moved to the title so each row fits on one line.
   return (
-    <Block label="Senses" className={className}>
+    <Block label="Passive senses" className={className} body="px-3 py-2">
       <Rows rows={rows} />
     </Block>
   );
@@ -435,12 +491,12 @@ function ProfsBlock({ sheet, d, className }: { sheet: Sheet5e; d: Derived; class
     ["Languages", langs],
   ];
   return (
-    <Block label="Proficiencies & training" className={className}>
+    <Block label="Proficiencies" className={className} body="px-3 py-2">
       <dl className="-my-1 flex flex-col text-[13px]">
         {rows.map(([k, v]) => (
-          <div key={k} className="border-t border-border py-1.5 first:border-t-0">
-            <dt className={small}>{k}</dt>
-            <dd className="mt-0.5 flex flex-wrap gap-1">
+          <div key={k} className="flex flex-wrap items-center gap-1 border-t border-border py-1 first:border-t-0">
+            <dt className={`${small} mr-0.5`}>{k}</dt>
+            <dd className="contents">
               {v.length ? (
                 v.map((x) => (
                   <span key={x} className="rounded-md border border-border bg-surface-2 px-1.5 text-[12px] leading-5">
@@ -460,35 +516,35 @@ function ProfsBlock({ sheet, d, className }: { sheet: Sheet5e; d: Derived; class
 
 function SkillsBlock({ d, className }: { d: Derived; className: string }) {
   return (
-    <Block label="Skills" className={className} body="px-3 pt-1 pb-2">
-      <table className="w-full text-[13px]">
+    <Block label="Skills" className={className} body="overflow-y-auto px-2.5 pt-1 pb-1.5">
+      <table className="w-full text-[12.5px] leading-4">
         <thead>
           <tr className={small}>
-            <th className="w-9 pr-1 pb-1 text-left font-bold" title="Proficient (filled dot) or expertise (ringed dot)">
-              Prof
+            <th className="w-5 pb-0.5 text-left font-bold" title="Proficient (filled dot) or expertise (ringed dot)">
+              <span className="sr-only">Proficient</span>
             </th>
-            <th className="w-9 pr-1 pb-1 text-left font-bold">Mod</th>
-            <th className="pb-1 text-left font-bold">Skill</th>
-            <th className="pb-1 text-right font-bold">Bonus</th>
+            <th className="w-7 pb-0.5 text-left font-bold">Mod</th>
+            <th className="pb-0.5 pl-0.5 text-left font-bold">Skill</th>
+            <th className="pb-0.5 text-right font-bold">Bonus</th>
           </tr>
         </thead>
         <tbody>
           {d.skills.map((s) => (
             <tr key={s.name} className="border-t border-border" title={s.source || undefined}>
-              <td className="py-1 pl-1">
+              <td className="py-[2px] pl-0.5">
                 <Dot on={s.prof > 0} double={s.prof === 2} />
                 <span className="sr-only">{s.prof === 2 ? "Expertise" : s.prof ? "Proficient" : ""}</span>
               </td>
-              <td className="py-1 text-[10.5px] font-bold text-muted uppercase">{s.ability}</td>
-              <td className="py-1">{s.name}</td>
-              <td className="py-1 text-right">
-                <b className="inline-block min-w-9 rounded-md border border-border text-center tabular-nums">{signed(s.bonus)}</b>
+              <td className="py-[2px] text-[10px] font-bold text-muted uppercase">{s.ability}</td>
+              <td className="py-[2px] pl-0.5 whitespace-nowrap">{s.name}</td>
+              <td className="py-[2px] text-right">
+                <b className="inline-block min-w-8 rounded-md border border-border text-center tabular-nums">{signed(s.bonus)}</b>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-auto flex items-center gap-3 pt-1 text-[11px] text-muted">
+      <p className="mt-auto flex items-center gap-3 text-[11px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <Dot on /> proficient
         </span>
@@ -506,17 +562,9 @@ function CombatBlock({ sheet, d, update, className }: { sheet: Sheet5e; d: Deriv
   const resist = [...new Set(d.features.flatMap((g) => g.items).flatMap((f) => [...f.text.matchAll(/[Rr]esistance to (\w+) damage/g)].map((m) => m[1].toLowerCase())))];
   const diceLeft = Math.max(0, sheet.level - sheet.hitDiceUsed);
   const setDeath = (k: "ok" | "fail", n: number) => update({ ...sheet, death: { ...sheet.death, [k]: n } });
-  const center = "items-center justify-center text-center";
   return (
-    <div className={`grid grid-cols-2 gap-2 @min-[960px]/c:grid-cols-[104px_104px_minmax(0,1fr)] ${className}`}>
-      <Block label="Initiative" body={`p-2 ${center}`}>
-        <b className="text-[30px] leading-none tabular-nums">{signed(d.init)}</b>
-      </Block>
-      <Block label="Armor class" body={`p-2 gap-0.5 ${center}`}>
-        <b className="text-[30px] leading-none tabular-nums">{d.ac}</b>
-        <span className="text-[11px] text-muted">{d.acFrom}</span>
-      </Block>
-      <Block label="Defenses & conditions" className="col-span-2 @min-[960px]/c:col-span-1" body="p-0">
+    <div className={className}>
+      <Block label="Defenses & conditions" body="p-0">
         <div className="grid grid-cols-2 text-[13px]">
           <div className="border-r border-border px-3 py-2">
             <p className={small}>Defenses</p>
@@ -725,7 +773,7 @@ function ActionsBlock(p: CenterProps & { className: string }) {
   return (
     // Fixed by the page, not by the tab's contents, so the card never jumps as tabs change; on a
     // laptop it grows to end level with the other columns (card #557).
-    <Block label="Actions" className={`h-[560px] @min-[660px]/c:h-auto @min-[660px]/c:min-h-[520px] @min-[660px]/c:flex-1 ${p.className}`} body="p-0">
+    <Block label="Actions" className={`h-[560px] @min-[660px]/c:h-auto @min-[660px]/c:min-h-56 @min-[660px]/c:flex-1 ${p.className}`} body="p-0">
       <SlideTabs
         label="Actions or spells"
         size="lg"
@@ -1017,7 +1065,7 @@ function InventoryBlock({ sheet, update, buildHref }: { sheet: Sheet5e; update: 
   const setCoins = (coins: Record<Coin, number>) => update({ ...sheet, coins });
   const total = COINS.reduce((t, c) => t + sheet.coins[c] * COIN_CP[c], 0) / 100;
   return (
-    <section aria-label="Inventory" className="flex flex-col">
+    <section aria-label="Inventory" className="flex min-h-0 flex-1 flex-col">
       <SideHead
         label="Inventory"
         right={
@@ -1026,8 +1074,9 @@ function InventoryBlock({ sheet, update, buildHref }: { sheet: Sheet5e; update: 
           </Link>
         }
       />
-      <div className="flex flex-col gap-2 p-3">
-        <div className="grid grid-cols-5 gap-1">
+      {/* Card #585: a long pack scrolls here, so Quick notes and Add note stay in view. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3">
+        <div className="grid shrink-0 grid-cols-5 gap-1">
           {COINS.map((c) => (
             <CoinBox key={c} c={c} value={sheet.coins[c]} set={(n) => setCoins({ ...sheet.coins, [c]: Math.max(0, Math.min(999999, n)) })} />
           ))}
@@ -1072,44 +1121,56 @@ const inSession = (at: string) => Date.now() - new Date(at).getTime() < SESSION_
  * A notepad filling the rest of the left column (card #557). Add note (or Enter; Shift+Enter for
  * a new line) saves it to the Journal as a "Quick note"; the count top right links there.
  */
-function QuickNotesBlock({ campaignId, notes, earlier }: { campaignId?: string; notes: QuickNote[]; earlier: string }) {
+function QuickNotesBlock({ campaignId, notes, earlier, preview }: { campaignId?: string; notes: QuickNote[]; earlier: string; preview?: boolean }) {
   const [count, setCount] = useState(() => notes.filter((n) => inSession(n.at)).length);
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  // Card #585: a DM previewing as the player can't write the player's journal, so say so up
+  // front instead of pretending the note was added.
+  const noSave = preview || !campaignId;
   const add = async () => {
     const body = text.trim();
-    if (!body || busy) return;
+    if (!body || busy || noSave) return;
     setBusy(true);
-    const res = campaignId ? await addQuickNote(campaignId, body) : ({ ok: false, error: "Preview: not saved" } as const);
+    const res = await addQuickNote(campaignId, body);
     setBusy(false);
-    if (res.ok || res.error.startsWith("Preview")) {
+    if (res.ok) {
       setCount((n) => n + 1);
       setText("");
-      setMsg(res.ok ? "Added to your Journal" : res.error);
-    } else setMsg(res.error);
+      setMsg("Added to your Journal");
+    } else setMsg(res.error.startsWith("Preview") ? "Preview: not saved" : res.error);
   };
   const journal = campaignId ? playHref(campaignId, "/journal") : "#";
   return (
-    <section aria-label="Quick notes" className="flex min-h-[260px] flex-1 flex-col">
+    <section aria-label="Quick notes" className="flex shrink-0 flex-col">
       <SideHead
         label="Quick notes"
         right={
-          <Link href={journal} className="rounded-full border border-border bg-surface-2 px-2 text-[11px] font-semibold text-muted hover:text-text" title="All your notes in the Journal">
-            {count} this session →
+          <Link href={journal} className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full border border-border bg-surface-2 px-2 text-[11px] leading-none font-semibold whitespace-nowrap text-muted hover:text-text" title="Notes from the last 12 hours. All your notes are in the Journal.">
+            {count} recent
+            <svg viewBox="0 0 12 12" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 6h8M7 3l3 3-3 3" />
+            </svg>
           </Link>
         }
       />
       <form
-        className="flex min-h-0 flex-1 flex-col gap-2 p-3"
+        className="flex flex-col gap-2 p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void add();
         }}
       >
+        {noSave && (
+          <p className="rounded-md border border-[color-mix(in_oklab,var(--gold)_45%,var(--border))] bg-surface px-2 py-1 text-xs leading-snug" role="note">
+            Preview: notes save only when the player is signed in.
+          </p>
+        )}
         <textarea
           value={text}
           maxLength={2000}
+          disabled={noSave}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -1119,14 +1180,14 @@ function QuickNotesBlock({ campaignId, notes, earlier }: { campaignId?: string; 
           }}
           aria-label="New quick note"
           placeholder="Names, debts, clues…"
-          className="min-h-40 w-full flex-1 resize-none rounded-md border border-[color-mix(in_oklab,var(--gold)_45%,var(--border))] px-3 py-0 text-[14px] leading-[28px] shadow-sm"
+          className="h-[113px] w-full resize-none rounded-md border border-[color-mix(in_oklab,var(--gold)_45%,var(--border))] px-3 py-0 text-[14px] leading-[28px] shadow-sm disabled:opacity-60"
           style={{ background: "repeating-linear-gradient(color-mix(in oklab, var(--gold) 10%, var(--surface)), color-mix(in oklab, var(--gold) 10%, var(--surface)) 27px, color-mix(in oklab, var(--gold) 35%, var(--border)) 28px)", backgroundAttachment: "local" }}
         />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <span className="text-xs text-muted" role="status">
             {msg}
           </span>
-          <button type="submit" disabled={!text.trim() || busy} className="h-8 shrink-0 rounded-md border border-border bg-surface px-3 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50">
+          <button type="submit" disabled={!text.trim() || busy || noSave} className="h-8 shrink-0 rounded-md border border-border bg-surface px-3 text-xs font-semibold hover:bg-surface-2 disabled:opacity-50">
             Add note
           </button>
         </div>

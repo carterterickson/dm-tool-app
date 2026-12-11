@@ -278,11 +278,13 @@ test("character sheet: D&D Beyond layout with Actions in the middle and side col
   await expect(page.getByRole("region", { name: "Saving throws" })).toContainText("CHA");
   await expect(page.getByRole("region", { name: "Skills" })).toContainText("Stealth");
   await expect(page.getByRole("region", { name: "Skills" })).toContainText("Prof");
-  await expect(page.getByRole("region", { name: "Senses" })).toContainText("Passive Perception");
+  await expect(page.getByRole("region", { name: "Passive senses" })).toContainText("Perception");
   // Every block has its name in a title bar.
-  for (const name of ["Saving throws", "Senses", "Skills", "Proficiencies & training", "Actions", "Inventory", "Quick notes", "Defenses & conditions"])
+  for (const name of ["Saving throws", "Passive senses", "Skills", "Proficiencies", "Actions", "Inventory", "Quick notes", "Defenses & conditions"])
     await expect(page.getByRole("region", { name }).getByRole("heading", { name })).toBeVisible();
   const actions = page.getByRole("region", { name: "Actions" });
+  await expect(page.locator("[data-fit=ready]")).toHaveCount(1);
+  if (!isMobile) await page.waitForFunction(() => document.documentElement.scrollHeight <= window.innerHeight + 1);
   const h0 = (await actions.boundingBox())!.height;
   await expect(actions.getByRole("tab", { name: "All" })).toHaveCount(0);
   await expect(actions.getByRole("tabpanel", { name: "Attack" })).toContainText("Eldritch Blast");
@@ -321,11 +323,11 @@ test("character sheet: D&D Beyond layout with Actions in the middle and side col
   await inv.getByRole("button", { name: "Swap in my purse" }).click();
   await expect(inv.getByRole("button", { name: "10 gold, click to change" })).toBeVisible();
   const notes = page.getByRole("region", { name: "Quick notes" });
-  await expect(notes).toContainText("2 this session");
-  await notes.getByLabel("New quick note").fill("Brann owes us 5 gp");
-  await notes.getByLabel("New quick note").press("Enter");
-  await expect(notes).toContainText("3 this session");
-  await expect(notes.getByLabel("New quick note")).toHaveValue("");
+  await expect(notes).toContainText("2 recent");
+  // A preview can't write the player's journal: it says so instead of pretending (card #585).
+  await expect(notes).toContainText("Preview: notes save only when the player is signed in.");
+  await expect(notes.getByLabel("New quick note")).toBeDisabled();
+  await expect(notes.getByRole("button", { name: "Add note" })).toBeDisabled();
   // Features show in place (card #557): key ones start open; opening another closes the rest.
   const feats = page.getByRole("region", { name: "Features & traits" });
   const f0 = (await feats.boundingBox())!.height;
@@ -352,12 +354,19 @@ test("character sheet: D&D Beyond layout with Actions in the middle and side col
     };
     const ends = [
       await bottom(page.getByRole("complementary", { name: "Search, inventory and notes" })),
-      await bottom(page.getByRole("region", { name: "Proficiencies & training" })),
+      await bottom(page.getByRole("region", { name: "Proficiencies" }).locator("..")),
       await bottom(page.getByRole("region", { name: "Skills" })),
       await bottom(page.getByRole("region", { name: "Actions" })),
       await bottom(page.getByRole("complementary", { name: "Features and background" })),
     ];
     for (const e of ends) expect(Math.abs(e - ends[0])).toBeLessThan(3);
+    // Card #585: the whole sheet fits the window, Add note included; no page scroll.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1);
+    await expect(notes.getByRole("button", { name: "Add note" })).toBeInViewport({ ratio: 1 });
+    // A short window scrolls the column; no card hides its last rows (Codex on #601).
+    const elvish = page.getByRole("region", { name: "Proficiencies" }).getByText("Elvish");
+    await elvish.scrollIntoViewIfNeeded();
+    await expect(elvish).toBeInViewport({ ratio: 1 });
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   await page.getByRole("link", { name: "Build" }).click();

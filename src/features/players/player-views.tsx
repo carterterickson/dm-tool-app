@@ -881,6 +881,7 @@ export function CharacterSheetForm({
   basePath = "",
   live = true,
   notes = [],
+  preview,
 }: {
   campaignId: string;
   sheet: SheetView;
@@ -899,6 +900,8 @@ export function CharacterSheetForm({
   live?: boolean;
   /** This player's quick notes from the sheet, newest first. */
   notes?: QuickNote[];
+  /** A DM previewing as the player. */
+  preview?: boolean;
 }) {
   const label = "flex flex-col gap-1 text-sm font-medium";
   if (system !== "rules-light" && !build) {
@@ -916,6 +919,7 @@ export function CharacterSheetForm({
         rows={rows.map((r) => ({ id: r.id, name: r.name, type: r.type, summary: r.summary, aliases: r.aliases }))}
         buildHref={`${basePath}?build=1`}
         notes={notes}
+        preview={preview}
       />
     );
   }

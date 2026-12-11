@@ -1,5 +1,6 @@
 // AI settings that are pure, so they are unit-tested. The server module (client.ts)
 // reads the environment through these.
+import { knownLookSentences } from "@/features/models3d/known-looks";
 
 export const AI_FEATURES = {
   ask: "Ask your campaign",
@@ -103,7 +104,9 @@ export function picturePrompt(subject: string, shape: PictureShape = "portrait",
   const m = mood.replace(/\s+/g, " ").trim().slice(0, 100);
   if (shape === "map") return `Battle map of ${s}, tabletop roleplaying game, ${FRAMING.map}, detailed painted textures${m ? `, mood: ${m}` : ""}, no border`;
   const kind = shape === "scene" ? "tabletop roleplaying game environment art" : "tabletop roleplaying game character art";
-  return `Painted fantasy illustration of ${s}, ${kind}, detailed digital painting, ${m ? `mood: ${m}, ` : ""}dramatic lighting, ${FRAMING[shape]}, no text, no border`;
+  // Review #553: a tiefling gets red skin, horns and a tail without the DM typing them.
+  const looks = shape === "portrait" ? knownLookSentences(s).join(" ").slice(0, 400) : "";
+  return `Painted fantasy illustration of ${s}${looks ? ` (${looks.replace(/\.$/, "")})` : ""}, ${kind}, detailed digital painting, ${m ? `mood: ${m}, ` : ""}dramatic lighting, ${FRAMING[shape]}, no text, no border`;
 }
 
 /**

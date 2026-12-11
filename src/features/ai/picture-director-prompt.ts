@@ -20,6 +20,7 @@ Rules:
 - Show what the subject is FOR, so a player understands it at a glance. Think about how it works in the world before you describe it. A lighthouse stands exposed at the water's edge, with open sea in front where ships approach and nothing blocking its light. A bridge spans the gap it crosses. A city gate faces its road. A smugglers' cove hides from the open sea. A shrine shows who worships there.
 - Stay true to the notes: where it is, what it stands on or next to, its size, materials, age, condition, climate, weather and time of day. Only add buildings, people or features the notes suggest, and never ones that would contradict them or hide the subject.
 - Never show anything secret. Players may see this picture.
+- Spell out what everyone knows about any fantasy race, creature, monster, kind of place or object in it, because the image model doesn't know fantasy: a tiefling's red skin, large curved horns and long thin tail; a beholder's floating round body, one huge eye and eye-stalks; a dwarven hall carved from living stone. The notes win where they say otherwise.
 - One clear main subject, composed for the frame you're given.
 - Concrete things you can see, plus light and atmosphere. 40 to 90 words, one paragraph.
 - No names, no writing or lettering, no camera or art-style words (the app adds the painting style).

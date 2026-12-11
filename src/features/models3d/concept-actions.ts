@@ -8,6 +8,7 @@ import { pictureAiReady } from "@/features/ai/picture-ai";
 import { requireUser } from "@/features/worlds/data";
 import { cleanAnswers, type ModelKind } from "./catalog";
 import { conceptPrompt } from "./tripo-prompt";
+import { loreLooksFor } from "./lore-looks";
 import { conceptTags } from "./tripo/picture";
 
 // "Paint from the brief" (Carter, Dec 8, note #474): one concept picture painted from every answer
@@ -35,7 +36,8 @@ export async function paintConcept(raw: z.input<typeof input>): Promise<{ ok: tr
   const ready = await pictureAiReady();
   if (!ready.ready) return { ok: false, error: ready.why };
   const kind = req.kind as ModelKind;
-  const prompt = conceptPrompt({ kind, answers: cleanAnswers(req.answers, kind), hidden: secret?.hidden, includeHidden: p.includeHidden });
+  const answers = cleanAnswers(req.answers, kind);
+  const prompt = conceptPrompt({ kind, answers, hidden: secret?.hidden, includeHidden: p.includeHidden, looks: await loreLooksFor(req.world_id, kind, answers) });
   const made = await paintRaw(prompt, "body", SIZE[kind]);
   if (!made.ok) return made;
   const id = crypto.randomUUID();

@@ -58,6 +58,11 @@ function answer(body) {
   const msg = body.messages?.[0]?.content;
   const prompt = typeof msg === "string" ? msg : (msg ?? []).map((c) => c.text ?? "").join("\n");
   if (system.includes("adding a relationship between two entries")) return rel;
+  // Carter, Dec 11: the usual look of anything named in a picture or 3D request.
+  if (system.includes("You help an image generator that doesn't know fantasy")) {
+    const t = JSON.stringify(prompt).toLowerCase();
+    return { looks: t.includes("tiefling") ? [{ name: "Tiefling", look: "red skin, two large curved horns, a long thin tail" }] : [] };
+  }
   // Note #516: fill a 3D or picture request from the wiki. The schema's keys are the fields.
   if (system.includes("Fill a 3D model or picture request from the DM's wiki")) {
     const props = Object.keys(body.output_config?.format?.schema?.properties ?? {});

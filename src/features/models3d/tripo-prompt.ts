@@ -1,6 +1,7 @@
 // What Tripo is told: a short prompt written from the request's answers. No AI, so it is free
 // and the same every time. Pure and tested. Hidden details stay out unless the DM opts in.
 import type { Answers, ModelKind } from "./catalog";
+import { coveredTopics, knownLookSentences } from "./known-looks";
 
 /** Tripo's text prompt limit (API docs: 1024 characters). */
 export const TRIPO_PROMPT_MAX = 1024;
@@ -58,14 +59,34 @@ export type TripoPromptInput = {
   /** DM-only details; used only with `includeHidden`. */
   hidden?: string;
   includeHidden?: boolean;
+  /** The usual look of what's named (lore-looks.ts, by AI). The fixed list is used when left out. */
+  looks?: string[];
 };
 
+/** Which answers name what it is (not its gear: "a giant's sword" doesn't make a giant). */
+const IDENTITY: Partial<Record<ModelKind, string[]>> = { character: ["oneline", "ancestry", "face"], creature: ["oneline", "like", "shape", "skin", "head"] };
+
+/** The answers that say what it is. */
+export const identityText = (kind: ModelKind, a: Answers) => (IDENTITY[kind] ?? []).map((k) => a[k] ?? "").join("\n");
+
+/** Known looks for the species or creature the request names; every answer counts as the DM's own words. */
+export function lookSentencesFor(kind: ModelKind, a: Answers): string[] {
+  const keys = IDENTITY[kind];
+  if (!keys) return [];
+  const about = identityText(kind, a);
+  const own = Object.values(a).map((v) => String(v ?? "")).join("\n");
+  return knownLookSentences(about, own, coveredTopics(a));
+}
+
 /** Every detail of the brief as short sentences, most important first. Pure. */
-function details({ kind, answers: a, hidden, includeHidden }: TripoPromptInput): string[] {
+function details({ kind, answers: a, hidden, includeHidden, looks: given }: TripoPromptInput): string[] {
   const parts: string[] = [];
   parts.push(sentence([a.oneline]));
+  // Review #553: the usual look of whatever is named, minus anything the DM described.
+  const looks = given ?? lookSentencesFor(kind, a);
   if (kind === "character") {
     parts.push(sentence([a.ancestry, a.shape]));
+    parts.push(...looks.map((l) => LOOK + l));
     parts.push(sentence([a.face]));
     parts.push(sentence([a.hair && `hair: ${a.hair}`]));
     parts.push(sentence([joinLines(a.outfit) && `wearing ${joinLines(a.outfit)}`, a.armour && `armour: ${a.armour}`]));
@@ -73,19 +94,23 @@ function details({ kind, answers: a, hidden, includeHidden }: TripoPromptInput):
     parts.push(sentence([a.signature && `signature item: ${a.signature}`]));
   } else if (kind === "creature") {
     parts.push(sentence([a.like && `like ${a.like}`, a.size_cat && `${a.size_cat} size`, a.shape]));
+    parts.push(...looks.map((l) => LOOK + l));
     parts.push(sentence([a.limbs]));
     parts.push(sentence([a.skin]));
     parts.push(sentence([a.head]));
   } else if (kind === "building") {
     parts.push(sentence([a.style, a.footprint]));
+    parts.push(...looks.map((l) => LOOK + l));
     parts.push(sentence([a.roof && `roof: ${a.roof}`, a.walls && `walls: ${a.walls}`, a.openings && `doors and windows: ${a.openings}`]));
     parts.push(sentence([a.surroundings && `around it: ${a.surroundings}`]));
   } else if (kind === "place") {
     parts.push(sentence([a.area, a.ground && `ground: ${a.ground}`]));
+    parts.push(...looks.map((l) => LOOK + l));
     parts.push(sentence([joinLines(a.landmarks) && `landmarks: ${clean(a.landmarks).slice(0, 5).join(", ")}`]));
     parts.push(sentence([a.plants, a.weather]));
   } else {
     parts.push(sentence([a.hand_size, a.held, a.shape]));
+    parts.push(...looks.map((l) => LOOK + l));
     parts.push(sentence([joinLines(a.parts)]));
     parts.push(sentence([a.engraving && `engraved: ${a.engraving}`, a.magic]));
   }
@@ -99,14 +124,24 @@ function details({ kind, answers: a, hidden, includeHidden }: TripoPromptInput):
 }
 
 /** Opener + details + closing line, dropping later details first so it fits `max`. */
+/** Marks a usual-look sentence: the DM's own details get the room first (Codex on #582). */
+const LOOK = "\u0001";
+const unmark = (p: string) => (p.startsWith(LOOK) ? p.slice(1) : p);
+
+/** Opener + details + closing line, dropping later details first so it fits `max`; usual looks only in the room left. */
 function fit(opener: string, parts: string[], style: string, max: number): string {
-  let prompt = opener;
-  for (const p of parts) {
-    const next = `${prompt} ${p}`;
-    if (next.length + style.length + 1 > max) continue;
-    prompt = next;
-  }
-  return `${prompt} ${style}`.slice(0, max);
+  const keep = new Set<number>();
+  let used = opener.length + style.length + 1;
+  for (const pass of [false, true])
+    parts.forEach((p, i) => {
+      if (p.startsWith(LOOK) !== pass) return;
+      const len = unmark(p).length + 1;
+      if (used + len > max) return;
+      keep.add(i);
+      used += len;
+    });
+  const body = parts.filter((_, i) => keep.has(i)).map(unmark);
+  return [opener, ...body, style].join(" ").slice(0, max);
 }
 
 /** The positive prompt plus the "must not" lines as a negative prompt. */
@@ -155,5 +190,5 @@ export function picturePrompt(input: TripoPromptInput): string {
   const avoid = clean(a.avoid).join(", ");
   const extra = [sentence([input.kind === "character" || input.kind === "creature" ? a.pose : ""]), sentence([a.mood && `light: ${a.mood}`])].filter(Boolean);
   const style = `Painted fantasy art, rich detail, clear readable shapes, no text, no frame${avoid ? `. Not: ${avoid}` : ""}.`;
-  return [PICTURE_OPENERS[input.kind], ...details(input), ...extra, style].join(" ").replace(/\s+/g, " ").trim();
+  return [PICTURE_OPENERS[input.kind], ...details(input).map(unmark), ...extra, style].join(" ").replace(/\s+/g, " ").trim();
 }

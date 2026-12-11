@@ -12,6 +12,7 @@ import { getFromTripo, putToTripo } from "./transfer";
 import { checkRapid, sendRapid } from "./rapid";
 import { checkRapidPicture, sendRapidPicture } from "./rapid-pictures";
 import { picturePromptFor } from "./picture-prompt";
+import { loreLooksFor } from "../lore-looks";
 import { PICTURE_PRESET, RAPID_PRESETS, type AnyPreset, type RapidPreset, type Service } from "../services";
 
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
@@ -52,7 +53,7 @@ export async function queueGeneration(supabase: Client, input: StartInput): Prom
   const answers = cleanAnswers(req.answers, req.kind as ModelKind);
   if (req.medium === "picture") {
     // A picture: Rapid Assets, words only, condensed to 2,000 characters when longer.
-    const prompt = input.prompt?.trim() ? input.prompt.trim().slice(0, 2000) : (await picturePromptFor(req.kind as ModelKind, answers, secret?.hidden, input.includeHidden)).prompt;
+    const prompt = input.prompt?.trim() ? input.prompt.trim().slice(0, 2000) : (await picturePromptFor(req.kind as ModelKind, answers, secret?.hidden, input.includeHidden, req.world_id)).prompt;
     const { data: gen, error } = await supabase
       .from("model_generations")
       .insert({ request_id: req.id, world_id: req.world_id, provider: "rapid", preset: "picture", model_version: "rapid-picture", source: "text", prompt, credits_estimate: PICTURE_PRESET.credits })
@@ -61,7 +62,8 @@ export async function queueGeneration(supabase: Client, input: StartInput): Prom
     if (error) throw new Error(error.message.includes("row-level security") ? "Only the DM can do that." : error.message);
     return gen;
   }
-  const written = tripoPrompt({ kind: req.kind as ModelKind, answers, hidden: secret?.hidden, includeHidden: input.includeHidden });
+  const looks = input.prompt?.trim() ? undefined : await loreLooksFor(req.world_id, req.kind as ModelKind, answers);
+  const written = tripoPrompt({ kind: req.kind as ModelKind, answers, hidden: secret?.hidden, includeHidden: input.includeHidden, looks });
   const prompt = (input.prompt?.trim() || written.prompt).slice(0, TRIPO_PROMPT_MAX);
   const hasPicture = input.source === "image" && !!(await tripoPicture(supabase, req, answers));
   const rapid = input.service === "rapid";

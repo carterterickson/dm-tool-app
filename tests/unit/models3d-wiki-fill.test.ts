@@ -43,3 +43,19 @@ describe("only details about the entry itself (review #528/#529)", () => {
     expect(out).toEqual({ outfit: "Red velvet cloak", face: "A scar across her left cheek" });
   });
 });
+
+describe("dropBorrowed: word-for-word place lines (review #552)", () => {
+  it("drops a place's line even when the entry shares a word with it", async () => {
+    const { dropBorrowed } = await import("@/features/models3d/wiki-fill-fields");
+    const own = "Sister Ilse Thorne. A rag black with oil tucked in her belt. A brass hand-lantern, always lit.";
+    const place = "Wind that screams through the stair\nOil-black walls\nThe lamp hums when it's lit";
+    expect(dropBorrowed({ mood: "Oil-black walls\nWarm amber light from her hand-lantern" }, own, place)).toEqual({ mood: "Warm amber light from her hand-lantern" });
+  });
+});
+
+describe("dropBorrowed keeps a phrase the entry itself says (Codex on #582)", () => {
+  it("keeps the cloak both the entry and the place mention", async () => {
+    const { dropBorrowed } = await import("@/features/models3d/wiki-fill-fields");
+    expect(dropBorrowed({ outfit: "Red velvet cloak" }, "Ilse wears a red velvet cloak.", "A red velvet cloak hangs on a peg.")).toEqual({ outfit: "Red velvet cloak" });
+  });
+});

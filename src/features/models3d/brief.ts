@@ -1,5 +1,6 @@
 // The brief Claude reads in Blender (pick 6 C: spec sheet + build plan + checks + data block).
 // Built from the answers alone, no AI, so it is free and the same every time. Pure and tested.
+import { lookSentencesFor } from "./tripo-prompt";
 import { kindLabel, LEVEL_OPTIONS, refPictures, type Answers, type ModelKind } from "./catalog";
 
 export type BriefInput = {
@@ -147,6 +148,7 @@ export function buildBrief(input: BriefInput, opts: { forPlayer?: boolean } = {}
 
   if (kind === "character") {
     sec("Body and face", [a.ancestry, a.face].filter(Boolean) as string[]);
+    sec("Usual look for what it is (unless the brief says otherwise)", lookSentencesFor(kind, a));
     sec("Hair", a.hair);
     sec("Outfit, inside to outside", numbered(a.outfit));
     sec("Armour", a.armour);
@@ -154,6 +156,7 @@ export function buildBrief(input: BriefInput, opts: { forPlayer?: boolean } = {}
     sec("Signature item", a.signature);
   } else if (kind === "creature") {
     sec("Anatomy", [a.like && `Like: ${a.like}`, a.size_cat && `Size category: ${a.size_cat}`, a.limbs].filter(Boolean) as string[]);
+    sec("Usual look for what it is (unless the brief says otherwise)", lookSentencesFor(kind, a));
     sec("Skin", a.skin);
     sec("Head, mouth and eyes", a.head);
     sec("What makes it scary", a.scary);

@@ -7,6 +7,7 @@ import { tripoPrompt } from "../tripo-prompt";
 import { tripoReady } from "./config";
 import { PICTURE_LABEL, tripoPicture, type PictureKind } from "./picture";
 import { picturePromptFor } from "./picture-prompt";
+import { loreLooksFor } from "../lore-looks";
 import { creditsThisMonth } from "./run";
 
 export type TripoAccount = { ready: boolean; connected: boolean; monthCredits: number; rapid: { connected: boolean; monthCredits: number } };
@@ -45,14 +46,14 @@ export async function requestTries(requestId: string) {
   const { supabase } = await requireUser();
   const [{ data: rows }, { data: req }, { data: secret }] = await Promise.all([
     supabase.from("model_generations").select("*").eq("request_id", requestId).order("created_at", { ascending: false }).limit(100),
-    supabase.from("model_requests").select("id, kind, medium, answers, model_asset_id, entity_id").eq("id", requestId).maybeSingle(),
+    supabase.from("model_requests").select("id, world_id, kind, medium, answers, model_asset_id, entity_id").eq("id", requestId).maybeSingle(),
     supabase.from("model_request_secrets").select("hidden").eq("request_id", requestId).maybeSingle(),
   ]);
   if (!req) return null;
   const answers = cleanAnswers(req.answers, req.kind as ModelKind);
   // A picture request's words: every answer, condensed to 2,000 characters when longer (picture-prompt.ts).
-  const pic = req.medium === "picture" ? await picturePromptFor(req.kind as ModelKind, answers) : null;
-  const written = pic ? { prompt: pic.prompt, negative: "" } : tripoPrompt({ kind: req.kind as ModelKind, answers });
+  const pic = req.medium === "picture" ? await picturePromptFor(req.kind as ModelKind, answers, null, false, req.world_id) : null;
+  const written = pic ? { prompt: pic.prompt, negative: "" } : tripoPrompt({ kind: req.kind as ModelKind, answers, looks: await loreLooksFor(req.world_id, req.kind as ModelKind, answers) });
   const [chosen, tries, paint] = await Promise.all([tripoPicture(supabase, req, answers), withFiles(supabase, rows ?? [], new Map([[req.id, req.model_asset_id]])), pictureAiReady()]);
   const { data: signed } = chosen ? await supabase.storage.from("assets").createSignedUrl(chosen.path, 3600) : { data: null };
   const picture: TripoPicturePreview | null = chosen && signed?.signedUrl ? { kind: chosen.kind, label: PICTURE_LABEL[chosen.kind], url: signed.signedUrl } : null;

@@ -877,12 +877,31 @@ export const BUILT_IN_TABLES: RandomTable[] = [
     "Manacles and a list of prisoners",
     "A potion of water breathing",
   ], { helper: true }),
+  // Review #548: the dragon's lair Carter asked about.
+  t("Treasure: A dragon's lair", [
+    "A knight's dented helm, the crest still bright",
+    "A heap of coins fused together by old fire",
+    "A shed scale the size of a shield",
+    "A broken lance with a noble house's pennant",
+    "A dwarven ale-stein the size of a bucket, set with garnets (250 gp)",
+    "A ledger of tribute paid by three villages",
+    "A cracked dragon egg, long cold",
+    "A bed of silver plates and goblets, half melted (300 gp as scrap)",
+    "A saddle made for something with wings",
+    "A crown that once belonged to a forgotten king (750 gp)",
+    "A pile of shields bearing the arms of failed heroes",
+    "A dragon's fang, longer than a dagger",
+    "A tapestry of the dragon's victories, scorched at one corner (250 gp)",
+    "A statue of the dragon in gold leaf over stone (750 gp)",
+    "A sealed letter offering the dragon a bargain",
+    "A pile of skulls, one with gold teeth",
+  ], { helper: true }),
 ];
 
 /**
  * Review #541: treasure that fits where it's found. The Treasure table's "Found on or in" picker
  * draws from the matching list instead of the general one.
  */
-export const TREASURE_SOURCES: string[] = ["A commoner or traveler", "A guard or soldier", "A thief or bandit", "A merchant", "A noble", "A priest or cultist", "A spellcaster", "A beast's lair", "A monster's hoard", "A dungeon chest", "A crypt or tomb", "A shipwreck"];
+export const TREASURE_SOURCES: string[] = ["A commoner or traveler", "A guard or soldier", "A thief or bandit", "A merchant", "A noble", "A priest or cultist", "A spellcaster", "A beast's lair", "A monster's hoard", "A dungeon chest", "A crypt or tomb", "A shipwreck", "A dragon's lair"];
 export const treasureTableFor = (source: string) => (source ? `Treasure: ${source}` : "Treasure");
 

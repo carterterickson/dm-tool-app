@@ -83,23 +83,33 @@ test("#503 Mysteries: a clear Edit after adding, and on every clue and conclusio
   // Review #542: Save goes back to Mysteries, not the wiki.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/story\/mysteries$/);
-  await expect(page.getByRole("heading", { name: "Mysteries" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Conclusions/ })).toBeVisible();
 });
 
-test("#541 treasure fits where it's found; Weather has a long list", async ({ page }) => {
+test("#548 Treasure opens options first; a dragon's hoard is a fortune; Weather has a long list", async ({ page }) => {
   await page.goto("/sample/w/build/tables");
   await expect(page.getByRole("button", { name: /^Weather\s*4\d entries/ })).toBeVisible();
-  await page.getByRole("button", { name: /^Treasure/ }).first().click();
-  const found = page.getByLabel("Found on or in");
-  await expect(found).toBeVisible();
-  await found.selectOption("A noble");
-  await expect(page.getByRole("heading", { name: "Treasure" }).or(page.getByText("Treasure", { exact: true })).first()).toBeVisible();
-  const nobleWords = /purse|signet|cloak pin|lover|snuffbox|masked ball|chain of office|hunting lodge|portrait|gems|rapier|debts|perfume|family history|vault|earring/i;
-  for (let i = 0; i < 4; i++) {
-    await expect(page.getByTestId("roll-result")).toHaveText(nobleWords);
-    await page.getByRole("button", { name: "Roll again" }).click();
-  }
-  await shot(page, "541-treasure", page.locator("section[aria-live]"));
+  await page.getByRole("button", { name: /^Treasure\s*Set options/ }).click();
+  const box = page.getByTestId("treasure-box");
+  await expect(box).toBeVisible();
+  await expect(page.getByTestId("treasure-result")).toHaveCount(0);
+  await shot(page, "548-options", box);
+  await box.getByLabel("Found on or in").selectOption("A dragon's lair");
+  await box.getByLabel("How much").selectOption("hoard");
+  await box.getByLabel("How tough the foe or place").selectOption("17+");
+  await box.getByRole("button", { name: "Draw treasure" }).click();
+  const result = page.getByTestId("treasure-result");
+  await expect(result).toContainText(/Magic item/);
+  await expect(result).toContainText(/\((very rare|legendary|rare)\)/);
+  const total = Number((await result.getByText(/^About [\d,]+ gp/).innerText()).replace(/[^\d]/g, ""));
+  expect(total).toBeGreaterThan(50000);
+  await shot(page, "548-dragon-hoard", page.locator("section[aria-live]"));
+  // Options stay; untick everything but magic.
+  await page.getByRole("button", { name: "Change options" }).click();
+  for (const k of ["Coins", "Gems", "Art objects", "Odds and ends"]) await box.getByLabel(k).uncheck();
+  await box.getByRole("button", { name: "Draw treasure" }).click();
+  await expect(result.locator("li")).not.toHaveCount(0);
+  for (const li of await result.locator("li").all()) await expect(li).toContainText("Magic item");
 });
 
 test("#500 arcs: options stay, switch, edit, come back saved; Edit arc under every name; row lines up", async ({ page }) => {
@@ -124,12 +134,14 @@ test("#500 arcs: options stay, switch, edit, come back saved; Edit arc under eve
   const tray = page.getByRole("group", { name: "AI suggestions: obstacles for Seraphine Vold" });
   const first = tray.getByRole("button", { name: /Captain Orrin Galt holds the only chart/ });
   await expect(first).toBeVisible();
-  await first.click();
+  // Click the option's start: its "Read all" sits at the end of the line.
+  const at = { position: { x: 8, y: 8 } };
+  await first.click(at);
   await expect(row).toContainText("Captain Orrin Galt holds the only chart");
   await expect(tray.getByRole("button", { name: /Tide Guild has sworn/ })).toBeVisible();
   await expect(first).toHaveAttribute("aria-pressed", "true");
   // Switch to another.
-  await tray.getByRole("button", { name: /Lord Aldric Fenmoor bought/ }).click();
+  await tray.getByRole("button", { name: /Lord Aldric Fenmoor bought/ }).click(at);
   await expect(row).toContainText("Lord Aldric Fenmoor bought the wreck rights");
   // Edit one and use it.
   await tray.getByRole("button", { name: "Edit" }).nth(1).click();

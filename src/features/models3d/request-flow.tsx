@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { button, buttonQuiet, select } from "@/components/ui/styles";
 import { saveModelRequest } from "./actions";
@@ -8,6 +8,8 @@ import { cardFill, DETAIL_CARDS, fieldShown, HIDDEN_CARD, KIND_CARDS, KINDS, mis
 import { FieldInput } from "./field-input";
 import { wikiFill } from "./wiki-fill";
 import { mergeWikiFill } from "./wiki-fill-fields";
+import { editHref } from "@/lib/back-path";
+import { coveredTopics, knownLooks } from "./known-looks";
 
 export type FlowEntry = { id: string; name: string; typeLabel: string; pictureUrl: string | null; context: { label: string; text: string }[] };
 
@@ -46,6 +48,9 @@ export function RequestFlow({
   const [open, setOpen] = useState<string | null>(null);
   // Note #516: reading the wiki, and what it filled (a field counts while it still holds the wiki's text).
   const [reading, setReading] = useState(false);
+  // Review #552: say so when the wiki had nothing to give, instead of a silent empty page.
+  const [readNone, setReadNone] = useState(false);
+  const here = usePathname();
   const [fromWiki, setFromWiki] = useState<Answers>({});
   const wikiCount = Object.keys(fromWiki).filter((k) => a[k] === fromWiki[k]).length;
   const asked = useRef(new Set<ModelKind>());
@@ -68,6 +73,7 @@ export function RequestFlow({
         if (!live) return;
         setReading(false);
         if (!res.ok) return;
+        setReadNone(!Object.keys(res.answers).length);
         setA((x) => mergeWikiFill(x, res.answers).answers);
         // Only fields that were empty take the wiki's text, so only those can match and count.
         setFromWiki((x) => ({ ...x, ...res.answers }));
@@ -83,6 +89,8 @@ export function RequestFlow({
     };
   }, [mode, initial.id, kind, worldId, entry.id]);
   const missing = missingToSend(a);
+  // Review #553: the usual look of the species or creature named, sent to the generator for the DM.
+  const looks = kind === "character" || kind === "creature" ? knownLooks([a.oneline, a.ancestry, a.face, a.like, a.shape, a.skin, a.head].filter(Boolean).join("\n"), Object.values(a).join("\n"), coveredTopics(a)) : [];
   const send = () => {
     if (missing) return setError(missing);
     setError("");
@@ -162,6 +170,27 @@ export function RequestFlow({
               {(reading || wikiCount > 0) && (
                 <p role="status" data-testid="wiki-fill" className="text-sm text-accent">
                   {reading ? "Reading the wiki for details…" : `Filled ${wikiCount} ${wikiCount === 1 ? "detail" : "details"} from the wiki. Check them and change anything.`}
+                </p>
+              )}
+              {!reading && readNone && wikiCount === 0 && mode === "dm" && (
+                <p role="status" data-testid="wiki-none" className="text-sm text-muted">
+                  The wiki doesn&apos;t describe how {entry.name} looks yet.{" "}
+                  <a href={editHref(worldId, entry.id, here)} className="text-accent underline">
+                    Add a look to their page
+                  </a>{" "}
+                  or fill the cards below.
+                </p>
+              )}
+              {looks.length > 0 && (
+                <p data-testid="known-looks" className="text-sm text-muted">
+                  Added for you:{" "}
+                  {looks.map((l, i) => (
+                    <span key={l.name}>
+                      {i > 0 && "; "}
+                      <span className="font-medium text-text">{l.name}</span> ({l.traits.join(", ")})
+                    </span>
+                  ))}
+                  . Write your own in a card to change one.
                 </p>
               )}
             </div>

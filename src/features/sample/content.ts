@@ -207,6 +207,8 @@ export const ENTITIES: SampleEntity[] = [
   {
     ref: "npc-ilse", type: "npc", name: "Sister Ilse Thorne", summary: "Keeper of Lanternrock, devout and frightened.",
     status: "alive", art: "npc-ilse", party: true, tags: ["faith"],
+    // Review #552: a full look, so a picture or 3D request has her own details to pull.
+    md: "**Look.** A thin human woman in her late fifties, a head shorter than most, with a stoop from forty years of lighthouse stairs. Weathered, wind-burned face, deep lines around grey-green eyes that never stop moving. Iron-grey hair cut short under a white linen coif.\n\n**Clothes.** A faded sea-blue habit of the Keepers of Velura, patched at the elbows and stained black with lamp oil at the hem. A heavy oilskin cloak over it on watch nights. Wooden clogs.\n\n**Gear.** A small brass hand-lantern on a chain at her belt, always lit; it throws a warm amber light up under her chin. A ring of iron keys, a wick-trimmer and a rag black with oil tucked in her belt.\n\n**Marks.** Burn scars across the backs of both hands from the great lamp. A silver Velura pendant, a lantern inside a wave, that she grips when she's afraid.",
     fields: {
       role: "Lighthouse keeper", want: "Keep the lamp lit until help comes", voice: "Whispers, then too loud", member_of: "church", rank: "Keeper",
       relations: "@{pc-tamsin} — taught her the Lamp Prayers", says: "\"The lamp doesn't go out on its own.\"\n\"Velura sees every ship.\"\n\"Please, stay until dawn.\"",

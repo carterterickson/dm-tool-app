@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { button, buttonQuiet, input, select, textarea } from "@/components/ui/styles";
 import { FieldAi } from "@/features/ai/field-ai";
 import { createStub } from "@/features/lore/actions";
-import { BUILT_IN_TABLES, TREASURE_SOURCES, treasureTableFor } from "./builtins";
+import { BUILT_IN_TABLES } from "./builtins";
 import { tableHint } from "./table-ai";
-import { findTable, fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, resultCount, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
+import { fromPaste, nameFromResult, parseEntries, plainResult, pushHistory, resultCount, rollOn, tablesFor, type HistoryItem, type RandomTable, type RollOutcome } from "./random";
 import { EMPTY_PICKS, readPicks, subscribePicks, writePicks } from "./session-picks";
+import { drawTreasure, treasureLabel, type TreasureLine, type TreasureOptions } from "./treasure";
+import { TreasureBox, TreasureResultView } from "./treasure-box";
+import { readTreasureOptions, treasureTrinket, writeTreasureOptions } from "./treasure-store";
 
 type Place = { id: string; name: string; type: string };
 
@@ -59,7 +62,7 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
   const [local, setLocal] = useState<RandomTable[]>([]);
   const all = useMemo(() => [...tables, ...local, ...BUILT_IN_TABLES], [tables, local]);
   const [scope, setScope] = useState("");
-  const [last, setLast] = useState<{ table: RandomTable; out: RollOutcome } | null>(null);
+  const [last, setLast] = useState<{ table: RandomTable; out: RollOutcome; treasure?: { lines: TreasureLine[]; valueGp: number; options: TreasureOptions } } | null>(null);
   const [showSteps, setShowSteps] = useState(false);
   const historyKey = `dmtool:rolls:${worldId}`;
   const history = useSyncExternalStore(subscribe, () => readHistory(historyKey), () => EMPTY);
@@ -74,21 +77,45 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
   const scopeName = (id?: string) => places.find((p) => p.id === id)?.name;
 
   const picks = useSyncExternalStore(subscribePicks, () => readPicks(worldId), () => EMPTY_PICKS);
-  // Review #541: built-in treasure fits where it's found ("" = anywhere).
-  const [foundOn, setFoundOn] = useState("");
+  // Review #548: built-in Treasure opens its options first; the draw follows them.
   const isTreasure = (t: RandomTable) => !!t.builtIn && t.name === "Treasure";
-  const doRoll = (table: RandomTable, source = foundOn) => {
-    const from = isTreasure(table) && source ? (findTable(treasureTableFor(source), all) ?? table) : table;
-    // No repeats this session (review #511): the draw skips what's already come up.
-    const out = rollOn(from, all, Math.random, scope || undefined, readPicks(worldId));
-    writePicks(worldId, out.picks);
-    setLast({ table, out });
-    setShowSteps(false);
-    setError("");
-    const label = from === table ? table.name : `Treasure · ${source.toLowerCase()}`;
-    const item: HistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, table: label, text: out.text, at: Date.now() };
+  const [boxOpen, setBoxOpen] = useState(false);
+  const [treasureOpts, setTreasureOpts] = useState<TreasureOptions | null>(null);
+  const options = treasureOpts ?? readTreasureOptions(worldId);
+  const changeOptions = (o: TreasureOptions) => {
+    setTreasureOpts(o);
+    writeTreasureOptions(worldId, o);
+  };
+  const remember = (label: string, text: string) => {
+    const item: HistoryItem = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, table: label, text, at: Date.now() };
     writeHistory(historyKey, pushHistory(readHistory(historyKey), item));
   };
+  const drawT = (table: RandomTable, o: TreasureOptions) => {
+    changeOptions(o);
+    const res = drawTreasure(o, Math.random, readPicks(worldId), treasureTrinket(o, all));
+    writePicks(worldId, res.picks);
+    setLast({ table, out: { table: table.name, text: res.text, steps: [] }, treasure: { lines: res.lines, valueGp: res.valueGp, options: o } });
+    setBoxOpen(false);
+    setShowSteps(false);
+    setError("");
+    remember(treasureLabel(o), res.text);
+  };
+  const doRoll = (table: RandomTable) => {
+    if (isTreasure(table)) {
+      setBoxOpen(true);
+      return;
+    }
+    // No repeats this session (review #511): the draw skips what's already come up.
+    const out = rollOn(table, all, Math.random, scope || undefined, readPicks(worldId));
+    writePicks(worldId, out.picks);
+    setLast({ table, out });
+    setBoxOpen(false);
+    setShowSteps(false);
+    setError("");
+    remember(table.name, out.text);
+  };
+  const treasureTable = all.find(isTreasure);
+  const scrollTo = useCallback((el: HTMLDivElement | null) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" }), []);
 
   const save = (item: { id: string; table: string; text: string }, type: string) => {
     const name = nameFromResult(item.text) || item.table;
@@ -141,37 +168,38 @@ export function TableRoller({ worldId, tables, places, preview = false }: { worl
         )}
       </section>
 
+      {boxOpen && treasureTable && (
+        <div ref={scrollTo} className="scroll-mt-4">
+        <TreasureBox options={options} onChange={changeOptions} onDraw={(o) => drawT(treasureTable, o)} onClose={() => setBoxOpen(false)} />
+        </div>
+      )}
+
       {last && (
         <section aria-live="polite" className="flex flex-col gap-3 rounded-lg border border-accent bg-accent-soft p-4">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="eyebrow">{last.table.name}</h2>
-            <button type="button" className="text-sm text-accent underline" onClick={() => doRoll(last.table)}>
-              Roll again
-            </button>
+            {last.treasure ? (
+              <span className="flex gap-3">
+                <button type="button" className="text-sm text-accent underline" onClick={() => setBoxOpen(true)}>
+                  Change options
+                </button>
+                <button type="button" className="text-sm text-accent underline" onClick={() => drawT(last.table, last.treasure!.options)}>
+                  Draw again
+                </button>
+              </span>
+            ) : (
+              <button type="button" className="text-sm text-accent underline" onClick={() => doRoll(last.table)}>
+                Roll again
+              </button>
+            )}
           </div>
-          {isTreasure(last.table) && (
-            <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
-              Found on or in
-              <select
-                className={`${select} max-w-xs`}
-                value={foundOn}
-                onChange={(e) => {
-                  setFoundOn(e.target.value);
-                  doRoll(last.table, e.target.value);
-                }}
-              >
-                <option value="">Anywhere</option>
-                {TREASURE_SOURCES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {last.treasure ? (
+            <TreasureResultView label={treasureLabel(last.treasure.options)} lines={last.treasure.lines} valueGp={last.treasure.valueGp} />
+          ) : (
+            <p className="text-xl leading-snug font-medium" data-testid="roll-result">
+              {plainResult(last.out.text)}
+            </p>
           )}
-          <p className="text-xl leading-snug font-medium" data-testid="roll-result">
-            {plainResult(last.out.text)}
-          </p>
           {lastId && <SaveRow item={history[0]} saved={saved[lastId]} pending={pending} onSave={save} worldId={worldId} />}
           {last.out.steps.length > 1 && (
             <button type="button" className="self-start text-sm text-muted underline" aria-expanded={showSteps} onClick={() => setShowSteps((s) => !s)}>
@@ -299,7 +327,7 @@ function TableGroup({
               >
                 <span className="font-medium">{t.name}</span>
                 <span className="text-xs text-muted">
-                  {results > n ? `${results.toLocaleString()} possible` : `${n} ${n === 1 ? "entry" : "entries"}`}
+                  {t.builtIn && t.name === "Treasure" ? "Set options, then draw" : results > n ? `${results.toLocaleString()} possible` : `${n} ${n === 1 ? "entry" : "entries"}`}
                   {where ? ` · ${where}` : ""}
                 </span>
               </button>

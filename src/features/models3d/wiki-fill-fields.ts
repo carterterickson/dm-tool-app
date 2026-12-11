@@ -72,11 +72,18 @@ export function dropBorrowed(answers: Answers, subjectText: string, settingText:
   if (!settingText.trim()) return answers;
   const own = new Set(contentWords(subjectText));
   const place = new Set(contentWords(settingText));
+  // A line copied word for word from the place's own text is the place's, even when the entry's
+  // text shares a word or two with it (Ilse's oily rag vs Lanternrock's "Oil-black walls", #552).
+  const flat = (t: string) => ` ${contentWords(t).join(" ")} `;
+  const placeFlat = flat(settingText);
+  const ownFlat = flat(subjectText);
   const out: Answers = {};
   for (const [k, v] of Object.entries(answers)) {
     const kept = v.split("\n").filter((line) => {
       const w = contentWords(line);
       if (!w.length) return true;
+      // ...unless the entry's own text says the same phrase (Codex on #582: "wears a red velvet cloak").
+      if (w.length >= 2 && placeFlat.includes(flat(line)) && !ownFlat.includes(flat(line))) return false;
       const inPlace = w.filter((x) => place.has(x)).length / w.length;
       const inOwn = w.filter((x) => own.has(x)).length / w.length;
       return !(inPlace >= 0.6 && inOwn < 0.5);

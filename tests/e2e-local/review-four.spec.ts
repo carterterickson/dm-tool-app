@@ -63,6 +63,10 @@ test("#473 and #516: model links survive a reset; the request page has no brief 
   await page.goto("/sample/model/seraphine-vold");
   await expect(page).toHaveURL(/\/assets\/models\/(new\?entity=[0-9a-f-]{36}|[0-9a-f-]{36})/);
   await expect(page.getByText("Seraphine Vold").first()).toBeVisible();
+  // Review #553: "Tiefling" alone brings the usual look to the generator.
+  await expect(page.getByTestId("known-looks")).toContainText(/Tiefling \(red skin.*horns.*tail/);
+  await page.getByTestId("known-looks").scrollIntoViewIfNeeded();
+  await shot(page, "553-seraphine-looks");
 
   await page.goto("/sample/model/sister-ilse-thorne");
   await expect(page).toHaveURL(/\/assets\/models\/new\?entity=/);
@@ -75,7 +79,11 @@ test("#473 and #516: model links survive a reset; the request page has no brief 
     await expect(page.getByLabel("Face")).toHaveValue("Pale, tired eyes; lips moving in prayer");
     await expect(page.getByLabel("Must be right")).toHaveValue("The oily rag in her hands");
     // Review #528/#529: Lanternrock's walls and wind describe the place, not Ilse.
-    expect(JSON.stringify((await (await page.request.get("http://127.0.0.1:54420/_log")).json()).log.at(-1).prompt)).not.toContain("Oil-black walls");
+    const sent = JSON.stringify((await (await page.request.get("http://127.0.0.1:54420/_log")).json()).log.at(-1).prompt);
+    expect(sent).not.toContain("Oil-black walls");
+    // Review #552: her own page now describes her, so the AI has her look to fill from.
+    expect(sent).toContain("Iron-grey hair cut short");
+    expect(sent).toContain("brass hand-lantern");
     await page.getByRole("button", { name: /Light and effects/ }).click();
     await expect(page.getByLabel("Light and effects")).toHaveValue("");
   }

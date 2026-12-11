@@ -30,7 +30,7 @@ export default function CreditsPage() {
       </p>
 
       <h2 className="text-xl font-semibold">Rules content</h2>
-      <p className="text-sm" data-testid="srd-attribution">{SRD_ATTRIBUTION}</p>
+      <p className="text-sm wrap-break-word" data-testid="srd-attribution">{SRD_ATTRIBUTION}</p>
       <p className="text-sm text-muted">
         DM Tool is not made, approved or endorsed by Wizards of the Coast. Rules from other books are never included: you can
         only add them yourself, to your own copy.
@@ -74,14 +74,14 @@ export default function CreditsPage() {
             CC BY-SA 4.0
           </a>
           . Resized for DM Tool; the files and their sources are listed in{" "}
-          <code className="font-mono">public/art/portraits/CREDITS.md</code>.
+          <code className="font-mono wrap-anywhere">public/art/portraits/CREDITS.md</code>.
         </li>
-        <li>Figtree, Literata and IBM Plex Mono fonts, under the SIL Open Font License 1.1.</li>
+        <li>Figtree, Literata and Geist Mono fonts, under the SIL Open Font License 1.1.</li>
         <li>Text reading from scans by Tesseract.js and PDF.js (Apache 2.0).</li>
       </ul>
 
       <p className="text-sm text-muted">
-        Every other open-source package DM Tool uses is listed in <code className="font-mono">package.json</code> with its own license.
+        Every other open-source package DM Tool uses is listed in <code className="font-mono wrap-anywhere">package.json</code> with its own license.
       </p>
 
       <Link href="/" className="text-accent underline">

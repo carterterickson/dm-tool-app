@@ -1,9 +1,9 @@
-// Field Kit: dense, calm, 6px radius, hairline borders.
+// Field Kit + Cadence layer: pill buttons, 10px fields, 16px cards, hairline borders. Numbers: DESIGN.md.
 const focus =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent";
 
-export const button = `inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-accent bg-accent px-4 text-sm font-semibold sm:min-h-9 sm:px-3.5 text-accent-text transition hover:opacity-90 disabled:opacity-50 ${focus}`;
-export const buttonQuiet = `inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-border bg-surface px-4 text-sm font-semibold sm:min-h-9 sm:px-3.5 text-text transition hover:bg-surface-2 ${focus}`;
+export const button = `inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-accent bg-accent px-4 text-sm font-semibold sm:min-h-9 sm:px-3.5 text-accent-text transition hover:opacity-90 disabled:opacity-50 ${focus}`;
+export const buttonQuiet = `inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-border bg-surface px-4 text-sm font-semibold sm:min-h-9 sm:px-3.5 text-text transition hover:bg-surface-2 ${focus}`;
 export const input = `min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base sm:min-h-9 sm:text-sm text-text placeholder:text-muted ${focus}`;
 export const card = "rounded-lg border border-border bg-surface p-4 transition-colors";
 export const select = `min-h-11 w-full rounded-md border border-border bg-surface px-2 text-base sm:min-h-9 sm:text-sm text-text ${focus}`;

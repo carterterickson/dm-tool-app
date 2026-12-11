@@ -183,30 +183,30 @@ export function ImportNotes({ worldId, existing, api, initialFiles }: { worldId:
       <section className={box} aria-labelledby="pick">
         <h2 id="pick" className={h2}>1. Choose your notes</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm">
             <span className="font-medium">Obsidian vault or notes folder</span>
             <span className="text-muted">Folders become entity types. Attachments are skipped.</span>
             <input
               type="file"
-              className="mt-1 text-sm"
+              className="mt-1 max-w-full text-sm"
               webkitdirectory=""
               multiple
               onChange={(e) => pick(e.target.files)}
             />
           </label>
-          <label className="flex flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm">
+          <label className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm">
             <span className="font-medium">Markdown files</span>
             <span className="text-muted">Google Docs: File → Download → Markdown (.md).</span>
-            <input type="file" accept=".md,.markdown,.txt" multiple className="mt-1 text-sm" onChange={(e) => pick(e.target.files)} />
+            <input type="file" accept=".md,.markdown,.txt" multiple className="mt-1 max-w-full text-sm" onChange={(e) => pick(e.target.files)} />
           </label>
-          <label className="flex flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm sm:col-span-2">
+          <label className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-border p-3 text-sm sm:col-span-2">
             <span className="font-medium">OneNote pages</span>
             <span className="text-muted">
               PDFs from OneNote (Mac: File → Save as PDF, one per page; pick them all at once) or a Windows section export (.mht). Each page is sorted into NPCs, places, factions and more; unclear ones go to your inbox.
             </span>
-            <input type="file" accept=".pdf,.mht,.mhtml" multiple className="mt-1 text-sm" onChange={(e) => pick(e.target.files)} />
+            <input type="file" accept=".pdf,.mht,.mhtml" multiple className="mt-1 max-w-full text-sm" onChange={(e) => pick(e.target.files)} />
           </label>
-          <div className="flex flex-col gap-1 sm:col-span-2">
+          <div className="flex min-w-0 flex-col gap-1 sm:col-span-2">
             <span id="paste-label" className="text-sm font-medium">Or paste a OneNote page</span>
             <textarea
               aria-labelledby="paste-label"

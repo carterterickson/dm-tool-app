@@ -28,7 +28,7 @@
   --surface-2: #efe8d9; /* sunken areas: search field, HP bar track */
   --text: #241a12;
   --text-muted: #66563f;
-  --border: #e0d2b8;
+  --border: #e0ded9; /* fallback; the hairline rule below mixes it from --text and --surface */
   --gold: #a87412; /* ink rule under page titles, empty-state ring; decoration only */
 
   /* Brand */
@@ -67,16 +67,38 @@
 
   /* Shape */
   /* Cards lift off the page a little (offset + soft blur, never a halo). */
-  --shadow-card: 0 1px 2px rgb(60 40 10 / 0.07), 0 6px 16px -6px rgb(60 40 10 / 0.12);
+  --shadow-card: 0 1px 0 rgb(60 40 10 / 0.05), 0 30px 60px -30px rgb(60 40 10 / 0.3);
   /* Heat: clocks go gold, ember, oxblood as they fill. */
   --heat-1: #b98a1c;
   --heat-2: #c8641e;
   --heat-3: #8e2f24;
 
-  --radius: 6px;
-  --radius-lg: 8px;
-  --radius-pill: 999px;
+  /* Cadence layer (Carter's picks, Dec 10-11). Every value here is listed in DESIGN.md. */
+  --radius: 10px; /* fields, small boxes */
+  --radius-lg: 16px; /* cards */
+  --radius-xl: 22px; /* page panels */
+  --radius-pill: 999px; /* buttons */
+
+  --spark: #00a870; /* small marks only: label dots, progress fills. Never text, never a focus ring (2.57:1 on the page). */
+
+  /* Fluid space: grows with the window between a phone and a wide laptop. */
+  --pad-panel: clamp(1.25rem, 1.9vw, 1.75rem); /* 20 to 28px */
+  --pad-card: clamp(1.25rem, 1.8vw, 1.75rem); /* 20 to 28px */
+  --pad-tight: 1rem; /* 16px */
+  --gap-section: clamp(1.5rem, 2.6vw, 2.5rem); /* 24 to 40px */
+  --gap-group: clamp(1.25rem, 2vw, 2rem); /* 20 to 32px */
+  --gap-item: clamp(0.75rem, 1.5vw, 1.5rem); /* 12 to 24px */
+  --gap-tight: 1rem; /* 16px */
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-arrive: 280ms;
+  --dur-hover: 200ms;
+  --rise: 6px;
 }
+/* Hairlines: the text colour at 14% over the surface, so every theme and table mode gets its own.
+   Own rule: one color-mix per rule (see the tag-chip note below). */
+:root { --border: color-mix(in srgb, var(--text) 14%, var(--surface)); }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -85,8 +107,8 @@
     --surface-2: #2a231a;
     --text: #f0e6d2;
     --text-muted: #b5a58b;
-    --border: #3d3225;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 18px -8px rgb(0 0 0 / 0.55);
+    --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 30px 60px -30px rgb(0 0 0 / 0.7);
+    --spark: #34c796;
     --heat-1: #e0b05a;
     --heat-2: #e8894a;
     --heat-3: #e2604f;
@@ -121,8 +143,8 @@
   --surface-2: #2a231a;
   --text: #f0e6d2;
   --text-muted: #b5a58b;
-  --border: #3d3225;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 18px -8px rgb(0 0 0 / 0.55);
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 30px 60px -30px rgb(0 0 0 / 0.7);
+  --spark: #34c796;
   --heat-1: #e0b05a;
   --heat-2: #e8894a;
   --heat-3: #e2604f;
@@ -178,16 +200,25 @@
   --color-tv-pc: var(--tv-pc);
   --color-tv-foe: var(--tv-foe);
 
-  /* Fonts via next/font/google (layout.tsx): Figtree to read, Literata for titles, Plex Mono for numbers. */
+  /* Fonts via next/font/google (layout.tsx): Figtree to read, Literata for titles, Geist Mono for labels and numbers. */
   --font-sans:
     var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
   --font-display: var(--font-literata), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   --radius-sm: 4px;
   --radius-md: var(--radius);
   --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  /* Cadence text scale: 13, 15, 17, 19, 22px (labels are 11px, see .eyebrow). */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --color-spark: var(--spark);
 }
 
 body {
@@ -329,10 +360,10 @@ body {
 @layer components {
 /* Small caps-style label over a title or section: "THE SALT CROWN · SESSION 14". */
 .eyebrow {
-  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif; /* stays sans even on an h2 */
+  font-family: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace; /* stays mono even on an h2 */
   font-size: 11px;
-  line-height: 1.3;
-  font-weight: 600;
+  line-height: 1.2;
+  font-weight: 450;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -374,10 +405,13 @@ h1,
 h2 {
   /* Not var(--font-display): @theme inline doesn't emit it as a CSS variable. */
   font-family: var(--font-literata), Georgia, "Times New Roman", serif;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.03em;
+}
+h2 {
+  letter-spacing: -0.025em;
 }
 h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 /* Numbers line up everywhere. */
 .font-mono {
@@ -532,7 +566,7 @@ html[data-ink] #main-content h1 {
 
 /* Lists arrive one item after another. Movement only (no fade), so text contrast never dips mid-animation. */
 .stagger > * {
-  animation: rise-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise-in var(--dur-arrive) var(--ease-out) both;
 }
 .stagger > :nth-child(2) { animation-delay: 35ms; }
 .stagger > :nth-child(3) { animation-delay: 70ms; }
@@ -543,7 +577,7 @@ html[data-ink] #main-content h1 {
 .stagger > :nth-child(8) { animation-delay: 245ms; }
 .stagger > :nth-child(n + 9) { animation-delay: 280ms; }
 @keyframes rise-in {
-  from { transform: translateY(8px); }
+  from { transform: translateY(var(--rise)); }
   to { transform: none; }
 }
 
@@ -723,12 +757,9 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 
 /* 3. The book serif: bigger page titles, serif card titles, serif story text. Controls stay sans. */
 #main-content h1:where(.text-2xl, .text-3xl) {
-  font-size: 2rem;
-  line-height: 1.12;
+  font-size: clamp(2.25rem, 3.4vw, 3.25rem); /* 36 to 52px */
+  line-height: 1.05;
   text-wrap: balance;
-}
-@media (min-width: 64rem) {
-  #main-content h1:where(.text-2xl, .text-3xl) { font-size: 2.6rem; }
 }
 @layer components {
   #main-content h3:where(:not(.eyebrow)) {
@@ -817,3 +848,77 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   --m-npc: #9c74c9; --m-foe: #c95a48; --m-object: #b99328; --m-token-line: #1f1912; --m-token-text: #fffaf0;
   --m-spot: #f0e6d2; --m-spot-line: #1f1912; --m-spot-text: #1f1912;
 }
+
+/* ---------- Cadence layer (Carter's picks, Dec 10-11). Numbers live in DESIGN.md. ---------- */
+
+/* Titles: weight 650 (Literata is a variable font). */
+:is(h1, h2):not(.eyebrow) { font-weight: 650; }
+
+/* Labels: a spark dot before every small label on a page. */
+#main-content .eyebrow::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--spark);
+  vertical-align: 0.08em;
+}
+
+/* Focus ring: 2px Verdigris, 3px away. Stays Verdigris because the spark is only 2.57:1 on the page. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Story text: 17px on a 1.55 line. */
+#main-content :is(.story, .prose-lite) {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+/* Spark on progress fills. */
+[role="progressbar"] > *,
+[class~="bg-accent"]:is([class~="h-1"], [class~="h-1.5"], [class~="h-2"], [class~="h-full"]) {
+  background-color: var(--spark);
+}
+
+/*
+ * BRIDGE. These rules restyle the old utility classes so every page moves to the Cadence numbers at once.
+ * Each area step of the redesign replaces the classes it touches with the shared parts and tokens,
+ * and this block is deleted when the last area is done (tracker: https://claude.ai/artifact/5sjohTck9XmHYm7dsvGudy).
+ * Unlayered on purpose: it has to win over Tailwind's utility layer.
+ */
+
+/* Buttons are pills. Hand-written buttons (inline-flex + rounded-md) follow the shared Button. */
+:is(button, a)[class~="rounded-md"][class*="inline-flex"] {
+  border-radius: var(--radius-pill);
+}
+:is(button, a)[class~="rounded-md"][class*="inline-flex"]:not([class*="size-"], [class~="w-8"], [class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="p-0"], [class~="px-0"]) {
+  padding-inline: 1.05rem;
+}
+/* Buttons rise 1px on hover; the filled one darkens a step instead of fading. */
+:is(button, a)[class*="inline-flex"]:is([class~="rounded-md"], [class~="rounded-full"]) {
+  transition: transform var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), opacity var(--dur-hover) var(--ease-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-calm]) :is(button, a)[class*="inline-flex"]:is([class~="rounded-md"], [class~="rounded-full"]):hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+@media (hover: hover) {
+  :is(button, a)[class*="inline-flex"][class~="bg-accent"]:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--accent) 86%, var(--text));
+    opacity: 1;
+  }
+}
+
+/* Fluid space inside pages. Elements with their own responsive padding or gap keep it. */
+#main-content [class~="p-5"]:not([class*=":p-"]) { padding: var(--pad-panel); }
+#main-content [class~="p-4"]:not([class*=":p-"]) { padding: var(--pad-card); }
+#main-content [class~="p-3"]:not([class*=":p-"]) { padding: var(--pad-tight); }
+#main-content [class~="gap-6"]:not([class*=":gap-"]) { gap: var(--gap-section); }
+#main-content [class~="gap-5"]:not([class*=":gap-"]) { gap: var(--gap-group); }
+#main-content [class~="gap-4"]:not([class*=":gap-"]) { gap: var(--gap-item); }
+#main-content [class~="gap-3"]:not([class*=":gap-"]) { gap: var(--gap-tight); }

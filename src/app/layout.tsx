@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, IBM_Plex_Mono, Literata } from "next/font/google";
+import { Figtree, Geist_Mono, Literata } from "next/font/google";
 import { Suspense } from "react";
 import { NoteGate } from "@/features/review/note-gate";
 import "./globals.css";
 
-/* Codex look (Carter, Dec 3): Figtree for reading, Literata for titles, Plex Mono only for numbers and keys. */
+/* Codex look (Carter, Dec 3): Figtree for reading, Literata for titles, Geist Mono for labels, numbers and keys (Cadence, Dec 11). */
 const figtree = Figtree({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
@@ -13,16 +13,14 @@ const figtree = Figtree({
 });
 
 const literata = Literata({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  subsets: ["latin"], // variable font: titles use weight 650 (DESIGN.md)
   variable: "--font-literata",
   display: "swap",
 });
 
-const plexMono = IBM_Plex_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -44,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${literata.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${figtree.variable} ${literata.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         {children}

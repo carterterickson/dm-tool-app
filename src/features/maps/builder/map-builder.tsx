@@ -442,7 +442,7 @@ export function MapBuilder({ worldId, api, initial, mapId, backHref, mapHref }: 
             <span className="text-xs text-muted">Type a size from {MIN_SIZE} to {MAX_CELLS}, then press Enter or click away. Undo brings back anything cut off.</span>
           </Field>
           <Field label="Zoom">
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {[0.75, 1, 1.5, 2].map((z) => (
                 <button key={z} type="button" aria-pressed={zoom === z} className={chip(zoom === z)} onClick={() => setZoom(z)}>
                   {z * 100}%

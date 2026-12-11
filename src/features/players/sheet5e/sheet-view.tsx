@@ -41,11 +41,12 @@ export type SheetViewProps = {
 // ---- Small shared pieces --------------------------------------------------------------------
 
 const small = "text-[10.5px] font-bold tracking-[.06em] text-muted uppercase";
-const cardBox = "flex min-w-0 flex-col overflow-hidden rounded-xl border-[1.5px] border-border bg-surface";
+// "relative" keeps each block's hidden screen-reader labels inside its own clip; without it a label in a scrolled-off row makes the page scroll.
+const cardBox = "relative flex min-w-0 flex-col overflow-hidden rounded-xl border-[1.5px] border-border bg-surface";
 const titleBar = "flex min-h-8 items-center justify-between gap-2 border-b border-border bg-surface-2 px-3 py-1";
 const titleText = "text-[11px] font-bold tracking-[.08em] text-text uppercase";
 /** A side column: one tinted panel the height of the sheet, with sections inside (card #557). */
-const sidebar = "flex min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-surface-2 shadow-[inset_0_1px_0_var(--surface)]";
+const sidebar = "relative flex min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-surface-2 shadow-[inset_0_1px_0_var(--surface)]";
 /** A section heading inside a sidebar. */
 function SideHead({ label, right }: { label: string; right?: ReactNode }) {
   return (
@@ -176,18 +177,35 @@ function useFitHeight() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setH(Math.round(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 12));
+    // Room = window height, less where the sheet starts, less what sits under it: every wrapper's
+    // bottom padding and border, and a sideways scrollbar if a wrapper shows one. None of these depend
+    // on the sheet's own height, so measuring again at any moment gives the same answer.
+    let frame = 0;
+    const measure = () => {
+      let below = 0;
+      for (let n = el.parentElement; n; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        below += (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        if (n !== document.documentElement && n !== document.body) below += Math.max(0, n.offsetHeight - n.clientHeight - (parseFloat(cs.borderTopWidth) || 0) - (parseFloat(cs.borderBottomWidth) || 0));
+      }
+      setH(Math.floor(window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - below));
+    };
+    const queue = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    // Anything that moves the sheet later (web fonts landing, the rail folding, a banner) measures again.
+    const watch = new ResizeObserver(queue);
+    watch.observe(document.body);
+    if (el.parentElement) watch.observe(el.parentElement);
+    window.addEventListener("resize", queue);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      window.removeEventListener("resize", queue);
+    };
   }, []);
-  // Then take off whatever still spills past the window (the page's own bottom padding).
-  useEffect(() => {
-    if (!h) return;
-    const over = document.documentElement.scrollHeight - window.innerHeight;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one correction after layout
-    if (over > 0 && h - over >= 600) setH(h - over);
-  }, [h]);
   return { ref, h };
 }
 

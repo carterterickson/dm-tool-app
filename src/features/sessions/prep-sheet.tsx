@@ -359,6 +359,25 @@ function StepsView({
     });
   };
   // A link can open one step: …/s/<id>#step=blocks or ?step=blocks (review cards use it).
+  // One outline marks the current step and slides there when the step changes (Cadence batch 2 note).
+  const stepNav = useRef<HTMLElement>(null);
+  const [ring, setRing] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  useEffect(() => {
+    const nav = stepNav.current;
+    if (!nav) return;
+    const place = () => {
+      const bar = nav.querySelector<HTMLElement>('[data-step-bar="current"]');
+      if (!bar) return setRing(null);
+      const a = nav.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      const next = { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height };
+      setRing((r) => (r && r.x === next.x && r.y === next.y && r.w === next.w && r.h === next.h ? r : next));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  });
   const goRef = useRef(go);
   const keys = sections.map((s) => s.key).join(",");
   useEffect(() => {
@@ -431,7 +450,8 @@ function StepsView({
         }}
       />
       {top}
-      <nav aria-label="Prep steps" className="print:hidden">
+      <nav ref={stepNav} aria-label="Prep steps" className="relative print:hidden">
+        {ring && <span aria-hidden="true" className="step-outline" style={{ transform: `translate(${ring.x}px, ${ring.y}px)`, width: ring.w, height: ring.h }} />}
         {/* Each step is at least as wide as its name, so every name reads in full and the group
             names sit on one line (note #373); groups wrap to a second row only when they can't fit. */}
         <ol className="flex flex-wrap gap-x-4 gap-y-3">
@@ -453,9 +473,9 @@ function StepsView({
                         aria-current={current ? "step" : undefined}
                         className="group flex w-full flex-col gap-1 rounded-md pt-0.5 text-left"
                       >
-                        <span aria-hidden="true" className={`flex h-2.5 w-full gap-0.5 rounded ${current ? "outline outline-2 outline-offset-2 outline-accent" : ""}`}>
+                        <span aria-hidden="true" data-step-bar={current ? "current" : undefined} className="flex h-[7px] w-full gap-0.5 rounded">
                           {Array.from({ length: n }, (_, k) => (
-                            <span key={k} className={`flex-1 rounded-[3px] ${k < lit ? "bg-accent" : "bg-border group-hover:bg-muted/40"}`} />
+                            <span key={k} className={`flex-1 rounded-[3px] ${k < lit ? "bg-step-done" : "bg-border group-hover:bg-muted/40"}`} />
                           ))}
                         </span>
                         <span className={`hidden whitespace-nowrap text-xs sm:block ${current ? "font-semibold text-text" : "text-muted group-hover:text-text"}`}>{s.title}</span>

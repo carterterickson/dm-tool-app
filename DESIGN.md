@@ -25,6 +25,7 @@ Light is the default. Dark follows the system, or `<html data-theme="light|dark"
 | `--accent-text` | `#ffffff` | `#0e1f19` | Text on `--accent` |
 | `--accent-soft` | `#dcebe4` | `#1c312a` | Selected rows, soft panels |
 | `--spark` | `#00a870` | `#34c796` | Label dots and progress fills only |
+| `--step-done` | `#15875f` | `#58c4a0` | Finished parts in the Prep stepper |
 | `--gold` | `#a87412` | `#e6bd5c` | 2px ink rule under page titles; decoration only |
 | `--lifeline` | `#8e2f24` | `#c04a3b` | The Off-script / Twist button only |
 | `--dm-only` | `#8a5a12` | `#e2b75f` | Anything players must not see |
@@ -135,6 +136,7 @@ Use the shared strings in `src/components/ui/styles.ts`. Do not write these clas
 | Tabs | Underline tabs switch pages. A segmented control switches views of the same page. |
 | Chips | Only for 2 or 3 options. More than that is a dropdown. No sideways-scrolling rows. |
 | Progress bar | 4 to 8px tall track in `--surface-2`, fill in `--spark`. |
+| Prep stepper | Bars 7px tall, 3px corners, 2px apart. Finished parts `--step-done`, open parts `--border`. One outline (`.step-outline`: 2px `--accent`, 2px offset, 6px corners) marks the current step and slides to the next in 420ms with `cubic-bezier(0.34, 1.56, 0.64, 1)`; no motion in Calm mode or with reduced motion. |
 | Pop-up panel | Centred card (`.ui-dialog`, `.ui-pop`). 22px corners, no border, shadow `--shadow-pop` = `0 40px 80px -30px rgb(0 0 0 / 0.55)`. Width: confirms 448px, forms 512 to 576px, search 640px, Add 736px (the most). Backdrop black at 40%. |
 | Top bar | Frosted glass (`.top-glass`): `--surface` at 78%, `blur(14px) saturate(1.3)`, bottom line `--text` at 8%. Solid `--surface` in the Run screen's table modes. |
 | Sidebar, current page | No fill (`.rail-current`). 3px accent bar on the left edge (gold inside the rail), accent text, weight 650, corners 0 10px 10px 0. Current sub-page: accent text, weight 600, no fill. |

@@ -425,6 +425,7 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
               {session.title || `Session ${session.number}`}
             </Link>
           </div>
+          <TableModeMenu mode={mode} onChange={setMode} />
           <span className={`text-xs ${saveState === "error" ? "text-bad" : "text-muted"}`} role="status">
             {saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved, check connection" : ""}
           </span>
@@ -432,19 +433,20 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             <AttendanceChip sessionId={session.id} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} onSave={p.preview ? async () => ({}) : undefined} />
           )}
           <span className="flex-1" />
+          <div className="flex flex-wrap items-center justify-center gap-2" data-testid="run-tools">
           {/* Combat is always one tap away, even in a talk block when a fight breaks out (Codex on #527). */}
           <button
             type="button"
             onClick={() => setCombatOpen(true)}
-            className={`inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold ${fighting ? "bg-bad text-white" : "border border-border bg-surface hover:bg-surface-2"}`}
+            className={`inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold ${fighting ? "bg-bad text-white" : "bg-surface-2 hover:bg-border"}`}
           >
             {fighting ? `⚔ Combat, round ${combat.round}` : "⚔ Combat"}
           </button>
-          <Popover label="Roll" icon={<span aria-hidden>🎲</span>} open={open === "roll"} onOpenChange={toggle("roll")} width="28rem" keepMounted>
+          <Popover soft label="Roll" icon={<span aria-hidden>🎲</span>} open={open === "roll"} onOpenChange={toggle("roll")} width="28rem" keepMounted>
             <CockpitTableRoll worldId={worldId} extras={p.extras} onLog={logNote} />
             <TablesPanel worldId={worldId} campaignId={p.campaignId} sessionNumber={session.number} pcs={pcs} extras={p.extras} preview={p.preview} />
           </Popover>
-          <Popover label="Add note" icon={<span aria-hidden>✎</span>} open={open === "note"} onOpenChange={toggle("note")} width="28rem" keepMounted>
+          <Popover soft label="Add note" icon={<span aria-hidden>✎</span>} open={open === "note"} onOpenChange={toggle("note")} width="28rem" keepMounted>
             {quickNote}
             <div className="border-t border-border pt-3">
               <h2 className="eyebrow mb-2">Tonight&apos;s log</h2>
@@ -452,15 +454,16 @@ export function Cockpit({ api, ...p }: CockpitProps & { api: CockpitApi }) {
             </div>
           </Popover>
           {pcs.length > 0 && (
-            <Popover label="Arcs" icon={<span aria-hidden>◎</span>} open={open === "arcs"} onOpenChange={toggle("arcs")} width="44rem">
+            <Popover soft label="Arcs" icon={<span aria-hidden>◎</span>} open={open === "arcs"} onOpenChange={toggle("arcs")} width="44rem">
               <ArcGlance pcs={pcs} rows={story} worldId={worldId} campaignId={p.campaignId} className="columns-2 gap-2" />
             </Popover>
           )}
-          <Popover label="TV" icon={<span aria-hidden>📺</span>} open={open === "tv"} onOpenChange={toggle("tv")} width="26rem" keepMounted>
+          <Popover soft label="TV" icon={<span aria-hidden>📺</span>} open={open === "tv"} onOpenChange={toggle("tv")} width="26rem" keepMounted>
             <CockpitTv combat={combat} combatId={combatId} title={session.title || `Session ${session.number}`} worldId={worldId} sessionId={session.id} />
           </Popover>
+          </div>
+          <span className="flex-1" />
           <SessionControl sessionId={session.id} status={session.status} pcs={pcs.map((pc) => ({ id: pc.id, name: pc.name, player: pc.fields.player || undefined }))} attendance={p.prep.attendance} preview={p.preview} />
-          <TableModeMenu mode={mode} onChange={setMode} />
         </div>
 
         <div ref={fitRef} className="flex-1">

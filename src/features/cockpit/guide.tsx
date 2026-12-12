@@ -23,6 +23,7 @@ export function Popover({
   width = "26rem",
   className = "",
   keepMounted = false,
+  soft = false,
 }: {
   label: ReactNode;
   icon?: ReactNode;
@@ -34,6 +35,8 @@ export function Popover({
   className?: string;
   /** Keep the contents mounted while closed, for tools that listen in the background (the TV sender). */
   keepMounted?: boolean;
+  /** Soft pill: sunken fill and no outline, for the tools in Run's top row. */
+  soft?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ export function Popover({
         type="button"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`inline-flex min-h-9 w-full shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold ${open ? "border-accent bg-accent-soft text-accent" : "border-border bg-surface hover:bg-surface-2"}`}
+        className={`inline-flex min-h-9 w-full shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold ${open ? "border-accent bg-accent-soft text-accent" : soft ? "border-transparent bg-surface-2 hover:bg-border" : "border-border bg-surface hover:bg-surface-2"}`}
       >
         {icon}
         {label}
@@ -139,9 +142,9 @@ export function PartyList({ pcs, combat }: { pcs: CockpitProps["story"]; combat:
 
 /** One part of the Up next column. Opens by default; the DM can fold what they don't need tonight. */
 export function NextPart({ title, hint, children, open = true, tone }: { title: string; hint?: ReactNode; children: ReactNode; open?: boolean; tone?: "dm" | "stall" }) {
-  const ring = tone === "dm" ? "border-dm-only-line" : tone === "stall" ? "border-dashed border-warn/60" : "border-border";
+  const ring = tone === "dm" ? "border-dm-only-line" : tone === "stall" ? "border-dashed border-warn/60" : "border-transparent";
   return (
-    <details open={open} className={`group rounded-xl border bg-surface ${ring}`} data-panel={title}>
+    <details open={open} className={`next-tray group rounded-xl border ${ring}`} data-panel={title}>
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3.5 py-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="text-muted transition-transform group-open:rotate-90">▸</span>
         <span className="flex-1">{title}</span>

@@ -140,8 +140,11 @@ test("only the chosen pane shows, even on a wide screen", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
   const panes = page.getByRole("navigation", { name: "Run screen panes" });
-  await panes.getByRole("button", { name: "Agenda" }).click();
-  await expect(page.getByRole("region", { name: "Agenda" })).toBeVisible();
+  // Retry until hydrated: a click before React attaches its listener does nothing.
+  await expect(async () => {
+    await panes.getByRole("button", { name: "Agenda" }).click();
+    await expect(page.getByRole("region", { name: "Agenda" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await panes.getByRole("button", { name: "Combat" }).click();
   await expect(page.getByRole("region", { name: "Agenda" })).toBeHidden();
   await panes.getByRole("button", { name: "Tools" }).click();
@@ -258,7 +261,11 @@ test("the viewer widens when a link inside it moves on to a map", async ({ page,
   test.skip(isMobile, "phones always use the full width");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dev/m1/cockpit");
-  await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
+  // Retry until hydrated: a click before React attaches its listener does nothing.
+  await expect(async () => {
+    await page.getByRole("navigation", { name: "Run screen panes" }).getByRole("button", { name: "Scene" }).click();
+    await expect(page.getByRole("link", { name: "New scene" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await page.getByRole("link", { name: "New scene" }).click();
   const viewer = page.getByRole("dialog");
   await page.frameLocator("iframe").locator("body").waitFor();

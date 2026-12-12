@@ -137,6 +137,9 @@ Use the shared strings in `src/components/ui/styles.ts`. Do not write these clas
 | Chips | Only for 2 or 3 options. More than that is a dropdown. No sideways-scrolling rows. |
 | Progress bar | 4 to 8px tall track in `--surface-2`, fill in `--spark`. |
 | Prep stepper | Bars 7px tall, 3px corners, 2px apart. Finished parts `--step-done`, open parts `--border`. One outline (`.step-outline`: 2px `--accent`, 2px offset, 6px corners) marks the current step and slides to the next in 420ms with `cubic-bezier(0.34, 1.56, 0.64, 1)`; no motion in Calm mode or with reduced motion. |
+| Read-aloud box | `.ra-box`: `--accent-soft` fill, 2px corners, padding 14px 26px, Literata 17px / 1.55. A 4px `--accent` bar down each side with a 9px round knob at each end, like the boxed text of a published adventure. The closing box uses `--text-muted` bars. |
+| Run tool buttons | Soft pills in the centre of the top row: `--surface-2` fill, no outline, hover `--border`. The gear sits right of the session title; Record and Start session sit at the far right. |
+| Run, Up next parts | `.next-tray`: a `--surface-2` tray with 22px corners and no outline; the cards inside are `--surface` with no outline and shadow `0 1px 2px rgb(60 40 10 / 0.08)`. |
 | Pop-up panel | Centred card (`.ui-dialog`, `.ui-pop`). 22px corners, no border, shadow `--shadow-pop` = `0 40px 80px -30px rgb(0 0 0 / 0.55)`. Width: confirms 448px, forms 512 to 576px, search 640px, Add 736px (the most). Backdrop black at 40%. |
 | Top bar | Frosted glass (`.top-glass`): `--surface` at 78%, `blur(14px) saturate(1.3)`, bottom line `--text` at 8%. Solid `--surface` in the Run screen's table modes. |
 | Sidebar, current page | No fill (`.rail-current`). 3px accent bar on the left edge (gold inside the rail), accent text, weight 650, corners 0 10px 10px 0. Current sub-page: accent text, weight 600, no fill. |

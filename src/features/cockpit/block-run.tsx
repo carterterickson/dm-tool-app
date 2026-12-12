@@ -300,7 +300,7 @@ export function BlockFocus({
   const readAloud = b.fields.read_aloud?.trim() ? (
     <section aria-label="Read aloud" className="flex flex-col gap-1">
       <h3 className="eyebrow">Read aloud</h3>
-      <blockquote className={`max-w-prose border-l-2 border-accent/50 pl-4 font-display text-lg leading-relaxed text-pretty ${fit ? "" : "sm:text-xl"}`}>
+      <blockquote className={`ra-box max-w-prose text-lg leading-relaxed ${fit ? "" : "sm:text-xl"}`}>
         <Markdown text={b.fields.read_aloud} resolve={resolve} />
       </blockquote>
     </section>

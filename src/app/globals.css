@@ -259,16 +259,27 @@ body {
 }
 /* Guided Run (#464): boxed text to read to the players, like a published adventure. */
 .ra-box {
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-  padding: 0.6rem 0.95rem 0.75rem 1rem;
+  /* The boxed text of a published adventure: a 4px bar down each side with a 9px round knob at each end. */
+  --ra-bar: var(--accent);
+  --ra-knob: radial-gradient(circle, var(--ra-bar) 0 4.5px, transparent 5px);
+  --ra-line: linear-gradient(var(--ra-bar), var(--ra-bar));
+  background:
+    var(--ra-knob) 0 0 / 10px 10px no-repeat,
+    var(--ra-knob) 0 100% / 10px 10px no-repeat,
+    var(--ra-knob) 100% 0 / 10px 10px no-repeat,
+    var(--ra-knob) 100% 100% / 10px 10px no-repeat,
+    var(--ra-line) 3px 5px / 4px calc(100% - 10px) no-repeat,
+    var(--ra-line) calc(100% - 3px) 5px / 4px calc(100% - 10px) no-repeat,
+    var(--accent-soft);
+  border-radius: 2px;
+  padding: 0.9rem 1.6rem;
   font-family: var(--font-display);
   font-size: 1.0625rem;
   line-height: 1.55;
   text-wrap: pretty;
 }
-.ra-box.closer { border-left-style: dashed; }
+/* The closing read-aloud has quieter bars. */
+.ra-box.closer { --ra-bar: var(--text-muted); }
 .ra-label {
   font-family: var(--font-sans);
   font-size: 0.6875rem;
@@ -959,6 +970,14 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   .tab-float-room { padding-bottom: 0; }
 }
 html[data-framed] .tab-float-room { padding-bottom: 0; }
+
+/* Run, Up next column: each part is a sunken tray and the cards in it are white (Cadence batch 2). */
+.next-tray { background: var(--surface-2); }
+.next-tray li[class~="rounded-lg"] {
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgb(60 40 10 / 0.08);
+}
 
 /* Prep stepper: one outline that slides to the current step and overshoots a little as it lands. */
 .step-outline {

@@ -204,7 +204,7 @@ export function AfterFlow(p: Props) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <nav aria-label="After the session steps" className="flex flex-col gap-2 lg:sticky lg:top-20 lg:self-start">
+      <nav aria-label="After the session steps" className="flex flex-col gap-2 lg:sticky lg:top-[max(5rem,calc(50vh-9rem))] lg:self-start">
         <label className="flex flex-col gap-1 text-sm lg:hidden">
           <span className="eyebrow">Step {at + 1} of {STEPS.length}</span>
           <select className={select} value={after.step} onChange={(e) => go(e.target.value as StepKey)} aria-label="Go to step">
@@ -217,7 +217,7 @@ export function AfterFlow(p: Props) {
           </select>
         </label>
         <ol className="hidden flex-col gap-1 lg:flex">
-          {STEPS.map((s, n) => {
+          {STEPS.map((s) => {
             const done = stepDone(s.key, state);
             const on = s.key === after.step;
             return (
@@ -226,12 +226,10 @@ export function AfterFlow(p: Props) {
                   type="button"
                   onClick={() => go(s.key)}
                   aria-current={on ? "step" : undefined}
-                  className={`flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm ${on ? "bg-accent-soft font-semibold" : "text-muted hover:bg-surface-2 hover:text-text"}`}
+                  className={`flex min-h-9 w-full items-center gap-2 px-3.5 text-left text-sm ${on ? "rail-current" : "rounded-r-[var(--radius)] text-muted hover:bg-surface-2 hover:text-text"}`}
                 >
-                  <span aria-hidden className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums ${done ? "bg-accent text-bg" : "border border-border"}`}>
-                    {done ? "✓" : n + 1}
-                  </span>
-                  {s.title}
+                  <span className="min-w-0 flex-1">{s.title}</span>
+                  {done && <span aria-hidden className="text-xs text-accent">✓</span>}
                   {done && <span className="sr-only"> (done)</span>}
                 </button>
               </li>

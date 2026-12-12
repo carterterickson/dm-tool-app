@@ -227,6 +227,8 @@
 body {
   background: var(--bg);
   color: var(--text);
+  /* Text with no size class sits on the scale's 17px step, not the browser's 16px. */
+  font-size: 1.0625rem;
 }
 
 /* Notes rendered from Markdown (src/lib/markdown.tsx). */
@@ -769,7 +771,7 @@ select:not([multiple]):not([size]):not(.appearance-none) {
     font-family: var(--font-literata), Georgia, "Times New Roman", serif;
     letter-spacing: -0.005em;
   }
-  #main-content h3:where(:not(.eyebrow):not([class*="text-"])) { font-size: 1.125rem; }
+  #main-content h3:where(:not(.eyebrow):not([class*="text-"])) { font-size: 1.1875rem; }
   .story,
   .prose-lite,
   #main-content blockquote {

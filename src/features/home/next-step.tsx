@@ -142,7 +142,7 @@ export function NextStep({ base, campaignId, sessions, prep, start: path }: { ba
     <section aria-label="Next step" className="flex flex-col gap-3 rounded-xl border border-accent/25 bg-accent-soft p-5">
       <div className="flex flex-col gap-1">
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="text-2xl leading-snug font-semibold tracking-tight">{head}</h2>
+        <h2 className="text-xl leading-snug font-semibold tracking-tight">{head}</h2>
         {why && <p className="text-sm text-muted">{why}</p>}
       </div>
       {showBar && prep && prep.total > 0 && (

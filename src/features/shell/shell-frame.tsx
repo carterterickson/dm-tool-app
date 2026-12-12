@@ -96,7 +96,7 @@ export function ShellFrame({
           href="/worlds"
           aria-label="DM Tool home"
           title="DM Tool home"
-          className="grid size-8 shrink-0 place-items-center rounded-md bg-accent font-display text-[14px] font-bold text-accent-text"
+          className="grid size-8 shrink-0 place-items-center rounded-md bg-accent font-display text-xs font-bold text-accent-text"
         >
           DM
         </Link>
